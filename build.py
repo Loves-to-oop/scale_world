@@ -995,3 +995,23 @@ import base64, json as _json
 _ht = {p.name: "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((HERE / "tex" / "hole").glob("*.jpg"))}
 (HERE / "hole.html").write_text(HL.replace("__THREE__", three).replace("__SCENE__", (HERE / "hole.js").read_text(encoding="utf-8").replace("__HOLE_TEX__", _json.dumps(_ht))), encoding="utf-8")
 print("  wrote hole.html")
+
+# Down the river: a canoe trip in VR down an endless, procedurally generated river
+FL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Down the river: a canoe trip</title>").replace("background:#c8d4d8", "background:#1a2420")
+i0, i1 = FL.index('<div id="intro">'), FL.index('<button id="vr">')
+FL = FL[:i0] + """<div id="intro"><div class="card">
+  <h1>Down the river</h1>
+  <p>You are in a canoe on a small river, and the river goes on forever. It winds the way real rivers do, picks up creeks and other rivers and grows
+  into a big one, past oak and pine and bottomland forest, farms, limestone bluffs and cypress swamps; under country bridges, old steel truss bridges,
+  railroad bridges and highway bridges; through small towns with a water tower and a grain elevator, and now and then a city. There are low dams to
+  carry around, locks on the big river that lower you to the next pool, towboats pushing barges, islands, herons, fallen trees.</p>
+  <p>You paddle. The canoe moves from the force of your blade in the water: pull on the right and the bow swings left, the way a real canoe does;
+  J-strokes, sweeps and back-paddling all work. The current carries you whether you paddle or not, at real speed.</p>
+  <p>In VR: hold the controllers like a paddle, one hand above the other, and pull the blade back through the water beside the canoe. Or push the left
+  stick to paddle for you (forward, back, or sideways to turn). Right stick snap-turns you in your seat. The wrist menu skips ahead to the next town, bridge or dam.</p>
+  <p><kbd>A</kbd> paddle left, <kbd>D</kbd> right, <kbd>W</kbd> both sides, <kbd>S</kbd> back-paddle, <kbd>Q</kbd>/<kbd>E</kbd> sweep, <kbd>shift</kbd> harder, drag to look, <kbd>P</kbd> portage.</p>
+  <p class="dim">The river and everything on it are made up, generated as you go (add ?seed=2 for another river). Click to begin.</p>
+</div></div>
+""" + FL[i1:]
+(HERE / "float.html").write_text(FL.replace("__THREE__", three).replace("__SCENE__", (HERE / "float.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote float.html")
