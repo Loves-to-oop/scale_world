@@ -7,6 +7,8 @@ const WATER_NRM = texOf((g, w, h) => { const img = g.createImageData(w, h), r = 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, dx = hgt[y * w + (x + 1) % w] - hgt[i], dy = hgt[((y + 1) % h) * w + x] - hgt[i]; img.data[i * 4] = 128 - dx * 40; img.data[i * 4 + 1] = 128 - dy * 40; img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = 255; } g.putImageData(img, 0, 0); }, 256, 256);
 WATER_NRM.colorSpace = THREE.NoColorSpace; WATER_NRM.repeat.set(1, 1);
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x4a6a64, roughness: 0.14, metalness: 0.15, normalMap: WATER_NRM, normalScale: new THREE.Vector2(0.25, 0.25), envMapIntensity: 1.7 });
+// never draw water where you are looking at the inside of the canoe (the hull sits below the waterline, as a real one does)
+const noWaterInCanoe = m => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; return m; }; noWaterInCanoe(waterMat);
 function ribbon(nodes, i0, i1, extra, lift) { const pos = [], uv = [], idx = []; let k = 0;
   for (let i = i0; i <= i1; i++) { const n = nodes[i]; if (!n) break; const hw = n.w / 2 + extra; for (const s of [-1, 1]) { pos.push(n.x + -n.tz * hw * s, n.wl + lift, n.z + n.tx * hw * s); uv.push((s * hw) / 14, -((n.s || 0) + i * (n.trib ? DS : 0)) / 14); } if (k > 0) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } k++; }
   if (k < 2) return null; const cx = pos[0], cz = pos[2]; for (let i = 0; i < pos.length; i += 3) { pos[i] -= cx; pos[i + 2] -= cz; }

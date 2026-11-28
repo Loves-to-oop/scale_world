@@ -6,7 +6,7 @@ const CANOE_G = new THREE.Group(), HULL_G = new THREE.Group(); scene.add(CANOE_G
   for (let i = 0; i <= secs; i++) { const t = -1 + 2 * i / secs, H = hull(t), z = t * HULL_L / 2; for (let k = 0; k <= ring; k++) { const th = -Math.PI / 2 + Math.PI * k / ring, x = H.hw * Math.sin(th), y = H.sh - (H.d + H.sh) * Math.pow(Math.cos(th), 0.8) + H.rk; pos.push(x, y, z); } }
   for (let i = 0; i < secs; i++) for (let k = 0; k < ring; k++) { const a = i * (ring + 1) + k, b = a + ring + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const out = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2e5a3a, roughness: 0.45, side: THREE.FrontSide })), inn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3a6a46, roughness: 0.7, side: THREE.BackSide })); HULL_G.add(out, inn);
+  const out = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2e5a3a, roughness: 0.45, side: THREE.FrontSide })), inn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3a6a46, roughness: 0.7, side: THREE.BackSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp })); out.renderOrder = inn.renderOrder = -2; HULL_G.add(out, inn);
   const wood = M(0x9a6a3a, { roughness: 0.6 }), B = new Builder(); for (let i = 0; i < secs; i++) for (const s of [-1, 1]) { const t0 = -1 + 2 * i / secs, t1 = t0 + 2 / secs, h0 = hull(t0), h1 = hull(t1), x0 = s * h0.hw, x1 = s * h1.hw, y0 = h0.sh + h0.rk, y1 = h1.sh + h1.rk, z0 = t0 * HULL_L / 2, z1 = t1 * HULL_L / 2; const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0); B.box(0.035, 0.03, len + 0.01, (x0 + x1) / 2, (y0 + y1) / 2 + 0.01, (z0 + z1) / 2, 0x9a6a3a, Math.atan2(x1 - x0, z1 - z0), -Math.atan2(y1 - y0, Math.hypot(x1 - x0, z1 - z0))); }
   for (const [t, w, h] of [[-0.62, 0.05, 0.25], [0.55, 0.05, 0.22], [-0.05, 0.03, 0.02]]) { const H = hull(t); B.box(H.hw * 2 - 0.04, 0.03, t === -0.05 ? 0.07 : 0.24, 0, H.sh + H.rk - (t === -0.05 ? -0.0 : h * 0.6), t * HULL_L / 2, t === -0.05 ? 0x9a6a3a : 0x6a4a2a); }
   const trim = B.mesh(); HULL_G.add(trim); }
@@ -17,7 +17,7 @@ function splash(p, n) { for (let k = 0; k < n; k++) { const S = SPLASH.find(a =>
 // ---------- physics ----------
 // The hull: little drag going forward, a lot sideways (it tracks), damping in yaw. The paddle: drag of the blade against the water, wherever and however
 // you move it; the force and its turning moment act on the canoe. The current carries everything.
-const PHYS = { mass: 120, I: 230, KU: 14, CU: 4, KV: 380, CV: 60, KR: 70, CR: 110, CB: 75 };
+const PHYS = { mass: 120, I: 230, KU: 14, CU: 4, KV: 380, CV: 60, KR: 140, CR: 260, CB: 75 };
 const BLADE = { p: V3(0, 0, 0), prev: null, inWater: false, F: V3(0, 0, 0) }, AUTO = { phase: 0, side: 1, active: false, alt: true };
 let paddleF = [0, 0], paddleT = 0;
 function bladeForce(bp, prev, dt, wy, cur) { if (!prev) return null; const depth = clampN((wy - bp.y) / 0.25, 0, 1); if (depth <= 0) return null; const vx = (bp.x - prev.x) / dt - cur.cx, vz = (bp.z - prev.z) / dt - cur.cz, sp = Math.hypot(vx, vz); let fx = -PHYS.CB * depth * vx * sp, fz = -PHYS.CB * depth * vz * sp; const fm = Math.hypot(fx, fz); if (fm > 420) { fx *= 420 / fm; fz *= 420 / fm; } return [fx, fz]; }

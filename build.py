@@ -1007,8 +1007,9 @@ FL = FL[:i0] + """<div id="intro"><div class="card">
   carry around, locks on the big river that lower you to the next pool, towboats pushing barges, islands, herons, fallen trees.</p>
   <p>You paddle. The canoe moves from the force of your blade in the water: pull on the right and the bow swings left, the way a real canoe does;
   J-strokes, sweeps and back-paddling all work. The current carries you whether you paddle or not, at real speed.</p>
-  <p>In VR: hold the controllers like a paddle, one hand above the other, and pull the blade back through the water beside the canoe. Or push the left
-  stick to paddle for you (forward, back, or sideways to turn). Right stick snap-turns you in your seat. The wrist menu skips ahead to the next town, bridge or dam.</p>
+  <p>In VR the paddle is in your hands: hold the controllers as you would a real paddle, one hand above the other, reach forward, dip the blade in
+  beside the canoe and pull it back. Switch sides by raising the other hand to the top. No buttons. As the canoe turns, your view follows it in
+  small steps with a blink (the most comfortable way; smooth turning is on the wrist menu). The wrist menu also skips ahead to the next town, bridge or dam.</p>
   <p><kbd>A</kbd> paddle left, <kbd>D</kbd> right, <kbd>W</kbd> both sides, <kbd>S</kbd> back-paddle, <kbd>Q</kbd>/<kbd>E</kbd> sweep, <kbd>shift</kbd> harder, drag to look, <kbd>P</kbd> portage.</p>
   <p class="dim">The river and everything on it are made up, generated as you go (add ?seed=2 for another river). Click to begin.</p>
 </div></div>
