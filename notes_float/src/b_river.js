@@ -48,8 +48,8 @@ function growNode() { const g = GEN, r = RNG, s = g.s;
   const prev = NODES[NODES.length - 1]; g.x += tx * DS; g.z += tz * DS;
   // water level: gentle fall (steeper for small rivers), dam steps, slack water above dams; current faster in narrow water, slow in pools above dams
   const slope = clampN(0.0009 - w * 0.0000022, 0.00012, 0.0009); g.wl -= slope * DS; for (const d of g.dropAhead) if (!d.done && s >= d.s) { g.wl -= d.drop; d.done = true; }
-  let v = clampN(0.55 + w * 0.0018, 0.5, 1.25); const pool = FEATS.find(f => f.type === "dam" && f.s > s && f.s - s < 2500); if (pool) v *= lerpN(1, 0.35, smooth(2500, 300, pool.s - s));
-  const riffle = w < 60 ? Math.max(0, vnoise(s / 220, 4.4) - 0.55) * 2.2 : 0; v += riffle * 0.6;
+  let v = clampN(0.9 + w * 0.0028, 0.9, 1.95); const pool = FEATS.find(f => f.type === "dam" && f.s > s && f.s - s < 2500); if (pool) v *= lerpN(1, 0.35, smooth(2500, 300, pool.s - s));
+  const riffle = w < 60 ? Math.max(0, vnoise(s / 220, 4.4) - 0.55) * 2.2 : 0; v += riffle * 0.9;
   const n = { i: NODES.length, s, x: g.x, z: g.z, tx, tz, w, wl: g.wl, v, depth: clampN(0.8 + w * 0.025, 0.8, 9) * (1 - riffle * 0.5), kap: prev ? (psi - prev.psi) / DS : 0, psi, name: g.name, riffle };
   NODES.push(n); hashAdd(n); g.s += DS; }
 // tributaries: a short length of the other river coming in from the side, so you see it join

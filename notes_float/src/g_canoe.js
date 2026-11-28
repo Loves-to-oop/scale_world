@@ -17,7 +17,7 @@ function splash(p, n) { for (let k = 0; k < n; k++) { const S = SPLASH.find(a =>
 // ---------- physics ----------
 // The hull: little drag going forward, a lot sideways (it tracks), damping in yaw. The paddle: drag of the blade against the water, wherever and however
 // you move it; the force and its turning moment act on the canoe. The current carries everything.
-const PHYS = { mass: 120, I: 230, KU: 14, CU: 4, KV: 380, CV: 60, KR: 140, CR: 260, CB: 75 };
+const PHYS = { mass: 120, I: 230, KU: 6.5, CU: 2, KV: 380, CV: 60, KR: 140, CR: 260, CB: 100 };
 const BLADE = { p: V3(0, 0, 0), prev: null, inWater: false, F: V3(0, 0, 0) }, AUTO = { phase: 0, side: 1, active: false, alt: true };
 let paddleF = [0, 0], paddleT = 0;
 function bladeForce(bp, prev, dt, wy, cur) { if (!prev) return null; const depth = clampN((wy - bp.y) / 0.25, 0, 1); if (depth <= 0) return null; const vx = (bp.x - prev.x) / dt - cur.cx, vz = (bp.z - prev.z) / dt - cur.cz, sp = Math.hypot(vx, vz); let fx = -PHYS.CB * depth * vx * sp, fz = -PHYS.CB * depth * vz * sp; const fm = Math.hypot(fx, fz); if (fm > 420) { fx *= 420 / fm; fz *= 420 / fm; } return [fx, fz]; }

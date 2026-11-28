@@ -55,7 +55,7 @@ function updatePointer() { if (!renderer.xr.isPresenting || !PANEL.me.parent) re
 const _fU = V3(0, 0, 0), _fL = V3(0, 0, 0), _fD = V3(0, 0, 0), _fQ = new THREE.Quaternion();
 function seatPoint() { const [fx, fz] = fwdVec(); return [CANOE.x + fx * SEAT_OFF, CANOE.z + fz * SEAT_OFF]; }
 function autoBlade(dt, mode, side, hard) { // mode 1 forward, -1 back, 2 sweep; returns blade world position, and the top hand for drawing
-  const per = hard ? 0.95 : 1.3; AUTO.phase = (AUTO.phase + dt / per) % 1; const p = AUTO.phase, wy = CANOE.y; let x, y, z;
+  const per = hard ? 0.9 : 1.15; AUTO.phase = (AUTO.phase + dt / per) % 1; const p = AUTO.phase, wy = CANOE.y; let x, y, z;
   if (mode === 2) { const a = p < 0.6 ? lerpN(-0.15, Math.PI + 0.15, p / 0.6) : lerpN(Math.PI + 0.15, -0.15, (p - 0.6) / 0.4); x = side * (0.45 + 0.85 * Math.sin(a)); z = 0.95 * Math.cos(a); y = p < 0.6 ? wy - 0.28 : wy + 0.25; }
   else { const pw = p < 0.5, t = pw ? p / 0.5 : (p - 0.5) / 0.5; const zA = 0.8, zB = -0.45; if (pw) { z = mode > 0 ? lerpN(zA, zB, t) : lerpN(zB, zA, t); y = wy - 0.32 * Math.sin(Math.PI * clampN(t * 1.15, 0, 1)) - 0.05; } else { z = mode > 0 ? lerpN(zB, zA, t) : lerpN(zA, zB, t); y = wy + 0.08 + 0.22 * Math.sin(Math.PI * t); } x = side * 0.62; }
   const [sx, sz] = seatPoint(), [fx, fz] = fwdVec(), [rx, rz] = rightVec(); _fL.set(sx + fx * z + rx * x, y, sz + fz * z + rz * x); _fU.set(sx + fx * (z * 0.3 + 0.15) + rx * (x * 0.25), wy + 1.15, sz + fz * (z * 0.3 + 0.15) + rz * (x * 0.25)); return [_fL.clone(), _fU.clone()]; }
@@ -97,7 +97,7 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); f
   // where we are on the river; keep the world built around us
   const q = riverAt(CANOE.x, CANOE.z, 3); if (q && !q.n.trib) { CANOE.s = q.n.s + q.along; traveled += Math.max(0, CANOE.s - lastS); lastS = Math.max(lastS, CANOE.s); }
   ensureRiver(CANOE.s + 3500); if (rebase(CANOE.x, CANOE.z)) treesRebase();
-  const tilesLeft = updateTiles(CANOE.x, CANOE.z, fadeHold > 0 ? 40 : 5); updateTrees(CANOE.x, CANOE.z); if (frame % 3 === 0) updateFeatures(CANOE.s); if (frame % 10 === 0) updateWater(CANOE.s); if (frame % 300 === 0) pruneBehind(CANOE.s); updateTows(dt, CANOE.s); if (fadeHold > 0) { fadeHold--; if (tilesLeft > 0) fadeHold = Math.max(fadeHold, 2); }
+  const tilesLeft = updateTiles(CANOE.x, CANOE.z, fadeHold > 0 ? 40 : 5); updateTrees(CANOE.x, CANOE.z); if (frame % 3 === 0) updateFeatures(CANOE.s); if (frame % 10 === 0) { updateWater(CANOE.s); updateReeds(CANOE.s); } if (frame % 300 === 0) pruneBehind(CANOE.s); updateTows(dt, CANOE.s); if (fadeHold > 0) { fadeHold--; if (tilesLeft > 0) fadeHold = Math.max(fadeHold, 2); }
   // the canoe and you in it: bobbing a little, rolling with the paddle; you turn with the canoe, plus any snap turns of your own
   CANOE.y = currentWaterY(CANOE.x, CANOE.z); const bob = Math.sin(clock.elapsedTime * 1.3) * 0.012; CANOE.roll = lerpN(CANOE.roll, clampN(paddleT * -0.00004, -0.05, 0.05), 0.1);
   CANOE_G.position.set(CANOE.x - ORIGIN.x, CANOE.y + 0.23 + bob, CANOE.z - ORIGIN.z); CANOE_G.rotation.set(0, CANOE.psi + Math.PI, 0); HULL_G.rotation.z = CANOE.roll + Math.sin(clock.elapsedTime * 0.9) * 0.008;
@@ -108,7 +108,7 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); f
   if (blinkT >= 0) { blinkT += dt; if (blinkT > 0.06 && blinkStep) { VIEWPSI += blinkStep; blinkStep = 0; } BLINK.material.opacity = blinkT < 0.06 ? blinkT / 0.06 : Math.max(0, 1 - (blinkT - 0.06) / 0.08); BLINK.visible = true; if (blinkT > 0.14) { blinkT = -1; BLINK.visible = false; } }
   rig.rotation.y = VIEWPSI + Math.PI + USERYAW; if (!xrOn) camera.rotation.set(pitch, yaw, 0, "YXZ"); if (xrOn) HULL_G.rotation.z = 0;
   camera.getWorldPosition(SKY.position);
-  WATER_NRM.offset.y += dt * 0.06; FOAM.offset.y -= dt * 0.8;
+  waterMat.uniforms.time.value += dt; FOAM.offset.y -= dt * 0.8;
   for (const S of SPLASH) if (S.s.visible) { S.t -= dt; S.v.y -= 9.8 * dt; S.s.position.addScaledVector(S.v, dt); if (S.t <= 0) S.s.visible = false; }
   for (const [f, objs] of BUILT) if (f.type === "heron") { const G = objs[0], H = G.userData.heron, wp = G.localToWorld(H.bird.position.clone()), d = Math.hypot(wp.x + ORIGIN.x - CANOE.x, wp.z + ORIGIN.z - CANOE.z); if (d < 28 && !H.fly) H.fly = 0.01; if (H.fly) { H.fly += dt; H.bird.position.y += dt * 2.5; H.bird.position.z += dt * 6; H.bird.rotation.z = Math.sin(H.fly * 12) * 0.3; if (H.fly > 8) H.bird.visible = false; } }
   // the comfort vignette narrows the view while the canoe swings round

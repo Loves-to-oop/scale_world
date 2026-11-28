@@ -27,7 +27,10 @@ function forestAt(x, z, q, e, reg) { if (!q || e < 1.5) return 0; const nz = vno
 
 // ---------- terrain tiles around you, finer near and coarser far; built a few at a time ----------
 const TILE = 192, TILES = new Map(), TQ = [];
-const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+// a detail texture over the land: grass blades, soil and pebbles, tiled about every 6 m and tinted by the colour of the ground there
+const GROUND_TEX = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), r = mulberry(31); g.fillStyle = "#e4e4dc"; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 9000; i++) { const v = 170 + r() * 85; g.fillStyle = `rgba(${v},${v},${v * 0.95},0.5)`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); } for (let i = 0; i < 2600; i++) { const x = r() * 256, y = r() * 256, v = 150 + r() * 105; g.strokeStyle = `rgba(${v * 0.9},${v},${v * 0.8},0.55)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 6); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(32, 32); return t; })();
+const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: GROUND_TEX, roughness: 0.95, metalness: 0 });
 function buildTile(i, j, segs) { const g = new THREE.PlaneGeometry(TILE, TILE, segs, segs).rotateX(-Math.PI / 2), p = g.attributes.position, cols = new Float32Array(p.count * 3), wx0 = (i + 0.5) * TILE, wz0 = (j + 0.5) * TILE;
   for (let k = 0; k < p.count; k++) { const x = p.getX(k) + wx0, z = p.getZ(k) + wz0, L = landAt(x, z); let y = L.y; if (segs < 40 && L.q && (L.col === COL.forest || L.col === COL.pine || L.col === COL.swamp)) y += 13 * smooth(6, 30, L.e) * (0.8 + 0.25 * vnoise(x / 25, z / 25)); p.setY(k, y); const c = L.col, sh = 0.04 * vnoise(x / 9, z / 9); cols[k * 3] = c.r + sh; cols[k * 3 + 1] = c.g + sh; cols[k * 3 + 2] = c.b + sh; }
   g.setAttribute("color", new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, groundMat); m.receiveShadow = false; place(m, wx0, wz0); return m; }
