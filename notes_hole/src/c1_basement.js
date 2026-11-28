@@ -2,7 +2,7 @@
 // ---------- the basement: a standard late-1980s Midwestern basement under the whole house, unfinished. Concrete-block walls on a footing, a slab
 // floor with saw-cut joints, 2x10 floor joists on a steel I-beam and posts, the furnace and ductwork, the water heater, gas and water lines,
 // the breaker panel, a sump pit, hopper windows in window wells, the laundry corner, shelves, a workbench, and the stairs up.
-const BGRP = new THREE.Group();
+const BGRP = new THREE.Group(), BASE_I0 = HOLE.children.length;
 function mergeGroup(grp) { grp.updateMatrixWorld(true); const by = new Map(); grp.traverse(o => { if (o.isMesh) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   for (const [mat, list] of by) { const pos = [], nor = [], uv = []; for (const o of list) { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals(); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); if (g.attributes.uv) uv.push(...g.attributes.uv.array); else for (let i = 0; i < g.attributes.position.count; i++) uv.push(0, 0); }
     const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); mg.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); mg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); addU(new THREE.Mesh(mg, mat)); } }
@@ -62,3 +62,4 @@ function mergeGroup(grp) { grp.updateMatrixWorld(true); const by = new Map(); gr
   const bulbM = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xfff0c8, emissiveIntensity: 2 }); for (const [x, z] of [[-1.5, -1.0], [3.0, -1.0], [6.2, -4.6], [-2.4, -4.5]]) { C(0.06, 0.05, M(0xf0ece0, { roughness: 0.3 }), x, JB - 0.025, z, 0, 0, 16, 0.045); const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10).scale(1, 1.3, 1), bulbM); b.position.set(x, JB - 0.1, z); BGRP.add(b); C(0.0015, 0.5, M(0xb0a070, { metalness: 0.8 }), x + 0.02, JB - 0.32, z, 0, 0, 4); }
   mergeGroup(BGRP);
   const bl = new THREE.PointLight(0xffe8c0, 7, 14, 1.5); bl.position.set(2.0, JB - 0.2, -1.2); HOLE.add(bl); }
+const BASE_OBJS = HOLE.children.slice(BASE_I0).filter(o => !o.isLight);

@@ -4,7 +4,7 @@
 // and dining area through a cased opening and the hall to the bedrooms beyond. Everything here stays put, so as you climb down it rises above you.
 const ROOM = new THREE.Group(); scene.add(ROOM);
 const CEIL = 2.44, WT = 0.12, LR = [-3.4, 2.1, -2.6, 1.7];
-const HM = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
+const HM_CACHE = new Map(), HM = (c, o = {}) => { const plain = !Object.values(o).some(v => v && typeof v === "object"), key = plain ? c + JSON.stringify(o) : null; if (key && HM_CACHE.has(key)) return HM_CACHE.get(key); const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o }); if (key) HM_CACHE.set(key, m); return m; };
 const noiseTex = (base, spots, n, rx, ry, size = 2) => { const t = texOf((g) => { g.fillStyle = base; g.fillRect(0, 0, 256, 256); for (let i = 0; i < n; i++) { g.fillStyle = spots[i % spots.length]; g.fillRect(Math.random() * 256, Math.random() * 256, size, size); } }); t.repeat.set(rx, ry); return t; };
 const T_CARPET = noiseTex("#b8a88e", ["rgba(90,75,55,0.35)", "rgba(230,220,200,0.35)", "rgba(140,120,95,0.3)"], 9000, 4, 4);
 const T_CEIL = noiseTex("#ecebe6", ["rgba(160,160,155,0.35)", "rgba(255,255,255,0.6)"], 7000, 6, 6, 2.5);
@@ -100,3 +100,8 @@ const H_RECTS = [[-3.4, 2.1, -2.6, 1.7], [-3.4, 1.15, -6.0, -2.6], [1.15 + WT, 2
 const H_BLOCK = [[-3.4, -2.42, -1.85, 1.5], [-2.08, -1.48, -0.82, 0.42], [LR[1] - 0.47, 2.1, -1.22, 0.42], [-0.05, 0.95, -2.6, -1.5], [0.85, 1.15, -2.5, -2.2], [-3.4, 1.1, -6.0, -5.25], [-2.35, -0.85, -4.3, -2.9], [LR[0], LR[0] + 0.45, LR[3] - 0.45, LR[3]]];
 function HOUSE_OK(x, z) { const m = 0.22; const inR = H_RECTS.some(([a, b, c, d]) => x > a + m && x < b - m && z > c + m && z < d - m) || H_DOORS.some(([a, b, c, d]) => x > a + m && x < b - m && z > c && z < d); return inR && !H_BLOCK.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m); }
 const HEMI = new THREE.HemisphereLight(0xfff8f0, 0x3a3028, 0.3); scene.add(HEMI);
+// draw the house cheaply: everything that never moves is merged into one mesh per material (the fan and the TV picture stay separate)
+{ ROOM.updateMatrixWorld(true); const keep = new Set(); FAN.traverse(o => keep.add(o)); ROOM.traverse(o => { if (o.isMesh && o.material && o.material.map === TVT) keep.add(o); }); const by = new Map();
+  ROOM.traverse(o => { if (!o.isMesh || o.isInstancedMesh || keep.has(o) || Array.isArray(o.material)) return; if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); });
+  for (const [mat, list] of by) { if (list.length < 2) continue; const pos = [], nor = [], uv = []; for (const o of list) { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals(); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); if (g.attributes.uv) uv.push(...g.attributes.uv.array); else for (let i = 0; i < g.attributes.position.count; i++) uv.push(0, 0); o.parent.remove(o); }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); mg.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); mg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); ROOM.add(new THREE.Mesh(mg, mat)); } }
