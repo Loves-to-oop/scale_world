@@ -917,6 +917,26 @@ _cc2 = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in
 (HERE / "tech.html").write_text(TC.replace("__THREE__", three).replace("__SCENE__", _cc2 + (HERE / "tech.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote tech.html")
 
+# Neanderthals at Neumark-Nord, about 125,000 years ago (VR)
+ND = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Neanderthals at Neumark-Nord, 125,000 years ago</title>").replace("background:#c8d4d8", "background:#2a2418")
+i0, i1 = ND.index('<div id="intro">'), ND.index('<button id="vr">')
+ND = ND[:i0] + """<div id="intro"><div class="card">
+  <h1>Neanderthals at Neumark-Nord, 125,000 years ago</h1>
+  <p>A summer day by a small lake near what is now Halle, in Germany, in the warm Eemian interglacial. A Neanderthal group is working the carcass of a
+  straight-tusked elephant, a bull about 4 m tall: cutting meat with flint flakes, smashing bones for marrow and fat, knapping new flakes, keeping the fire,
+  fetching wood, and keeping watch on the lions resting on a rise across the grassland. At this lake, archaeologists found the butchered bones of about 70 such elephants.</p>
+  <p>You walk among them unseen. Around you: oak, lime, elm and hazel woods, alder and willow at the water, reeds, fallow deer, aurochs, more elephants across the lake,
+  pond turtles basking on a log, a white-tailed eagle overhead.</p>
+  <p>They talk as they work, and you hear each voice from where they are. <b>No one knows how Neanderthals spoke:</b> the words are an invented language,
+  and the subtitles give a translation of the kinds of things people doing this plausibly said.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>shift</kbd> to hurry), drag to look; the list on the right takes you to places. In VR: left stick walks, right stick turns in steps, the left-wrist menu takes you to places and turns the translations on and off.</p>
+  <p class="dim">Grass photo texture: ambientCG (CC0). Click to begin.</p>
+</div></div>
+""" + ND[i1:]
+_cc3 = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["grass", "concrete"]) + "};\n"
+(HERE / "neanderthals.html").write_text(ND.replace("__THREE__", three).replace("__SCENE__", _cc3 + (HERE / "neanderthals.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote neanderthals.html")
+
 # Catch on other worlds: play catch in VR under the gravity of Earth, the Moon, Mars, Jupiter, the Sun or zero g
 CT = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Catch on other worlds</title>").replace("background:#c8d4d8", "background:#141822")
 i0, i1 = CT.index('<div id="intro">'), CT.index('<button id="vr">')
