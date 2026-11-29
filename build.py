@@ -905,7 +905,8 @@ TC = TC[:i0] + """<div id="intro"><div class="card">
   <p>Working machines at their real size, one at a time, on your floor in mixed reality: a fighter's jet engine (a Pratt & Whitney F100) cut open, with its spools spinning,
   the air heating through it and the afterburner lit; a Roman ballista to wind back and loose; Bronze Age casting with pot bellows, a crucible and a stone mould;
   a river turning a waterwheel whose cams work the bellows of a blacksmith's forge; a car's four-cylinder engine; a five-speed manual gearbox;
-  a medieval tower clock seen from inside, with its verge and foliot, striking the hours on a bell; and Gutenberg's printing press.</p>
+  a medieval tower clock seen from inside, with its verge and foliot, striking the hours on a bell; Gutenberg's printing press; Archimedes' screw;
+  Morse's telegraph; a treadle sewing machine; and Babbage's Difference Engine No. 2.</p>
   <p>Point at a spot on your floor and pull the trigger to set the machine there. Then work it with your hands: grab with the grip to pick things up, turn cranks and windlasses and pull levers;
   poke buttons, or point at them and pull the trigger. A sign beside each machine tells you what it is and what to try. The wrist menu lists every machine, names the parts and slows the fast ones down.</p>
   <p>On a computer: drag to walk round it, scroll to come closer, pick and run machines from the list. <kbd>←</kbd><kbd>→</kbd> change machine, <kbd>N</kbd> part names, <kbd>S</kbd> slow motion.</p>
