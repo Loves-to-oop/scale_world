@@ -12,7 +12,12 @@ const RND = mulberry(2024);
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
 const VCM = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
 const texOf = (draw, w = 256, h = 256) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
-const HEMI = new THREE.HemisphereLight(0xdfeaf6, 0x7a7060, 1.25); scene.add(HEMI); const KEY = new THREE.DirectionalLight(0xfff4e4, 2.2); KEY.position.set(-0.45, 0.75, 0.5); scene.add(KEY);
+const HEMI = new THREE.HemisphereLight(0xdfeaf6, 0x7a7060, 0.85); scene.add(HEMI); const KEY = new THREE.DirectionalLight(0xfff4e4, 2.8); const SUN_DIR = V3(-0.74, 0.56, -0.38).normalize(); KEY.position.copy(SUN_DIR); scene.add(KEY, KEY.target);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; KEY.castShadow = true; KEY.shadow.mapSize.set(2048, 2048); KEY.shadow.bias = -0.0004; KEY.shadow.normalBias = 0.6;
+// photo textures (CC0, from ambientCG), tiled at their real size
+const CC0_TEX = {}; const ccTex = (name, tile = 1) => { const t = new THREE.TextureLoader().load(CC0[name]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(tile, tile); return t; };
+// a box whose texture repeats every tileW by tileH metres, whatever its size
+function boxUV(w, h, d, tileW, tileH) { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, spans = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * spans[f][0] / tileW, uv.getY(i) * spans[f][1] / tileH); } return g; }
 // a smooth body grown along a spine: at each spine point an ellipse (rx sideways, ry up), coloured by colorFn(t along, angle around, height -1..1)
 function loft(spine, radii, colorFn, segs = 14, capEnds = true) { const pos = [], col = [], uv = [], idx = [], n = spine.length, c = new THREE.Color();
   for (let i = 0; i < n; i++) { const p = spine[i], T = spine[Math.min(n - 1, i + 1)].clone().sub(spine[Math.max(0, i - 1)]).normalize(), side = V3().crossVectors(T, UP); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); const up = V3().crossVectors(side, T).normalize(); const [rx, ry] = radii[i];

@@ -891,10 +891,11 @@ BY = BY[:i0] + """<div id="intro"><div class="card">
   their real speeds, so an ant runs at 300 m/s here (<kbd>T</kbd> slows time).</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> run &nbsp;&middot;&nbsp; <kbd>space</kbd> jump (up, when flying) &nbsp;&middot;&nbsp; <kbd>C</kbd> down &nbsp;&middot;&nbsp; <kbd>G</kbd> fly on / off &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels on / off &nbsp;&middot;&nbsp; <kbd>M</kbd> places in the yard (<kbd>1</kbd>-<kbd>0</kbd>, <kbd>N</kbd>) &nbsp;&middot;&nbsp; <kbd>T</kbd> slow time<br>
   In VR: left stick walk or fly (left trigger fast), right stick turn, and up / down when flying; <b>A</b> or right trigger: what is that?; <b>B</b> fly on / off; <b>X</b> slow time; <b>Y</b> next place; click the left stick: labels on / off</p>
-  <p class="dim">Click to begin.</p>
+  <p class="dim">Stone, granite, marble, glass and grass photo textures: ambientCG (CC0). Click to begin.</p>
 </div></div>
 """ + BY[i1:]
-(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
+_cc = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["sandstone", "granite", "marble", "glass_white", "glass_dark", "grass", "concrete"]) + "};\n"
+(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", _cc + (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote backyard.html")
 
 # Catch on other worlds: play catch in VR under the gravity of Earth, the Moon, Mars, Jupiter, the Sun or zero g
@@ -1119,12 +1120,14 @@ BY = BY[:i0] + """<div id="intro"><div class="card">
   a Boeing 747, the International Space Station, the Statue of Liberty, the tallest Douglas fir and the tallest coast redwood, Saturn V and Starship, the Washington Monument,
   Notre-Dame, the Colosseum, Cologne Cathedral, the Gateway Arch, the Great Pyramid, the Eiffel Tower, the Empire State Building, One World Trade Center, the Burj Khalifa,
   and the Hindenburg drifting over.</p>
-  <p>Pick one at a time from the wrist menu (or flick the right stick): each stands straight out from your porch, as near as it can be and still fit in your view.
-  Or show them all together, the small ones near and the biggest far back, the Burj Khalifa 2.3 km away. Look at one to learn how big it is.</p>
-  <p>The headset can't hide them behind your real trees and houses, so they always show in front. Set how high your porch is above the yard in the menu.</p>
-  <p>Drag to look, scroll to zoom like binoculars, <kbd>←</kbd><kbd>→</kbd> previous and next, <kbd>A</kbd> all together, <kbd>N</kbd> name tags.</p>
-  <p class="dim">Click to begin.</p>
+  <p>Point your controller at a spot on the ground in your backyard and pull the trigger: the one you've picked stands right there, at its real size, and stays there however you move or look.
+  Push the right stick forward or back to move it farther or closer; flick it left or right for the next one; or point and pull the trigger again to move the spot.
+  The sun casts its shadow onto your real lawn, and a 1.75 m person stands at its foot for scale. Or show them all together, fanned out behind the spot.</p>
+  <p>The headset can't hide them behind your real trees and houses, so they always show in front.</p>
+  <p>Drag to look, click the ground to put it there, <kbd>↑</kbd><kbd>↓</kbd> farther and closer, <kbd>←</kbd><kbd>→</kbd> previous and next, <kbd>A</kbd> all together, scroll to zoom.</p>
+  <p class="dim">Stone, granite, marble, glass and grass photo textures: ambientCG (CC0). Click to begin.</p>
 </div></div>
 """ + BY[i1:]
-(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
+_cc = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["sandstone", "granite", "marble", "glass_white", "glass_dark", "grass", "concrete"]) + "};\n"
+(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", _cc + (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote backyard.html")
