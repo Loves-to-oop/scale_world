@@ -1091,3 +1091,21 @@ AR = AR[:i0] + """<div id="intro"><div class="card">
 """ + AR[i1:]
 (HERE / "airport.html").write_text(AR.replace("__THREE__", three).replace("__SCENE__", (HERE / "airport.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote airport.html")
+
+# A 100-ft spiral staircase in your room: step in, the door shuts, climb to a lookout over farmland (mixed reality)
+SS = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A spiral staircase, 100 ft up</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = SS.index('<div id="intro">'), SS.index('<button id="vr">')
+SS = SS[:i0] + """<div id="intro"><div class="card">
+  <h1>A spiral staircase, 100 ft up</h1>
+  <p>A round stone tower stands in your living room, its oak door open. Step inside and the door swings shut behind you. Then climb:
+  160 stone steps wind round a central column, 100 ft up, lit by wall lamps, past slit windows that look out over your roof and then over the treetops.</p>
+  <p>At the top an open lookout deck stands above your house, with farmland in every direction: corn and soybean fields, gravel roads a mile apart,
+  red barns and grain bins, a creek lined with trees, a small town's grain elevator and water tower, and wind turbines on the horizon. From 100 ft up the horizon is about 12 miles away.</p>
+  <p>In mixed reality the tower is in your own room. Once you're inside and the door has shut, climb with the left stick (forward goes up) or by walking round the column.
+  Coming back down, the door opens when you're at the bottom again.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (inside the tower W climbs and S goes down), <kbd>←</kbd><kbd>→</kbd> turn, drag to look.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + SS[i1:]
+(HERE / "stairs.html").write_text(SS.replace("__THREE__", three).replace("__SCENE__", (HERE / "stairs.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote stairs.html")
