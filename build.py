@@ -1036,3 +1036,22 @@ KS = KS[:i0] + """<div id="intro"><div class="card">
 """ + KS[i1:]
 (HERE / "spring.html").write_text(KS.replace("__THREE__", three).replace("__SCENE__", (HERE / "spring.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote spring.html")
+
+# A 12-inch desk globe in the living room, and every world out to Jupiter at the same scale (mixed reality)
+GB = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A 12-inch globe and the worlds out to Jupiter</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = GB.index('<div id="intro">'), GB.index('<button id="vr">')
+GB = GB[:i0] + """<div id="intro"><div class="card">
+  <h1>A 12-inch globe, and everything out to Jupiter</h1>
+  <p>A 12-inch desk globe sits on a desk in your living room, and every world out to Jupiter is beside it at the same scale, 1 : 41.8 million,
+  down to Amalthea. Only the sizes are to scale: at this scale the distances would be kilometres, so they are all here in the room.</p>
+  <p>On the desk: the globe, the Moon (8.3 cm), and a tray of the twelve biggest asteroids, from Ceres (2.3 cm) down to Psyche and Hektor (about half a
+  centimetre). On a sideboard: Mercury (11.7 cm), Venus (29 cm) and Mars (16 cm). On the floor: Jupiter, 3.42 m across, rising through your ceiling,
+  with Io, Europa, Ganymede and Callisto on a table in front of it, and Amalthea, 6 mm long, on its real orbit 4.3 m from Jupiter's centre.</p>
+  <p>In mixed reality they are set out in your own room; squeeze the grip by any small world to pick it up and look closely, and let go to put it back.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look, click a name in the list to go and see it, <kbd>L</kbd> labels, <kbd>P</kbd> spin speed.</p>
+  <p class="dim">Maps: NASA, JPL, USGS (Cassini, Viking, MESSENGER, Voyager, Galileo); Io, Venus's clouds, Ganymede, Ceres and the asteroids are drawn. Click to begin.</p>
+</div></div>
+""" + GB[i1:]
+_gt = "".join(f'const {k} = "{img(f)}";\n' for k, f in [("EARTH_JPG", "earth.jpg"), ("MOON_JPG", "moon.jpg"), ("JUPITER_JPG", "jupiter.jpg"), ("MARS_JPG", "mars.jpg"), ("MERCURY_JPG", "mercury.jpg"), ("EUROPA_JPG", "europa.jpg"), ("CALLISTO_JPG", "callisto.jpg")])
+(HERE / "globe.html").write_text(GB.replace("__THREE__", three).replace("__SCENE__", _gt + (HERE / "globe.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote globe.html")

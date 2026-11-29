@@ -1,0 +1,31 @@
+// globe.js -- A 12-inch desk globe in your living room, in mixed reality, and every world out to Jupiter beside it at the same scale (1 : 41.8 million):
+// the Moon, Mercury, Venus and Mars, the twelve biggest asteroids, Jupiter 3.4 m across standing on your floor and rising through your ceiling, its four
+// big moons, and Amalthea, 6 mm long, on its real orbit 4.3 m from Jupiter's centre. Sizes only: at this scale the distances would be kilometres.
+// Pick up any of the small worlds to look closely. Built into globe.html by build.py.
+const IS_HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(Math.min(devicePixelRatio, IS_HEADSET ? 1 : 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.xr.enabled = true; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.005, 200), rig = new THREE.Group(); rig.add(camera); scene.add(rig); camera.position.set(0, 1.6, 0);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), clampN = THREE.MathUtils.clamp, lerpN = THREE.MathUtils.lerp, UP = V3(0, 1, 0);
+const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hash3 = (x, y, z) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1103515245); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function vn3(x, y, z) { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf), L = lerpN; return L(L(L(hash3(xi, yi, zi), hash3(xi + 1, yi, zi), u), L(hash3(xi, yi + 1, zi), hash3(xi + 1, yi + 1, zi), u), v), L(L(hash3(xi, yi, zi + 1), hash3(xi + 1, yi, zi + 1), u), L(hash3(xi, yi + 1, zi + 1), hash3(xi + 1, yi + 1, zi + 1), u), v), w) * 2 - 1; }
+const fbm3 = (x, y, z, o = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * vn3(x * f, y * f, z * f); f *= 2.05; a *= 0.5; } return s; };
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
+const texOf = (draw, w = 256, h = 256) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const imgTex = (src) => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// the scale: a 12-inch Earth. 1 km of real size = KM metres here
+const KM = 0.3048 / 12742;
+// the room light: soft light from above, and a window
+scene.add(new THREE.HemisphereLight(0xfff8f0, 0x8a7a6a, 1.4)); const KEY = new THREE.DirectionalLight(0xfff4e6, 1.6); KEY.position.set(-2, 4, 3); scene.add(KEY);
+const ROOMG = new THREE.Group(); scene.add(ROOMG); const LAYOUT = new THREE.Group(); scene.add(LAYOUT);
+
+// ---------- drawn surfaces where no good map exists: Venus's clouds, Io, Ganymede, Ceres, Vesta, and the asteroids ----------
+function sphereTex(fn, w = 1024, h = 512) { return texOf((g, W, H) => { const img = g.createImageData(W, H); for (let y = 0; y < H; y++) { const lat = (0.5 - y / H) * Math.PI; for (let x = 0; x < W; x++) { const lon = x / W * Math.PI * 2, px = Math.cos(lat) * Math.cos(lon), py = Math.sin(lat), pz = Math.cos(lat) * Math.sin(lon), c = fn(px, py, pz, lat, lon), i = (y * W + x) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; } } g.putImageData(img, 0, 0); }, w, h); }
+const VENUS_T = sphereTex((x, y, z, lat) => { const b = fbm3(x * 2, y * 7, z * 2, 4) * 0.5 + Math.sin(lat * 9 + fbm3(x * 3, y * 3, z * 3) * 3) * 0.12, v = 0.84 + b * 0.18; return [235 * v, 214 * v, 160 * v]; }, 512, 256);
+const IO_T = sphereTex((x, y, z, lat) => { const n = fbm3(x * 3, y * 3, z * 3, 5), m = fbm3(x * 9 + 5, y * 9, z * 9, 3); let r = 228, g = 206, b = 96; if (n > 0.18) { r = 236; g = 232; b = 200; } else if (n < -0.25) { r = 196; g = 134; b = 52; } if (Math.abs(lat) > 1.0) { r *= 0.8; g *= 0.72; b *= 0.6; } const spot = vn3(x * 14, y * 14, z * 14); if (spot > 0.72) { r = 40; g = 30; b = 22; } else if (spot > 0.62) { r = 190; g = 70; b = 30; } const k = 0.92 + m * 0.1; return [r * k, g * k, b * k]; });
+const GANY_T = sphereTex((x, y, z, lat) => { const dark = fbm3(x * 2.2, y * 2.2, z * 2.2, 4) > 0.05, groove = Math.abs(Math.sin((x + y * 0.4) * 60 + fbm3(x * 5, y * 5, z * 5) * 6)) < 0.25, cr = vn3(x * 20, y * 20, z * 20) > 0.75; let v = dark ? 0.42 : 0.66; if (!dark && groove) v -= 0.08; if (cr) v += 0.3; if (Math.abs(lat) > 1.05) v += 0.2; v += fbm3(x * 10, y * 10, z * 10) * 0.06; return [170 * v + 20, 150 * v + 20, 128 * v + 18]; });
+const ROCK_T = (base, seed, bright = 0) => sphereTex((x, y, z) => { let v = 0.75 + fbm3(x * 4 + seed, y * 4, z * 4, 4) * 0.25; const c = vn3(x * 16 + seed, y * 16, z * 16); if (c > 0.6) v -= 0.18; if (c > 0.66) v += 0.1; if (bright && vn3(x * 3 + seed, y * 3, z * 3) > 0.83) v = 1.6; return [base[0] * v, base[1] * v, base[2] * v]; }, 512, 256);
+// a lumpy, non-round body: an icosphere pushed in and out, stretched to the body's three axes, and dented by craters
+function lumpy(a, b, c, rough, seed, extra) { const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)).normalize(); let k = 1 + rough * fbm3(v.x * 2 + seed, v.y * 2, v.z * 2, 4); const cr = vn3(v.x * 7 + seed, v.y * 7, v.z * 7); if (cr > 0.55) k -= (cr - 0.55) * rough * 1.5; if (extra) k = extra(v, k); p.setXYZ(i, v.x * k * a, v.y * k * b, v.z * k * c); } g.computeVertexNormals(); return g; }
