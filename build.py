@@ -1097,13 +1097,13 @@ SS = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A spi
 i0, i1 = SS.index('<div id="intro">'), SS.index('<button id="vr">')
 SS = SS[:i0] + """<div id="intro"><div class="card">
   <h1>A spiral staircase, 100 ft up</h1>
-  <p>A round stone tower stands in your living room, its oak door open. Step inside and the door swings shut behind you. Then climb:
-  160 stone steps wind round a central column, 100 ft up, lit by wall lamps, past slit windows that look out over your roof and then over the treetops.</p>
-  <p>At the top an open lookout deck stands above your house, with farmland in every direction: corn and soybean fields, gravel roads a mile apart,
-  red barns and grain bins, a creek lined with trees, a small town's grain elevator and water tower, and wind turbines on the horizon. From 100 ft up the horizon is about 12 miles away.</p>
-  <p>In mixed reality the tower is in your own room. Once you're inside and the door has shut, climb with the left stick (forward goes up) or by walking round the column.
+  <p>A home spiral staircase, 5 ft across, stands in your room in its own round plastered shaft, with an ordinary white door. Step inside and the door shuts behind you.
+  Then climb: 160 oak treads round a steel centre pole, 7½ inches each, 100 ft up, past a wall light every turn and casement windows that look out over your roof and then over the treetops.</p>
+  <p>At the top a small lookout deck stands above your house roof, with farmland in every direction: corn and soybean fields, gravel roads a mile apart,
+  red barns and grain bins, a creek lined with trees, a small town's grain elevator and water tower, and wind turbines on the horizon. From 100 ft the horizon is about 12 miles away.</p>
+  <p>In mixed reality the staircase is in your own room (it needs a clear circle about 6 ft across). Once the door has shut, climb with the left stick (forward goes up) or by walking round the pole.
   Coming back down, the door opens when you're at the bottom again.</p>
-  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (inside the tower W climbs and S goes down), <kbd>←</kbd><kbd>→</kbd> turn, drag to look.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (inside, W climbs and S goes down), <kbd>←</kbd><kbd>→</kbd> turn, drag to look.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + SS[i1:]
