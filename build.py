@@ -1016,3 +1016,23 @@ FL = FL[:i0] + """<div id="intro"><div class="card">
 """ + FL[i1:]
 (HERE / "float.html").write_text(FL.replace("__THREE__", three).replace("__SCENE__", (HERE / "float.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote float.html")
+
+# A karst spring in the room: mixed reality, with a flooded basin and underwater caves
+KS = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A spring in the floor: karst and underwater caves</title>").replace("background:#c8d4d8", "background:#10242a")
+i0, i1 = KS.index('<div id="intro">'), KS.index('<button id="vr">')
+KS = KS[:i0] + """<div id="intro"><div class="card">
+  <h1>A spring in the floor</h1>
+  <p>A spring opens in your floor: a rocky edge, and a few inches down, water so clear it hardly looks wet. Below the floor is a flooded limestone
+  basin lit by beams of light from the opening, eelgrass and sunfish, and at the bottom the vent where the spring rises out of the rock. Beyond the vent
+  is a cave: passages dissolved in the limestone, wider than they are tall, with white sand floors, scalloped walls, fossil sand dollars, a big room,
+  a room of stalactites drowned when the sea rose after the ice age, blind cave crayfish, and a shaft dropping away into the dark.</p>
+  <p>It is modelled on the springs of the Floridan aquifer: water at 72 °F all year, visibility often over 100 ft, Ocala Limestone about 35 to 40 million
+  years old. Follow the cave divers' guideline; its arrows point the way out. The spring's flow pushes you back toward the vent.</p>
+  <p>In mixed reality the spring opens in your own floor. Without passthrough it opens in a woodland clearing. Dive in from the wrist menu, then sweep your
+  arms back to swim (no buttons); the right stick moves you up and down and snap-turns; your dive light is in your right hand.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk or swim, <kbd>R</kbd>/<kbd>F</kbd> up/down, drag to look, <kbd>Enter</kbd> dive in or back to the surface, <kbd>L</kbd> light.</p>
+  <p class="dim">The spring and its caves are made up, but the rock, the water and what lives in it are real. Click to begin.</p>
+</div></div>
+""" + KS[i1:]
+(HERE / "spring.html").write_text(KS.replace("__THREE__", three).replace("__SCENE__", (HERE / "spring.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote spring.html")
