@@ -922,19 +922,19 @@ ND = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Neand
 i0, i1 = ND.index('<div id="intro">'), ND.index('<button id="vr">')
 ND = ND[:i0] + """<div id="intro"><div class="card">
   <h1>Neanderthals at Neumark-Nord, 125,000 years ago</h1>
-  <p>A summer day by a small lake near what is now Halle, in Germany, in the warm Eemian interglacial. A Neanderthal group is working the carcass of a
-  straight-tusked elephant, a bull about 4 m tall: cutting meat with flint flakes, smashing bones for marrow and fat, knapping new flakes, keeping the fire,
-  fetching wood, and keeping watch on the lions resting on a rise across the grassland. At this lake, archaeologists found the butchered bones of about 70 such elephants.</p>
-  <p>You walk among them unseen. Around you: oak, lime, elm and hazel woods, alder and willow at the water, reeds, fallow deer, aurochs, more elephants across the lake,
-  pond turtles basking on a log, a white-tailed eagle overhead.</p>
-  <p>They talk as they work, and you hear each voice from where they are. <b>No one knows how Neanderthals spoke:</b> the words are an invented language,
-  and the subtitles give a translation of the kinds of things people doing this plausibly said.</p>
-  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>shift</kbd> to hurry), drag to look; the list on the right takes you to places. In VR: left stick walks, right stick turns in steps, the left-wrist menu takes you to places and turns the translations on and off.</p>
-  <p class="dim">Grass photo texture: ambientCG (CC0). Click to begin.</p>
+  <p>A summer's day by a small lake near what is now Halle, in Germany, in the warm Eemian interglacial. A Neanderthal group of eight works the carcass of a
+  straight-tusked elephant: cutting meat, smashing bones for marrow and fat, knapping flint, keeping the fire. At noon they eat; in the afternoon the men stalk fallow deer
+  and the women and the child gather plants while the old man renders fat; in the evening they eat and talk round the fire while hyenas circle the carcass; at night they sleep.
+  At this lake, archaeologists found the butchered bones of about 70 such elephants.</p>
+  <p>Walk among them unseen, follow one of them through the day, swim across the lake, and look at any animal, tree or person to see what it is.
+  The time runs 30 times fast (a day in 48 minutes): change it in the menu.</p>
+  <p><b>No one knows how Neanderthals spoke:</b> the words are an invented language, and the subtitles give a translation of the kinds of things people doing this plausibly said.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>shift</kbd> to hurry), drag to look; the list on the right goes places, follows people and sets the time. In VR: left stick walks, right stick turns in steps, the left-wrist menu does the rest.</p>
+  <p class="dim">Grass photo texture: ambientCG (CC0). Globe: NASA Blue Marble. Click to begin.</p>
 </div></div>
 """ + ND[i1:]
 _cc3 = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["grass", "concrete"]) + "};\n"
-(HERE / "neanderthals.html").write_text(ND.replace("__THREE__", three).replace("__SCENE__", _cc3 + (HERE / "neanderthals.js").read_text(encoding="utf-8")), encoding="utf-8")
+(HERE / "neanderthals.html").write_text(ND.replace("__THREE__", three).replace("__SCENE__", _cc3 + f'const EARTH_JPG = "{img("earth.jpg")}";\n' + (HERE / "neanderthals.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote neanderthals.html")
 
 # Catch on other worlds: play catch in VR under the gravity of Earth, the Moon, Mars, Jupiter, the Sun or zero g
