@@ -1109,3 +1109,22 @@ SS = SS[:i0] + """<div id="intro"><div class="card">
 """ + SS[i1:]
 (HERE / "stairs.html").write_text(SS.replace("__THREE__", three).replace("__SCENE__", (HERE / "stairs.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote stairs.html")
+
+# Giants beyond the backyard, at their real size (mixed reality)
+BY = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Giants beyond your backyard, at real size</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = BY.index('<div id="intro">'), BY.index('<button id="vr">')
+BY = BY[:i0] + """<div id="intro"><div class="card">
+  <h1>Giants beyond your backyard</h1>
+  <p>Stand on your back porch in mixed reality and see enormous things standing out past your yard at their real size: the Apollo Lunar Module and Command Module,
+  a Boeing 747, the International Space Station, the Statue of Liberty, the tallest Douglas fir and the tallest coast redwood, Saturn V and Starship, the Washington Monument,
+  Notre-Dame, the Colosseum, Cologne Cathedral, the Gateway Arch, the Great Pyramid, the Eiffel Tower, the Empire State Building, One World Trade Center, the Burj Khalifa,
+  and the Hindenburg drifting over.</p>
+  <p>Pick one at a time from the wrist menu (or flick the right stick): each stands straight out from your porch, as near as it can be and still fit in your view.
+  Or show them all together, the small ones near and the biggest far back, the Burj Khalifa 2.3 km away. Look at one to learn how big it is.</p>
+  <p>The headset can't hide them behind your real trees and houses, so they always show in front. Set how high your porch is above the yard in the menu.</p>
+  <p>Drag to look, scroll to zoom like binoculars, <kbd>←</kbd><kbd>→</kbd> previous and next, <kbd>A</kbd> all together, <kbd>N</kbd> name tags.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + BY[i1:]
+(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote backyard.html")
