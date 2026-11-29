@@ -1055,3 +1055,20 @@ GB = GB[:i0] + """<div id="intro"><div class="card">
 _gt = "".join(f'const {k} = "{img(f)}";\n' for k, f in [("EARTH_JPG", "earth.jpg"), ("MOON_JPG", "moon.jpg"), ("JUPITER_JPG", "jupiter.jpg"), ("MARS_JPG", "mars.jpg"), ("MERCURY_JPG", "mercury.jpg"), ("EUROPA_JPG", "europa.jpg"), ("CALLISTO_JPG", "callisto.jpg")])
 (HERE / "globe.html").write_text(GB.replace("__THREE__", three).replace("__SCENE__", _gt + (HERE / "globe.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote globe.html")
+
+# Exotic pets loose in your living room, and a tiger on the floor (mixed reality)
+PT = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Exotic pets in your living room</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = PT.index('<div id="intro">'), PT.index('<button id="vr">')
+PT = PT[:i0] + """<div id="intro"><div class="card">
+  <h1>Exotic pets in your living room</h1>
+  <p>Thirteen exotic animals share your living room, at real size. A Bengal tiger sprawls on the floor. A capybara, a fennec fox, a pygmy hedgehog,
+  a sulcata tortoise and a ball python wander about. A blue-and-gold macaw sits on a perch, and a sugar glider glides between two posts.
+  On a shelf are tanks with an axolotl, blue poison dart frogs and a redknee tarantula. A veiled chameleon and a bearded dragon each have a branch or a rock under a lamp.</p>
+  <p>In mixed reality they are in your own room. Reach out and touch one to pet it. The wrist menu lets you hold out a treat, call the macaw to your hand,
+  or set them all out in front of you.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look, click a pet to pet it, <kbd>T</kbd> hold out a treat, <kbd>M</kbd> call the macaw, <kbd>N</kbd> name tags.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + PT[i1:]
+(HERE / "pets.html").write_text(PT.replace("__THREE__", three).replace("__SCENE__", (HERE / "pets.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote pets.html")
