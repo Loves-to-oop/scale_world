@@ -12,7 +12,7 @@ const RND = mulberry(2024);
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
 const VCM = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
 const texOf = (draw, w = 256, h = 256) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
-const HEMI = new THREE.HemisphereLight(0xfff4e8, 0x6a5a4a, 0.55); scene.add(HEMI); const KEY = new THREE.DirectionalLight(0xfff2e0, 0.5); KEY.position.set(-1.5, 3, 2); scene.add(KEY);
+const HEMI = new THREE.HemisphereLight(0xfff4e8, 0x8a7a6a, 1.1); scene.add(HEMI); const KEY = new THREE.DirectionalLight(0xfff2e0, 0.9); KEY.position.set(-1.5, 3, 2); scene.add(KEY);
 // a smooth body grown along a spine: at each spine point an ellipse (rx sideways, ry up), coloured by colorFn(t along, angle around, height -1..1)
 function loft(spine, radii, colorFn, segs = 14, capEnds = true) { const pos = [], col = [], uv = [], idx = [], n = spine.length, c = new THREE.Color();
   for (let i = 0; i < n; i++) { const p = spine[i], T = spine[Math.min(n - 1, i + 1)].clone().sub(spine[Math.max(0, i - 1)]).normalize(), side = V3().crossVectors(T, UP); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); const up = V3().crossVectors(side, T).normalize(); const [rx, ry] = radii[i];
