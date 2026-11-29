@@ -1,6 +1,6 @@
-// backyard.js -- Giants beyond your backyard, in mixed reality: from your back porch, the Apollo Lunar Module, a 747, the Statue of Liberty, Saturn V,
+// giants.js -- Giants beyond your backyard, in mixed reality: from your back porch, the Apollo Lunar Module, a 747, the Statue of Liberty, Saturn V,
 // Starship, cathedrals, the Gateway Arch, the Great Pyramid, the Eiffel Tower, skyscrapers up to the Burj Khalifa, all at their real size, smaller ones
-// nearer, the biggest farthest back, with the Hindenburg drifting overhead. Built into backyard.html by build.py.
+// nearer, the biggest farthest back, with the Hindenburg drifting overhead. Built into giants.html by build.py.
 const IS_HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(Math.min(devicePixelRatio, IS_HEADSET ? 1 : 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.xr.enabled = true; document.body.appendChild(renderer.domElement);

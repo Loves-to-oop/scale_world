@@ -891,12 +891,29 @@ BY = BY[:i0] + """<div id="intro"><div class="card">
   their real speeds, so an ant runs at 300 m/s here (<kbd>T</kbd> slows time).</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> run &nbsp;&middot;&nbsp; <kbd>space</kbd> jump (up, when flying) &nbsp;&middot;&nbsp; <kbd>C</kbd> down &nbsp;&middot;&nbsp; <kbd>G</kbd> fly on / off &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels on / off &nbsp;&middot;&nbsp; <kbd>M</kbd> places in the yard (<kbd>1</kbd>-<kbd>0</kbd>, <kbd>N</kbd>) &nbsp;&middot;&nbsp; <kbd>T</kbd> slow time<br>
   In VR: left stick walk or fly (left trigger fast), right stick turn, and up / down when flying; <b>A</b> or right trigger: what is that?; <b>B</b> fly on / off; <b>X</b> slow time; <b>Y</b> next place; click the left stick: labels on / off</p>
-  <p class="dim">Stone, granite, marble, glass and grass photo textures: ambientCG (CC0). Click to begin.</p>
+  <p class="dim">Click to begin.</p>
 </div></div>
 """ + BY[i1:]
-_cc = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["sandstone", "granite", "marble", "glass_white", "glass_dark", "grass", "concrete"]) + "};\n"
-(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", _cc + (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
+(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote backyard.html")
+
+# Machines ancient and modern, life size and working, in your room (mixed reality)
+TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
+TC = TC[:i0] + """<div id="intro"><div class="card">
+  <h1>Machines ancient and modern, in your room</h1>
+  <p>Working machines at their real size, one at a time, on your floor in mixed reality: a fighter's jet engine (a Pratt & Whitney F100) cut open, with its spools spinning,
+  the air heating through it and the afterburner lit; a Roman ballista to wind back and loose; Bronze Age casting with pot bellows, a crucible and a stone mould;
+  a river turning a waterwheel whose cams work the bellows of a blacksmith's forge; a car's four-cylinder engine; and a five-speed manual gearbox.</p>
+  <p>Point at a spot on your floor and pull the trigger to set the machine there. The wrist menu runs it, names its parts and slows the fast ones down so you can see them move.
+  The right stick changes machine.</p>
+  <p>On a computer: drag to walk round it, scroll to come closer, pick and run machines from the list. <kbd>←</kbd><kbd>→</kbd> change machine, <kbd>N</kbd> part names, <kbd>S</kbd> slow motion.</p>
+  <p class="dim">Concrete floor texture: ambientCG (CC0). Click to begin.</p>
+</div></div>
+""" + TC[i1:]
+_cc2 = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["concrete"]) + "};\n"
+(HERE / "tech.html").write_text(TC.replace("__THREE__", three).replace("__SCENE__", _cc2 + (HERE / "tech.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote tech.html")
 
 # Catch on other worlds: play catch in VR under the gravity of Earth, the Moon, Mars, Jupiter, the Sun or zero g
 CT = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Catch on other worlds</title>").replace("background:#c8d4d8", "background:#141822")
@@ -1112,9 +1129,9 @@ SS = SS[:i0] + """<div id="intro"><div class="card">
 print("  wrote stairs.html")
 
 # Giants beyond the backyard, at their real size (mixed reality)
-BY = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Giants beyond your backyard, at real size</title>").replace("background:#c8d4d8", "background:#202428")
-i0, i1 = BY.index('<div id="intro">'), BY.index('<button id="vr">')
-BY = BY[:i0] + """<div id="intro"><div class="card">
+GI = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Giants beyond your backyard, at real size</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = GI.index('<div id="intro">'), GI.index('<button id="vr">')
+GI = GI[:i0] + """<div id="intro"><div class="card">
   <h1>Giants beyond your backyard</h1>
   <p>Stand on your back porch in mixed reality and see enormous things standing out past your yard at their real size: the Apollo Lunar Module and Command Module,
   a Boeing 747, the International Space Station, the Statue of Liberty, the tallest Douglas fir and the tallest coast redwood, Saturn V and Starship, the Washington Monument,
@@ -1127,7 +1144,7 @@ BY = BY[:i0] + """<div id="intro"><div class="card">
   <p>Drag to look, click the ground to put it there, <kbd>↑</kbd><kbd>↓</kbd> farther and closer, <kbd>←</kbd><kbd>→</kbd> previous and next, <kbd>A</kbd> all together, scroll to zoom.</p>
   <p class="dim">Stone, granite, marble, glass and grass photo textures: ambientCG (CC0). Click to begin.</p>
 </div></div>
-""" + BY[i1:]
+""" + GI[i1:]
 _cc = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["sandstone", "granite", "marble", "glass_white", "glass_dark", "grass", "concrete"]) + "};\n"
-(HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", _cc + (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
-print("  wrote backyard.html")
+(HERE / "giants.html").write_text(GI.replace("__THREE__", three).replace("__SCENE__", _cc + (HERE / "giants.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote giants.html")
