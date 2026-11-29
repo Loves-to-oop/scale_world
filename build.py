@@ -1072,3 +1072,22 @@ PT = PT[:i0] + """<div id="intro"><div class="card">
 """ + PT[i1:]
 (HERE / "pets.html").write_text(PT.replace("__THREE__", three).replace("__SCENE__", (HERE / "pets.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote pets.html")
+
+# Lambert Airport as a model on the living-room floor, with its traffic (mixed reality)
+AR = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Lambert Airport on your living-room floor</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = AR.index('<div id="intro">'), AR.index('<button id="vr">')
+AR = AR[:i0] + """<div id="intro"><div class="card">
+  <h1>Lambert Airport on your living-room floor</h1>
+  <p>St. Louis Lambert International Airport as a model that fills your living room, at 1 : 1,200: the real layout of its four runways, every taxiway,
+  the gates of Terminals 1 and 2, the control tower, the cargo ramp and Boeing's plant on the north side. The long runway, 12R/30L, is 2.8 m long.
+  A Boeing 737 is about 3 cm.</p>
+  <p>The aircraft move at their real speeds along the real taxiways. They land on one runway and taxi across the other to their gates. Others push back, taxi out,
+  wait for the runway to be clear and take off. Most are 737s, Airbus A320s and regional jets. FedEx-style freighters use the cargo ramp. Now and then a fighter from Boeing's plant, an F-15EX, a Super Hornet or a T-7A, flies.</p>
+  <p>In mixed reality the model is on your own floor: walk around it and kneel down to watch. The left-wrist menu changes the wind (which way the runways are used),
+  how fast time runs, how busy it is and the size.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Q</kbd><kbd>E</kbd> lower and raise your eyes, drag to look, click an aircraft to see what it is doing, <kbd>N</kbd> name tags, <kbd>T</kbd> time.</p>
+  <p class="dim">Airport layout © OpenStreetMap contributors (ODbL). Aircraft colours are generic, not real airlines'. Click to begin.</p>
+</div></div>
+""" + AR[i1:]
+(HERE / "airport.html").write_text(AR.replace("__THREE__", three).replace("__SCENE__", (HERE / "airport.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote airport.html")

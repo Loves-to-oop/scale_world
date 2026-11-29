@@ -1,0 +1,45 @@
+// ---------- the aircraft, built at their real size in metres: nose toward +z, wheels on the ground at y = 0 ----------
+const TYPES = {
+  b737_7: { name: "Boeing 737-700", L: 33.6, S: 35.8, D: 3.76, eng: "wing", er: 0.95, sweep: 25, w: 25, pax: 143 },
+  b737_8: { name: "Boeing 737-800", L: 39.5, S: 35.8, D: 3.76, eng: "wing", er: 0.95, sweep: 25, w: 17, pax: 175 },
+  b737_m: { name: "Boeing 737 MAX 8", L: 39.5, S: 35.9, D: 3.76, eng: "wing", er: 1.05, sweep: 25, w: 15, pax: 175 },
+  a319: { name: "Airbus A319", L: 33.8, S: 35.8, D: 3.95, eng: "wing", er: 1.0, sweep: 25, w: 5, pax: 128 },
+  a320: { name: "Airbus A320", L: 37.6, S: 35.8, D: 3.95, eng: "wing", er: 1.0, sweep: 25, w: 8, pax: 150 },
+  a321: { name: "Airbus A321", L: 44.5, S: 35.8, D: 3.95, eng: "wing", er: 1.05, sweep: 25, w: 7, pax: 190 },
+  e175: { name: "Embraer 175", L: 31.7, S: 26.0, D: 3.0, eng: "wing", er: 0.72, sweep: 23, w: 12, pax: 76 },
+  crj9: { name: "Bombardier CRJ900", L: 36.2, S: 24.9, D: 2.7, eng: "tail", er: 0.65, sweep: 26, ttail: true, w: 7, pax: 76 },
+  b717: { name: "Boeing 717", L: 37.8, S: 28.4, D: 3.34, eng: "tail", er: 0.85, sweep: 24, ttail: true, w: 3, pax: 110 },
+  b757f: { name: "Boeing 757-200 freighter", L: 47.3, S: 38.0, D: 3.76, eng: "wing", er: 1.15, sweep: 25, cargo: true, w: 4 },
+  b767f: { name: "Boeing 767-300 freighter", L: 54.9, S: 47.6, D: 5.03, eng: "wing", er: 1.4, sweep: 31, cargo: true, w: 4 },
+  a300f: { name: "Airbus A300-600 freighter", L: 54.1, S: 44.8, D: 5.64, eng: "wing", er: 1.4, sweep: 28, cargo: true, w: 2 },
+  f15: { name: "Boeing F-15EX Eagle II", L: 19.4, S: 13.05, D: 2.2, fighter: true, tails: 2, col: 0x7c848c },
+  f18: { name: "Boeing F/A-18F Super Hornet", L: 18.3, S: 13.6, D: 2.0, fighter: true, tails: 2, cant: 0.35, col: 0x8a9096 },
+  t7: { name: "Boeing T-7A Red Hawk", L: 14.1, S: 10.6, D: 1.7, fighter: true, tails: 2, cant: 0.3, col: 0xeef0f2, tailCol: 0xb02a2a } };
+const LIVERIES = [{ body: 0xf6f6f4, belly: 0xb8bcc2, tail: 0x22306a, eng: 0x22306a }, { body: 0xf6f6f4, belly: 0xf0f0ee, tail: 0xb8282a, eng: 0xd8d8d8 }, { body: 0xc8ccd0, belly: 0xc8ccd0, tail: 0x3a6ab0, eng: 0xb0b4b8 },
+  { body: 0xf6f6f4, belly: 0x1c2c5c, tail: 0x2a5aa8, eng: 0x1c2c5c }, { body: 0xf6f6f4, belly: 0xc8c8c8, tail: 0x2a8a88, eng: 0xe0e0e0 }, { body: 0xf6f6f4, belly: 0xf0f0ee, tail: 0x3a8a3a, eng: 0x3a8a3a }, { body: 0x2a3a6a, belly: 0x2a3a6a, tail: 0xc83a2a, eng: 0x2a3a6a }];
+const CARGO_LIV = [{ body: 0xf4f4f2, belly: 0xd0d0d0, tail: 0x5a5a62, eng: 0xc8c8c8 }, { body: 0xf4f4f2, belly: 0xf4f4f2, tail: 0x2a3a5a, eng: 0x2a3a5a }];
+// a flat surface (wing, tailplane) from its outline seen from above, thickness th, at height y, with dihedral
+function slab(outline, th, y, col, dih = 0) { const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: th, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y - th / 2, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.abs(p.getX(i)) * Math.tan(dih)); g.computeVertexNormals(); return paint(g, col); }
+// a fin from its outline seen from the side ([z, y] points), thickness th, at sideways offset x, tilted outward by cant
+function fin(outline, th, x, col, cant = 0) { const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))), { depth: th, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(th / 2, 0, 0); if (cant) g.rotateZ(-cant); g.translate(x, 0, 0); return paint(g, col); }
+const wingOutline = (rootX, rootLE, cr, tipX, ct, sweep) => { const tLE = rootLE - Math.tan(sweep * Math.PI / 180) * (tipX - rootX); return [[rootX, rootLE], [tipX, tLE], [tipX, tLE - ct], [rootX, rootLE - cr]]; };
+const mirror = o => o.map(([x, z]) => [-x, z]).reverse();
+const GEOM = new Map();
+function planeGeom(tk, liv) { const key = tk + JSON.stringify(liv); if (GEOM.has(key)) return GEOM.get(key); const T = TYPES[tk], parts = [], { L, S, D } = T; let g;
+  if (T.fighter) { const cy = 2.0, body = loft(spineOf([[0, cy + 0.1, -L / 2], [0, cy, -L * 0.3], [0, cy, L * 0.1], [0, cy - 0.05, L * 0.35], [0, cy - 0.2, L / 2]], 18), radiiOf(18, t => [D * (t < 0.12 ? 0.55 + t * 2.5 : t > 0.75 ? 0.85 * Math.sqrt(Math.max(0.02, (1 - t) / 0.25)) : 0.85), D * 0.42 * (t > 0.78 ? Math.sqrt(Math.max(0.05, (1 - t) / 0.22)) : 1)]), (t, a, s) => t > 0.7 && t < 0.86 && s > 0.6 ? 0x2a3038 : T.col, 12);
+    parts.push(body); const wo = wingOutline(D * 0.4, L * 0.12, L * 0.42, S / 2, L * 0.07, 42); parts.push(slab(wo, 0.3, cy - 0.15, T.col), slab(mirror(wo), 0.3, cy - 0.15, T.col)); const so = wingOutline(D * 0.45, -L * 0.3, L * 0.16, S * 0.33, L * 0.07, 40); parts.push(slab(so, 0.2, cy - 0.1, T.col), slab(mirror(so), 0.2, cy - 0.1, T.col));
+    for (const sx of [-1, 1]) parts.push(fin([[-L * 0.48, 0], [-L * 0.28, 0], [-L * 0.36, L * 0.2], [-L * 0.46, L * 0.2]], 0.16, sx * D * 0.45, T.tailCol || T.col, sx * (T.cant || 0.2)).translate(0, cy + 0.2, 0));
+    for (const sx of [-1, 1]) parts.push(paint(new THREE.CylinderGeometry(0.45, 0.5, 1.2, 8).rotateX(Math.PI / 2).translate(sx * 0.55, cy - 0.1, -L / 2 + 0.3), 0x3a3a3c));
+    for (const [x, z] of [[0, L * 0.3], [-1.4, -L * 0.05], [1.4, -L * 0.05]]) parts.push(paint(new THREE.CylinderGeometry(0.12, 0.12, cy - 0.6, 6).translate(x, (cy - 0.6) / 2, z), 0x505050)); }
+  else { const cy = D / 2 + (T.cargo ? 1.6 : T.D < 3.1 ? 0.9 : 1.2), N = 26, sp = []; for (let i = 0; i < N; i++) { const t = i / (N - 1); sp.push([0, cy + (t < 0.24 ? D * 0.33 * Math.pow(1 - t / 0.24, 1.6) : t > 0.9 ? -D * 0.12 * (t - 0.9) / 0.1 : 0), -L / 2 + t * L]); }
+    const rad = t => { const r = D / 2; if (t < 0.24) { const u = t / 0.24; return [r * (0.12 + 0.88 * Math.sqrt(u)), r * (0.18 + 0.82 * Math.pow(u, 0.8))]; } if (t > 0.88) { const u = (t - 0.88) / 0.12; const k = Math.sqrt(Math.max(0, 1 - u * u * 0.97)); return [r * k, r * k]; } return [r, r]; };
+    const body = loft(sp.map(p => V3(...p)), radiiOf(N, rad), (t, a, s) => (t > 0.945 && t < 0.975 && s > 0.15 && s < 0.6) ? 0x1a1e24 : (!T.cargo && t > 0.14 && t < 0.86 && s > 0.28 && s < 0.4) ? 0x3a4250 : s < -0.3 ? liv.belly : (t < 0.12 && s > 0.2 ? liv.tail : liv.body), 14);
+    parts.push(body); const rootLE = L * 0.08, cr = L * (T.eng === "tail" ? 0.15 : 0.19), wy = cy - D * 0.32, wo = wingOutline(D * 0.35, rootLE, cr, S / 2 - 0.3, cr * 0.26, T.sweep), dih = (T.eng === "tail" ? 3 : 6) * Math.PI / 180;
+    parts.push(slab(wo, 0.45, wy, 0xd8dadc, dih), slab(mirror(wo), 0.45, wy, 0xd8dadc, dih)); const tipZ = wo[1][1]; for (const sx of [-1, 1]) parts.push(fin([[tipZ - cr * 0.26, 0], [tipZ - cr * 0.05, 0], [tipZ - cr * 0.2, 2.2], [tipZ - cr * 0.3, 2.2]], 0.12, sx * (S / 2 - 0.3), liv.tail).translate(0, wy + Math.tan(dih) * (S / 2 - 0.3), 0));
+    const finH = L * (T.ttail ? 0.17 : 0.18), fz0 = -L / 2 + L * 0.02; parts.push(fin([[fz0, 0], [fz0 + L * 0.17, 0], [fz0 + L * 0.06, finH], [fz0 - L * 0.02 + L * 0.0, finH]], 0.35, 0, liv.tail).translate(0, cy + D * 0.3, 0));
+    const hy = T.ttail ? cy + D * 0.3 + finH - 0.2 : cy + D * 0.15, ho = wingOutline(0.4, fz0 + L * (T.ttail ? 0.06 : 0.12), L * 0.1, S * (T.ttail ? 0.2 : 0.2), L * 0.04, 30); parts.push(slab(ho, 0.25, hy, T.ttail ? liv.tail : 0xd8dadc), slab(mirror(ho), 0.25, hy, T.ttail ? liv.tail : 0xd8dadc));
+    const el = L * (T.eng === "tail" ? 0.12 : 0.12); if (T.eng === "wing") { for (const sx of [-1, 1]) { const ex = sx * S * 0.17, leZ = rootLE - Math.tan(T.sweep * Math.PI / 180) * (Math.abs(ex) - D * 0.35), ey = wy + Math.tan(dih) * Math.abs(ex) - T.er * 1.05; parts.push(paint(new THREE.CylinderGeometry(T.er, T.er * 0.85, el, 14).rotateX(Math.PI / 2).translate(ex, ey, leZ + el * 0.35), liv.eng), paint(new THREE.CylinderGeometry(T.er * 0.8, T.er * 0.8, 0.05, 14).rotateX(Math.PI / 2).translate(ex, ey, leZ + el * 0.85 + 0.03), 0x202226), paint(new THREE.BoxGeometry(0.25, T.er * 0.9, el * 0.6).translate(ex, ey + T.er * 0.85, leZ), 0xc8cacc)); } }
+    else for (const sx of [-1, 1]) { const ex = sx * (D / 2 + T.er * 1.1), ez = -L / 2 + L * 0.25; parts.push(paint(new THREE.CylinderGeometry(T.er, T.er * 0.85, el, 12).rotateX(Math.PI / 2).translate(ex, cy + D * 0.15, ez), liv.eng), paint(new THREE.CylinderGeometry(T.er * 0.8, T.er * 0.8, 0.05, 12).rotateX(Math.PI / 2).translate(ex, cy + D * 0.15, ez + el / 2 + 0.03), 0x202226), paint(new THREE.BoxGeometry(T.er * 1.2, 0.3, el * 0.5).translate(sx * (D / 2 + T.er * 0.4), cy + D * 0.15, ez), 0xc8cacc)); }
+    const gearH = cy - D / 2; for (const [x, z] of [[0, L * 0.4], [-D * 0.7, rootLE - cr * 0.6], [D * 0.7, rootLE - cr * 0.6]]) { parts.push(paint(new THREE.CylinderGeometry(0.15, 0.15, gearH + 0.3, 6).translate(x, gearH / 2 + 0.2, z), 0x707274), paint(new THREE.CylinderGeometry(0.5, 0.5, 0.45, 10).rotateZ(Math.PI / 2).translate(x, 0.5, z), 0x1a1a1a)); } }
+  g = mergeG(parts); GEOM.set(key, g); return g; }
+const PLANE_MAT = VCM({ roughness: 0.45, metalness: 0.1 }), SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
