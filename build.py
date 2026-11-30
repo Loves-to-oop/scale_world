@@ -1048,7 +1048,7 @@ EU = EU[:i0] + """<div id="intro"><div class="card">
   <p class="dim">The ice layers follow current models and are uncertain: the shell may be a few km or more than 30 km thick. Nothing alive is shown, since no one knows if anything lives there. The vents on the seafloor are a guess. Jupiter and Europa maps: NASA/JPL. The house is made up. Click to begin.</p>
 </div></div>
 """ + EU[i1:]
-(HERE / "europa.html").write_text(EU.replace("__THREE__", three).replace("__SCENE__", f'const JUPITER_JPG = "{img("jupiter.jpg")}";\n' + (HERE / "europa.js").read_text(encoding="utf-8").replace("__HOLE_TEX__", "{}")), encoding="utf-8")
+(HERE / "europa.html").write_text(EU.replace("__THREE__", three).replace("__SCENE__", f'const JUPITER_JPG = "{img("jupiter.jpg")}";\nconst EU_SNOW_JPG = "{img("eu_plate.jpg")}";\nconst EU_SNOW_N_JPG = "{img("eu_plate_n.jpg")}";\n' + (HERE / "europa.js").read_text(encoding="utf-8").replace("__HOLE_TEX__", "{}")), encoding="utf-8")
 print("  wrote europa.html")
 
 # Down the river: a canoe trip in VR down an endless, procedurally generated river

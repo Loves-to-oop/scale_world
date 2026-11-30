@@ -8,7 +8,7 @@ rig.add(WIN.g);
 { const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 24, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, fog: false })); sky.userData.arOnly = true; EUR.add(sky);
   const pad = new THREE.Mesh(new THREE.CircleGeometry(24, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a7462 })); pad.position.y = GRADE - 0.08; pad.userData.arOnly = true; EUR.add(pad); }
 const EUR_MATS = []; EUR.traverse(o => { if (!o.material) return; o.renderOrder = 3; for (const m of [].concat(o.material)) { if (EUR_MATS.includes(m)) continue; m.stencilWrite = true; m.stencilRef = 2; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; m.stencilFunc = THREE.AlwaysStencilFunc; EUR_MATS.push(m); } });
-let eurStencil = false; function eurThroughWindows(on) { if (on === eurStencil) return; eurStencil = on; for (const m of EUR_MATS) m.stencilFunc = on ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc; EUR.traverse(o => { if (o.userData.arOnly) o.visible = on; }); }
+let eurStencil = null; function eurThroughWindows(on) { if (on === eurStencil) return; eurStencil = on; for (const m of EUR_MATS) m.stencilFunc = on ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc; EUR.traverse(o => { if (o.userData.arOnly) o.visible = on; }); }
 eurThroughWindows(false);
 // planes: [{ id, polygon: [{x, z}], matrix: 16 numbers (pose in the reference space, so in the rig's frame), t: last changed }]
 function winSync(planes) { const seen = new Set();
