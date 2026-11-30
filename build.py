@@ -1036,6 +1036,21 @@ _ht = {p.name: "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).deco
 (HERE / "hole.html").write_text(HL.replace("__THREE__", three).replace("__SCENE__", (HERE / "hole.js").read_text(encoding="utf-8").replace("__HOLE_TEX__", _json.dumps(_ht))), encoding="utf-8")
 print("  wrote hole.html")
 
+# A house on Europa: Europa's surface outside the windows, and the hole's lift going 20 km down through the ice to a window over the ocean
+EU = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A house on Europa: down through the ice to the ocean</title>").replace("background:#c8d4d8", "background:#000000")
+i0, i1 = EU.index('<div id="intro">'), EU.index('<button id="vr">')
+EU = EU[:i0] + """<div id="intro"><div class="card">
+  <h1>A house on Europa</h1>
+  <p>Your house stands on Jupiter's moon Europa, at Tara Regio (10° S, 75° W): chaos terrain, where blocks of the icy crust broke apart and froze again, stained by salt. Out of the windows: the cracked ice plain, a black sky, a small Sun, and Jupiter, 24 times as wide as a full Moon, hanging still above the horizon.</p>
+  <p>A round hole 5 ft across opens in the living-room floor, with a lift in it. It goes down through a basement and on through 20 km (12 miles) of ice: frost battered by Jupiter's radiation, salty rubble, the brittle cold lid, slushy ice round a possible brine lake, warmer ice that slowly churns, and at the bottom ice frozen from the ocean itself. The lift's floor and the bottom of the shaft are clear acrylic over the ocean, lit by lamps. A small submarine waits below: board it to explore the underside of the ice, or dive 100 km to the seafloor.</p>
+  <p>On a Quest: <b>Enter VR</b> puts you in the house on Europa. <b>Enter mixed reality</b> stands a booth over a hole in your own floor (your own room, so no Europa outside your windows; the shaft and the ocean are the same). Point at the lift's yellow box and pull the trigger on UP, STOP or DOWN; the menu is on your left wrist.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look, <kbd>R</kbd> lift up, <kbd>F</kbd> lift down, <kbd>space</kbd> stop, <kbd>T</kbd> tour, <kbd>B</kbd> board the submarine at the bottom, <kbd>M</kbd> dive, <kbd>V</kbd> comfort vignette.</p>
+  <p class="dim">The ice layers follow current models and are uncertain: the shell may be a few km or more than 30 km thick. Nothing alive is shown, since no one knows if anything lives there. The vents on the seafloor are a guess. Jupiter and Europa maps: NASA/JPL. The house is made up. Click to begin.</p>
+</div></div>
+""" + EU[i1:]
+(HERE / "europa.html").write_text(EU.replace("__THREE__", three).replace("__SCENE__", f'const JUPITER_JPG = "{img("jupiter.jpg")}";\n' + (HERE / "europa.js").read_text(encoding="utf-8").replace("__HOLE_TEX__", "{}")), encoding="utf-8")
+print("  wrote europa.html")
+
 # Down the river: a canoe trip in VR down an endless, procedurally generated river
 FL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Down the river: a canoe trip</title>").replace("background:#c8d4d8", "background:#1a2420")
 i0, i1 = FL.index('<div id="intro">'), FL.index('<button id="vr">')
