@@ -1,0 +1,56 @@
+// ---------- the journey: driven like a modern intercity train ----------
+// Amtrak-like figures: accelerating at about 0.45 m/s² (eased in and out, so the pull builds and fades), cruising at 241 km/h (150 mph) where
+// the line is straight, slowing for curves so the sideways push stays under 1 m/s², braking at 0.8 m/s² to stop at each platform, a minute or so
+// standing at each station. Time can be sped up (the train still accelerates and brakes the same way, just faster).
+const VMAX = 241 / 3.6, ACC = 0.45, BRK = 0.8, JERK = 0.35, DWELL = 70;
+const VCURVE = (() => { const R = ROUTE, n = R.n, v = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { const a = Math.max(0, i - 6), b = Math.min(n, i + 6), dh = Math.abs(R.HY[b] - R.HY[a]), ds = (b - a) * R.step, curv = dh / Math.max(ds, 1); v[i] = Math.min(VMAX, Math.sqrt(1.0 / Math.max(curv, 1e-6))); }
+  for (let pass = 0; pass < 2; pass++) { for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * ACC * R.step)); for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * BRK * R.step)); } return v; })();
+const vCurveAt = s => VCURVE[clampN(Math.round(s / ROUTE.step), 0, ROUTE.n)];
+const JR = { s: ROUTE.stations[0].s, v: 0, a: 0, dwell: 25, hold: false, rate: 1, at: 0, lastSaid: "", stopped: true };
+let hour = 6.67, started = false;
+function nextStation() { return ROUTE.stations.find(st => st.s > JR.s + 30) || ROUTE.stations[ROUTE.stations.length - 1]; }
+function prevStation() { let p = ROUTE.stations[0]; for (const st of ROUTE.stations) if (st.s <= JR.s + 30) p = st; return p; }
+function journeyStep(dt) { if (!started) return; const st = nextStation(), toGo = st.s - JR.s, last = st === ROUTE.stations[ROUTE.stations.length - 1] && toGo < 30;
+  if (JR.v === 0 && JR.dwell > 0) { JR.dwell -= dt; if (JR.dwell <= 0 && !JR.hold && !last) { JR.stopped = false; say(`The doors are closing. Next station: <b>${nextStation().name}</b>.`, 6); chime(); speak(`Next station, ${nextStation().name}.`); } else return; }
+  if (JR.hold && JR.v === 0) return;
+  const brakeV = Math.sqrt(Math.max(0, 2 * BRK * 0.92 * Math.max(0, toGo - 2))), target = JR.hold ? 0 : Math.min(vCurveAt(JR.s + JR.v * 4), brakeV, VMAX);
+  let aWant = clampN((target - JR.v) * 0.6, -BRK, ACC); if (target < JR.v && JR.v - target > 0.5) aWant = Math.max(-BRK, Math.min(aWant, -(JR.v * JR.v - target * target) / (2 * Math.max(1, toGo - 2)) - 0.05));
+  JR.a += clampN(aWant - JR.a, -JERK * dt, JERK * dt); JR.v = Math.max(0, JR.v + JR.a * dt); JR.s += JR.v * dt;
+  if (JR.v < 0.15 && toGo < 6 && !JR.stopped) { JR.v = 0; JR.a = 0; JR.s = st.s; JR.stopped = true; JR.dwell = last ? 1e9 : DWELL; arrive(st); }
+  if (JR.v === 0 && JR.hold && !JR.stopped) JR.stopped = true; }
+function arrive(st) { chime(); const isLast = st === ROUTE.stations[ROUTE.stations.length - 1]; say(`<b>${st.name}</b>${isLast ? ", the end of the line" : ""}. ${NOTES[st.name] || ""}`, 26); speak(`${st.name}.${isLast ? " This train terminates here." : ""}`); }
+function jumpTo(st, approach = true) { fadeDo(() => { JR.s = Math.max(0, st.s - (approach ? 2500 : 0)); JR.v = approach ? Math.min(VMAX, Math.sqrt(2 * BRK * 0.9 * 2500)) : 0; JR.a = approach ? -0.4 : 0; JR.dwell = approach ? 0 : DWELL; JR.stopped = !approach; hour += 0.25; const R = routeAt(JR.s); recentre(R.x, R.z); resetWorld(); say(approach ? `Approaching <b>${st.name}</b>.` : `<b>${st.name}</b>.`, 6); }); }
+// ---------- what you are passing: notes for the guide ----------
+const NOTES = {
+  Uruk: "Uruk, perhaps 40,000 people or more, among the largest cities in the world. Its wall, about 9 km round with hundreds of half-round towers, was already old; later poems say Gilgamesh built it. On the high Anu terrace stands the whitewashed White Temple; in Eanna, the precinct of Inanna, temples with niched and buttressed walls. Writing was invented here, about 3300 BC: scribes are pressing reeds into clay all over the city. The great ziggurat you may know is still 500 years in the future.",
+  Shuruppak: "Shuruppak, the town of Ziusudra, the Sumerian Noah, who in the legend survived the flood. Its houses and school texts survive; it burned about this time.",
+  Nippur: "Nippur, the holy city of Sumer: Ekur, the house of Enlil, the chief god, who gave kingship to the cities. Kings came here to have their rule recognised. No king ruled Nippur itself.",
+  Kish: "Kish: 'King of Kish' is the grandest title a Sumerian ruler can claim. Palace A, its walls buttressed, and the temple platforms of Ingharra.",
+  Sippar: "Sippar, city of the sun god Utu (Shamash in Akkadian). North of here people speak a Semitic language, the ancestor of Akkadian; south of here, Sumerian.",
+  Hit: "Hit, at the bitumen springs: pools of black tar seep from the ground. Bitumen waterproofed boats, baskets, drains and roofs all over Mesopotamia and set the inlay in their art.",
+  Mari: "Mari, built round: a city about 1.9 km across inside a ring dyke against the Euphrates' floods, with a canal through it. It controls the river trade between Sumer and Syria. Its kings write to Ebla, and fight it.",
+  Terqa: "Terqa, a walled town upstream of Mari.", Tuttul: "Tuttul, where the Balikh joins the Euphrates: a city on its mound.",
+  Ebla: "Ebla, a great city of northern Syria (perhaps 20,000 people), trading textiles and metal far and wide. On the acropolis stands the royal palace; in its rooms a few generations from now archaeologists will find 17,000 clay tablets, in a Semitic language written with Sumerian signs.",
+  "the Orontes valley": "The Orontes valley: wheat and barley green after the winter rains, and villages on their mounds.",
+  Byblos: "Byblos, Egypt's port in the Levant. Egyptian ships come for cedar and pine from the mountains (there are no big trees in Egypt), oil, wine and resin, and pay in gold, linen and stone vessels; vessels with Khufu's name have been found here. On the shore, cedar logs wait for the ships.",
+  Sidon: "Sidon, a harbour town.", Tyre: "Tyre, on its island; later legend dates its founding to about 2750 BC.",
+  Megiddo: "Megiddo, guarding the pass through the Carmel ridge: on its mound, a city wall and the Great Round Altar, 8 m across, with temples beside it.",
+  "the Ways of Horus": "The north of Sinai: the 'Ways of Horus', the desert road between Egypt and the Levant, a week's walk with donkeys from well to well along the coast lagoons.",
+  Bubastis: "Bubastis, city of the cat goddess Bastet, in the eastern Delta. Khufu's and Khafre's names have been found in its temple.",
+  Heliopolis: "Heliopolis (Iunu), city of the sun god Ra-Atum, whose priests' teachings shaped Egyptian kingship. The obelisks for which it is famous come later: the oldest still standing was raised about 1950 BC.",
+  Giza: "Giza, about 2560 BC, late in the reign of Khufu. His pyramid is finished: 146.6 m high, 230 m square, cased in fine white limestone from Tura across the river, polished and close-jointed. Below its east face: the mortuary temple (black basalt floor, red granite pillars), three small pyramids for his queens, boat pits, and the stone tombs (mastabas) of his family in streets to the east and of his officials to the west. A causeway runs down to the valley temple at the harbour, where boats land stone; Merer's journal, found at Wadi al-Jarf, records his crew bringing Tura limestone here. To the south: the quarry, and the workers' town with its bakeries. Not here yet: Khafre's pyramid, Menkaure's, and the Sphinx. Far to the south you may see Djoser's Step Pyramid at Saqqara and Sneferu's two pyramids at Dahshur." };
+const REGION_NOTE = { sumer: "Sumer: flat alluvial land between the rivers, farmed with canals. Barley is being cut. The white patches are salt, left by centuries of irrigation. Date palms, reed marshes and reed houses; donkeys and flocks; reed boats on the canals.",
+  euphrates: "The Euphrates valley through the steppe: a green ribbon of fields and palms along the river, dry grassland beyond, where herders move their sheep and goats. No camels yet (they are not used here for another 1,500 years), and no horses: donkeys carry everything.",
+  syria: "Northern Syria: rolling wheat and barley land, green after the winter rains, dotted with villages on the mounds of older villages.",
+  levant: "The Levant: olives and vines, oak woods, villages of stone; on the mountains, the cedar forests Egypt prizes.", sinai: "The north of Sinai: sand and salt flats along the coast, almost empty but for herders.",
+  delta: "The Delta: the Nile's branches spread across flat green land, papyrus marshes, fields, villages on mounds above the flood.", egypt: "The Nile valley: green fields and palms on the black silt; beyond, the desert rises in pale cliffs." };
+// ---------- sound: the train's hum, the wind past the windows, the chime; announcements by speech if the browser has it ----------
+let AC = null, AG = {}, soundOn = true, speechOn = true;
+function audioStart() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = noise.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    const src = AC.createBufferSource(); src.buffer = noise; src.loop = true; const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 220; const g1 = AC.createGain(); g1.gain.value = 0; src.connect(lp).connect(g1).connect(AC.destination);
+    const src2 = AC.createBufferSource(); src2.buffer = noise; src2.loop = true; src2.playbackRate.value = 3; const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.6; const g2 = AC.createGain(); g2.gain.value = 0; src2.connect(bp).connect(g2).connect(AC.destination);
+    const osc = AC.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 60; const g3 = AC.createGain(); g3.gain.value = 0; const lp3 = AC.createBiquadFilter(); lp3.type = "lowpass"; lp3.frequency.value = 300; osc.connect(lp3).connect(g3).connect(AC.destination);
+    src.start(); src2.start(); osc.start(); AG = { g1, g2, g3, osc }; } catch (e) { AC = null; } }
+function audioStep() { if (!AC) return; const v = JR.v / VMAX, on = soundOn ? 1 : 0; AG.g1.gain.value = on * (0.04 + 0.22 * Math.min(1, v * 1.5)) * (started ? 1 : 0); AG.g2.gain.value = on * 0.12 * v * v; AG.g3.gain.value = on * 0.025 * Math.min(1, Math.abs(JR.a) / ACC + 0.2) * (JR.v > 0.2 ? 1 : 0.3); AG.osc.frequency.value = 50 + 140 * v; }
+function chime() { if (!AC || !soundOn) return; const t = AC.currentTime; for (const [f, dt] of [[659, 0], [523, 0.45]]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = "sine"; g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(0.18, t + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dt + 1.2); o.connect(g).connect(AC.destination); o.start(t + dt); o.stop(t + dt + 1.3); } }
+function speak(txt) { if (!speechOn || !soundOn || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(txt); u.rate = 0.95; setTimeout(() => speechSynthesis.speak(u), 1100); } catch (e) {} }

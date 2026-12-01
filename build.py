@@ -1052,6 +1052,21 @@ EU = EU[:i0] + """<div id="intro"><div class="card">
 (HERE / "europa.html").write_text(EU.replace("__THREE__", three).replace("__SCENE__", f'const JUPITER_JPG = "{img("jupiter.jpg")}";\nconst EU_SNOW_JPG = "{img("eu_plate.jpg")}";\nconst EU_SNOW_N_JPG = "{img("eu_plate_n.jpg")}";\n' + (HERE / "europa.js").read_text(encoding="utf-8").replace("__HOLE_TEX__", "{}")), encoding="utf-8")
 print("  wrote europa.html")
 
+# Mixed reality: your room is a car of a modern train from Uruk to Giza about 2560 BC, invisible to the people of the time
+TR = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The train from Uruk to Giza, about 2560 BC</title>").replace("background:#c8d4d8", "background:#d8ccb4").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = TR.index('<div id="intro">'), TR.index('<button id="vr">')
+TR = TR[:i0] + """<div id="intro"><div class="card">
+  <h1>The train to Giza, about 2560 BC</h1>
+  <p>Your room becomes a car of a modern train that no one in the ancient world can see: its rails, its stations and you are invisible. It leaves Uruk in Sumer on a spring morning, late in the reign of the pharaoh Khufu, and runs about 1,900 km up the Euphrates, across Syria, down the coast of the Levant, over the north of Sinai and into Egypt, to Giza, where Khufu's great pyramid stands newly finished in white limestone.</p>
+  <p>On the way: Uruk's great wall and the White Temple, Nippur, Kish, the bitumen springs of Hit, the round city of Mari, Ebla, Byblos loading cedar for Egypt, Megiddo, the Delta, Heliopolis; farmers cutting barley, flocks, donkey caravans (no camels or horses yet), reed boats and Nile ships. Every place is marked known, inferred or typical.</p>
+  <p><b>Mixed reality</b> (Quest 3): the windows you marked in your space setup become the train's windows (if none are marked, windows are added to your long walls), and train fittings appear on your walls: a luggage rack, the next-station sign, the route map. <b>VR</b>: a train car. The train accelerates, cruises at 241 km/h and brakes like a modern intercity train, stopping at each station. The menu is on your left wrist: next or previous station, time speed, stop or go, about this place.</p>
+  <p><kbd>N</kbd> next station &middot; <kbd>P</kbd> previous &middot; <kbd>T</kbd> time speed &middot; <kbd>space</kbd> stop / go &middot; <kbd>I</kbd> about this place &middot; <kbd>L</kbd> labels &middot; <kbd>M</kbd> sound &middot; drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk the aisle.</p>
+  <p class="dim">The route, the cities and their buildings follow the archaeology as far as it goes; the countryside between is generated from what is known of each region. Click to begin.</p>
+</div></div>
+""" + TR[i1:]
+(HERE / "train2500.html").write_text(TR.replace("__THREE__", three).replace("__SCENE__", (HERE / "train2500.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote train2500.html")
+
 # Down the river: a canoe trip in VR down an endless, procedurally generated river
 FL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Down the river: a canoe trip</title>").replace("background:#c8d4d8", "background:#1a2420")
 i0, i1 = FL.index('<div id="intro">'), FL.index('<button id="vr">')
