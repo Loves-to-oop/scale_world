@@ -53158,6 +53158,40 @@ function mergeG(parts) { let n = 0; const gs = parts.map(([g, m]) => { const q =
   const out = new THREE.BufferGeometry(); out.setAttribute("position", new THREE.BufferAttribute(pos, 3)); out.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); out.setAttribute("color", new THREE.BufferAttribute(col, 3)); return out; }
 const MT = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), V3(sx, sy, sz));
 const G1 = (g, m = MT(0, 0, 0)) => mergeG([[g, m]]);
+// ---------- animals: one sculpted body plan, shaped per breed ----------
+// Medieval livestock were smaller and rangier than modern breeds (from bone finds and manuscript pictures): pigs long-legged, bristly and
+// ridge-backed, close to wild boar; sheep small, often horned, with short fleece in browns and dirty whites; cattle about 1.1 m at the
+// shoulder, horned; horses mostly 13-14 hands (1.3-1.45 m), stocky. Darker parts (hooves, eyes, nose) carry a darker vertex shade.
+function quadGeo(P) { const parts = [], dark = (g, v) => { const n = g.attributes.position.count, c = new Float32Array(n * 3).fill(v); g.setAttribute("color", new THREE.BufferAttribute(c, 3)); return g; }, R = seeded(P.seed || 7);
+  const L = P.L, H = P.H, ry = P.ry, rx = P.rx, cy = H - ry;
+  const body = new THREE.SphereGeometry(1, 22, 14), p = body.attributes.position;
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const t = z, bulge = 1 + 0.07 * Math.exp(-((t - 0.55) ** 2) / 0.04) + 0.06 * Math.exp(-((t + 0.6) ** 2) / 0.05), taper = 1 - (P.taper || 0.12) * t * t;
+    let sx = rx * bulge * taper, sy = ry * bulge * taper * (y < 0 ? 1 + (P.belly || 0.08) * (1 - Math.abs(t)) : 1); if (P.fleece) { const nz = Math.sin(x * 9 + z * 7) * Math.sin(y * 8 - z * 5) * P.fleece; sx *= 1 + nz; sy *= 1 + nz; }
+    p.setXYZ(i, x * sx, cy + y * sy + (P.back || 0) * t, z * L / 2); }
+  body.computeVertexNormals(); parts.push([body, MT(0, 0, 0)]);
+  // neck and head, reaching forward and up (or down, grazing)
+  const nb = V3(0, cy + ry * 0.35, L / 2 * 0.72), na = P.neckAng, nl = P.neckL, ne = V3(0, nb.y + Math.sin(na) * nl, nb.z + Math.cos(na) * nl);
+  const neck = new THREE.CylinderGeometry(P.neckR * 0.72, P.neckR, nl, 10, 3).rotateX(Math.PI / 2 - na); parts.push([neck, MT(0, (nb.y + ne.y) / 2, (nb.z + ne.z) / 2)]);
+  if (P.mane) { const mg = new THREE.BoxGeometry(0.05, P.neckR * 0.7, nl * 1.05).rotateX(-na); parts.push([dark(mg, 0.45), MT(0, (nb.y + ne.y) / 2 + P.neckR * 0.75, (nb.z + ne.z) / 2 - P.neckR * 0.2)]); }
+  const ha = P.headAng, hl = P.headL, hc = V3(0, ne.y + Math.sin(ha) * hl * 0.45, ne.z + Math.cos(ha) * hl * 0.45);
+  const head = new THREE.SphereGeometry(1, 14, 10), hp = head.attributes.position; for (let i = 0; i < hp.count; i++) { const z = hp.getZ(i), k = 1 - (P.snoutTaper || 0.35) * (z * 0.5 + 0.5); hp.setXYZ(i, hp.getX(i) * P.headR * k, hp.getY(i) * P.headR * 0.95 * k, z * hl / 2); } head.computeVertexNormals();
+  head.rotateX(-ha); parts.push([head, MT(hc.x, hc.y, hc.z)]);
+  const tip = V3(0, ne.y + Math.sin(ha) * hl * 0.95, ne.z + Math.cos(ha) * hl * 0.95);
+  if (P.snout) { const sn = new THREE.CylinderGeometry(P.snout, P.snout * 1.05, 0.06, 10).rotateX(Math.PI / 2 - ha); parts.push([dark(sn, 0.55), MT(0, tip.y, tip.z)]); }
+  for (const sx of [-1, 1]) { const ex = sx * P.headR * 0.72, eye = new THREE.SphereGeometry(0.018 * (P.eyeK || 1), 6, 4); parts.push([dark(eye, 0.12), MT(ex, hc.y + P.headR * 0.35, hc.z + hl * 0.12)]);
+    const ear = new THREE.ConeGeometry(P.earR, P.earL, 6).rotateZ(-sx * (P.earAng ?? 0.5)).rotateX(-0.25); parts.push([ear, MT(sx * P.headR * 0.55, hc.y + P.headR * 0.85, hc.z - hl * 0.25)]);
+    if (P.horn) { const hg = P.curl ? new THREE.TorusGeometry(0.06, 0.02, 5, 10, Math.PI * 1.5).rotateY(Math.PI / 2) : new THREE.ConeGeometry(0.035, P.horn, 6).rotateZ(-sx * 1.1).rotateX(-0.3); parts.push([dark(hg, 0.75), MT(sx * P.headR * (P.curl ? 0.75 : 0.8), hc.y + P.headR * (P.curl ? 0.55 : 0.9), hc.z - hl * 0.3)]); } }
+  // legs: an upper part (forearm, or thigh and gaskin behind) and a slimmer cannon to the hoof, the hind leg bent at the hock
+  const ll = cy - ry * 0.55;
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const lx = sx * rx * 0.55, lz = sz * L / 2 * 0.64, hind = sz < 0, top = cy - ry * 0.35, knee = ll * 0.45, kz = lz + (hind ? -0.06 : 0.02);
+    const up = new THREE.CylinderGeometry(P.legR * (hind ? 1.5 : 1.25), P.legR, top - knee, 8).translate(0, (top + knee) / 2, 0); parts.push([up, new THREE.Matrix4().makeTranslation(lx, 0, (lz + kz) / 2)]);
+    const lo = new THREE.CylinderGeometry(P.legR * 0.8, P.legR * 0.72, knee - 0.05, 7).translate(0, knee / 2 + 0.025, 0); parts.push([lo, new THREE.Matrix4().makeTranslation(lx, 0, kz + (hind ? 0.03 : 0))]);
+    const hoof = new THREE.CylinderGeometry(P.legR * 0.8, P.legR * 1.0, 0.06, 7).translate(0, 0.03, 0); parts.push([dark(hoof, 0.3), new THREE.Matrix4().makeTranslation(lx, 0, kz + (hind ? 0.03 : 0) + 0.01)]); }
+  // the tail
+  { const tl = P.tailL, tg = new THREE.CylinderGeometry(P.tailR * 0.5, P.tailR, tl, 6).translate(0, -tl / 2, 0).rotateX(P.tailAng ?? 0.3); parts.push([P.tailDark ? dark(tg, 0.5) : tg, MT(0, cy + ry * 0.55, -L / 2 * 0.96)]); }
+  if (P.ridge) { const rg = new THREE.BoxGeometry(0.035, 0.07, L * 0.8); parts.push([dark(rg, 0.55), MT(0, cy + ry * 0.98, 0.02)]); }   // a pig's crest of bristles along the spine
+  if (P.udder) { const ug = new THREE.SphereGeometry(0.12, 8, 6); parts.push([ug, MT(0, cy - ry * 0.9, -L / 2 * 0.45, 1, 0.7, 1.1)]); }
+  return mergeG(parts); }
 // cloth that hangs in folds: a tapered tube whose radius ripples more toward the hem, shaded in the valleys
 function foldTube(rTop, rBot, h, segs, folds, amp, open = 0, thetaStart = 0, seed = 0) { const g = new THREE.CylinderGeometry(rTop, rBot, h, segs, 4, true, thetaStart, Math.PI * 2 - open), p = g.attributes.position, sh = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = (h / 2 - y) / h, a = Math.atan2(x, z), wv = Math.sin(a * folds + seed) + 0.4 * Math.sin(a * folds * 2.3 + seed * 3), k = 1 + amp * t * wv;
@@ -53229,6 +53263,17 @@ const PGEO = { legL: PG.thigh, legR: PG.thigh, shinL: PG.shin, shinR: PG.shin, s
 for (const k in PG) if (!PG[k].attributes.color) PG[k] = G1(PG[k]);
 const METAL = new Set(["helm", "crown", "brooch", "sceptre", "coif"]);
 const personMat = new THREE.MeshStandardMaterial({ roughness: 0.88, side: THREE.DoubleSide, vertexColors: true });
+// cloth: woven wool, worked out in the shader from each part's own coordinates (the parts carry no texture coordinates): a fine twill, the
+// slubs and fuzz of hand-spun yarn, and soft mottling from wear and dirt, fading out with distance so it never shimmers
+const clothMat = personMat.clone(); clothMat.roughness = 0.95;
+clothMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\nfloat ch(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\nfloat cn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(ch(i), ch(i + vec3(1,0,0)), f.x), mix(ch(i + vec3(0,1,0)), ch(i + vec3(1,1,0)), f.x), f.y), mix(mix(ch(i + vec3(0,0,1)), ch(i + vec3(1,0,1)), f.x), mix(ch(i + vec3(0,1,1)), ch(i + vec3(1,1,1)), f.x), f.y), f.z); }")
+    .replace("#include <color_fragment>", `#include <color_fragment>
+  { float a1 = (vOP.x * 0.7 + vOP.y + vOP.z * 0.7) * 520.0, a2 = (vOP.x * 0.7 - vOP.y * 0.4 + vOP.z * 0.7) * 300.0; float fw = clamp(1.0 - fwidth(a1) * 0.35, 0.0, 1.0);
+    float tw = (0.5 + 0.5 * sin(a1)) * (0.6 + 0.4 * sin(a2)); float slub = cn(vOP * 90.0), mott = cn(vOP * 9.0) * 0.6 + cn(vOP * 23.0) * 0.4;
+    diffuseColor.rgb *= mix(1.0, 0.9 + 0.16 * tw, fw) * (0.93 + 0.1 * slub) * (0.86 + 0.24 * mott); }`); };
+clothMat.customProgramCacheKey = () => "wool1";
+const SKIN_PARTS = new Set(["head", "handL", "handR", "eyeW", "eyes", "brows", "hairEng", "hairLong", "hairNor", "tonsure", "moustache", "beard"]);
 // roles: eng (an Englishman), woman, child, norman (a Norman lord or knight), soldier, monk, cleric, bishop, archbishop, noble (an English thegn), duke (William before the crowning), king
 function looks(i, role) { const h = k => hash(i * 13 + k, 77), pick = (A, k) => A[(h(k) * A.length) | 0];
   const r = role || (h(1) < 0.45 ? "woman" : h(2) < 0.18 ? "child" : h(3) < 0.03 ? "norman" : h(3) < 0.1 ? "noble" : "eng");
@@ -53312,7 +53357,7 @@ function personMesh(i, role, kind, x, y, z, h, t = 0) { const L = looks(i, role)
   g.position.set(x, y, z); g.rotation.y = h; g.userData = { i, role, kind }; return g; }
 // the crowd: one instanced mesh per garment or part; each packs only the people wearing it into its first slots, so nothing unworn is drawn
 var CROWD_EYE = { x: 0, z: 0 }, LOD_INDOOR = false; const CROWD_TINY20 = new Set(["eyeW", "eyes", "brows"]), CROWD_TINY35 = new Set(["handL", "handR", "shoeL", "shoeR", "belt", "trim", "brooch", "moustache"]);
-class Crowd { constructor(n) { this.n = n; this.L = []; this.P = PARTS.map(p => { const im = new THREE.InstancedMesh(PGEO[p] || PG[p], METAL.has(p) ? new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.7, vertexColors: true }) : personMat, n);
+class Crowd { constructor(n) { this.n = n; this.L = []; this.P = PARTS.map(p => { const im = new THREE.InstancedMesh(PGEO[p] || PG[p], METAL.has(p) ? new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.7, vertexColors: true }) : SKIN_PARTS.has(p) ? personMat : clothMat, n);
       im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, new THREE.Color()); im.count = 0; scene.add(im); return { p, im, slot: new Int32Array(n).fill(-1), who: new Int32Array(n), count: 0 }; });
     this.ms = []; this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this.count = 0; this.on = new Uint8Array(n); this._bm = new THREE.Matrix4();
     { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.5, "rgba(255,255,255,0.6)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -53760,7 +53805,7 @@ const PLANE_G = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 // the kit: lists of [x, y, z, sx, sy, sz, rotY] per part and material, drawn as one instanced mesh each
 const KIT = {}; const kit = (key, geo, mat) => KIT[key] || (KIT[key] = { geo, mat, list: [] });
 // small things drawn only near you, batched by 250 m square: [name prefix, distance in m]
-const KIT_NEAR = [["tree", 900], ["crown", 900], ["fence", 600], ["st:", 360], ["stack", 700], ["rickbase", 700], ["vine", 600], ["pale", 700], ["block", 500], ["log", 500], ["stall", 300], ["candle", 200], ["effigy", 200], ["purbeck", 400], ["wtcol", 300], ["tcol", 300], ["hutpost", 400]];
+const KIT_NEAR = [["tree", 900], ["crown", 900], ["fence", 600], ["hurdle", 600], ["st:", 360], ["stack", 700], ["rickbase", 700], ["vine", 600], ["pale", 700], ["block", 500], ["log", 500], ["stall", 300], ["candle", 200], ["effigy", 200], ["purbeck", 400], ["wtcol", 300], ["tcol", 300], ["hutpost", 400]];
 const kitNear = key => { for (const [p, r] of KIT_NEAR) if (key.startsWith(p)) return r; return 0; };
 const put = (key, geo, mat, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0) => { if (kitNear(key)) key = key + "@" + lodKey(x, z); kit(key, geo, mat).list.push([x, y, z, sx, sy, sz, ry, rx, rz]); return KIT[key].list.length - 1; };
 function buildKit(group) { for (const k in KIT) { const K = KIT[k]; if (!K.list.length || K.im) continue; const im = new THREE.InstancedMesh(K.geo, K.mat, K.list.length), c = new THREE.Color();
@@ -54051,6 +54096,25 @@ function wallZ(z0, z1, x, th, y0, h, gaps = [], mat = "ashlar") { let a = z0; fo
       const m2 = new THREE.Matrix4().compose(V3(x + Math.cos(a) * 0.72, Y + 9, z + Math.sin(a) * 0.72), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0)), V3(1, 1, 1)); AG.dark.push([g.clone(), m2]); } }
   { const g = new THREE.CircleGeometry(5.7, 12, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2); AG.ceil.push([g, new THREE.Matrix4().makeTranslation(CHOIR_E, Y + 18.9, 0)]); }
   { const g = new THREE.CylinderGeometry(5.7, 5.7, 0.2, 12, 1, false, 0, Math.PI); AG.floor.push([g, new THREE.Matrix4().makeTranslation(CHOIR_E, Y + 0.1, 0)]); }
+  // the walls' detail, after Jumièges (Edward's model) and the Bayeux Tapestry's picture of the church: flat pilaster buttresses at each bay,
+  // string courses under the windows, a corbel table (a row of carved blocks) carrying the eaves, blind arcading across the foot of each
+  // transept front, and round stair turrets with conical lead caps at the transepts' outer corners
+  { const pil = (x, z, y0, h, ax, n) => slab("ashlar", ax === "z" ? x : x + n * 0.17, y0, ax === "z" ? z + n * 0.17 : z, ax === "z" ? 1.1 : 0.34, h, ax === "z" ? 0.34 : 1.1);
+    const bandX = (x0, x1, z, y, n) => slab("ashlar", (x0 + x1) / 2, y, z + n * 0.12, Math.abs(x1 - x0), 0.2, 0.24), bandZ = (z0, z1, x, y, n) => slab("ashlar", x + n * 0.12, y, (z0 + z1) / 2, 0.24, 0.2, Math.abs(z1 - z0));
+    const corbX = (x0, x1, z, y, n) => { for (let x = Math.min(x0, x1) + 0.35; x < Math.max(x0, x1) - 0.2; x += 0.75) slab("ashlar", x, y - 0.34, z + n * 0.15, 0.26, 0.3, 0.3); slab("ashlar", (x0 + x1) / 2, y - 0.04, z + n * 0.22, Math.abs(x1 - x0), 0.22, 0.44); };
+    const corbZ = (z0, z1, x, y, n) => { for (let z = Math.min(z0, z1) + 0.35; z < Math.max(z0, z1) - 0.2; z += 0.75) slab("ashlar", x + n * 0.15, y - 0.34, z, 0.3, 0.3, 0.26); slab("ashlar", x + n * 0.22, y - 0.04, (z0 + z1) / 2, 0.44, 0.22, Math.abs(z1 - z0)); };
+    const aw = ZA + TH / 2, cw = 5.7;
+    for (const n of [-1, 1]) {
+      for (let x = -5; x >= NAVE_DONE - 0.01; x -= BAY) { pil(x, n * aw, Y, 12.5, "z", n); pil(x, n * cw, Y + 12.4, 6.6, "z", n); }
+      for (let x = 5; x <= CHOIR_E + 0.01; x += 5) { pil(x, n * aw, Y, 12.5, "z", n); pil(x, n * cw, Y + 12.4, 6.6, "z", n); }
+      for (const [x0, x1] of [[NAVE_DONE, -5.7], [5.7, CHOIR_E + 1.4]]) { bandX(x0, x1, n * aw, Y + 2.9, n); bandX(x0, x1, n * aw, Y + 9.1, n); corbX(x0, x1, n * aw, Y + 12.5, n); bandX(x0, x1, n * cw, Y + 14.8, n); corbX(x0, x1, n * cw, Y + 19, n); }
+      for (const xs of [-1, 1]) { const xf = xs * 6.4, z0 = n * (ZA + 0.7), z1 = n * 27.7; for (const zz of [ZA + 0.7, 16.75, 21.75]) pil(xf, n * zz, Y, 19, "x", xs); bandZ(z0, z1, xf, Y + 3.8, xs); bandZ(z0, z1, xf, Y + 14.3, xs); corbZ(z0, z1, xf, Y + 19, xs); }
+      for (let k = 0; k < 7; k++) { const x = -4.5 + k * 1.5; if (n < 0 && Math.abs(x) < 2.4) continue; archFrame(x, Y + 0.6, n * 27.72, 0.95, 2.3, n > 0 ? 0 : Math.PI, 0.1); }
+      bandX(-6.4, 6.4, n * 27.7, Y + 3.3, n); bandX(-6.4, 6.4, n * 27.7, Y + 10.9, n);
+      for (const xs of [-1, 1]) { const tx = xs * 6.95, tz = n * 28.25; if (abCut(tx, tz)) continue; AG.ashlar.push([new THREE.CylinderGeometry(1.25, 1.32, 22, 14), new THREE.Matrix4().makeTranslation(tx, Y + 11, tz)]); AG.ashlar.push([new THREE.CylinderGeometry(1.45, 1.45, 0.3, 14), new THREE.Matrix4().makeTranslation(tx, Y + 21.8, tz)]);
+        AG.lead.push([new THREE.ConeGeometry(1.5, 3.6, 14), new THREE.Matrix4().makeTranslation(tx, Y + 22 + 1.8, tz)]); for (const yy of [5, 10, 15]) { const a = Math.atan2(tz, tx), g = new THREE.PlaneGeometry(0.22, 1.0); AG.dark.push([g, new THREE.Matrix4().compose(V3(tx + Math.cos(a) * 1.3, Y + yy, tz + Math.sin(a) * 1.3), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2 - a, 0)), V3(1, 1, 1))]); } solid(tx, tz, 2.4, 2.4, 0); } }
+    for (let k = 1; k < 9; k++) { const a = -Math.PI / 2 + k / 9 * Math.PI; slab("ashlar", CHOIR_E + Math.cos(a) * 6.55, Y, Math.sin(a) * 6.55, 0.34, 19, 1.0, -a); }
+    for (let a = -Math.PI / 2 + 0.06; a < Math.PI / 2; a += 0.12) slab("ashlar", CHOIR_E + Math.cos(a) * 6.6, Y + 18.66, Math.sin(a) * 6.6, 0.3, 0.3, 0.26, -a); }
   flushAG(HS);
   // the choir: monks' stalls under the crossing and in the first bays of the nave; the high altar; King Edward's tomb before it
   for (const zs of [-1, 1]) { slab("wood", -6, Y + 0.2, 3.6 * zs, 16, 0.5, 0.5, 0, 0, true); slab("wood", -6, Y + 0.2, 4.2 * zs, 16, 2.4, 0.15); slab("wood", -6, Y + 0.2, 2.6 * zs, 16, 0.9, 0.4); }
@@ -54069,7 +54133,7 @@ function wallZ(z0, z1, x, th, y0, h, gaps = [], mat = "ashlar") { let a = z0; fo
   slab("ashlar", 0, Y + 19, 0, 12.6, 17, 12.6); for (const [x, z, a] of [[6.32, 0, 0], [-6.32, 0, 0], [0, 6.32, 1], [0, -6.32, 1]]) for (const o of [-2.4, 0, 2.4]) slab("dark", x + (a ? o : 0), Y + 30, z + (a ? 0 : o), a ? 1.0 : 0.05, 3.2, a ? 0.05 : 1.0);
   putAB("cap", CONE4_G, MAT.lead, 0, Y + 36 * HS, 0, 13.2, 6, 13.2);
   for (const [cx, cz, ry] of [[0, 28.0, 0], [0, -28.0, 0], [CHOIR_E + 6.2, 0, Math.PI / 2]]) { const top = Y + 19 * HS + (cx > CHOIR_E ? 5.8 : 6.9); putAB("gcross", BOX_G, AMAT.ashlar, cx, top, cz, 0.22, 1.6, 0.22, ry); putAB("gcross", BOX_G, AMAT.ashlar, cx, top + 1.0, cz, 0.9, 0.22, 0.22, ry); }   // stone crosses on the gables putAB("vane", CYL_G, MAT.iron, 0, Y + 36 * HS + 6, 0, 0.1, 2.4, 0.1);
-  putAB("vane", BOX_G, new THREE.MeshStandardMaterial({ color: 0xd8b04a, metalness: 0.8, roughness: 0.3 }), 0, Y + 36 * HS + 7.9, 0, 1.2, 0.7, 0.12);   // the weathercock: in the Bayeux Tapestry a man is fixing it to the new church
+  putAB("vane", mergeG([[new THREE.SphereGeometry(0.3, 12, 8), MT(0, 0.5, 0, 0.55, 0.75, 1.0)], [new THREE.SphereGeometry(0.14, 10, 8), MT(0, 0.92, 0.26)], [new THREE.BoxGeometry(0.05, 0.16, 0.2), MT(0, 1.08, 0.24)], [new THREE.ConeGeometry(0.04, 0.12, 6).rotateX(Math.PI / 2), MT(0, 0.9, 0.42)], [new THREE.BoxGeometry(0.04, 0.12, 0.08), MT(0, 0.78, 0.36)], [new THREE.CylinderGeometry(0.42, 0.05, 0.06, 12, 1, false, Math.PI * 0.6, Math.PI * 0.8).rotateX(Math.PI / 2).rotateY(Math.PI), MT(0, 0.75, -0.32, 1, 1.4, 1, -0.6)], [new THREE.CylinderGeometry(0.025, 0.025, 0.35, 5), MT(0, 0.17, 0)], [new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), MT(0, -0.45, 0)]]), new THREE.MeshStandardMaterial({ color: 0xd8b04a, metalness: 0.85, roughness: 0.28 }), 0, Y + 36 * HS + 7.6, 0, 1.3, 1.3, 1.3, Math.PI / 2);   // the weathercock: in the Bayeux Tapestry a man is fixing it to the new church
   // scaffolding and stone at the unfinished west end: putlog scaffolds of poles lashed together, and a hoist
   if (ERA === 1066) { const R = seeded(5); for (let k = 6; k < 12; k++) { const xc = -5 - BAY * (k + 0.5); for (const zs of [-1, 1]) for (const zo of [9.2, 12.0]) { const z = zo * zs;
       for (const xo of [-BAY / 2 + 0.3, BAY / 2 - 0.3]) putAB("pole", CYL_G, MAT.wood, xc + xo, Y, z, 0.16, 11 - (k - 6), 0.16);
@@ -55338,10 +55402,8 @@ function riverRoute(A, B) { const sOf = (x, z) => { let best = 0, bd = 1e9; for 
   const sA = sOf(...A.boat), sB = sOf(...B.boat), P = [A.boat], n = Math.max(2, Math.ceil(Math.abs(sB - sA) / 40)); for (let k = 0; k <= n; k++) { const [x, z] = THAMES.at(sA + (sB - sA) * k / n); P.push([x, z]); } P.push(B.boat); return throughArch(P); }
 // pigs and sheep: driven in to the Shambles on market days; pigs root in yards on any day. Medieval pigs were hairy, dark and long-legged,
 // sheep small, horned, many brown or dark-faced.
-const PIG_G = mergeG([[new THREE.SphereGeometry(0.3, 8, 6), MT(0, 0.5, 0, 0.75, 0.75, 1.5)], [new THREE.SphereGeometry(0.15, 6, 4), MT(0, 0.55, 0.48, 1, 0.9, 1.2)], [new THREE.CylinderGeometry(0.06, 0.07, 0.08, 6).rotateX(Math.PI / 2), MT(0, 0.52, 0.66)],
-  ...[[0.13, 0.3], [-0.13, 0.3], [0.13, -0.3], [-0.13, -0.3]].map(([x, z]) => [new THREE.CylinderGeometry(0.04, 0.035, 0.32, 5), MT(x, 0.16, z)]), [new THREE.ConeGeometry(0.05, 0.1, 4), MT(0.08, 0.7, 0.42)], [new THREE.ConeGeometry(0.05, 0.1, 4), MT(-0.08, 0.7, 0.42)]]);
-const SHEEP_G = mergeG([[new THREE.SphereGeometry(0.3, 8, 6), MT(0, 0.5, 0, 0.8, 0.75, 1.25)], [new THREE.SphereGeometry(0.11, 6, 4), MT(0, 0.6, 0.42, 0.8, 1, 1.3)], ...[[0.12, 0.22], [-0.12, 0.22], [0.12, -0.22], [-0.12, -0.22]].map(([x, z]) => [new THREE.CylinderGeometry(0.03, 0.025, 0.32, 5), MT(x, 0.16, z)]),
-  [new THREE.TorusGeometry(0.05, 0.018, 4, 8, Math.PI * 1.4), MT(0.08, 0.66, 0.36)], [new THREE.TorusGeometry(0.05, 0.018, 4, 8, Math.PI * 1.4), MT(-0.08, 0.66, 0.36)]]);
+const PIG_G = quadGeo({ seed: 11, L: 1.0, H: 0.72, ry: 0.24, rx: 0.2, belly: 0.05, taper: 0.15, back: 0.03, neckAng: 0.05, neckL: 0.12, neckR: 0.16, headAng: -0.35, headL: 0.4, headR: 0.12, snoutTaper: 0.55, snout: 0.045, earR: 0.04, earL: 0.11, earAng: 0.3, legR: 0.034, tailL: 0.2, tailR: 0.015, tailAng: 0.4, ridge: true });
+const SHEEP_G = quadGeo({ seed: 12, L: 0.85, H: 0.62, ry: 0.22, rx: 0.2, fleece: 0.07, belly: 0.1, neckAng: 0.5, neckL: 0.2, neckR: 0.09, headAng: -0.6, headL: 0.22, headR: 0.07, snoutTaper: 0.4, earR: 0.025, earL: 0.08, earAng: 1.3, horn: 0.1, curl: true, legR: 0.022, tailL: 0.12, tailR: 0.03, tailAng: 0.1 });
 const BEASTS = [], beastIM = {};
 { const R = seeded(301), pigM = M(0x4e4038), sheepM = M(0xc8bca4);
   const S = STREETS.find(q => q.name === "Cheapside"), NG = [GATES[1].x, GATES[1].z], SH = LL(51.5151, -0.0990);
@@ -55519,9 +55581,7 @@ const WOOD_G = mergeG([[new THREE.CylinderGeometry(0.15, 0.3, 5, 5), MT(0, 2.5, 
 for (const [lat, lon, name] of [[51.5030, -0.1880, "Kensington"], [51.5190, -0.1110, "Holborn"]]) { const [cx, cz] = LL(lat, lon); for (let r = 0; r < 14; r++) for (let k = 0; k < 22; k++) { const x = cx - 22 + k * 2, z = cz - 14 + r * 2.1; if (baseH(x, z) < 1) continue; put("vine", CYL_G, MAT.wood, x, groundH(x, z), z, 0.05, 1.3, 0.05); put("vinestem", CYL_G, M(0x4a3a2a), x, groundH(x, z), z, 0.09, 0.6, 0.09); }
   mark("A vineyard at " + name, cx, cz, "known", "Domesday Book (1086) records vineyards in Middlesex, at Kensington and at Holborn among others; some are described as newly planted, so this one may not yet have been here in 1066. English wine was made in the south until the climate cooled in the later Middle Ages. In winter the vines are pruned back to their stakes.", { y: 3, r: 25, range: 400 }); }
 // animals in the fields: sheep on the pastures, cattle on the meadows, pigs in the woods; on the market day a plough team of eight oxen
-const COW_G = mergeG([[new THREE.CapsuleGeometry(0.38, 0.95, 4, 10).rotateX(Math.PI / 2), MT(0, 0.98, 0, 0.92, 1, 1)], [new THREE.CylinderGeometry(0.16, 0.22, 0.45, 8).rotateX(-1.0), MT(0, 1.05, 0.72)], [new THREE.CapsuleGeometry(0.15, 0.25, 3, 8).rotateX(Math.PI / 2 + 0.5), MT(0, 0.92, 1.0)],   // body, neck, head
-  ...[[0.2, 0.5], [-0.2, 0.5], [0.2, -0.5], [-0.2, -0.5]].map(([x, z]) => [new THREE.CylinderGeometry(0.095, 0.075, 0.7, 7), MT(x, 0.35, z)]),
-  [new THREE.ConeGeometry(0.03, 0.2, 4), MT(0.12, 1.12, 1.0, 1, 1, 1, 0, -0.9)], [new THREE.ConeGeometry(0.03, 0.2, 4), MT(-0.12, 1.12, 1.0, 1, 1, 1, 0, 0.9)], [new THREE.CylinderGeometry(0.02, 0.01, 0.6, 4), MT(0, 0.8, -0.85, 1, 1, 1, 0.2, 0)]]);
+const COW_G = quadGeo({ seed: 13, L: 1.55, H: 1.15, ry: 0.32, rx: 0.28, belly: 0.12, neckAng: 0.15, neckL: 0.35, neckR: 0.17, headAng: -0.75, headL: 0.45, headR: 0.13, snoutTaper: 0.3, snout: 0.07, earR: 0.04, earL: 0.12, earAng: 1.4, horn: 0.22, legR: 0.055, tailL: 0.7, tailR: 0.03, tailAng: 0.15, tailDark: true, udder: true, eyeK: 1.4 });
 // the plough: beam, handles, coulter and share; and the yokes over each pair of oxen
 const PLOUGH_G = mergeG([[new THREE.BoxGeometry(0.12, 0.12, 2.6), MT(0, 0.6, 0.2, 1, 1, 1, 0.15, 0)], [new THREE.BoxGeometry(0.06, 0.06, 1.1), MT(0.25, 0.75, -1.0, 1, 1, 1, -0.7, 0)], [new THREE.BoxGeometry(0.06, 0.06, 1.1), MT(-0.25, 0.75, -1.0, 1, 1, 1, -0.7, 0)], [new THREE.BoxGeometry(0.3, 0.15, 0.6), MT(0, 0.1, -0.6)], [new THREE.BoxGeometry(0.05, 0.6, 0.12), MT(0, 0.3, 0.6)]]);
 const YOKE_G = mergeG([[new THREE.BoxGeometry(1.7, 0.1, 0.12), MT(0, 1.42, 0.55)]]);
@@ -55609,9 +55669,7 @@ if (ERA === 1285) mark("Shooting the bridge", ...THAMES.at(BRIDGE_S - 60).slice(
 // Anglo-Saxon calendars (the 11th-century Cotton Julius A.vi and Tiberius B.v) show two-wheeled carts drawn by oxen and horses; carters
 // hauled firewood, hay, grain, stone and goods into London, and packhorses carried loads on the roads. Norman knights rode about the
 // occupied town. On a holy day there was little hauling.
-const HORSE_G = mergeG([[new THREE.CapsuleGeometry(0.3, 0.85, 4, 10).rotateX(Math.PI / 2), MT(0, 1.12, 0, 0.9, 1, 1)], [new THREE.CylinderGeometry(0.13, 0.2, 0.7, 8).rotateX(-0.75), MT(0, 1.42, 0.62)], [new THREE.CapsuleGeometry(0.11, 0.38, 3, 8).rotateX(Math.PI / 2 + 0.9), MT(0, 1.62, 0.92)],
-  ...[[0.17, 0.48], [-0.17, 0.48], [0.17, -0.48], [-0.17, -0.48]].map(([x, z]) => [new THREE.CylinderGeometry(0.08, 0.055, 0.9, 7), MT(x, 0.45, z)]), [new THREE.ConeGeometry(0.09, 0.6, 6), MT(0, 0.92, -0.75, 1, 1, 1, 0.5, 0)],
-  [new THREE.ConeGeometry(0.035, 0.12, 4), MT(0.06, 1.88, 0.86)], [new THREE.ConeGeometry(0.035, 0.12, 4), MT(-0.06, 1.88, 0.86)], [new THREE.BoxGeometry(0.06, 0.32, 0.5), MT(0, 1.62, 0.6, 1, 1, 1, -0.75, 0)]]);   // body, neck, head, legs, tail, ears, mane
+const HORSE_G = quadGeo({ seed: 14, L: 1.45, H: 1.38, ry: 0.3, rx: 0.24, belly: 0.06, neckAng: 0.85, neckL: 0.6, neckR: 0.16, headAng: -0.9, headL: 0.55, headR: 0.1, snoutTaper: 0.3, snout: 0.055, earR: 0.03, earL: 0.12, earAng: 0.2, mane: true, legR: 0.045, tailL: 0.75, tailR: 0.06, tailAng: 0.35, tailDark: true, eyeK: 1.3 });   // body, neck, head, legs, tail, ears, mane
 const CART_G = mergeG([[new THREE.BoxGeometry(1.3, 0.12, 2.3), MT(0, 0.75, 0)], [new THREE.BoxGeometry(0.06, 0.45, 2.3), MT(0.62, 0.98, 0)], [new THREE.BoxGeometry(0.06, 0.45, 2.3), MT(-0.62, 0.98, 0)], [new THREE.BoxGeometry(1.3, 0.45, 0.06), MT(0, 0.98, -1.12)],
   [new THREE.BoxGeometry(0.07, 0.07, 2.4), MT(0.45, 0.78, 2.2)], [new THREE.BoxGeometry(0.07, 0.07, 2.4), MT(-0.45, 0.78, 2.2)], [new THREE.CylinderGeometry(0.05, 0.05, 1.7, 6).rotateZ(Math.PI / 2), MT(0, 0.55, 0)]]);   // bed, sides, shafts, axle
 const WHEEL2_G = (() => { const p = [[new THREE.TorusGeometry(0.55, 0.05, 4, 14), MT(0, 0, 0)], [new THREE.CylinderGeometry(0.1, 0.1, 0.2, 8).rotateX(Math.PI / 2), MT(0, 0, 0)]]; for (let k = 0; k < 6; k++) p.push([new THREE.BoxGeometry(0.05, 1.05, 0.04), new THREE.Matrix4().makeRotationZ(k / 6 * Math.PI)]); return mergeG(p).rotateY(Math.PI / 2); })();
@@ -55646,6 +55704,50 @@ function vehStep(t, dt) { const counts = { horse: 0, ox: 0, cart: 0, wheel: 0, p
 // where the driver walks (beside the beasts' heads) or the rider sits
 function driverAt(V) { const fx = Math.sin(V.h), fz = Math.cos(V.h); if (V.type === "rider") return [V.x + fx * 0.25, V.z + fz * 0.25, V.h, "ride"]; const d = V.type === "oxcart" ? 4.2 : V.type === "horsecart" ? 3.4 : 1.4; return [V.x + fx * d - fz * 0.9, V.z + fz * d + fx * 0.9, V.h, "walk"]; }
 
+// ---------- the palace yard ----------
+// A royal residence needed far more than a hall and a chamber, and on Christmas Day 1066 it was crowded: the written sources and excavated
+// royal and manorial sites (Cheddar, Goltho, Faccombe Netherton) give the usual range of buildings round a yard: a gatehouse in the
+// palisade, stables, a bakehouse and brewhouse near the kitchen with a clay oven, a smithy, a granary raised on staddle stones against
+// rats, a well, woodpiles, hay ricks, carts, hens and hounds, a dung heap; and today William's knights' horses tethered in lines.
+// None of these is known individually at Westminster: they are typical, and placed where they would not crowd the hall.
+var PYMARKS = [];
+if (ERA === 1066) { const CX = PALACE[0] + 4, CZ = PALACE[1] + 4, R = seeded(4401);
+  const bld = (x, z, ry, w, d, h, wall, roof, doors = [], opts = {}) => { const F = FR(x, z, ry, groundH(x, z) - 0.15, "pyard"); GTINT = opts.tint || [1, 1, 1]; if (opts.open) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) gbox(F, "oak", sx * (w / 2 - 0.15), h / 2, sz * (d / 2 - 0.15), 0.25, h, 0.25); gWalls(F, wall, w, d, h, 0.18, [["-x", 0, d, 0, []], ["+z", 0, w, 0, []]]); } else gWalls(F, wall, w, d, h, 0.2, doors); GTINT = [1, 1, 1]; groof(F, roof, w, d, h, w * 0.55, { hip: !!opts.hip }); return F; };
+  // the gatehouse in the palisade's west side: two great posts, a room over the way, a shingled roof
+  { const gx = CX - 70, gz = CZ, F = FR(gx, gz, Math.PI / 2, groundH(gx, gz) - 0.2, "pyard"); for (const sz of [-1, 1]) for (const sx of [-1, 1]) gbox(F, "oak", sx * 1.6, 2.3, sz * 1.8, 0.35, 4.6, 0.35); gbox(F, "plank", 0, 5.2, 0, 3.8, 1.4, 4.2); groof(FR(gx, gz, Math.PI / 2, groundH(gx, gz) + 5.7, "pyard"), "shingle", 4.4, 4.8, 0, 1.8, {});
+    for (const sx of [-1, 1]) gbox(F, "plank", sx * 2.4, 0.9, -1.2, 0.08, 1.8, 2.0); PYMARKS.push(["The palace gate", gx, gz, "typical", "The way into the king's enclosure through its palisade: a timber gatehouse with a room over the gate for the porter, as at Goltho and Cheddar. Today it is guarded by Norman knights."]); }
+  bld(CX + 38, CZ + 28, 0, 7, 26, 3.2, "plank", "thatch", [["-x", -6, 2.2, 2.4], ["-x", 6, 2.2, 2.4]]); PYMARKS.push(["The stables", CX + 38, CZ + 28, "typical", "A long timber stable for the king's horses, with hay racks inside. Horses were valuable: a good warhorse cost as much as a small farm."]);
+  bld(CX - 22, CZ + 18, 0, 6, 9, 2.8, "daub", "thatch", [["+x", 0, 1.4, 2.2]]); PYMARKS.push(["The bakehouse and brewhouse", CX - 22, CZ + 18, "typical", "Bread and ale for the household, perhaps a hundred people and more at a crown-wearing: kept apart from the hall for fear of fire, like the kitchen."]);
+  { const ox = CX - 26.5, oz = CZ + 18; put("oven", new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0x9a7a5a, { roughness: 1 }), ox, groundH(ox, oz) - 0.05, oz, 1.3, 1.1, 1.3); put("ovenmouth", PLANE_G, MAT.dark, ox + 1.1, groundH(ox, oz) + 0.15, oz, 0.6, 0.5, 1, Math.PI / 2); solid(ox, oz, 2.6, 2.6, 0); }
+  bld(CX + 48, CZ - 22, Math.PI / 2, 5, 7, 2.6, "plank", "shingle", [], { open: true }); PYMARKS.push(["The smithy", CX + 48, CZ - 22, "typical", "Shoeing horses and mending harness and tools; today busy with the Norman knights' horses and mail. An open-sided shed, the forge glowing at the back."]);
+  { const fx = CX + 49.5, fz = CZ - 22, gy = groundH(fx, fz); put("forge", BOX_G, MAT.rag, fx, gy, fz + 1.8, 1.4, 0.9, 1.0); put("forgeglow", new THREE.SphereGeometry(0.3, 8, 6), hearthFireM, fx, gy + 0.95, fz + 1.8, 1, 0.5, 1); put("anvil", BOX_G, MAT.iron, fx - 1, gy + 0.55, fz, 0.3, 0.3, 0.6); put("anvilblock", CYL_G, MAT.wood, fx - 1, gy, fz, 0.5, 0.55, 0.5); }
+  { const gx = CX - 36, gz = CZ - 30, gy = groundH(gx, gz); for (const sx of [-1.6, 0, 1.6]) for (const sz of [-2.4, 0, 2.4]) { put("staddle", CYL_G, MAT.rag, gx + sx, gy, gz + sz, 0.28, 0.7, 0.28); put("staddlecap", CYL_G, MAT.rag, gx + sx, gy + 0.7, gz + sz, 0.6, 0.12, 0.6); }
+    const F = FR(gx, gz, 0, gy + 0.82, "pyard"); gWalls(F, "plank", 4, 6, 2.4, 0.15, [["+x", 0, 1, 1.8]]); groof(F, "thatch", 4, 6, 2.4, 2.0, {}); PYMARKS.push(["The granary", gx, gz, "typical", "Grain from the royal estates, stored on stone mushrooms (staddles) so rats cannot climb in."]); }
+  { const wx = CX + 6, wz = CZ - 24, gy = groundH(wx, wz); put("wellring", CYL_G, MAT.rag, wx, gy, wz, 1.6, 0.8, 1.6); put("wellhole", CYL_G, MAT.dark, wx, gy + 0.81, wz, 1.2, 0.01, 1.2); for (const s of [-1, 1]) put("wellpost", BOX_G, MAT.wood, wx + s * 0.9, gy, wz, 0.15, 2.0, 0.15); put("windlass", CYL_G, MAT.wood, wx, gy + 1.6, wz, 0.18, 1.9, 0.18, 0, 0, Math.PI / 2); put("bucket", CYL_G, MAT.wood, wx, gy + 0.85, wz + 0.5, 0.3, 0.32, 0.3); solid(wx, wz, 1.8, 1.8, 0); PYMARKS.push(["The well", wx, wz, "typical", "Water for the kitchen, the brewhouse and the horses, drawn up with a windlass."]); }
+  for (let k = 0; k < 3; k++) { const rx = CX + 52 + k * 6, rz = CZ + 12, gy = groundH(rx, rz); put("rick", CYL_G, MAT.thatch, rx, gy, rz, 4.2, 2.6, 4.2); put("rickcap", new THREE.ConeGeometry(0.5, 1, 12).translate(0, 0.5, 0), MAT.thatch, rx, gy + 2.6, rz, 4.6, 2.2, 4.6); solid(rx, rz, 4, 4, 0); }
+  for (let k = 0; k < 4; k++) { const px = CX - 8 + k * 2.6, pz = CZ + 27, gy = groundH(px, pz); put("woodpile", BOX_G, MAT.woodpile, px, gy, pz, 2.2, 1.2 + R() * 0.4, 1.1, Math.PI / 2); }
+  { const dx = CX + 28, dz = CZ + 40, gy = groundH(dx, dz); put("dung", new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M(0x3e3022, { roughness: 1 }), dx, gy - 0.1, dz, 2.4, 0.9, 1.8); }
+  // carts parked by the stables
+  for (let k = 0; k < 2; k++) { const cx = CX + 26 - k * 5, cz = CZ + 44, gy = groundH(cx, cz), ry = 0.3 + k * 0.4; put("cartbed", BOX_G, MAT.wood, cx, gy + 0.75, cz, 1.4, 0.15, 2.6, ry); for (const s of [-1, 1]) { put("cartside", BOX_G, MAT.wood, cx + Math.cos(ry) * s * 0.68, gy + 0.9, cz - Math.sin(ry) * s * 0.68, 0.08, 0.4, 2.6, ry); put("cartwheel", CYL_G, MAT.wood, cx + Math.cos(ry) * s * 0.85, gy + 0.6, cz - Math.sin(ry) * s * 0.85, 1.2, 0.08, 1.2, ry, 0, Math.PI / 2); } put("cartshaft", BOX_G, MAT.wood, cx + Math.sin(ry) * 2.2, gy + 0.5, cz + Math.cos(ry) * 2.2, 0.1, 0.1, 2.2, ry); solid(cx, cz, 1.8, 3, ry); }
+  // the horse lines: William's knights' horses tethered to ropes between posts, with saddles and blankets
+  { const HL = []; for (let row = 0; row < 2; row++) for (let k = 0; k < 9; k++) HL.push([CX - 50 + k * 1.9, CZ - 10 + row * 7, row ? Math.PI : 0]);
+    const im = new THREE.InstancedMesh(HORSE_G, M(0xffffff, { vertexColors: true, roughness: 0.75 }), HL.length), sad = new THREE.InstancedMesh(BOX_G, M(0x4a2a1a, { roughness: 0.8 }), HL.length), c = new THREE.Color(), cols = [0x5a3a22, 0x7a4a2a, 0x3a2a20, 0x8a7a6a, 0x2a2420, 0x6a3a1e, 0xb8b0a0];
+    HL.forEach(([x, z, ry], i) => { const gy = groundH(x, z); O3.position.set(x, gy, z); O3.rotation.set(0, ry + (R() - 0.5) * 0.2, 0); O3.scale.setScalar(0.95 + R() * 0.1); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); im.setColorAt(i, c.setHex(cols[(R() * cols.length) | 0]));
+      O3.position.set(x, gy + 1.38, z + (ry ? 0.15 : -0.15)); O3.scale.set(0.5, 0.12, 0.6); O3.updateMatrix(); sad.setMatrixAt(i, O3.matrix); solid(x, z, 0.8, 1.6, ry); });
+    scene.add(im, sad); for (const row of [0, 1]) { const z = CZ - 10 + row * 7 + (row ? -1.3 : 1.3); for (const ex of [-1.5, 16.6]) put("hlpost", CYL_G, MAT.wood, CX - 50 + ex, groundH(CX - 50 + ex, z), z, 0.14, 1.4, 0.14); put("hlrope", CYL_G, MAT.wood, CX - 50 + 7.55, groundH(CX - 43, z) + 1.3, z, 0.03, 18.1, 0.03, 0, 0, Math.PI / 2); }
+    PYMARKS.push(["The Norman horse lines", CX - 43, CZ - 6, "typical", "William's knights' warhorses and palfreys, tethered in lines while their riders attend the crowning. The Bayeux Tapestry shows Norman horses as stocky, about 14 hands, of every colour."]); }
+  // hens scratching round the kitchen and bakehouse, and the hall's hounds
+  { const HEN_G = mergeG([[new THREE.SphereGeometry(0.12, 8, 6), MT(0, 0.2, 0, 1, 0.85, 1.25)], [new THREE.SphereGeometry(0.06, 6, 5), MT(0, 0.31, 0.12)], [new THREE.ConeGeometry(0.015, 0.04, 4).rotateX(Math.PI / 2), MT(0, 0.3, 0.19)], [new THREE.BoxGeometry(0.015, 0.05, 0.05), MT(0, 0.37, 0.12)], [new THREE.ConeGeometry(0.06, 0.14, 6).rotateX(-0.9), MT(0, 0.27, -0.13)], [new THREE.CylinderGeometry(0.008, 0.008, 0.12, 4), MT(0.04, 0.06, 0)], [new THREE.CylinderGeometry(0.008, 0.008, 0.12, 4), MT(-0.04, 0.06, 0)]]);
+    const DOG_G = quadGeo({ seed: 21, L: 0.62, H: 0.52, ry: 0.13, rx: 0.11, belly: -0.1, taper: 0.2, neckAng: 0.6, neckL: 0.16, neckR: 0.06, headAng: -0.3, headL: 0.22, headR: 0.065, snoutTaper: 0.5, snout: 0.022, earR: 0.025, earL: 0.08, earAng: 0.4, legR: 0.02, tailL: 0.32, tailR: 0.015, tailAng: -0.6 });
+    const hens = new THREE.InstancedMesh(HEN_G, M(0xffffff, { vertexColors: true, roughness: 0.9 }), 24), dogs = new THREE.InstancedMesh(DOG_G, M(0xffffff, { vertexColors: true, roughness: 0.85 }), 6), c = new THREE.Color();
+    for (let i = 0; i < 24; i++) { const a = R() * 6.28, r = 2 + R() * 9, x = CX - 18 + Math.cos(a) * r, z = CZ + 22 + Math.sin(a) * r * 0.6; O3.position.set(x, groundH(x, z), z); O3.rotation.set(0, R() * 6.28, 0); O3.scale.setScalar(1); O3.updateMatrix(); hens.setMatrixAt(i, O3.matrix); hens.setColorAt(i, c.setHex([0x8a5a32, 0x6a3a1e, 0xd8ccb0, 0x3a2a20, 0xb07a40][(R() * 5) | 0])); }
+    for (let i = 0; i < 6; i++) { const x = CX - 4 + R() * 14, z = CZ - 12 + R() * 6; O3.position.set(x, groundH(x, z), z); O3.rotation.set(0, R() * 6.28, 0); O3.updateMatrix(); dogs.setMatrixAt(i, O3.matrix); dogs.setColorAt(i, c.setHex([0x8a6a4a, 0x5a4a3a, 0xc8b8a0, 0x3a2e24][(R() * 4) | 0])); }
+    scene.add(hens, dogs); }
+  // the yard trodden to mud round the buildings, a gravel way from the gate to the hall
+  for (let zz = CZ - 55; zz <= CZ + 55; zz += RC) for (let xx = CX - 70; xx <= CX + 70; xx += RC) { if (((xx - CX) / 70) ** 2 + ((zz - CZ) / 55) ** 2 > 0.95) continue; const k = rIdx(xx, zz); if (k >= 0 && RAS[k] === 4) RAS[k] = 8; }
+  for (let xx = CX - 72; xx < PAL.hall.x - 14; xx += RC) for (let o = -2; o <= 2; o += RC) { const k = rIdx(xx, CZ + o + (xx - CX + 72) / 60 * (PAL.hall.z - CZ)); if (k >= 0) RAS[k] = 1; }
+  GTINT = [1, 1, 1]; }
+for (const a of PYMARKS) mark(...a);
 // ---------- daily work: what Londoners were doing ----------
 // Water was fetched from wells in the yards (timber-lined wells are common finds behind Late Saxon houses) or from the Thames and the
 // Walbrook, carried in wooden pails on a shoulder-yoke; firewood was carried in on the back; women spun whenever their hands were free;
@@ -56183,6 +56285,27 @@ if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { i
     await renderer.xr.setSession(s); start(); camera.position.set(0, 0, 0); vrTurn = yaw; vrPanel.visible = true; wrist.visible = true; vrDirty = true;
     s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }; });
 
+// wattle hurdles: hazel rods woven in and out of upright stakes (sails), as excavated in Saxon London (Cheapside, the waterfront): each fence
+// is made of 2 m hurdles, a woven panel (the gaps between rods let the light through) with the stakes standing proud at the top
+const HURDLE_T = (() => { const c = document.createElement("canvas"), W = 512, Hh = 256; c.width = W; c.height = Hh; const g = c.getContext("2d"), R = seeded(5151), st = [0, 85, 171, 256, 341, 427, 512];
+  g.clearRect(0, 0, W, Hh); const rodH = 17, step = 21;
+  for (let row = 0, y = 4; y < Hh - 8; row++, y += step + (R() - 0.5) * 3) { const yy = y + (R() - 0.5) * 2;
+    for (let j = 0; j < st.length - 1; j++) { const x0 = st[j], x1 = st[j + 1], front = (row + j) % 2 === 0, gr = g.createLinearGradient(0, yy, 0, yy + rodH), base = ["#7a6648", "#6e5c40", "#84704e", "#665438", "#8a7a5a"][(R() * 5) | 0];
+      gr.addColorStop(0, front ? "#a89272" : "#5e4c34"); gr.addColorStop(0.35, base); gr.addColorStop(1, front ? "#4e3e2a" : "#3a2e20"); g.fillStyle = gr; g.beginPath();
+      const bow = front ? -2.5 : 2.5; g.moveTo(x0, yy + (front ? 1.5 : 0)); g.quadraticCurveTo((x0 + x1) / 2, yy + bow, x1, yy + (front ? 1.5 : 0)); g.lineTo(x1, yy + rodH - (front ? 1.5 : 0)); g.quadraticCurveTo((x0 + x1) / 2, yy + rodH + bow, x0, yy + rodH - (front ? 1.5 : 0)); g.closePath(); g.fill();
+      for (let q = 0; q < 10; q++) { g.fillStyle = `rgba(${R() < 0.5 ? "30,24,16" : "190,176,150"},0.3)`; g.fillRect(x0 + R() * (x1 - x0), yy + 3 + R() * (rodH - 6), 2 + R() * 6, 1); } } }
+  for (const x of st) { const gr = g.createLinearGradient(x - 7, 0, x + 7, 0); gr.addColorStop(0, "#3a2c1e"); gr.addColorStop(0.5, "#6e5a40"); gr.addColorStop(1, "#2e2418"); g.fillStyle = gr; g.fillRect(x - 7, 0, 14, Hh); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+MAT.hurdle = new THREE.MeshStandardMaterial({ map: HURDLE_T, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 });
+function hurdleGeo() { const pos = [], uv = [], nor = [], idx = []; const zs = [], N = 12; for (let k = 0; k <= N; k++) zs.push(-1 + 2 * k / N);
+  zs.forEach((z, k) => { const x = k % 2 ? ((k >> 1) % 2 ? 0.035 : -0.035) : 0; for (const y of [0.15, 1.15]) { pos.push(x, y, z); uv.push((z + 1) / 2, (y - 0.15)); nor.push(1, 0, 0); } });
+  for (let k = 0; k < N; k++) { const a = k * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); pg.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); pg.setIndex(idx);
+  const parts = [[pg, new THREE.Matrix4()]]; for (let k = 0; k <= 6; k++) { const z = -1 + k / 3, sg = new THREE.CylinderGeometry(0.02, 0.026, 1.35, 6).translate(0, 0.62, 0), u = sg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.002 + (k / 6) * 0.996, 0.5); parts.push([sg, new THREE.Matrix4().makeTranslation(0, 0, z)]); }
+  return mergeUV(parts); }
+function convertFences() { const HG = hurdleGeo(); for (const k of Object.keys(KIT)) { if (!k.startsWith("fence") || KIT[k].im) continue; const K = KIT[k], suf = k.slice(5);
+    for (const [x, y, z, sx, sy, sz, ry] of K.list) { const n = Math.max(1, Math.round(sz / 2)), seg = sz / n, dx = Math.sin(ry), dz = Math.cos(ry); for (let i = 0; i < n; i++) { const o = (i + 0.5) * seg - sz / 2; kit("hurdle" + suf, HG, MAT.hurdle).list.push([x + dx * o, y, z + dz * o, 1, sy / 1.25, seg / 2, ry]); } }
+    K.list = []; } }
 // ---------- looking real: photographic surfaces, light from the sky, sun shadows, a rippling river; and keeping it fast ----------
 // The painted textures keep their colours and patterns but take the grain and relief of photo-scanned materials (ambientCG, CC0: ThatchedRoof001A,
 // Plaster007, Planks037A, Rock030, WoodSiding011, Ground109). The sky gets the sun's glow and drifting cloud, and lights everything (an environment
@@ -56279,7 +56402,7 @@ function realStep(dt, S, day, dusk, indoors) { realFrame++; CROWD_EYE.x = P_.x; 
 const clock = new THREE.Clock(), fwd = V3(0, 0, 0), side = V3(0, 0, 0), UP = V3(0, 1, 0);
 let hudT = 0, mapT = 0, lblT = 0, loopErrs = 0;
 const dayUp = new THREE.Color(), dayHor = new THREE.Color();
-buildHouses(new Set(FIRE_H)); buildKit(scene);
+buildHouses(new Set(FIRE_H)); convertFences(); buildKit(scene);
 // the 250 m squares of houses: full detail near you, plain blocks further off, nothing far in the haze
 const LODS = new Map(); scene.traverse(o => { const k = o.userData && o.userData.key; if (!o.isMesh || typeof k !== "string" || !(k[0] === "H" || k[0] === "L") || !/^[HL]-?\d/.test(k)) return; const c = k.slice(1).split("|")[0]; if (!LODS.has(c)) { const [i, j] = c.split(",").map(Number); LODS.set(c, { x: (i + 0.5) * LOD_CELL, z: (j + 0.5) * LOD_CELL, H: [], L: [], near: null, far: null }); } LODS.get(c)[k[0]].push(o); });
 for (const k in KIT) { const at = k.indexOf("@"); if (at < 0 || !KIT[k].im) continue; const c = k.slice(at + 1); if (!LODS.has(c)) { const [i, j] = c.split(",").map(Number); LODS.set(c, { x: (i + 0.5) * LOD_CELL, z: (j + 0.5) * LOD_CELL, H: [], L: [], near: null, far: null }); } (LODS.get(c).K ||= []).push([KIT[k].im, kitNear(k) * (IS_HEADSET ? 0.75 : 1)]); }
