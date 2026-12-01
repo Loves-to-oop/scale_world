@@ -437,14 +437,15 @@ LN = LN[:i0] + """<div id="intro"><div class="card">
   and the harvest beginning on Lammas Day.</p>
   <p>Or to <b>Michaelmas 1285</b>, under Edward I, on an autumn market day: London Bridge in stone, lined with houses; Old St Paul's with its great spire and its Gothic choir building; Henry III's Gothic abbey joined to the old nave; the whitewashed Tower in its new concentric walls and moat; the friaries, the Temple, the Guildhall and the Great Conduit; Southwark, Smithfield, the Strand and Clerkenwell.</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>E</kbd> read a marker, a person, or go into a house &nbsp;&middot;&nbsp;
-  <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly<br>
+  <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>G</kbd> graphics quality<br>
   In VR: left stick walk, right stick turn, <b>A</b> read / go in, <b>B</b> next place, <b>X</b> next moment, <b>Y</b> time speed</p>
   <p class="dim">Every marker says whether a thing is <b>known</b> (archaeology, records), <b>inferred</b> (place known, form guessed), or <b>typical</b> (a stand-in where
   what stood is unknown). The places on the guide list are all open from the start. Click to begin.</p>
 </div></div>
 """ + LN[i1:]
 out13 = HERE / "london1066.html"
-out13.write_text(LN.replace("__THREE__", three).replace("__SCENE__", (HERE / "london1066.js").read_text(encoding="utf-8")), encoding="utf-8")
+_lnph = "const LN_PH = {" + ",".join(f'{k}: ["{img("ln_" + k + ".jpg")}", "{img("ln_" + k + "_n.jpg")}"]' for k in ["thatch", "plaster", "plank", "rock", "siding", "ground"]) + "};\n"
+out13.write_text(LN.replace("__THREE__", three).replace("__SCENE__", _lnph + (HERE / "london1066.js").read_text(encoding="utf-8")), encoding="utf-8")
 print(f"  wrote {out13.name}, {out13.stat().st_size // 1024} KB")
 
 # St. Louis, 1800

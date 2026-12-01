@@ -223,17 +223,20 @@ function personMesh(i, role, kind, x, y, z, h, t = 0) { const L = looks(i, role)
   PARTS.forEach((p, k) => { if (ms[k] === ZEROM) return; const m = new THREE.Mesh(PGEO[p] || PG[p], M(colorOf(L, p), { roughness: METAL.has(p) ? 0.35 : 0.85, metalness: METAL.has(p) ? 0.7 : 0, side: THREE.DoubleSide, vertexColors: true })); m.matrixAutoUpdate = false; m.matrix.copy(ms[k]); g.add(m); });
   g.position.set(x, y, z); g.rotation.y = h; g.userData = { i, role, kind }; return g; }
 // the crowd: one instanced mesh per garment or part; each packs only the people wearing it into its first slots, so nothing unworn is drawn
+var CROWD_EYE = { x: 0, z: 0 }, LOD_INDOOR = false; const CROWD_TINY20 = new Set(["eyeW", "eyes", "brows"]), CROWD_TINY35 = new Set(["handL", "handR", "shoeL", "shoeR", "belt", "trim", "brooch", "moustache"]);
 class Crowd { constructor(n) { this.n = n; this.L = []; this.P = PARTS.map(p => { const im = new THREE.InstancedMesh(PGEO[p] || PG[p], METAL.has(p) ? new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.7, vertexColors: true }) : personMat, n);
       im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, new THREE.Color()); im.count = 0; scene.add(im); return { p, im, slot: new Int32Array(n).fill(-1), who: new Int32Array(n), count: 0 }; });
-    this.ms = []; this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this.count = 0; this.on = new Uint8Array(n); }
+    this.ms = []; this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this.count = 0; this.on = new Uint8Array(n); this._bm = new THREE.Matrix4();
+    { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.5, "rgba(255,255,255,0.6)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      this.blob = new THREE.InstancedMesh(new THREE.CircleGeometry(0.45, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), n); this.blob.frustumCulled = false; this.blob.renderOrder = 1; this.blob.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) this.blob.setMatrixAt(i, z0); this._z0 = z0; scene.add(this.blob); } }
   free(Q, i) { const s = Q.slot[i]; if (s < 0) return; const last = --Q.count, j = Q.who[last];
     if (s !== last) { Q.im.getMatrixAt(last, this._m); Q.im.setMatrixAt(s, this._m); Q.im.getColorAt(last, this._c); Q.im.setColorAt(s, this._c); Q.slot[j] = s; Q.who[s] = j; } Q.slot[i] = -1; Q.dirty = true; }
   look(i, L) { this.L[i] = L; for (const Q of this.P) if (Q.slot[i] >= 0) { if (shows(L, Q.p)) { Q.im.setColorAt(Q.slot[i], this._c.setHex(colorOf(L, Q.p))); Q.dirty = true; } else this.free(Q, i); } }
-  set(i, x, y, z, h, kind, t, walkAmt = 1) { const L = this.L[i]; this.ms.length = 0; partMatrices(x, y, z, h, L, poseOf(kind, t, i * 1.7, walkAmt), this.ms); if (!this.on[i]) { this.on[i] = 1; this.count++; }
-    this.P.forEach((Q, k) => { const m = this.ms[k]; if (m === ZEROM) { if (Q.slot[i] >= 0) this.free(Q, i); return; }
+  set(i, x, y, z, h, kind, t, walkAmt = 1) { const L = this.L[i]; this.ms.length = 0; const d2 = (x - CROWD_EYE.x) ** 2 + (z - CROWD_EYE.z) ** 2; this._bm.makeTranslation(x, y + 0.03, z); this.blob.setMatrixAt(i, this._bm); partMatrices(x, y, z, h, L, poseOf(kind, t, i * 1.7, walkAmt), this.ms); if (!this.on[i]) { this.on[i] = 1; this.count++; }
+    this.P.forEach((Q, k) => { const m = d2 > 400 && (CROWD_TINY20.has(Q.p) || (d2 > 1225 && CROWD_TINY35.has(Q.p))) ? ZEROM : this.ms[k]; if (m === ZEROM) { if (Q.slot[i] >= 0) this.free(Q, i); return; }
       if (Q.slot[i] < 0) { const s = Q.count++; Q.slot[i] = s; Q.who[s] = i; Q.im.setColorAt(s, this._c.setHex(colorOf(L, Q.p))); Q.dirty = true; } Q.im.setMatrixAt(Q.slot[i], m); }); }
-  hide(i) { if (this.on[i]) { this.on[i] = 0; this.count--; } for (const Q of this.P) this.free(Q, i); }
-  done() { for (const Q of this.P) { Q.im.count = Q.count; Q.im.instanceMatrix.needsUpdate = true; if (Q.dirty && Q.im.instanceColor) { Q.im.instanceColor.needsUpdate = true; Q.dirty = false; } } } }
+  hide(i) { if (this.on[i]) { this.on[i] = 0; this.count--; } for (const Q of this.P) this.free(Q, i); this.blob.setMatrixAt(i, this._z0); }
+  done() { this.blob.instanceMatrix.needsUpdate = true; for (const Q of this.P) { Q.im.count = Q.count; Q.im.instanceMatrix.needsUpdate = true; if (Q.dirty && Q.im.instanceColor) { Q.im.instanceColor.needsUpdate = true; Q.dirty = false; } } } }
 
 
 // ---------- the map: latitude and longitude to metres (x east, z south) from Westminster Abbey's crossing ----------
@@ -2861,6 +2864,7 @@ function start() { if (started) return; started = true; intro?.classList.add("go
 addEventListener("keydown", e => { keys[e.code] = true; start();
   if (RIDE && (e.code === "Equal" || e.code === "Minus")) { boatPace = clampN(boatPace + (e.code === "Equal" ? 1 : -1), 0, BOAT_PACE.length - 1); say(`The boat's pace: ${BOAT_PACE[boatPace] === 1 ? "rowing (about 4 mph)" : "sped up ×" + BOAT_PACE[boatPace]}.`, 3); return; }
   if (e.code === "Equal") speedI = Math.min(SPEEDS.length - 1, speedI + 1); if (e.code === "Minus") speedI = Math.max(0, speedI - 1);
+  if (e.code === "KeyG") { if (QL.auto) { QL.auto = false; QL.lvl = 3; } else if (QL.lvl > 0) QL.lvl--; else { QL.auto = true; QL.lvl = QL.max; QL.downs = 0; } qlApply(); say(`Graphics: <b>${QL.auto ? "automatic" : ["lowest (no shadows, short view)", "low (no shadows)", "medium (shadows near you)", "high (wide sharp shadows)"][QL.lvl]}</b> · G to change`, 3); }
   if (e.code === "KeyF") flying = !flying; if (e.code === "KeyE") interact(); if (e.code === "KeyM") MAPC.style.display = MAPC.style.display === "none" ? "" : "none";
   if (e.code === "KeyL") labelsOn = !labelsOn; if (e.code === "KeyT") cycleRate(); if (e.code === "KeyN") nextMoment(); });
 addEventListener("keyup", e => keys[e.code] = false);
@@ -2982,6 +2986,98 @@ if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { i
     await renderer.xr.setSession(s); start(); camera.position.set(0, 0, 0); vrTurn = yaw; vrPanel.visible = true; wrist.visible = true; vrDirty = true;
     s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }; });
 
+// ---------- looking real: photographic surfaces, light from the sky, sun shadows, a rippling river; and keeping it fast ----------
+// The painted textures keep their colours and patterns but take the grain and relief of photo-scanned materials (ambientCG, CC0: ThatchedRoof001A,
+// Plaster007, Planks037A, Rock030, WoodSiding011, Ground109). The sky gets the sun's glow and drifting cloud, and lights everything (an environment
+// map made from it), so stone and water pick up its colour. The sun casts shadows in a square round you, redrawn only when you move or the sun
+// does (the buildings never move), and a governor turns things down if the frame rate drops: shadows first, then how far you can see.
+const PH_SRC = typeof LN_PH !== "undefined" ? LN_PH : {};
+const phLoad = src => new Promise(r => { if (!src) return r(null); const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+function phDraw(im, w, h, tile, rot, isNormal) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), tw = w / tile, th = h / tile;
+  for (let i = 0; i < tile; i++) for (let j = 0; j < tile; j++) { g.save(); g.translate(i * tw + tw / 2, j * th + th / 2); if (rot) g.rotate(Math.PI / 2); g.drawImage(im, -(rot ? th : tw) / 2, -(rot ? tw : th) / 2, rot ? th : tw, rot ? tw : th); g.restore(); }
+  const D = g.getImageData(0, 0, w, h); if (isNormal && rot) { const a = D.data; for (let k = 0; k < a.length; k += 4) { const r = a[k]; a[k] = a[k + 1]; a[k + 1] = 255 - r; } } return { c, g, D }; }
+// mode "replace": the photo, shifted to the painted texture's average colour; "detail": the painting, with the photo's light and dark laid over it; "grey": the photo's grain only
+function photoize(T, mats, key, mode, o = {}) { const P = PH[key]; if (!P || !T || !T.image || !T.image.getContext) return; const cv = T.image, w = cv.width, h = cv.height, g = cv.getContext("2d"), O = g.getImageData(0, 0, w, h), o0 = O.data, ph = phDraw(P.c, w, h, o.tile || 1, o.rot).D.data;
+  let mr = 0, mg = 0, mb = 0, pr = 0, pg = 0, pb = 0, pl = 0; const N = w * h; for (let k = 0; k < o0.length; k += 4) { mr += o0[k]; mg += o0[k + 1]; mb += o0[k + 2]; pr += ph[k]; pg += ph[k + 1]; pb += ph[k + 2]; } mr /= N; mg /= N; mb /= N; pr /= N; pg /= N; pb /= N; pl = (pr + pg + pb) / 3;
+  const s = o.s ?? 0.8, kr = mr / pr, kg = mg / pg, kb = mb / pb;
+  for (let k = 0; k < o0.length; k += 4) { const L = (ph[k] + ph[k + 1] + ph[k + 2]) / 3 / pl;
+    if (mode === "replace") { o0[k] = Math.min(255, ph[k] * kr); o0[k + 1] = Math.min(255, ph[k + 1] * kg); o0[k + 2] = Math.min(255, ph[k + 2] * kb); }
+    else if (mode === "grey") { const v = Math.min(255, 200 * (1 + (L - 1) * s)); o0[k] = o0[k + 1] = o0[k + 2] = v; }
+    else { const f = 1 + (L - 1) * s; o0[k] = Math.min(255, o0[k] * f); o0[k + 1] = Math.min(255, o0[k + 1] * f); o0[k + 2] = Math.min(255, o0[k + 2] * f); } }
+  g.putImageData(O, 0, 0); T.needsUpdate = true;
+  if (P.n) { const nc = phDraw(P.n, w, h, o.tile || 1, o.rot, true); nc.g.putImageData(nc.D, 0, 0); const NT = new THREE.CanvasTexture(nc.c); NT.wrapS = NT.wrapT = THREE.RepeatWrapping; NT.repeat.copy(T.repeat); NT.offset.copy(T.offset); NT.center.copy(T.center); NT.rotation = T.rotation; NT.anisotropy = 4;
+    for (const m of mats) { m.normalMap = NT; m.normalScale = new THREE.Vector2(o.ns ?? 1, o.ns ?? 1); m.needsUpdate = true; } } }
+const PH = {};
+Promise.all(Object.entries(PH_SRC).map(async ([k, [c, n]]) => { PH[k] = { c: await phLoad(c), n: await phLoad(n) }; if (!PH[k].c) delete PH[k]; })).then(() => { try {
+  photoize(G_TEX.thatch, [G_MAT.thatch], "thatch", "replace", { ns: 1.2 }); photoize(G_TEX.shingle, [G_MAT.shingle], "siding", "replace", { tile: 2 }); photoize(G_TEX.plank, [G_MAT.plank], "plank", "replace", { rot: true, tile: 2 });
+  photoize(G_TEX.oak, [G_MAT.oak], "plank", "replace", { rot: true }); photoize(G_TEX.daub, [G_MAT.daub], "plaster", "replace", { ns: 0.8 }); photoize(G_TEX.rubble, [G_MAT.rubble], "rock", "detail", { s: 0.7 }); photoize(G_TEX.stave, [G_MAT.stave], "plank", "detail", { rot: true, s: 0.5 });
+  photoize(thatchT, [MAT.thatch], "thatch", "replace", { ns: 1.2 }); photoize(daubT, [MAT.daub], "plaster", "detail", { s: 0.8, ns: 0.7 }); photoize(plankT, [MAT.plank], "plank", "replace", { rot: true, tile: 2 }); photoize(ashlarT, [MAT.ashlar], "rock", "detail", { s: 0.45, tile: 2, ns: 0.45 });
+  photoize(ragT, [MAT.rag], "rock", "detail", { s: 0.8 }); photoize(shingleT, [MAT.shingle], "siding", "replace", { tile: 2 }); photoize(groundMat.map, [groundMat], "ground", "grey", { s: 0.9, ns: 1.0 });
+} catch (e) { console.warn("photo textures", e); } });
+// the ground's photo grain is sampled at two scales and fades to an even tone in the distance, so it never shows as a repeating grid
+groundMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#ifdef USE_MAP
+  vec4 gA = texture2D(map, vMapUv), gB = texture2D(map, vMapUv * 0.213 + vec2(0.37, 0.11)), gC = texture2D(map, vMapUv * 0.047 + vec2(0.71, 0.53)); float gD = clamp(length(vViewPosition) / 140.0, 0.0, 1.0);
+  vec4 sampledDiffuseColor = mix(gA * 0.5 + gB * 0.3 + gC * 0.2, gB * 0.35 + gC * 0.65, gD); sampledDiffuseColor = mix(sampledDiffuseColor, vec4(vec3(0.78), 1.0), gD * 0.45); diffuseColor *= sampledDiffuseColor;
+#endif`); }; groundMat.customProgramCacheKey = () => "ground2";
+// the river: a rippled surface (a normal map drifting with the current) that mirrors the sky; the Thames was muddy, so the water itself is dark
+{ const c = document.createElement("canvas"), W = 256; c.width = c.height = W; const g = c.getContext("2d"), D = g.createImageData(W, W), H = new Float32Array(W * W), r = seeded(77), waves = [];
+  for (let k = 0; k < 24; k++) waves.push([1 + (r() * 9 | 0), (r() * 9 | 0) - 4, r() * 6.28, 0.3 + r()]); for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { let v = 0; for (const [a, b, p, s] of waves) v += Math.sin((a * i + b * j) / W * 6.283 + p) / (a + Math.abs(b)) * s; H[j * W + i] = v; }
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const dx = H[j * W + (i + 1) % W] - H[j * W + (i + W - 1) % W], dy = H[((j + 1) % W) * W + i] - H[((j + W - 1) % W) * W + i], l = Math.hypot(dx * 6, dy * 6, 1), k = 4 * (j * W + i); D.data[k] = (-dx * 6 / l * 0.5 + 0.5) * 255; D.data[k + 1] = (-dy * 6 / l * 0.5 + 0.5) * 255; D.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; D.data[k + 3] = 255; }
+  g.putImageData(D, 0, 0); const NT = new THREE.CanvasTexture(c); NT.wrapS = NT.wrapT = THREE.RepeatWrapping; NT.repeat.set(1600, 1600);
+  water.material.map = null; water.material.color.setHex(0x2e3a34); water.material.roughness = 0.12; water.material.metalness = 0.0; water.material.normalMap = NT; water.material.normalScale = new THREE.Vector2(0.35, 0.35); water.material.needsUpdate = true; water.userData.nt = NT; }
+// the sky: the old gradient, plus the sun's glow and a layer of cloud (thin winter overcast, summer cumulus, autumn broken cloud)
+skyMat.uniforms.sd = { value: V3(0, 1, 0) }; skyMat.uniforms.cover = { value: SUMMER ? 0.32 : AUTUMN ? 0.5 : 0.68 }; skyMat.uniforms.tm = { value: 0 }; skyMat.uniforms.gain = { value: 1 };
+skyMat.fragmentShader = `#define OCT ${IS_HEADSET ? 3 : 5}
+uniform vec3 up, hor, sd; uniform float cover, tm, gain; varying vec3 vp;
+float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fb(vec2 p){ float s = 0.0, a = 0.5; for (int k = 0; k < OCT; k++) { s += a * nn(p); p = p * 2.03 + 17.0; a *= 0.5; } return s; }
+void main(){ vec3 d = normalize(vp); float y = max(d.y, 0.0); vec3 c = mix(hor, up, pow(y, 0.6)); float sdot = max(dot(d, sd), 0.0), sv = smoothstep(-0.06, 0.02, sd.y);
+  c += vec3(1.0, 0.86, 0.68) * (pow(sdot, 6.0) * 0.22 + pow(sdot, 48.0) * 0.45) * sv;
+  if (d.y > 0.0) { vec2 q = d.xz / (d.y + 0.1) * 1.4 + vec2(tm * 0.0012, tm * 0.0005); float f = fb(q); float cl = smoothstep(1.0 - cover - 0.12, 1.0 - cover + 0.22, f) * smoothstep(0.0, 0.1, d.y);
+    float lit = clamp(fb(q - sd.xz * 0.06) - f + 0.55 + sdot * 0.35, 0.0, 1.0); float bri = max(max(hor.r, hor.g), hor.b); vec3 cc = mix(hor * 0.62, vec3(bri * 1.12), lit); c = mix(c, cc, cl * 0.92); }
+  gl_FragColor = vec4(c * gain, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`; skyMat.needsUpdate = true;
+// light from the sky: an environment map rendered from the sky now and then (and a dim one for indoors, where only doors and windows let it in)
+const PMREM = new THREE.PMREMGenerator(renderer), ENV_SCENE = new THREE.Scene(); ENV_SCENE.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), skyMat));
+const ENV = { out: null, inn: null, day: -1, dusk: -1, t: 0 };
+function envUpdate(day, dusk) { const sv = skyMat.uniforms.gain.value; skyMat.uniforms.gain.value = 1; const a = PMREM.fromScene(ENV_SCENE, 0.04, 0.1, 100); skyMat.uniforms.gain.value = 0.16; const b = PMREM.fromScene(ENV_SCENE, 0.04, 0.1, 100); skyMat.uniforms.gain.value = sv;
+  if (ENV.out) ENV.out.dispose(); if (ENV.inn) ENV.inn.dispose(); ENV.out = a; ENV.inn = b; ENV.day = day; ENV.dusk = dusk; }
+// sun shadows: one map, a square round you, snapped to its own texels so edges don't crawl, redrawn only when needed
+const QL = { lvl: IS_HEADSET ? 2 : 3, max: IS_HEADSET ? 2 : 3, auto: true, ema: 1 / 60, bad: 0, good: 0, wait: 0, downs: 0 };
+const QLV = [{ sh: false, size: 512, R: 1, far: 0.5, fog: 1.35, people: 0.6 }, { sh: false, size: 512, R: 1, far: 0.7, fog: 1.15, people: 0.8 }, { sh: true, size: 1024, R: 60, far: 0.85, fog: 1, people: 1 }, { sh: true, size: 2048, R: 90, far: 1, fog: 1, people: 1 }];
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+sun.castShadow = true; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.camera.near = 1; sun.shadow.camera.far = 2200;
+const SH = { x: 1e9, z: 1e9, dir: V3(0, 1, 0), t: 0, size: 0, R: 0, empty: false }, FOG0 = scene.fog.density;
+function qlApply() { const L = QLV[QL.lvl]; if (L.sh && (SH.size !== L.size)) { sun.shadow.mapSize.set(L.size, L.size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } SH.size = L.size; }
+  SH.R = L.R; const c = sun.shadow.camera; c.left = c.bottom = -L.R; c.right = c.top = L.R; c.updateProjectionMatrix(); SH.x = SH.z = 1e9; scene.fog.density = FOG0 * L.fog; lodStep(true); }
+function shadowStep(dt, S) { const L = QLV[QL.lvl];
+  if (!L.sh) { if (!SH.empty) { sun.target.position.set(0, -1e5, 0); sun.position.set(0, -1e5 + 10, 0); renderer.shadowMap.needsUpdate = true; SH.empty = true; } return; }
+  const tx = 2 * SH.R / Math.max(256, SH.size) * 4, moved = !(Math.hypot(P_.x - SH.x, P_.z - SH.z) <= SH.R * 0.22), turned = S.dir.angleTo(SH.dir) > 0.004; SH.t -= dt;
+  if (moved || turned || SH.t <= 0 || SH.empty) { SH.x = Math.round(P_.x / tx) * tx; SH.z = Math.round(P_.z / tx) * tx; SH.y = P_.y; SH.dir.copy(S.dir); SH.t = 2.5; SH.empty = false; renderer.shadowMap.needsUpdate = S.el > 0.005; }
+  sun.target.position.set(SH.x, SH.y, SH.z); sun.position.copy(sun.target.position).addScaledVector(SH.dir, 900); }
+// what casts shadows: everything that stands still (buildings, the abbey, walls, trees, stalls); people, animals, boats and carts get a soft
+// patch of shade on the ground under them instead, because their shadows would lag behind them in a map that is redrawn only now and then
+const STILL_G = new Set([typeof TREE_G !== "undefined" && TREE_G, typeof TWIG_G !== "undefined" && TWIG_G, typeof YEW_G !== "undefined" && YEW_G, typeof STOOK_G !== "undefined" && STOOK_G].filter(Boolean));
+function flagShadows() { const kitIM = new Set(Object.values(KIT).map(K => K.im).filter(Boolean)); let n = 0;
+  scene.traverse(o => { if (!o.isMesh || o === sky || o === water || o === sunDisc || !o.material) return; const mats = [].concat(o.material); if (!mats.some(m => m.isMeshStandardMaterial)) return;
+    o.receiveShadow = true; const still = !o.isInstancedMesh || kitIM.has(o) || STILL_G.has(o.geometry); if (still && mats.every(m => !m.transparent)) { if (!o.castShadow) n++; o.castShadow = true; for (const m of mats) m.shadowSide = THREE.DoubleSide; }
+    if (o.isInstancedMesh && kitIM.has(o) && o.frustumCulled === false && /@/.test(Object.keys(KIT).find(k => KIT[k].im === o) || "")) { o.computeBoundingSphere(); o.frustumCulled = true; } });
+  water.receiveShadow = true; SH.x = SH.z = 1e9; return n; }
+// the governor: watch how long frames take; if they run slow for a few seconds, step the quality down, and back up when there is room
+function governor(rdt) { if (!QL.auto) return; QL.ema += (rdt - QL.ema) * 0.05; const target = renderer.xr.isPresenting ? 1 / 72 : 1 / 60; if (QL.wait > 0) { QL.wait -= rdt; return; }
+  if (QL.ema > target * 1.3) { QL.bad += rdt; QL.good = 0; } else if (QL.ema < target * 1.08) { QL.good += rdt; QL.bad = 0; } else { QL.bad = Math.max(0, QL.bad - rdt); QL.good = 0; }
+  if (QL.bad > 3 && QL.lvl > 0) { QL.lvl--; QL.downs++; QL.bad = 0; QL.wait = 6; qlApply(); } else if (QL.good > 12 && QL.lvl < QL.max && QL.downs < 3) { QL.lvl++; QL.good = 0; QL.wait = 8; qlApply(); } }
+let realFrame = 0;
+function realStep(dt, S, day, dusk, indoors) { realFrame++; CROWD_EYE.x = P_.x; CROWD_EYE.z = P_.z; if (indoors !== LOD_INDOOR) { LOD_INDOOR = indoors; lodStep(true); } if (realFrame === 1) qlApply(); if (realFrame === 1 || realFrame === 200) flagShadows();
+  skyMat.uniforms.sd.value.copy(S.dir); skyMat.uniforms.tm.value = SIM;
+  ENV.t -= dt; if (!ENV.out || (ENV.t <= 0 && (Math.abs(day - ENV.day) > 0.04 || Math.abs(dusk - ENV.dusk) > 0.04))) { envUpdate(day, dusk); ENV.t = 4; }
+  scene.environment = (indoors ? ENV.inn : ENV.out).texture; hemi.intensity *= 0.3;
+  shadowStep(dt, S); if (water.userData.nt) { water.userData.nt.offset.x = (SIM * 0.00002) % 1; water.userData.nt.offset.y = (SIM * 0.000008) % 1; }
+  governor(dt); }
+
 // ---------- the loop ----------
 const clock = new THREE.Clock(), fwd = V3(0, 0, 0), side = V3(0, 0, 0), UP = V3(0, 1, 0);
 let hudT = 0, mapT = 0, lblT = 0, loopErrs = 0;
@@ -2991,7 +3087,7 @@ buildHouses(new Set(FIRE_H)); buildKit(scene);
 const LODS = new Map(); scene.traverse(o => { const k = o.userData && o.userData.key; if (!o.isMesh || typeof k !== "string" || !(k[0] === "H" || k[0] === "L") || !/^[HL]-?\d/.test(k)) return; const c = k.slice(1).split("|")[0]; if (!LODS.has(c)) { const [i, j] = c.split(",").map(Number); LODS.set(c, { x: (i + 0.5) * LOD_CELL, z: (j + 0.5) * LOD_CELL, H: [], L: [], near: null, far: null }); } LODS.get(c)[k[0]].push(o); });
 for (const k in KIT) { const at = k.indexOf("@"); if (at < 0 || !KIT[k].im) continue; const c = k.slice(at + 1); if (!LODS.has(c)) { const [i, j] = c.split(",").map(Number); LODS.set(c, { x: (i + 0.5) * LOD_CELL, z: (j + 0.5) * LOD_CELL, H: [], L: [], near: null, far: null }); } (LODS.get(c).K ||= []).push([KIT[k].im, kitNear(k) * (IS_HEADSET ? 0.75 : 1)]); }
 const LOD_LIST = [...LODS.values()], LOD_NEAR = IS_HEADSET ? 300 : 380, LOD_FAR = IS_HEADSET ? 3600 : 5200; let lodTick = 0;
-function lodStep(force) { if (!force && (lodTick++ % 8)) return; for (const C of LOD_LIST) { const d = Math.hypot(C.x - P_.x, C.z - P_.z), near = d < LOD_NEAR + (C.near ? 60 : 0), far = d > LOD_FAR; if (near === C.near && far === C.far) continue; C.near = near; C.far = far; for (const m of C.H) m.visible = near; for (const m of C.L) m.visible = !near && !far; }
+function lodStep(force) { if (!force && (lodTick++ % 8)) return; for (const C of LOD_LIST) { const d = Math.hypot(C.x - P_.x, C.z - P_.z), near = d < LOD_NEAR + (C.near ? 60 : 0), far = d > (LOD_INDOOR ? 320 : LOD_FAR * QLV[QL.lvl].far); if (near === C.near && far === C.far) continue; C.near = near; C.far = far; for (const m of C.H) m.visible = near; for (const m of C.L) m.visible = !near && !far; }
   for (const C of LOD_LIST) if (C.K) { const d = Math.hypot(C.x - P_.x, C.z - P_.z); for (const [im, r] of C.K) im.visible = d < r; } }
 if (false) scene.traverse(o => { const k = o.userData && o.userData.key; if (!o.isMesh || typeof k !== "string" || !k.startsWith("palace|")) return; const m = k.slice(7); if (m === "plank" || m === "stave" || m === "daub") o.material = G_MAT.rubble; else if (m === "thatch") o.material = G_MAT.shingle; });   // Henry III's palace: the old plan, rebuilt in stone
 const ALL_DOORS = [ND, WD, ...ZONES.flatMap(Z => Z.doors.map(([a, b]) => { const p = gw(Z.F, a, 0, b); return [p[0], p[2]]; }))];
@@ -3037,7 +3133,7 @@ function frame() {
   if (Z) { const up = Z.light0 && P_.y < Z.F.gy + 2.5, lp = gw(Z.F, ...(up ? Z.light0 : Z.light)); houseLight.position.set(...lp); houseLight.distance = Z.ld || (Z.name === "hall" ? 34 : Z.name === "church" ? Math.max(14, Math.max(Z.w, Z.d) * 0.85) : 14); houseLight.intensity = (Z.lp || (Z.name === "hall" ? 65 : Z.name === "church" ? 14 + Z.w * Z.d * 0.06 : 16)) * (0.88 + 0.08 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29)); } else if (!INSIDE_H) houseLight.intensity = 0;
   abbeyLight.intensity = Math.hypot(P_.x, P_.z) < 90 ? (inA ? 260 : 30) * (0.9 + 0.1 * Math.sin(t * 7)) : 0;
   if (LEAFY) { dayUp.setRGB(0.22, 0.4, 0.75).multiplyScalar(0.05 + 0.95 * day); dayHor.setRGB(0.68, 0.74, 0.82).multiplyScalar(0.06 + 0.94 * day); } else { dayUp.setRGB(0.55, 0.62, 0.72).multiplyScalar(0.05 + 0.95 * day); dayHor.setRGB(0.80, 0.80, 0.80).multiplyScalar(0.06 + 0.94 * day); } dayHor.lerp(_c1.setRGB(0.95, 0.62, 0.40), dusk * 0.5);
-  skyMat.uniforms.up.value.copy(dayUp); skyMat.uniforms.hor.value.copy(dayHor); scene.fog.color.copy(dayHor); sky.position.copy(rig.position);
+  skyMat.uniforms.up.value.copy(dayUp); skyMat.uniforms.hor.value.copy(dayHor); scene.fog.color.copy(dayHor); sky.position.copy(rig.position); realStep(dt, S, day, dusk, !!(INSIDE_H || inA || Z));
   sunDisc.position.copy(rig.position).addScaledVector(S.dir, 20000); sunDisc.lookAt(rig.position); sunDisc.visible = el > -0.03;
   water.position.x = Math.round(P_.x / 500) * 500; water.position.z = Math.round(P_.z / 500) * 500;
   lblT -= dt; if (lblT <= 0) { lblT = 0.15; updateLabels(); }
