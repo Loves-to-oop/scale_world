@@ -440,6 +440,7 @@ function groundColor(x, z, h, c) {
   else if (v === 8) { const yard = ERA === 1066 && x < -40 && x > -125 && Math.abs(z) < 55, m = clampN(0.35 + 0.9 * (fbm(x / 9, z / 9, 3) - 0.5) + (yard ? 0.35 : 0) + 0.4 * (1 - sstepN(Math.hypot(x + 10, z * 1.3), 20, 90)), 0.1, 1);   // trampled mud in patches, worn grass between
     c.lerp(_c1.setRGB(0.34 + 0.06 * n1, 0.28 + 0.04 * n1, 0.2), m); if (yard && fbm(x / 4, z / 4, 2) > 0.55) c.lerp(_c1.setRGB(0.62, 0.58, 0.48), 0.4); }   // stone chips and mortar in the masons' yard   // trampled mud; stone chips and mortar in the masons' yard
   else if (v === 9) c.setRGB(0.3 + 0.04 * Math.sin(z * 2.1), 0.25, 0.18);   // dug garden beds
+  else if (v === 10) { if (ERA === 1285) c.setRGB(0.20 + 0.03 * n1, 0.24 + 0.03 * n1, 0.21); else c.lerp(_c1.setRGB(0.30 + 0.04 * n1, 0.34 + 0.04 * n1, 0.22), 0.6); }   // the City ditch: wet and dark in 1285, a damp hollow in 1066
   if (v === 0) ruralColor(x, z, h, c, n1);
   for (const B of BROOKS) if (B.near(x, z, 6) && B.d(x, z) < 3.2) c.setRGB(0.26, 0.31, 0.32);   // brook water
   if (FLEET.near(x, z, 8) && z < -2150 && FLEET.d(x, z) < 4) c.setRGB(0.26, 0.31, 0.32);
@@ -474,6 +475,28 @@ const G_MAT = {}; for (const k in G_TEX) G_MAT[k] = new THREE.MeshStandardMateri
 G_MAT.lod = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });   // distant houses: plain colours, no texture
 G_MAT.dark = new THREE.MeshStandardMaterial({ color: 0x0e0a06, vertexColors: true, roughness: 1 });
 G_MAT.plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+// masonry for the City wall, churches and gates, at true scale. The Roman wall (as it survives at Tower Hill and Cooper's Row): squared
+// Kentish ragstone in courses, grey to buff, with a bonding course of three red tiles every 1.33 m or so, set on a red sandstone plinth.
+G_TEX.ragwall = GT(256, 256, (g, w, h) => { const R = seeded(1201); g.fillStyle = "#9c9482"; g.fillRect(0, 0, w, h);
+  const stone = (x, y, l, hh, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x + R() * 2, y + R() * 2); g.lineTo(x + l - R() * 2, y + R() * 2); g.lineTo(x + l - R() * 2.5, y + hh - R() * 2); g.lineTo(x + R() * 2.5, y + hh - R() * 2); g.closePath(); g.fill();
+    g.fillStyle = "rgba(255,255,240,0.09)"; g.fillRect(x + 2, y + 1.5, l - 4, 2.5); g.fillStyle = "rgba(0,0,0,0.16)"; g.fillRect(x + 2, y + hh - 3.5, l - 4, 2); for (let q = 0; q < 6; q++) { g.fillStyle = `rgba(${R() < 0.5 ? "40,40,34" : "200,196,180"},0.18)`; g.fillRect(x + R() * l, y + R() * hh, 1 + R() * 3, 1 + R() * 2); } };
+  for (let band = 0; band < 2; band++) { const yb = band * 128; for (let t = 0; t < 3; t++) { const y = yb + 2 + t * 6.2; for (let x = -R() * 20; x < w; ) { const l = 20 + R() * 16; g.fillStyle = ["#8a4a36", "#7e4232", "#96543e", "#844a3a", "#9a5e46"][(R() * 5) | 0]; g.fillRect(x + 1, y + R() * 0.8, l - 2.2, 4.2); x += l; } }
+    for (let c = 0; c < 6; c++) { const y = yb + 21 + c * 17.8, hh = 14 + R() * 3.5; for (let x = -R() * 24; x < w; ) { const l = 11 + R() * 26; stone(x + 1, y + R() * 1.5, l - 2, hh - 1, ["#86847a", "#7a786c", "#908c7c", "#6e6e64", "#9a9482", "#827e6e", "#8c8a7e", "#767468", "#8e8670"][(R() * 9) | 0]); x += l; } } }
+  for (let k = 0; k < 1400; k++) { g.fillStyle = `rgba(${R() < 0.5 ? "40,38,32" : "220,216,200"},0.08)`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); } }, 2.66);
+// the medieval rebuilding on top of it: rubble ragstone with some flint and reused stone, roughly coursed
+G_TEX.ragmed = GT(256, 256, (g, w, h) => { const R = seeded(1202); g.fillStyle = "#a8a290"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14 + R() * 6) for (let x = -R() * 20; x < w; ) { const l = 10 + R() * 26, hh = 10 + R() * 6, fl = R() < 0.12;
+    g.fillStyle = fl ? ["#3a3a40", "#4a4a52", "#5a5860"][(R() * 3) | 0] : ["#8e8a7c", "#9c9886", "#7e7c70", "#aaa48e", "#8c8676", "#b0a890"][(R() * 6) | 0]; g.beginPath(); g.ellipse(x + l / 2, y + hh / 2, l / 2 - 1, hh / 2 - 1, (R() - 0.5) * 0.2, 0, 6.283); g.fill(); x += l; } }, 2);
+G_TEX.redss = GT(128, 128, (g, w, h) => { speckle("#8e5444", 1500, ["#9a5e4c", "#7e4838", "#a46a56", "#844c3e"], 2, 2)(g, w, h); g.fillStyle = "rgba(60,30,20,.4)"; for (let x = 0; x < w; x += 48) g.fillRect(x, 0, 1.5, h); }, 1.5);
+// limewash over render: how most Late Saxon and medieval churches were finished outside, and many town walls of stone
+G_TEX.lime = GT(256, 256, (g, w, h) => { speckle("#e4ddcc", 2500, ["#ece6d6", "#d8d0bc", "#e0d8c4", "#cfc6b0"], 3, 3)(g, w, h); const R = seeded(1203); for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${R() < 0.6 ? "150,140,118" : "255,255,250"},0.08)`; g.beginPath(); g.ellipse(R() * w, R() * h, 10 + R() * 40, 8 + R() * 30, R() * 3, 0, 6.283); g.fill(); } }, 2);
+// dressed (squared and smoothed) stone: quoins, window and door surrounds, gate arches; Caen, Reigate or Purbeck
+G_TEX.dress = GT(256, 256, (g, w, h) => { speckle("#d4c9ae", 2000, ["#dcd2b8", "#c8bc9e", "#d0c4a6", "#bcb094"])(g, w, h); g.fillStyle = "rgba(120,104,80,.5)"; for (let y = 0; y < h; y += 38) { g.fillRect(0, y, w, 1.5); const o = (y / 38) % 2 ? 0 : 40; for (let x = o; x < w; x += 80) g.fillRect(x, y, 1.5, 38); } }, 2);
+// glass in leaded panes: dark from outside in daylight, catching the sky
+G_TEX.glass = GT(128, 128, (g, w, h) => { const R = seeded(1204); g.fillStyle = "#26323a"; g.fillRect(0, 0, w, h); for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) { g.fillStyle = ["#22303a", "#2c3a42", "#1e2a32", "#303c3e", "#283438"][(R() * 5) | 0]; g.beginPath(); const cx = i * 32 + (j % 2 ? 16 : 0), cy = j * 32; g.moveTo(cx, cy - 16); g.lineTo(cx + 16, cy); g.lineTo(cx, cy + 16); g.lineTo(cx - 16, cy); g.fill(); }
+  g.strokeStyle = "#141414"; g.lineWidth = 2.5; for (let k = -4; k < 8; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32 + 128, 128); g.stroke(); g.beginPath(); g.moveTo(k * 32 + 128, 0); g.lineTo(k * 32, 128); g.stroke(); } }, 0.6);
+for (const k of ["ragwall", "ragmed", "redss", "lime", "dress"]) G_MAT[k] = new THREE.MeshStandardMaterial({ map: G_TEX[k], vertexColors: true, roughness: k === "lime" ? 0.92 : 0.9 });
+G_MAT.glass = new THREE.MeshStandardMaterial({ map: G_TEX.glass, vertexColors: true, roughness: 0.18, metalness: 0.55 });
+
 const GCOL = new Map(), GCHUNK = 500;
 function gcol(key) { if (!GCOL.has(key)) GCOL.set(key, { pos: [], nor: [], uv: [], col: [], mat: key.split("|")[1] }); return GCOL.get(key); }
 // a frame: where a building stands; local x across, z along its length, y up from its base
@@ -502,6 +525,28 @@ function gbox(F, mat, cx, cy, cz, sx, sy, sz, skip = "b") { const hx = sx / 2, h
 function garch(F, mat, cx, y0, cz, w, h, out) { const r = w / 2, ys = y0 + h - r, N = 6, along = out[0] ? [0, 0, 1] : [1, 0, 0], P = (u, y) => [cx + along[0] * u + out[0] * 0.03, y, cz + along[2] * u + out[2] * 0.03];
   gpoly(F, mat, [P(-r, y0), P(r, y0), P(r, ys), P(-r, ys)], [[0, 0], [1, 0], [1, 1], [0, 1]], out);
   for (let k = 0; k < N; k++) { const a0 = Math.PI * k / N, a1 = Math.PI * (k + 1) / N; gpoly(F, mat, [P(0, ys), P(r * Math.cos(a0), ys + r * Math.sin(a0)), P(r * Math.cos(a1), ys + r * Math.sin(a1))], [[0, 0], [1, 0], [1, 1]], out); } }
+// a pointed (two-centred, equilateral) opening, facing `out`: for 13th-century lancets and doorways
+function gpoint(F, mat, cx, y0, cz, w, h, out) { const r = w / 2, ys = y0 + h - w * 0.866, N = 5, along = out[0] ? [0, 0, 1] : [1, 0, 0], P = (u, y) => [cx + along[0] * u + out[0] * 0.03, y, cz + along[2] * u + out[2] * 0.03];
+  gpoly(F, mat, [P(-r, y0), P(r, y0), P(r, Math.max(y0, ys)), P(-r, Math.max(y0, ys))], [[0, 0], [1, 0], [1, 1], [0, 1]], out); const pts = [];
+  for (let k = 0; k <= N; k++) { const a = Math.PI - k / N * Math.PI / 3; pts.push([r + w * Math.cos(a), ys + w * Math.sin(a)]); } for (let k = N; k >= 0; k--) { const a = k / N * Math.PI / 3; pts.push([-r + w * Math.cos(a), ys + w * Math.sin(a)]); }
+  for (let k = 0; k < pts.length - 1; k++) gpoly(F, mat, [P(0, ys), P(...pts[k]), P(...pts[k + 1])], [[0, 0], [1, 0], [1, 1]], out); }
+// a half-round (D-shaped) tower against a wall: local x is across the wall (out = +1 or -1 to the outside), z along it
+function gdtower(F, mat, cz, x0, r, y0, y1, out, cap = true) { const N = 10, P = (a, y) => [x0 + out * r * Math.cos(a), y, cz + r * Math.sin(a)];
+  for (let k = 0; k < N; k++) { const a0 = -Math.PI / 2 + Math.PI * k / N, a1 = -Math.PI / 2 + Math.PI * (k + 1) / N, am = (a0 + a1) / 2;
+    gpoly(F, mat, [P(a0, y0), P(a1, y0), P(a1, y1), P(a0, y1)], [[r * a0, y0], [r * a1, y0], [r * a1, y1], [r * a0, y1]], [out * Math.cos(am), 0, Math.sin(am)]);
+    if (cap) gpoly(F, mat, [[x0, y1, cz], P(a0, y1), P(a1, y1)], [[0, 0], [r, 0], [r, r]], [0, 1, 0]); } }
+// battlements along a stretch of parapet: merlons and crenels in a steady rhythm (13th century), or a broken, weathered top (the Roman parapet in 1066)
+function gbattle(F, mat, xc, y0, z0, z1, th, ruined, seed) { const R = seeded(seed), L = z1 - z0;
+  if (ruined) { let z = z0; while (z < z1 - 0.3) { const l = Math.min(z1 - z, 1.2 + R() * 2.4); if (R() > 0.22) { const h = 0.25 + R() * 1.25; gbox(F, mat, xc, y0 + h / 2, z + l / 2, th, h, l); } z += l; } return; }
+  gbox(F, mat, xc, y0 + 0.45, (z0 + z1) / 2, th, 0.9, L); const P = 2.1, n = Math.max(1, Math.floor(L / P)), off = (L - n * P) / 2;
+  for (let k = 0; k < n; k++) gbox(F, mat, xc, y0 + 0.9 + 0.6, z0 + off + k * P + 0.7, th, 1.2, 1.4); }
+// a wall with an arched passage through it (a gate): the panel above the arch on both faces, and the arch's underside
+function gpassage(F, mat, xc, depth, w, ys, y1, pointed) { const r = w / 2, N = 8, arc = [];
+  for (let k = 0; k <= N; k++) { const t = k / N; if (pointed) { const half = t < 0.5, tt = half ? t * 2 : (t - 0.5) * 2, a = half ? Math.PI - tt * Math.PI / 3 : Math.PI / 3 - tt * Math.PI / 3; arc.push(half ? [r + w * Math.cos(a), ys + w * Math.sin(a)] : [-r + w * Math.cos(a), ys + w * Math.sin(a)]); } else { const a = Math.PI - t * Math.PI; arc.push([r * Math.cos(a), ys + r * Math.sin(a)]); } }
+  for (const sx of [-1, 1]) { const x = xc + sx * depth / 2; for (let k = 0; k < N; k++) { const [z0, yA] = arc[k], [z1, yB] = arc[k + 1]; gpoly(F, mat, [[x, yA, z0], [x, yB, z1], [x, y1, z1], [x, y1, z0]], [[z0, yA], [z1, yB], [z1, y1], [z0, y1]], [sx, 0, 0]); }
+    gpoly(F, mat, [[x, 0, -r - 0.01], [x, 0, -r], [x, ys, -r], [x, ys, -r - 0.01]], [[0, 0], [0.01, 0], [0.01, ys], [0, ys]], [sx, 0, 0]); }
+  for (let k = 0; k < N; k++) { const [z0, yA] = arc[k], [z1, yB] = arc[k + 1]; gpoly(F, mat, [[xc - depth / 2, yA, z0], [xc + depth / 2, yA, z0], [xc + depth / 2, yB, z1], [xc - depth / 2, yB, z1]], [[0, k * 0.6], [depth, k * 0.6], [depth, k * 0.6 + 0.6], [0, k * 0.6 + 0.6]], [0, -1, 0]); }
+  for (const sz of [-1, 1]) gpoly(F, mat, [[xc - depth / 2, 0, sz * r], [xc + depth / 2, 0, sz * r], [xc + depth / 2, ys, sz * r], [xc - depth / 2, ys, sz * r]], [[0, 0], [depth, 0], [depth, ys], [0, ys]], [0, 0, -sz]); }
 // a thatched or shingled roof with real thickness: gabled (ridge along z) or hipped; eaves overhang e, verge overhang g
 function groof(F, mat, w, d, wh, rh, o = {}) { const t = o.t ?? (mat === "thatch" ? 0.38 : 0.16), e = o.e ?? (mat === "thatch" ? 0.5 : 0.35), g = o.g ?? 0.3, k = rh / (w / 2), W2 = w / 2 + e, ye = wh - e * k, yr = wh + rh, tv = t * Math.hypot(1, k), under = o.under || mat;
   const sl = Math.hypot(W2, yr - ye);
@@ -614,6 +659,7 @@ const MAT = { thatch: new THREE.MeshStandardMaterial({ map: thatchT, roughness: 
   ashlar: new THREE.MeshStandardMaterial({ map: ashlarT, roughness: 0.85 }), rag: new THREE.MeshStandardMaterial({ map: ragT, roughness: 0.95 }), shingle: new THREE.MeshStandardMaterial({ map: shingleT, roughness: 0.95 }),
   lead: new THREE.MeshStandardMaterial({ map: leadT, roughness: 0.6, metalness: 0.3 }), char: new THREE.MeshStandardMaterial({ map: charT, roughness: 1 }), wood: M(0x5a4634), dark: M(0x18120c, { roughness: 1, side: THREE.DoubleSide }),
   tar: M(0x2e2620, { roughness: 0.7, side: THREE.DoubleSide }), stoneGrey: M(0x8a8478), iron: M(0x3a3a3c, { metalness: 0.6, roughness: 0.5 }), cloth: M(0xd8ccb0, { side: THREE.DoubleSide }) };
+MAT.glass = new THREE.MeshStandardMaterial({ map: G_TEX.glass.clone(), roughness: 0.18, metalness: 0.55 }); MAT.glass.map.repeat.set(3, 3); MAT.glass.map.needsUpdate = true;
 // a gabled roof over a 1 x 1 base, 1 tall; the ridge runs along z, the gable ends face +z and -z
 function gableGeo() { const v = [-0.5, 0, -0.5, 0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0, 1, 0.5], T = [];
   const P = i => [v[3 * i], v[3 * i + 1], v[3 * i + 2]], tri = (a, b, c, uv) => { T.push([...P(a), ...P(b), ...P(c), uv]); };
@@ -706,19 +752,52 @@ function addChurch(x, z, o = {}) { const nw = o.nw || 6.5, nl = o.nl || 14, cw =
   const C = { x, z, nl, ...o }; CHURCHES.push(C); return C; }
 
 // ---------- the Roman wall and its gates ----------
-// About 3.2 km round the landward side, 2.5 m thick and about 6 m high, of Kentish ragstone with bonding courses of tile, with a ditch.
-// Gates: Ludgate, Newgate, Aldersgate, Cripplegate (the old fort's north gate), Bishopsgate and Aldgate. Moorgate is medieval, later.
-// The gates' 11th-century form is not known; they are shown as simple towered arches on their Roman footprints.
-{ for (const [ax, az, bx, bz] of WALL.S) { const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 4)), ry = Math.atan2(bx - ax, bz - az);
-    for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * (k + 0.5) / n, z = az + (bz - az) * (k + 0.5) / n;
-      if (GATES.some(G => Math.hypot(G.x - x, G.z - z) < 4.6) || inTowerYard(x, z)) continue;
-      const gy = groundH(x, z); put("w:rag", BOX_G, MAT.rag, x, gy - 1.5, z, 2.6, 7.5, len / n + 0.05, ry); put("w:rag", BOX_G, MAT.rag, x, gy + 6, z, 3.0, 0.3, len / n + 0.05, ry);
-      solid(x, z, 2.6, len / n + 0.2, ry); } }
+// About 3.2 km round the landward side, built about AD 190-220: 2.4-2.7 m thick at the base, about 6 m to the wall-walk, of squared Kentish
+// ragstone with bonding courses of red tile and a red sandstone plinth, with a V-shaped ditch outside (as excavated at Tower Hill, Cooper's
+// Row, Crosswall and St Alphage). Late in the Roman period solid D-shaped bastions were added along the eastern side (Bastions 1-10).
+// By 1066 the parapet was broken and weathered; the wall had been patched since Alfred refounded the City in 886.
+// By 1285 its upper parts had been rebuilt in rubble ragstone and flint with a crenellated parapet (Henry III ordered repairs in 1257),
+// hollow bastions had been added on the western side round Cripplegate (Bastions 11-21, 13th century), and the ditch had been recut,
+// broad and wet, in 1211-13. Gates: Ludgate, Newgate, Aldersgate, Cripplegate (the old fort's north gate), Bishopsgate and Aldgate.
+// The Roman gates had passages between square towers (Newgate and Aldgate had two carriageways; shown here with one, so you can walk
+// through); by 1285 most had been rebuilt as gatehouses with rounded towers to the field (Ludgate in 1215, Cripplegate in 1244).
+{ const R = seeded(1301), MED = ERA === 1285, WT = 2.5, BP = 1.33, segOut = [];
+  const outSign = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return CITY.inside(x + c * 8, z - s * 8) ? -1 : 1; };
+  let sAlong = 0;
+  WALL.S.forEach(([ax, az, bx, bz], si) => { const len = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), n = Math.max(1, Math.round(len / 9)), mx = (ax + bx) / 2, mz = (az + bz) / 2, out = outSign(mx, mz, ry); segOut[si] = out;
+    const east = si <= 3, west = si >= 6 && si <= 11;
+    for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, x = ax + (bx - ax) * (t0 + t1) / 2, z = az + (bz - az) * (t0 + t1) / 2, pl = len / n;
+      if (GATES.some(G => Math.hypot(G.x - x, G.z - z) < 7.5) || inTowerYard(x, z)) continue;
+      const g0 = Math.min(groundH(ax + (bx - ax) * t0, az + (bz - az) * t0), groundH(ax + (bx - ax) * t1, az + (bz - az) * t1), groundH(x, z)), base = Math.floor((g0 - 0.8) / BP) * BP, F = FR(x, z, ry, base, "wall" + Math.floor(sAlong / 400)), gl = groundH(x, z) - base;
+      const top = gl + (MED ? 6.4 : 5.6 + (R() - 0.5) * 0.9), romTop = MED ? gl + 4.3 + R() * 0.5 : top;
+      GTINT = [1, 1, 1]; gbox(F, "ragwall", 0, romTop / 2, 0, WT, romTop, pl + 0.02);
+      if (MED) { GTINT = [0.96, 0.96, 0.93]; gbox(F, "ragmed", 0, (romTop + top) / 2, 0, WT - 0.1, top - romTop, pl + 0.02, "bt"); gbox(F, "ragmed", 0, top - 0.05, 0, WT - 0.1, 0.1, pl + 0.02); }
+      GTINT = [1, 1, 1]; gbox(F, "redss", out * (WT / 2 + 0.12), gl - 0.1, 0, 0.26, 0.8, pl + 0.02);
+      GTINT = MED ? [0.96, 0.96, 0.93] : [0.94, 0.93, 0.9]; gbattle(F, MED ? "ragmed" : "ragwall", out * (WT / 2 - 0.3), top, -pl / 2, pl / 2, 0.6, !MED, 1310 + si * 100 + k);
+      solid(x, z, WT + 0.4, pl + 0.2, ry); sAlong += pl;
+      // bastions: late Roman (east side, both periods), 13th-century hollow ones (west side, 1285)
+      const bEvery = east ? 92 : 74, bs = (sAlong % bEvery);
+      if ((east || (west && MED)) && bs < pl && !GATES.some(G => Math.hypot(G.x - x, G.z - z) < 20)) { const r = east ? 3.3 : 4.0, bt = top + (east ? 0 : 0.4); GTINT = [0.98, 0.97, 0.94];
+        gdtower(F, east ? "ragwall" : "ragmed", 0, out * (WT / 2 - 0.2), r, gl - 0.5, bt, out); GTINT = [0.95, 0.95, 0.92];
+        for (let a = -1.25; a <= 1.26; a += 0.42) { const px = out * (WT / 2 - 0.2 + (r - 0.3) * Math.cos(a)), pz = (r - 0.3) * Math.sin(a); if (MED || R() > 0.35) gbox(F, east ? "ragwall" : "ragmed", px, bt + (MED ? 0.75 : 0.3 + R() * 0.6), pz, 0.55, MED ? 1.5 : 0.6 + R(), 0.9); }
+        const [wx, , wz] = gw(F, out * (WT / 2 + r * 0.5), 0, 0); solid(wx, wz, r * 1.6, r * 2, ry); } } });
   for (const [ax, az, bx, bz] of WALL.S) { const L = { S: [[ax, az, bx, bz]] }; rLine(L, 3, 7); }
-  for (const G of GATES) { let best = 1e9, dir = 0; for (const [ax, az, bx, bz] of WALL.S) { const t = clampN(((G.x - ax) * (bx - ax) + (G.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1), d = Math.hypot(ax + t * (bx - ax) - G.x, az + t * (bz - az) - G.z); if (d < best) { best = d; dir = Math.atan2(bx - ax, bz - az); } }
-    G.ry = dir; const tx = Math.sin(dir), tz = Math.cos(dir), gy = groundH(G.x, G.z);
-    for (const sg of [-1, 1]) { const x = G.x + tx * 4.6 * sg, z = G.z + tz * 4.6 * sg; put("w:rag", BOX_G, MAT.rag, x, gy - 1, z, 5.2, 10, 5.2, dir); solid(x, z, 5.2, 5.2, dir); }
-    put("w:rag", BOX_G, MAT.rag, G.x, gy + 4.6, G.z, 4.2, 4.4, 4.2, dir); put("door", PLANE_G, MAT.dark, G.x, gy + 3.6, G.z, 4.0, 1.0, 1, dir + Math.PI / 2); } }
+  // the ditch: the Roman one silted to a damp hollow by 1066; the broad wet ditch recut in 1211-13 by 1285
+  WALL.S.forEach(([ax, az, bx, bz], si) => { const len = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), c = Math.cos(ry), s = Math.sin(ry), out = segOut[si], off = MED ? 14 : 6, half = MED ? 8 : 3;
+    for (let d = 0; d < len; d += 1.5) for (let o = -half; o <= half; o += 1.5) { const px = ax + (bx - ax) * d / len + c * out * (off + o), pz = az + (bz - az) * d / len - s * out * (off + o); if (GATES.some(G => Math.hypot(G.x - px, G.z - pz) < 12)) continue; const kk = rIdx(px, pz); if (kk >= 0 && (RAS[kk] === 0 || RAS[kk] === 5)) RAS[kk] = 10; } });
+  // the gates
+  for (const G of GATES) { let best = 1e9, dir = 0, si0 = 0; WALL.S.forEach(([ax, az, bx, bz], si) => { const t = clampN(((G.x - ax) * (bx - ax) + (G.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1), d = Math.hypot(ax + t * (bx - ax) - G.x, az + t * (bz - az) - G.z); if (d < best) { best = d; dir = Math.atan2(bx - ax, bz - az); si0 = si; } });
+    G.ry = dir; const out = segOut[si0], gy0 = groundH(G.x, G.z), F = FR(G.x, G.z, dir, gy0 - 0.5, "gate" + G.n), W = 4.0, D = MED ? 8 : 7, H = MED ? 12 : 10.5, ys = 0.5 + (MED ? 4.4 : 4.0), y1 = H - 1.4;
+    GTINT = [1, 1, 1];
+    for (const sz of [-1, 1]) { const zc = sz * (W / 2 + 2.6); gbox(F, MED ? "ragmed" : "ragwall", out * (MED ? 0.5 : 1.0), H / 2, zc, D, H, 5.2); const [wx, , wz] = gw(F, out * (MED ? 0.5 : 1.0), 0, zc); solid(wx, wz, D, 5.2, dir);
+      GTINT = [0.95, 0.95, 0.92]; gbattle(F, MED ? "ragmed" : "ragwall", out * (MED ? 0.5 : 1.0) + out * (D / 2 - 0.3), H, zc - 2.6, zc + 2.6, 0.6, !MED, 1400 + sz); gbattle(F, MED ? "ragmed" : "ragwall", out * (MED ? 0.5 : 1.0) - out * (D / 2 - 0.3), H, zc - 2.6, zc + 2.6, 0.6, !MED, 1410 + sz); GTINT = [1, 1, 1];
+      if (MED) { gdtower(F, "ragmed", zc, out * (0.5 + D / 2 - 0.4), 2.7, 0, H + 0.6, out); GTINT = [0.95, 0.95, 0.92]; for (let a = -1.2; a <= 1.21; a += 0.6) gbox(F, "ragmed", out * (0.5 + D / 2 - 0.4 + 2.4 * Math.cos(a)), H + 1.35, zc + 2.4 * Math.sin(a), 0.55, 1.5, 0.9); GTINT = [1, 1, 1]; }
+      else gbox(F, "dress", out * (1.0 + D / 2 + 0.02), H * 0.62, zc - sz * 1.2, 0.05, 1.1, 0.5); }
+    GTINT = [1.04, 1.02, 0.98]; gpassage(F, MED ? "ragmed" : "ragwall", out * (MED ? 0.5 : 1.0), D, W, ys, y1, MED); gbox(F, MED ? "ragmed" : "ragwall", out * (MED ? 0.5 : 1.0), (y1 + H) / 2, 0, D, H - y1, W + 0.02, "b");
+    GTINT = [1.1, 1.08, 1.02]; for (const sx of [-1, 1]) { const xf = out * (MED ? 0.5 : 1.0) + sx * (D / 2 + 0.02); for (let k = 0; k <= 8; k++) { const a = Math.PI - k / 8 * Math.PI; if (!MED) gbox(F, "dress", xf, ys + (W / 2 + 0.2) * Math.sin(a), (W / 2 + 0.2) * Math.cos(a), 0.06, 0.42, 0.42); } }
+    GTINT = [0.8, 0.8, 0.8]; for (const sz of [-1, 1]) gbox(F, "oak", out * (MED ? 0.5 : 1.0) + out * (D / 2 - 1.6), ys * 0.5 + 0.4, sz * (W / 2 - 0.12), 1.9, ys - 0.6, 0.12);
+    GTINT = [1, 1, 1]; gbattle(F, MED ? "ragmed" : "ragwall", out * (MED ? 0.5 : 1.0) + out * (D / 2 - 0.3), H, -W / 2, W / 2, 0.6, !MED, 1420); }
+  GTINT = [1, 1, 1]; }
 // the riverside wall, built late in the Roman period; by 1066 only broken stretches stood along the waterfront
 { const R = seeded(31); for (let lon = -0.1020; lon < -0.0780; lon += 0.0011) { if (R() < 0.45) continue; const lat = 51.5097 + (lon + 0.1025) * -0.09, [x, z] = LL(lat, lon), [x2, z2] = LL(lat - 0.0011 * 0.09, lon + 0.0011);
     let k = 0, px = x, pz = z; while (THAMES.side(px, pz) > -RIVER_HW - 6 && k++ < 40) pz -= 2;   // keep it on the bank's edge
@@ -789,7 +868,7 @@ ceilT.repeat.set(1 / 4, 1 / 4);
 const AMAT = { ashlar: new THREE.MeshStandardMaterial({ map: abT, roughness: 0.85 }), plank: new THREE.MeshStandardMaterial({ map: pnT, roughness: 0.9 }), ceil: new THREE.MeshStandardMaterial({ map: ceilT, roughness: 0.9 }),
   floor: new THREE.MeshStandardMaterial({ map: tex(256, 256, (g, w, h) => { speckle("#a8a090", 2000, ["#b8b0a0", "#989080", "#a09888"])(g, w, h); g.fillStyle = "rgba(70,60,50,.5)"; for (let k = 0; k < w; k += 64) { g.fillRect(k, 0, 2, h); g.fillRect(0, k, w, 2); } }, [1, 1]), roughness: 0.8 }),
   glow: new THREE.MeshBasicMaterial({ color: 0x9aa4ae, side: THREE.DoubleSide, toneMapped: true }), dark: MAT.dark, shade: new THREE.MeshStandardMaterial({ color: 0x8a8070, roughness: 0.9, side: THREE.DoubleSide }), lead: new THREE.MeshStandardMaterial({ map: leadT, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide }), red: M(0x8a1a1a), gold: M(0xc8a040, { metalness: 0.7, roughness: 0.35 }), wood: M(0x4e3a28), cloth: M(0xe8e0c8) };
-AMAT.floor.map.repeat.set(1 / 3, 1 / 3);
+AMAT.floor.map.repeat.set(1 / 3, 1 / 3); AMAT.glass = new THREE.MeshStandardMaterial({ map: G_TEX.glass.clone(), roughness: 0.18, metalness: 0.55 }); AMAT.glass.map.needsUpdate = true;   // glazed in small leaded panes: dark from outside by day, catching the sky
 // paint: Romanesque church walls were plastered and painted: whitewash with red lines imitating masonry, patterned bands, a painted
 // curtain along the foot of the walls, and figure scenes; in the apse, usually Christ in Majesty. Edward's paintings are lost; these are typical.
 AMAT.paint = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, map: tex(256, 512, (g, w, h) => { g.fillStyle = "#e6dcc8"; g.fillRect(0, 0, w, h);
@@ -829,7 +908,7 @@ function archGeo(w, h) { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, -h
 function windowAt(x, y, z, w, h, axis, nrm, th) { if (abCut(x, z)) return; const ry = axis === "z" ? (nrm > 0 ? 0 : Math.PI) : (nrm > 0 ? Math.PI / 2 : -Math.PI / 2);
   const ox = axis === "x" ? nrm * (th / 2 + 0.02) : 0, oz = axis === "z" ? nrm * (th / 2 + 0.02) : 0;
   const pl = (mat, sx, sz, r) => { const g = archGeo(w, h); AG[mat].push([g, new THREE.Matrix4().compose(V3(x + sx, y + h / 2, z + sz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r, 0)), V3(1, 1, 1))]); };
-  pl("dark", ox, oz, ry); pl("glow", -ox, -oz, ry + Math.PI); archFrame(x + ox, y, z + oz, w, h, ry); }
+  pl("glass", ox, oz, ry); pl("glow", -ox, -oz, ry + Math.PI); archFrame(x + ox, y, z + oz, w, h, ry); }
 // the moulded frame round a window or arch outside: a roll moulding over the arch and a small shaft each side (as at Jumièges)
 function archFrame(x, y, z, w, h, ry, depth = 0.12) { if (abCut(x, z)) return; const r = w / 2, ys = y + h - r, s = new THREE.Shape(); s.absarc(0, 0, r + 0.24, 0, Math.PI, false); s.lineTo(-r - 0.06, 0); s.absarc(0, 0, r + 0.06, Math.PI, 0, true); s.lineTo(r + 0.24, 0);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 10 }); AG.ashlar.push([g, new THREE.Matrix4().compose(V3(x, ys, z), q, V3(1, 1, 1))]);
@@ -1104,15 +1183,45 @@ const HALL_IN = (x, z) => zoneOf(x, z) === "hall";
 // limewashed inside (often painted), an earth or mortar floor, no seats. Each is a room: its own light, and people inside seen through the door.
 function gChurchWalk(x, z, o) { const gy = groundH(x, z) - 0.3, nl = o.nl, nw = o.nw, cl = o.cl, cw = o.cw, wh = o.wh, wm = o.mat === "plank" ? "stave" : "rubble", rf = o.roof, ah = Math.min(wh * 0.7, 4.2);
   const NF = FR(x, z, Math.PI / 2, gy), CF = FR(x + nl / 2 + cl / 2, z, Math.PI / 2, gy, NF.key);
-  GTINT = wm === "rubble" ? [1.05, 1.03, 1.0] : [1, 1, 1];
-  gWalls(NF, wm, nw, nl, wh, 0.6, [["-z", 0, 1.3, 2.4], ["+z", 0, cw - 1.2, ah]]);   // west door; the chancel arch
-  gWalls(CF, wm, cw, cl, wh * 0.8, 0.6, [["-z", 0, cw + 0.7, 0, []]]); gGableBoth(NF, wm, nw, nl, wh, nw * 0.6); gGableBoth(CF, wm, cw, cl, wh * 0.8, cw * 0.6);
-  if (wm === "rubble") { GTINT = [1.25, 1.2, 1.1]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) gbox(NF, "rubble", sx * (nw / 2 + 0.08), wh / 2, sz * (nl / 2 + 0.08), 0.5, wh, 0.5); }   // dressed quoins
-  GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const f of [0.25, 0.7]) { garch(NF, "dark", sx * (nw / 2 + 0.3), wh * 0.45, -nl / 2 + nl * f, 0.4, 1.1, [sx, 0, 0]); GTINT = [1.7, 1.7, 1.75]; garch(NF, "plain", sx * (nw / 2 - 0.33), wh * 0.45, -nl / 2 + nl * f, 0.4, 1.1, [-sx, 0, 0]); GTINT = [1, 1, 1]; }   // windows: dark outside, daylight within
-  garch(CF, "dark", 0, wh * 0.35, cl / 2 + 0.3, 0.4, 1.0, [0, 0, 1]); GTINT = [1.7, 1.7, 1.75]; garch(CF, "plain", 0, wh * 0.35, cl / 2 - 0.33, 0.4, 1.0, [0, 0, -1]); GTINT = [1, 1, 1];
+  // outside: Late Saxon stone churches were rendered and limewashed, with dressed long-and-short quoins (as at Earls Barton, Bradwell, Sompting);
+  // by 1285 many London parish churches had been enlarged with aisles and a west tower (some with a shingled broach spire) and given pointed lancet
+  // windows, a triple lancet at the east end; some were limewashed, some showed their ragstone rubble with dressed stone at corners and openings.
+  const hs = seeded(Math.round(x * 7.1 + z * 13.3) | 0), r1 = hs(), r2 = hs(), r3 = hs(), stone = wm === "rubble", MED = ERA === 1285;
+  const ext = stone ? (MED && r1 < 0.45 ? "ragmed" : "lime") : wm, tower = stone && nl >= 10 && r2 < (MED ? 0.6 : 0.35), spire = tower && MED && r3 < 0.45, aisles = stone && MED && nl >= 15 && r1 > 0.25;
+  GTINT = ext === "lime" ? [1.0, 0.99, 0.97] : [1, 1, 1];
+  gWalls(NF, ext, nw, nl, wh, 0.6, [tower ? ["-x", -nl / 2 + 2.3, 1.3, 2.4] : ["-z", 0, 1.3, 2.4], ["+z", 0, cw - 1.2, ah]]);   // the door (in the south wall if a tower stands at the west end); the chancel arch
+  gWalls(CF, ext, cw, cl, wh * 0.8, 0.6, [["-z", 0, cw + 0.7, 0, []]]); gGableBoth(NF, ext, nw, nl, wh, nw * 0.6); gGableBoth(CF, ext, cw, cl, wh * 0.8, cw * 0.6);
+  if (stone) { GTINT = [1.06, 1.04, 1.0]; for (const [Fq, qw, ql, qh] of [[NF, nw, nl, wh], [CF, cw, cl, wh * 0.8]]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      if (!MED) { for (let y = 0, k = 0; y < qh - 0.2; k++) { const tall = k % 2 === 0, hq = tall ? 0.95 : 0.24; gbox(Fq, "dress", sx * (qw / 2 + 0.31) - sx * (tall ? 0.18 : 0.33), y + hq / 2, sz * (ql / 2 + 0.31) - sz * (tall ? 0.18 : 0.33), tall ? 0.38 : 0.68, hq, tall ? 0.38 : 0.68); y += hq; } }
+      else for (let y = 0, k = 0; y < qh - 0.2; k++, y += 0.36) gbox(Fq, "dress", sx * (qw / 2 + 0.31) - sx * (k % 2 ? 0.22 : 0.3), y + 0.18, sz * (ql / 2 + 0.31) - sz * (k % 2 ? 0.3 : 0.22), k % 2 ? 0.46 : 0.62, 0.36, k % 2 ? 0.62 : 0.46); } }
+  GTINT = [1, 1, 1];
+  for (const sx of [-1, 1]) for (const f of [0.25, 0.7]) { const wz = -nl / 2 + nl * f;
+    if (MED && stone) { GTINT = [1.08, 1.06, 1.0]; gpoint(NF, "dress", sx * (nw / 2 + 0.31), wh * 0.32, wz, 0.95, 2.5, [sx, 0, 0]); GTINT = [1, 1, 1]; gpoint(NF, "glass", sx * (nw / 2 + 0.34), wh * 0.32 + 0.12, wz, 0.65, 2.25, [sx, 0, 0]); GTINT = [1.7, 1.7, 1.75]; gpoint(NF, "plain", sx * (nw / 2 - 0.33), wh * 0.32 + 0.12, wz, 0.65, 2.25, [-sx, 0, 0]); GTINT = [1, 1, 1]; }
+    else { if (stone) { GTINT = [1.08, 1.06, 1.0]; garch(NF, "dress", sx * (nw / 2 + 0.31), wh * 0.45 - 0.12, wz, 0.66, 1.34, [sx, 0, 0]); GTINT = [1, 1, 1]; } garch(NF, "dark", sx * (nw / 2 + 0.34), wh * 0.45, wz, 0.4, 1.1, [sx, 0, 0]); GTINT = [1.7, 1.7, 1.75]; garch(NF, "plain", sx * (nw / 2 - 0.33), wh * 0.45, wz, 0.4, 1.1, [-sx, 0, 0]); GTINT = [1, 1, 1]; } }
+  if (MED && stone) { for (const u of [-0.75, 0, 0.75]) { const tallC = u === 0 ? 2.9 : 2.4; GTINT = [1.08, 1.06, 1.0]; gpoint(CF, "dress", u, wh * 0.18, cl / 2 + 0.31, 0.8, tallC + 0.2, [0, 0, 1]); GTINT = [1, 1, 1]; gpoint(CF, "glass", u, wh * 0.18 + 0.1, cl / 2 + 0.34, 0.52, tallC, [0, 0, 1]); GTINT = [1.7, 1.7, 1.75]; gpoint(CF, "plain", u, wh * 0.18 + 0.1, cl / 2 - 0.33, 0.52, tallC, [0, 0, -1]); } GTINT = [1, 1, 1]; }
+  else { garch(CF, "dark", 0, wh * 0.35, cl / 2 + 0.3, 0.4, 1.0, [0, 0, 1]); GTINT = [1.7, 1.7, 1.75]; garch(CF, "plain", 0, wh * 0.35, cl / 2 - 0.33, 0.4, 1.0, [0, 0, -1]); GTINT = [1, 1, 1]; }
   groof(NF, rf, nw, nl, wh, nw * 0.6, { e: 0.3, g: 0.25, under: "plank" }); groof(CF, rf, cw, cl, wh * 0.8, cw * 0.6, { e: 0.3, g: 0.2, under: "plank" });
-  const by = wh + nw * 0.6; gbox(NF, wm, 0, by + 0.7, -nl / 2 + 0.3, 1.3, 1.4, 0.6, "b"); garch(NF, "dark", 0, by + 0.2, -nl / 2, 0.55, 0.9, [0, 0, -1]); groof(FR(x - nl / 2 + 0.3, z, Math.PI / 2, gy + by + 1.4, NF.key), "shingle", 1.5, 0.8, 0, 0.6, { e: 0.1, g: 0.1 });   // the bellcote
-  gbox(NF, "oak", 0, by + 2.4, -nl / 2 + 0.3, 0.1, 0.9, 0.1); gbox(NF, "oak", 0, by + 2.55, -nl / 2 + 0.3, 0.5, 0.1, 0.1);
+  if (stone) { GTINT = [1.1, 1.08, 1.02]; gbox(CF, "dress", 0, wh * 0.8 + cw * 0.6 + 0.5, cl / 2 + 0.1, 0.16, 0.9, 0.16); gbox(CF, "dress", 0, wh * 0.8 + cw * 0.6 + 0.7, cl / 2 + 0.1, 0.55, 0.14, 0.16); GTINT = [1, 1, 1]; }   // a stone cross on the east gable
+  if (aisles) for (const sx of [-1, 1]) { const ax = sx * (nw / 2 + 1.6), ah2 = wh * 0.62, AF = NF; GTINT = ext === "lime" ? [1.0, 0.99, 0.97] : [1, 1, 1];
+    gbox(AF, ext, sx * (nw / 2 + 2.9), ah2 / 2, 0, 0.6, ah2, nl - 1.2); for (const sz of [-1, 1]) gbox(AF, ext, ax, ah2 / 2, sz * (nl / 2 - 0.9), 2.6, ah2, 0.6);
+    GTINT = [1, 1, 1]; gpoly(AF, rf, [[sx * (nw / 2 + 3.3), ah2 + 0.05, -nl / 2 + 0.4], [sx * (nw / 2 + 3.3), ah2 + 0.05, nl / 2 - 0.4], [sx * (nw / 2 + 0.25), wh * 0.93, nl / 2 - 0.4], [sx * (nw / 2 + 0.25), wh * 0.93, -nl / 2 + 0.4]], [[0, 0], [nl, 0], [nl, 3.2], [0, 3.2]], [sx, 1, 0]);
+    for (const f of [0.3, 0.7]) { GTINT = [1.08, 1.06, 1.0]; gpoint(AF, "dress", sx * (nw / 2 + 3.21), ah2 * 0.2, -nl / 2 + nl * f, 0.8, 2.0, [sx, 0, 0]); GTINT = [1, 1, 1]; gpoint(AF, "glass", sx * (nw / 2 + 3.24), ah2 * 0.2 + 0.1, -nl / 2 + nl * f, 0.52, 1.8, [sx, 0, 0]); }
+    const [wx, , wz] = gw(AF, sx * (nw / 2 + 1.6), 0, 0); solid(wx, wz, 2.0, nl - 1.2, Math.PI / 2 + Math.atan2(AF.s, AF.c) - Math.PI / 2); }
+  if (tower) { const tw = clampN(nw * 0.72, 3.6, 5.2), th = wh + (MED ? 10 : 8) + r3 * 3, tz = -nl / 2 - tw / 2 + 0.3, TF = FR(...(() => { const [a, , b] = gw(NF, 0, 0, tz); return [a, b]; })(), Math.atan2(NF.s, NF.c), gy, NF.key);
+    GTINT = ext === "lime" ? [1.0, 0.99, 0.97] : [1, 1, 1]; gbox(TF, ext, 0, th / 2, 0, tw, th, tw); const [tx2, , tz2] = gw(TF, 0, 0, 0); solid(tx2, tz2, tw, tw, Math.atan2(NF.s, NF.c));
+    GTINT = [1.06, 1.04, 1.0]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let y = 0, k = 0; y < th - 0.3; k++) { const hq = MED ? 0.36 : (k % 2 === 0 ? 0.95 : 0.24); gbox(TF, "dress", sx * (tw / 2 - 0.15), y + hq / 2, sz * (tw / 2 - 0.15), 0.34, hq, 0.34); y += hq; }
+    if (!MED) { GTINT = [1.08, 1.06, 1.0]; for (let y = 2.5; y < th - 1; y += 2.6) gbox(TF, "dress", 0, y, 0, tw + 0.08, 0.16, tw + 0.08, ""); }   // string courses between the stages
+    for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const fx = ox * (tw / 2 + 0.02), fz = oz * (tw / 2 + 0.02), along = ox ? 1 : 0;
+      for (const u of (MED ? [0] : [-0.42, 0.42])) { const bx = fx + (along ? 0 : u), bz = fz + (along ? u : 0); GTINT = [1, 1, 1]; if (MED) gpoint(TF, "dark", bx, th - 3.2, bz, 0.9, 2.2, [ox, 0, oz]); else garch(TF, "dark", bx, th - 2.6, bz, 0.55, 1.3, [ox, 0, oz]); }
+      if (!MED) { GTINT = [1.1, 1.08, 1.02]; gbox(TF, "dress", fx * 1.01, th - 2.0, fz * 1.01, ox ? 0.06 : 0.12, 1.3, oz ? 0.06 : 0.12); } }   // paired belfry openings with a mid-wall shaft (Saxon); a pointed belfry light (13th century)
+    GTINT = [1, 1, 1];
+    if (spire) { const sh = tw * 2.4, top = th + sh, o = tw / 2 + 0.15, P8 = []; for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; P8.push([Math.cos(a) * o * 0.92, Math.sin(a) * o * 0.92]); }
+      for (let k = 0; k < 8; k++) { const [x0, z0] = P8[k], [x1, z1] = P8[(k + 1) % 8]; gpoly(TF, "shingle", [[x0, th + 0.6, z0], [x1, th + 0.6, z1], [0, top, 0]], [[0, 0], [1.6, 0], [0.8, sh]], [(x0 + x1), 0.3, (z0 + z1)]); }
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = sx > 0 ? (sz > 0 ? 0 : 7) : (sz > 0 ? 3 : 4), [x0, z0] = P8[k]; gpoly(TF, "shingle", [[sx * o, th, sz * o], [x0, th + 0.6, z0], [sx * o * 0.4, th + 1.8, sz * o * 0.4]], [[0, 0], [1, 0], [0.5, 1]], [sx, 0.6, sz]); }
+      gbox(TF, "oak", 0, th + 0.3, 0, tw + 0.3, 0.6, tw + 0.3, ""); gbox(TF, "oak", 0, top + 0.5, 0, 0.08, 1.0, 0.08); }
+    else groof(FR(tx2, tz2, Math.atan2(NF.s, NF.c), gy + th, NF.key), "shingle", tw + 0.3, tw + 0.3, 0, tw * (MED ? 0.5 : 0.65), { hip: true, e: 0.15, g: 0.1 }); }
+  else { const by = wh + nw * 0.6; gbox(NF, ext, 0, by + 0.7, -nl / 2 + 0.3, 1.3, 1.4, 0.6, "b"); garch(NF, "dark", 0, by + 0.2, -nl / 2, 0.55, 0.9, [0, 0, -1]); groof(FR(x - nl / 2 + 0.3, z, Math.PI / 2, gy + by + 1.4, NF.key), "shingle", 1.5, 0.8, 0, 0.6, { e: 0.1, g: 0.1 });   // the bellcote
+    gbox(NF, "oak", 0, by + 2.4, -nl / 2 + 0.3, 0.1, 0.9, 0.1); gbox(NF, "oak", 0, by + 2.55, -nl / 2 + 0.3, 0.5, 0.1, 0.1); }
   // inside: limewashed plaster with a painted band, a floor, the altar with its cloth, cross and candles
   GTINT = [1.32, 1.3, 1.24]; for (const sx of [-1, 1]) gpoly(NF, "daub", [[sx * (nw / 2 - 0.31), 0, -nl / 2 + 0.31], [sx * (nw / 2 - 0.31), 0, nl / 2 - 0.31], [sx * (nw / 2 - 0.31), wh, nl / 2 - 0.31], [sx * (nw / 2 - 0.31), wh, -nl / 2 + 0.31]], [[0, 0], [nl, 0], [nl, wh], [0, wh]], [-sx, 0, 0]);
   GTINT = [0.9, 0.3, 0.22]; for (const sx of [-1, 1]) gpoly(NF, "plain", [[sx * (nw / 2 - 0.32), wh * 0.78, -nl / 2 + 0.31], [sx * (nw / 2 - 0.32), wh * 0.78, nl / 2 - 0.31], [sx * (nw / 2 - 0.32), wh * 0.83, nl / 2 - 0.31], [sx * (nw / 2 - 0.32), wh * 0.83, -nl / 2 + 0.31]], [[0, 0], [1, 0], [1, 1], [0, 1]], [-sx, 0, 0]);
@@ -1574,7 +1683,7 @@ if (ERA === 1285) {
     cyl(7.3, 32, 0, XA, 0, 0, Math.PI); cyl(14, 15, 0, XA, 0, 0, Math.PI);
     { const r1 = new THREE.Mesh(new THREE.ConeGeometry(8.2, 9, 14, 1, true, 0, Math.PI).translate(0, 4.5, 0), leadM); r1.position.set(XA, Y0 + 32, 0); scene.add(r1); const r2 = new THREE.Mesh(new THREE.ConeGeometry(14.6, 4.8, 14, 1, true, 0, Math.PI).translate(0, 2.4, 0), leadM); r2.position.set(XA, Y0 + 15, 0); scene.add(r2); }
     for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k + 0.5) / 5 * Math.PI, cx = XA + Math.cos(a) * 16.5, cz = Math.sin(a) * 16.5; cyl(4.2, 13, 0, cx, cz, 0, Math.PI * 2); const c = new THREE.Mesh(new THREE.ConeGeometry(4.6, 4, 10).translate(0, 2, 0), leadM); c.position.set(cx, Y0 + 13, cz); scene.add(c); solid(cx, cz, 7, 7, 0);
-      for (const rr of [7.35, 14.05]) { const wa = -Math.PI / 2 + (k + 0.5) / 5 * Math.PI + 0.32, wx = XA + Math.cos(wa) * rr, wz = Math.sin(wa) * rr; put("abwin", BOX_G, MAT.dark, wx, Y0 + (rr < 10 ? 19.5 : 3.5), wz, 0.12, rr < 10 ? 10 : 8, 2.2, -wa); } }
+      for (const rr of [7.35, 14.05]) { const wa = -Math.PI / 2 + (k + 0.5) / 5 * Math.PI + 0.32, wx = XA + Math.cos(wa) * rr, wz = Math.sin(wa) * rr; put("abwin", BOX_G, MAT.glass, wx, Y0 + (rr < 10 ? 19.5 : 3.5), wz, 0.12, rr < 10 ? 10 : 8, 2.2, -wa); } }
     for (let a = -Math.PI / 2; a <= Math.PI / 2 + 0.01; a += Math.PI / 12) solid(XA + Math.cos(a) * 7.0, Math.sin(a) * 7.0, 1.4, 2.2, -a);
     for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k + 0.5) / 5 * Math.PI + 0.32; put("abglow", BOX_G, GLASS_M, XA + Math.cos(a) * 7.12, Y0 + 19.5, Math.sin(a) * 7.12, 0.08, 10, 2.2, -a); }
     const LF = FR(XA + 30, 0, Math.PI / 2, Y0, "abbeyG"); GTINT = stone; gbox(LF, "rubble", 0, 9, 0, 11, 18, 26); gGableBoth(LF, "rubble", 11, 26, 18, 6); GTINT = lead; groof(LF, "shingle", 11, 26, 18, 6, { e: 0.4 });
@@ -3010,9 +3119,9 @@ function photoize(T, mats, key, mode, o = {}) { const P = PH[key]; if (!P || !T 
 const PH = {};
 Promise.all(Object.entries(PH_SRC).map(async ([k, [c, n]]) => { PH[k] = { c: await phLoad(c), n: await phLoad(n) }; if (!PH[k].c) delete PH[k]; })).then(() => { try {
   photoize(G_TEX.thatch, [G_MAT.thatch], "thatch", "replace", { ns: 1.2 }); photoize(G_TEX.shingle, [G_MAT.shingle], "siding", "replace", { tile: 2 }); photoize(G_TEX.plank, [G_MAT.plank], "plank", "replace", { rot: true, tile: 2 });
-  photoize(G_TEX.oak, [G_MAT.oak], "plank", "replace", { rot: true }); photoize(G_TEX.daub, [G_MAT.daub], "plaster", "replace", { ns: 0.8 }); photoize(G_TEX.rubble, [G_MAT.rubble], "rock", "detail", { s: 0.7 }); photoize(G_TEX.stave, [G_MAT.stave], "plank", "detail", { rot: true, s: 0.5 });
-  photoize(thatchT, [MAT.thatch], "thatch", "replace", { ns: 1.2 }); photoize(daubT, [MAT.daub], "plaster", "detail", { s: 0.8, ns: 0.7 }); photoize(plankT, [MAT.plank], "plank", "replace", { rot: true, tile: 2 }); photoize(ashlarT, [MAT.ashlar], "rock", "detail", { s: 0.45, tile: 2, ns: 0.45 });
-  photoize(ragT, [MAT.rag], "rock", "detail", { s: 0.8 }); photoize(shingleT, [MAT.shingle], "siding", "replace", { tile: 2 }); photoize(groundMat.map, [groundMat], "ground", "grey", { s: 0.9, ns: 1.0 });
+  photoize(G_TEX.oak, [G_MAT.oak], "plank", "replace", { rot: true }); photoize(G_TEX.daub, [G_MAT.daub], "plaster", "replace", { ns: 0.8 }); photoize(G_TEX.rubble, [G_MAT.rubble], "plaster", "detail", { s: 0.35, ns: 0.6 }); photoize(G_TEX.ragwall, [G_MAT.ragwall], "plaster", "detail", { s: 0.3, ns: 0.7 }); photoize(G_TEX.ragmed, [G_MAT.ragmed], "plaster", "detail", { s: 0.3, ns: 0.7 }); photoize(G_TEX.lime, [G_MAT.lime], "plaster", "detail", { s: 0.5, ns: 0.5 }); photoize(G_TEX.dress, [G_MAT.dress], "plaster", "detail", { s: 0.3, ns: 0.4 }); photoize(G_TEX.stave, [G_MAT.stave], "plank", "detail", { rot: true, s: 0.5 });
+  photoize(thatchT, [MAT.thatch], "thatch", "replace", { ns: 1.2 }); photoize(daubT, [MAT.daub], "plaster", "detail", { s: 0.8, ns: 0.7 }); photoize(plankT, [MAT.plank], "plank", "replace", { rot: true, tile: 2 }); photoize(ashlarT, [MAT.ashlar], "plaster", "detail", { s: 0.3, tile: 2, ns: 0.4 });
+  photoize(ragT, [MAT.rag], "plaster", "detail", { s: 0.4, ns: 0.6 }); photoize(shingleT, [MAT.shingle], "siding", "replace", { tile: 2 }); photoize(groundMat.map, [groundMat], "ground", "grey", { s: 0.9, ns: 1.0 });
 } catch (e) { console.warn("photo textures", e); } });
 // the ground's photo grain is sampled at two scales and fades to an even tone in the distance, so it never shows as a repeating grid
 groundMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#ifdef USE_MAP
