@@ -35,6 +35,7 @@
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>E</kbd> read a marker, a person, or go into a house &nbsp;&middot;&nbsp;
   <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>G</kbd> graphics quality<br>
   In VR: left stick walk, right stick turn, <b>A</b> read / go in, <b>B</b> next place, <b>X</b> next moment, <b>Y</b> time speed</p>
+  <p><b>Mixed reality</b> (Quest 3): your own room becomes the inside of a timber house on the Strand. Its oak frame and thatch go over your walls and ceiling (your floor and furniture stay visible), your windows look out on the Strand, and your door becomes the house door: open it, step onto the threshold, and you are outside in VR to explore London. Press A at the house door to come home.</p>
   <p class="dim">Every marker says whether a thing is <b>known</b> (archaeology, records), <b>inferred</b> (place known, form guessed), or <b>typical</b> (a stand-in where
   what stood is unknown). The places on the guide list are all open from the start. Click to begin.</p>
 </div></div>
@@ -53099,7 +53100,7 @@ const IS_HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 const Q = new URLSearchParams(location.search), SEED = Math.max(1, Number(Q.get("seed") || 1) | 0);
 const ERA = Q.get("era") === "1285" ? 1285 : Q.get("era") === "1100" ? 1100 : 1066, SUMMER = ERA === 1100, AUTUMN = ERA === 1285, LEAFY = SUMMER || AUTUMN;   // 1066 (winter), Lammas Day 1 August 1100, or Michaelmas 29 September 1285
 const MARKET = Q.get("day") === "market" || ERA >= 1100;   // which day: Christmas Day (the coronation) or a market day a few days before
-const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: !IS_HEADSET });
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: !IS_HEADSET, alpha: true, stencil: true }); renderer.setClearColor(0x000000, 0);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.xr.enabled = true;
 document.body.appendChild(renderer.domElement);
@@ -55180,6 +55181,21 @@ for (const [name, lat, lon, tag, text] of CH) { const [x0, z0] = LL(lat, lon), [
     if (ERA === 1285 && n % 6 === 1) mark("A parish church", x, z, "typical", "By 1285 the City has about a hundred parish churches inside the walls, more than any other city in England: most small, many rebuilt in stone in the 12th and 13th centuries, each serving a few streets and run by its own parishioners and priest. Their bells ring the hours and the curfew. This stands for one; which stood exactly where is known for many, but not modelled here.", { y: 14, range: 700 });
     if (ERA !== 1285 && n % 4 === 1) mark("A parish church", x, z, "typical", "London had about 30-50 small parish churches by 1066, many founded by local lords or groups of neighbours in the 10th and 11th centuries, and more were added soon after (about 100 by 1200). Which ones existed in 1066 is mostly unknown. This stands for one: two cells, a nave for the people and a smaller chancel for the altar, of ragstone rubble (often reusing Roman stone and tile) or timber.", { y: 12, range: 300 }); } }
 
+// ---------- your house on the Strand (for mixed reality: your own room is its inside) ----------
+// A timber hall house on the river side of the Strand near St Clement Danes, where a Danish community lived by 1066: earth-fast oak posts,
+// wattle-and-daub walls, a steep thatched roof (oak shingles by 1285), the door facing the street, shuttered windows. Typical, not a known house.
+const STRAND_H = (() => { const P0 = LL(51.5130, -0.1145), P1 = LL(51.5120, -0.1180), L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]), dx = (P1[0] - P0[0]) / L, dz = (P1[1] - P0[1]) / L;
+  const ry = Math.atan2(dx, dz), c = Math.cos(ry), s = Math.sin(ry), southX = c > 0 ? 1 : -1, nx = southX * c, nz = -southX * s, t = 0.42, rx = P0[0] + (P1[0] - P0[0]) * t, rz = P0[1] + (P1[1] - P0[1]) * t;
+  const w = 6.4, d = 10.5, cx = rx + nx * (w / 2 + 6), cz = rz + nz * (w / 2 + 6), gy = groundH(cx, cz) + 0.05, F = FR(cx, cz, ry, gy, "strandhouse"), front = -southX;
+  rRect(cx, cz, w + 6, d + 6, ry, 2); const wh = 2.6, roof = ERA === 1285 ? "shingle" : "thatch";
+  GTINT = [1.02, 1.0, 0.96]; gWalls(F, "daub", w, d, wh, 0.25, [[front > 0 ? "+x" : "-x", 0, 1.2, 2.05], [front > 0 ? "+x" : "-x", -3.2, 0.9, 0, [[0, 1.0], [1.85, wh]]], [front > 0 ? "+x" : "-x", 3.2, 0.9, 0, [[0, 1.0], [1.85, wh]]], [front > 0 ? "-x" : "+x", 0, 0.9, 0, [[0, 1.0], [1.85, wh]]]]);
+  GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const sz of [-1, -0.33, 0.33, 1]) gbox(F, "oak", sx * (w / 2 + 0.02), wh / 2, sz * (d / 2 - 0.1), 0.3, wh, 0.3); gGableBoth(F, "daub", w, d, wh, w * 0.62); groof(F, roof, w, d, wh, w * 0.62, {});
+  for (const u of [-3.2, 3.2]) for (const k of [-1, 1]) gbox(F, "plank", front * (w / 2 + 0.16), 1.42, u + k * 0.68, 0.05, 0.85, 0.46);   // open shutters beside the windows
+  gbox(F, "plank", front * (w / 2 - 0.55), 1.02, 0.62, 0.9, 2.0, 0.06); { const [jx, , jz] = gw(F, front * (w / 2), 0, 0); solid(jx, jz, 0.4, 1.3, ry); }   // the door, open inward; you go in by pressing A at it
+  gbox(F, "rubble", front * (w / 2 + 0.35), 0.05, 0, 0.7, 0.12, 1.4);   // the threshold stone
+  const door = gw(F, front * (w / 2), 0, 0), out = [front * c, -front * s];
+  return { F, w, d, wh, ry, door: [door[0], door[2]], floorY: gy, out, look: Math.atan2(-out[0], -out[1]) }; })();
+mark("Your house on the Strand", STRAND_H.door[0] + STRAND_H.out[0] * 4, STRAND_H.door[1] + STRAND_H.out[1] * 4, "typical", "In mixed reality this is the house your own room becomes: a timber hall house on the Strand, the road along the river from the City to Westminster. Walk in at its door (press A there) to go back to your room.");
 // ---------- houses along the streets ----------
 const outsideDens = { "Fleet Street": (x, z) => 0.55 * (1 - sstepN(Math.hypot(x - GATES[0].x, z - GATES[0].z), 150, 700)) + 0.06, "the Strand": 0.07, "King Street": (x, z) => z > -330 ? 0.5 : 0.05,
   "the road to Holborn": (x, z) => 0.5 * (1 - sstepN(Math.hypot(x - GATES[1].x, z - GATES[1].z), 100, 500)), "Ermine Street": (x, z) => 0.45 * (1 - sstepN(Math.hypot(x - GATES[4].x, z - GATES[4].z), 80, 400)),
@@ -56195,7 +56211,7 @@ function drawGuide() { const TD = self.TODO_LIST || []; GUIDE.innerHTML = (MARKE
   `<div style="color:#c8b898;font-size:11.5px;margin-top:6px"><span style="color:${TAGC.known}">●</span> known &nbsp;<span style="color:${TAGC.inferred}">●</span> inferred &nbsp;<span style="color:${TAGC.typical}">●</span> typical &nbsp;<span style="color:${TAGC.absent}">●</span> not yet built &nbsp;<span style="color:${TAGC.person}">●</span> people</div>`; }
 GUIDE.addEventListener("click", e => { e.stopPropagation(); const d = e.target.closest("[data-i],[data-m],[data-r],[data-l],[data-t],[data-day],[data-home]"); if (!d) return; if (d.dataset.home) { start(); const p = homeDoor(); if (p) teleport(p[0], p[1], HOME ? HOME.x : SHELTER.fire[0], HOME ? HOME.z : SHELTER.fire[1]); return; } if (d.dataset.day) { const q = new URLSearchParams(location.search); q.delete("day"); q.delete("era"); if (d.dataset.day === "market") q.set("day", "market"); if (d.dataset.day === "1100") q.set("era", "1100"); if (d.dataset.day === "1285") q.set("era", "1285"); location.search = q.toString(); return; } if (d.dataset.t) return goTodo(+d.dataset.t); if (d.dataset.i) goPlace(PLACES[+d.dataset.i]); else if (d.dataset.m) goMoment(+d.dataset.m); else if (d.dataset.r) cycleRate(); else { labelsOn = !labelsOn; drawGuide(); } });
 drawGuide();
-function interact(skipTasks) { if (!started) return start(); if (busy) return; if (RIDE) { if (MENU) return closeMenu(); return RIDE.voyage ? voyageMenu() : say("On the way: − / = to change the pace.", 3); } if (MENU) return closeMenu(); if (mountToggle()) return;
+function interact(skipTasks) { if (!started) return start(); if (MRH.on && MRH.mode === "outside" && mrhNearDoor()) { mrhGoInside(); return; } if (busy) return; if (RIDE) { if (MENU) return closeMenu(); return RIDE.voyage ? voyageMenu() : say("On the way: − / = to change the pace.", 3); } if (MENU) return closeMenu(); if (mountToggle()) return;
   if (!skipTasks) { const avail = MY_TASKS.filter(t => t.test()); if (avail.length) return tasksMenu(avail, () => interact(true)); }
   if (INSIDE_H) return insideInteract();
   const PR = nearPier(); if (PR) return boatMenu(PR); const ST = nearStall(); if (ST) return stallMenu(ST);
@@ -56398,6 +56414,100 @@ function realStep(dt, S, day, dusk, indoors) { realFrame++; CROWD_EYE.x = P_.x; 
   shadowStep(dt, S); if (water.userData.nt) { water.userData.nt.offset.x = (SIM * 0.00002) % 1; water.userData.nt.offset.y = (SIM * 0.000008) % 1; }
   governor(dt); }
 
+// ---------- mixed reality: your room is the inside of your house on the Strand ----------
+// The headset's space setup gives your room's walls, door, windows and ceiling (WebXR plane detection). Your room is placed so that your door is the
+// house's door on the Strand. Over your walls go the house's oak frame (posts, a rail, braces and daub above head height) and over your ceiling its
+// thatch and rafters; your floor and the lower walls stay your own, so furniture is never hidden (the wrist menu can cover the walls fully). London
+// is drawn only through your windows and your open doorway (they write 2 into the stencil buffer; everything outside tests for it). Open the door and
+// step onto the threshold, and you are outside on the Strand in VR, free to walk London; press A at the house door to come back to your room.
+const MRH = { on: false, mode: "inside", g: new THREE.Group(), fit: new THREE.Group(), planes: [], key: "", door: null, doorOpen: 0, doorWant: 0, full: false, yaw: 0, pos: V3(), asked: false, t0: 0, ext: null, mats: new Set(), scanT: 0, fade: -1, fadeFn: null, virtDoor: false };
+rig.add(MRH.g); MRH.g.add(MRH.fit); MRH.g.visible = false;
+const MRH_PORTAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 2, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+const mrhTex = (T, rx, ry) => { const t = T.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
+const MRH_M = { oak: new THREE.MeshStandardMaterial({ map: mrhTex(G_TEX.oak, 1, 1), color: 0x8a7a6a, roughness: 0.85 }), daub: new THREE.MeshStandardMaterial({ map: mrhTex(G_TEX.daub, 1, 1), color: 0xf2ece0, roughness: 0.95 }), thatch: new THREE.MeshStandardMaterial({ map: mrhTex(G_TEX.thatch, 1, 1), color: 0xb8a888, roughness: 1, side: THREE.DoubleSide }),
+  plank: new THREE.MeshStandardMaterial({ map: mrhTex(G_TEX.plank, 1, 1), roughness: 0.85 }), iron: new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.6, roughness: 0.5 }), stone: new THREE.MeshStandardMaterial({ map: mrhTex(G_TEX.rubble, 1, 1), roughness: 0.95 }), worn: new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false }) };
+const alongR = t => Math.atan2(-t.z, t.x);   // the turn that lays a box's length along the horizontal direction t
+// a box with its texture laid at true size
+function mrhBox(g, mat, w, h, d, x, y, z, ry = 0) { const geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * dims[f][0] / 2, uv.getY(i) * dims[f][1] / 2); }
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.frustumCulled = false; g.add(m); return m; }
+// read a plane into room terms: its centre, the inward normal, the horizontal axis along it, its width and height
+function mrhPlane(p, ctr) { const mm = new THREE.Matrix4().fromArray(p.matrix), pos = V3(0, 0, 0).applyMatrix4(mm), xa = V3(1, 0, 0).transformDirection(mm), za = V3(0, 0, 1).transformDirection(mm), useX = Math.abs(xa.y) < Math.abs(za.y), t = (useX ? xa : za).clone().setY(0).normalize();
+  const hv = p.polygon.map(q => useX ? q.x : q.z), vv = p.polygon.map(q => useX ? q.z : q.x), W = Math.max(...hv) - Math.min(...hv), H = Math.max(...vv) - Math.min(...vv); let n = V3(0, 1, 0).transformDirection(mm).setY(0).normalize(); if (ctr && n.dot(ctr.clone().sub(pos).setY(0)) < 0) n.negate(); return { pos, n, t, W, H, mm, useX }; }
+function mrhSync(planes) { MRH.planes = planes; const key = planes.map(p => p.id + ":" + p.t).join(","); if (key === MRH.key) return; MRH.key = key; mrhBuild(); }
+function mrhBuild() { const P = MRH.planes, walls0 = P.filter(p => /wall/i.test(p.label)), ctr = V3(0, 0, 0); walls0.forEach(p => ctr.add(V3(0, 0, 0).applyMatrix4(new THREE.Matrix4().fromArray(p.matrix)))); if (walls0.length) ctr.multiplyScalar(1 / walls0.length);
+  const walls = walls0.map(p => mrhPlane(p, ctr)), ceil = P.find(p => /ceiling/i.test(p.label)), CH = ceil ? clampN(V3(0, 0, 0).applyMatrix4(new THREE.Matrix4().fromArray(ceil.matrix)).y, 2.1, 3.6) : 2.45;
+  for (const c of [...MRH.fit.children]) { MRH.fit.remove(c); c.traverse(o => o.geometry?.dispose()); } const F = MRH.fit;
+  // the oak frame on every wall: posts about every 1.2 m, a rail at 1.95 m, the wall plate at the ceiling, braces and daub panels above the rail
+  for (const w of walls) { const rt = alongR(w.t), at = (u, y, o) => w.pos.clone().addScaledVector(w.t, u).addScaledVector(w.n, o).setY(y), n = Math.max(1, Math.round(w.W / 1.2));
+    for (let k = 0; k <= n; k++) { const u = -w.W / 2 + k * w.W / n, p = at(u, CH / 2, 0.07); mrhBox(F, MRH_M.oak, 0.16, CH, 0.12, p.x, p.y, p.z, rt); }
+    for (const [y, hh] of [[1.95, 0.16], [CH - 0.1, 0.2]]) { const p = at(0, y, 0.08); mrhBox(F, MRH_M.oak, w.W, hh, 0.14, p.x, p.y, p.z, rt); }
+    if (MRH.full) { const p = at(0, CH / 2, 0.03); mrhBox(F, MRH_M.daub, w.W, CH, 0.02, p.x, p.y, p.z, rt); }
+    else { const p = at(0, (1.95 + CH) / 2, 0.03); mrhBox(F, MRH_M.daub, w.W, CH - 1.95, 0.02, p.x, p.y, p.z, rt); }
+    for (let k = 0; k < n; k++) { const u0 = -w.W / 2 + k * w.W / n, u1 = u0 + w.W / n, y0 = 2.05, y1 = CH - 0.2, L = Math.hypot(u1 - u0, y1 - y0), a = Math.atan2(y1 - y0, u1 - u0), p = at((u0 + u1) / 2, (y0 + y1) / 2, 0.075); const b = mrhBox(F, MRH_M.oak, L, 0.1, 0.1, p.x, p.y, p.z, 0); b.rotation.set(0, rt, 0); b.rotateZ(k % 2 ? -a : a); } }
+  // the roof seen from inside: the underside of the thatch (or the boards under the shingles), rafters and tie-beams, over the whole room
+  if (walls.length) { const long = walls.slice().sort((a, b) => b.W - a.W)[0], A = long.t, B = V3(-A.z, 0, A.x); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const w of walls) for (const e of [-1, 1]) { const q = w.pos.clone().addScaledVector(w.t, e * w.W / 2); a0 = Math.min(a0, q.dot(A)); a1 = Math.max(a1, q.dot(A)); b0 = Math.min(b0, q.dot(B)); b1 = Math.max(b1, q.dot(B)); }
+    const mid = A.clone().multiplyScalar((a0 + a1) / 2).add(B.clone().multiplyScalar((b0 + b1) / 2)), LA = a1 - a0 + 0.2, LB = b1 - b0 + 0.2, ry = Math.atan2(A.x, A.z);
+    const th = new THREE.Mesh(new THREE.PlaneGeometry(LB, LA).rotateX(Math.PI / 2), ERA === 1285 ? MRH_M.plank : MRH_M.thatch); th.material.map.repeat.set(LB / 2, LA / 2); th.position.set(mid.x, CH + 0.02, mid.z); th.rotation.y = ry; th.frustumCulled = false; F.add(th);
+    for (let u = -LA / 2 + 0.3; u < LA / 2; u += 0.6) { const p = mid.clone().addScaledVector(A, u); mrhBox(F, MRH_M.oak, LB, 0.12, 0.1, p.x, CH - 0.06, p.z, alongR(B)); }
+    for (const u of [-LA / 4, LA / 4]) { const p = mid.clone().addScaledVector(A, u); mrhBox(F, MRH_M.oak, LB, 0.24, 0.2, p.x, CH - 0.3, p.z, alongR(B)); } }
+  // windows: openings onto the street, with oak frames and shutters folded back
+  for (const p of P.filter(p => /window/i.test(p.label))) { const w = mrhPlane(p, ctr), rt = alongR(w.t), c = w.pos.clone().addScaledVector(w.n, 0.01);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w.W, w.H), MRH_PORTAL); pane.position.copy(c); pane.rotation.y = rt; pane.renderOrder = -50; pane.frustumCulled = false; F.add(pane);
+    for (const [dx, dy, ww, hh] of [[0, w.H / 2 + 0.06, w.W + 0.3, 0.14], [0, -w.H / 2 - 0.06, w.W + 0.3, 0.16], [-w.W / 2 - 0.07, 0, 0.14, w.H], [w.W / 2 + 0.07, 0, 0.14, w.H]]) { const q = c.clone().addScaledVector(w.t, dx).addScaledVector(w.n, 0.05); q.y += dy; mrhBox(F, MRH_M.oak, ww, hh, 0.12, q.x, q.y, q.z, rt); }
+    for (const sx of [-1, 1]) { const q = c.clone().addScaledVector(w.t, sx * (w.W / 2 + 0.07 + w.W / 4)).addScaledVector(w.n, 0.09); mrhBox(F, MRH_M.plank, w.W / 2, w.H, 0.04, q.x, q.y, q.z, rt); } }
+  // the door: yours if the space setup has one, otherwise one in the middle of your longest wall; a plank door with iron straps, its frame, and the threshold
+  let D = P.find(p => /door/i.test(p.label)), dd; MRH.virtDoor = !D;
+  if (D) { const w = mrhPlane(D, ctr); dd = { pos: w.pos.clone().setY(0), n: w.n, t: w.t, W: clampN(w.W, 0.75, 1.3) }; } else if (walls.length) { const long = MRH.doorWall || walls.slice().sort((a, b) => b.W - a.W)[0]; dd = { pos: long.pos.clone().setY(0), n: long.n, t: long.t, W: 0.95 }; }
+  if (dd) { MRH.door = dd; const rt = alongR(dd.t), base = dd.pos.clone().addScaledVector(dd.n, 0.02), DH = 2.0;
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(dd.W, DH).translate(0, DH / 2, 0), MRH_PORTAL); pane.position.copy(base); pane.rotation.y = rt; pane.renderOrder = -50; pane.frustumCulled = false; F.add(pane);
+    for (const sx of [-1, 1]) { const q = base.clone().addScaledVector(dd.t, sx * (dd.W / 2 + 0.09)).addScaledVector(dd.n, 0.05); mrhBox(F, MRH_M.oak, 0.18, DH + 0.2, 0.16, q.x, (DH + 0.2) / 2, q.z, rt); }
+    { const q = base.clone().addScaledVector(dd.n, 0.05); mrhBox(F, MRH_M.oak, dd.W + 0.36, 0.2, 0.18, q.x, DH + 0.1, q.z, rt); }
+    const hinge = new THREE.Group(), hp = base.clone().addScaledVector(dd.t, -dd.W / 2).addScaledVector(dd.n, 0.06); hinge.position.copy(hp); hinge.rotation.y = rt; F.add(hinge); MRH.leaf = hinge;
+    mrhBox(hinge, MRH_M.plank, dd.W - 0.04, DH - 0.03, 0.06, dd.W / 2, DH / 2, 0, 0); for (const y of [0.35, DH - 0.35]) mrhBox(hinge, MRH_M.iron, dd.W * 0.85, 0.06, 0.02, dd.W * 0.45, y, 0.04, 0); mrhBox(hinge, MRH_M.iron, 0.04, 0.16, 0.05, dd.W - 0.14, 1.0, 0.05, 0);
+    { const q = base.clone().addScaledVector(dd.n, 0.12); mrhBox(F, MRH_M.stone, dd.W + 0.2, 0.05, 0.3, q.x, 0.025, q.z, rt); const pq = base.clone().addScaledVector(dd.n, 0.6); const patch = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2), MRH_M.worn); patch.scale.set(1.3, 1, 0.8); patch.position.set(pq.x, 0.006, pq.z); patch.rotation.y = rt; F.add(patch); }
+    mrhAlign(); }
+  F.traverse(o => o.frustumCulled = false); }
+// place your room in London: your door on the house's door, facing the Strand
+function mrhAlign() { const d = MRH.door; if (!d) return; const out = d.n.clone().negate(), HO = V3(STRAND_H.out[0], 0, STRAND_H.out[1]); MRH.yaw = Math.atan2(HO.x, HO.z) - Math.atan2(out.x, out.z); const q = d.pos.clone().applyAxisAngle(UP, MRH.yaw); MRH.pos.set(STRAND_H.door[0] - q.x, STRAND_H.floorY, STRAND_H.door[1] - q.z); }
+// the world drawn only through the openings while you are inside
+function mrhStencil(on) { scene.traverse(o => { if (!o.material) return; let a = o; while (a) { if (a === rig) return; a = a.parent; } for (const m of [].concat(o.material)) { if (!MRH.mats.has(m)) { MRH.mats.add(m); m.stencilRef = 2; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; } m.stencilWrite = on; m.stencilFunc = on ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc; } }); }
+function mrhExterior(show) { if (!MRH.ext) { MRH.ext = []; scene.traverse(o => { if (o.isMesh && typeof o.userData.key === "string" && o.userData.key.startsWith("strandhouse")) MRH.ext.push(o); }); } for (const m of MRH.ext) m.visible = show; }
+const MRH_FADE = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshBasicMaterial({ color: 0, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false })); MRH_FADE.renderOrder = 1001; MRH_FADE.visible = false; camera.add(MRH_FADE);
+function mrhFade(fn) { MRH.fade = 0; MRH.fadeFn = fn; MRH_FADE.visible = true; }
+function mrhGoOutside() { mrhFade(() => { MRH.mode = "outside"; MRH.g.visible = false; mrhExterior(true); mrhStencil(false); const HO = STRAND_H.out; P_.x = STRAND_H.door[0] + HO[0] * 1.6; P_.z = STRAND_H.door[1] + HO[1] * 1.6; P_.y = groundAt(P_.x, P_.z); vrTurn = Math.atan2(-HO[0], -HO[1]); rig.rotation.set(0, vrTurn, 0); say("<b>The Strand</b> · You have stepped out of your house onto the road along the river. Walk with the left stick; to come home, go back to your door and press A.", 9); }); }
+function mrhGoInside() { mrhFade(() => { MRH.mode = "inside"; MRH.g.visible = true; mrhExterior(false); mrhStencil(true); MRH.doorWant = 0; say("Back in your room: your house on the Strand.", 4); }); }
+function mrhNearDoor() { return Math.hypot(P_.x - STRAND_H.door[0], P_.z - STRAND_H.door[1]) < 2.4; }
+function mrhDoorToggle() { MRH.doorWant = MRH.doorWant ? 0 : 1; say(MRH.doorWant ? "The door swings open onto the Strand. Step onto the threshold to go out." : "The door is shut.", 4); }
+// each frame (called after the loop places you): read the room, keep it in place, the door, the threshold, the fade
+function mrhStep(dt) { if (MRH.fade >= 0) { MRH.fade += dt; const o = MRH.fade < 0.35 ? MRH.fade / 0.35 : MRH.fade < 0.6 ? 1 : 1 - (MRH.fade - 0.6) / 0.35; MRH_FADE.material.opacity = clampN(o, 0, 1); if (MRH.fade >= 0.35 && MRH.fadeFn) { MRH.fadeFn(); MRH.fadeFn = null; } if (MRH.fade > 0.95) { MRH.fade = -1; MRH_FADE.visible = false; } }
+  if (MRH.mode !== "inside") return;
+  const f = renderer.xr.getFrame?.(), ref = renderer.xr.getReferenceSpace?.(); if (f && f.detectedPlanes && ref) { const L = []; f.detectedPlanes.forEach(pl => { const pose = f.getPose(pl.planeSpace, ref); if (!pose) return; if (!mrhIds.has(pl)) mrhIds.set(pl, mrhNext++); L.push({ id: mrhIds.get(pl), label: pl.semanticLabel || "", polygon: pl.polygon, matrix: Array.from(pose.transform.matrix), t: pl.lastChangedTime }); }); if (L.length) mrhSync(L); }
+  if (!MRH.asked) { if (!MRH.t0) MRH.t0 = performance.now(); if (performance.now() - MRH.t0 > 4500) { MRH.asked = true; say(!MRH.planes.length ? "The headset did not share your room's layout, so the house cannot fit itself to your walls. Set up your space in Settings > Physical space > Space setup (mark the walls, door and windows), then start again." : `Your room is now a house on the Strand${MRH.virtDoor ? " (no door was marked in your space setup, so one is set in your longest wall)" : ""}. ${MRH.planes.some(p => /window/i.test(p.label)) ? "Look out of your windows. " : ""}Open the door from your wrist menu, or point at it and pull the trigger.`, 12); } }
+  rig.position.copy(MRH.pos); rig.rotation.set(0, MRH.yaw, 0); P_.x = STRAND_H.door[0] - STRAND_H.out[0] * 3; P_.z = STRAND_H.door[1] - STRAND_H.out[1] * 3;
+  MRH.doorOpen += clampN(MRH.doorWant - MRH.doorOpen, -dt * 1.2, dt * 1.2); if (MRH.leaf) MRH.leaf.rotation.y = alongR(MRH.door.t) - MRH.doorOpen * 1.75;
+  if ((MRH.scanT -= dt) <= 0) { MRH.scanT = 2; mrhStencil(true); }
+  for (const m of MARKS) { const sm = m.spr && m.spr.material; if (sm && !MRH.mats.has(sm)) { MRH.mats.add(sm); sm.stencilRef = 2; sm.stencilFail = sm.stencilZFail = sm.stencilZPass = THREE.KeepStencilOp; sm.stencilWrite = true; sm.stencilFunc = THREE.EqualStencilFunc; } }
+  if (MRH.door && MRH.doorOpen > 0.8 && MRH.fade < 0) { const h = rig.worldToLocal(camera.getWorldPosition(V3(0, 0, 0))), q = h.clone().sub(MRH.door.pos).setY(0), a = -q.dot(MRH.door.n), b = q.dot(MRH.door.t); if (a > -0.6 && Math.abs(b) < MRH.door.W / 2 + 0.25) mrhGoOutside(); } }
+let mrhIds = new WeakMap(), mrhNext = 1;
+// the wrist panel in mixed reality, and pointing at the door with the right hand
+const MRH_PANEL = (() => { const c = document.createElement("canvas"); c.width = 768; c.height = 300; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.078), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false, fog: false })); me.renderOrder = 61; me.visible = false; return { c, t, me, btn: [], hover: null }; })();
+function mrhItems() { return MRH.mode === "inside" ? [["door", MRH.doorWant ? "Close the door" : "Open the door"], ["out", "Go out onto the Strand"], ["walls", MRH.full ? "Walls: full daub" : "Walls: oak frame"], ["move", "Door on the wall I face"]] : [["in", MRH.mode === "outside" && mrhNearDoor() ? "Go in: your room" : "Back to your house"], ["labels", "Markers on / off"]]; }
+function mrhDrawPanel() { const g = MRH_PANEL.c.getContext("2d"), it = mrhItems(); g.clearRect(0, 0, 768, 300); g.fillStyle = "rgba(30,24,18,.9)"; g.beginPath(); g.roundRect(0, 0, 768, 300, 18); g.fill(); MRH_PANEL.btn = [];
+  it.forEach(([id, n], i) => { const x = 12 + (i % 2) * 376, y = 14 + Math.floor(i / 2) * 140; MRH_PANEL.btn.push({ id, x, y, w: 364, h: 128 }); g.fillStyle = MRH_PANEL.hover === id ? "#5a4630" : "#3a2c1c"; g.beginPath(); g.roundRect(x, y, 364, 128, 14); g.fill(); g.fillStyle = "#f4ead8"; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText(n, x + 18, y + 76); }); MRH_PANEL.t.needsUpdate = true; }
+function mrhPress(id) { if (id === "door") mrhDoorToggle(); else if (id === "out") { MRH.doorWant = 1; mrhGoOutside(); } else if (id === "walls") { MRH.full = !MRH.full; MRH.key = ""; mrhBuild(); say(MRH.full ? "Full daub walls: they cover your real walls, so make sure nothing stands against them." : "Oak frame only: your walls and furniture show through below the rail.", 6); }
+  else if (id === "move") { const f = V3(0, 0, -1).applyQuaternion(camera.quaternion); let best = null, bd = -1; MRH.planes.filter(p => /wall/i.test(p.label)).forEach(p => { const w = mrhPlane(p, null), d = -w.n.dot(f); if (Math.abs(d) > bd) { bd = Math.abs(d); best = p; } }); if (best) { const ctr = V3(0, 0, 0); MRH.doorWall = mrhPlane(best, ctr.copy(camera.position).setY(0)); MRH.key = ""; mrhBuild(); say("The door is now in the wall in front of you.", 3); } }
+  else if (id === "in") { if (MRH.mode === "outside") mrhGoInside(); } else if (id === "labels") { labelsOn = !labelsOn; } mrhDrawPanel(); }
+for (const i of [0, 1]) { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => c.userData.hand = e.data.handedness);
+  c.addEventListener("selectstart", () => { if (!MRH.on || c.userData.hand !== "right") return; if (MRH_PANEL.hover) { mrhPress(MRH_PANEL.hover); return; } if (MRH.mode === "inside" && MRH.leaf) { const rc = new THREE.Raycaster(); rc.ray.origin.setFromMatrixPosition(c.matrixWorld); rc.ray.direction.set(0, 0, -1).applyMatrix4(new THREE.Matrix4().extractRotation(c.matrixWorld)); if (rc.intersectObject(MRH.leaf, true).length) mrhDoorToggle(); } }); MRH_PANEL["c" + i] = c; }
+for (const i of [0, 1]) { const grip = renderer.xr.getControllerGrip(i); grip.addEventListener("connected", e => { if (e.data.handedness === "left") { MRH_PANEL.me.position.set(0, 0.11, 0.1); MRH_PANEL.me.rotation.set(-1.0, 0, 0); grip.add(MRH_PANEL.me); } }); }
+function mrhPointer() { const c = [MRH_PANEL.c0, MRH_PANEL.c1].find(c => c && c.userData.hand === "right"); if (!c || !MRH_PANEL.me.parent) return; const rc = new THREE.Raycaster(); rc.ray.origin.setFromMatrixPosition(c.matrixWorld); rc.ray.direction.set(0, 0, -1).applyMatrix4(new THREE.Matrix4().extractRotation(c.matrixWorld)); const h = rc.intersectObject(MRH_PANEL.me, false)[0]; let id = null;
+  if (h && h.uv) { const x = h.uv.x * 768, y = (1 - h.uv.y) * 300, B = MRH_PANEL.btn.find(B => x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h); id = B ? B.id : null; } if (id !== MRH_PANEL.hover) { MRH_PANEL.hover = id; mrhDrawPanel(); } }
+async function enterMRH() { const s = await navigator.xr.requestSession("immersive-ar", { optionalFeatures: ["local-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); renderer.xr.setFoveation(1.0); await renderer.xr.setSession(s); start();
+  camera.position.set(0, 0, 0); MRH.on = true; MRH.mode = "inside"; MRH.g.visible = true; MRH.asked = false; MRH.t0 = 0; mrhExterior(false); mrhStencil(true); vrPanel.visible = true; wrist.visible = true; MRH_PANEL.me.visible = true; mrhDrawPanel(); vrDirty = true;
+  s.addEventListener("end", () => { MRH.on = false; MRH.g.visible = false; MRH_PANEL.me.visible = false; mrhExterior(true); mrhStencil(false); camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }
+{ const ARB = document.createElement("button"); ARB.textContent = "Enter mixed reality: your room is a house on the Strand"; ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#7a4a1e;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
+  if (navigator.xr) navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { ARB.style.display = "block"; ARB.onclick = () => enterMRH(); } }).catch(() => {}); }
+
 // ---------- the loop ----------
 const clock = new THREE.Clock(), fwd = V3(0, 0, 0), side = V3(0, 0, 0), UP = V3(0, 1, 0);
 let hudT = 0, mapT = 0, lblT = 0, loopErrs = 0;
@@ -56441,7 +56551,8 @@ function frame() {
   if (INSIDE_H) { flying = false; insideStep(t); }
   const g = RIDE ? P_.y : groundAt(P_.x, P_.z);
   if (RIDE) { } else if (flying) P_.y = Math.max(g, P_.y + up * Math.max(4, sp) * dt); else P_.y = g > P_.y ? Math.min(g, P_.y + Math.max(3.2, sp * 1.2) * dt) : Math.max(g, P_.y - Math.max(7, sp) * dt);
-  rig.position.set(P_.x, P_.y + (vr && SITTING ? 0.45 : 0) - (SITTING_DOWN || RIDE ? 0.65 : 0) + (MOUNT.ridden ? 1.05 + (MOUNT.gait > 0.3 ? Math.abs(Math.sin(t * (MOUNT.gait > 5 ? 9 : 7))) * 0.07 : 0) : 0), P_.z);
+  if (MRH.on) { mrhPointer(); } rig.position.set(P_.x, P_.y + (vr && SITTING ? 0.45 : 0) - (SITTING_DOWN || RIDE ? 0.65 : 0) + (MOUNT.ridden ? 1.05 + (MOUNT.gait > 0.3 ? Math.abs(Math.sin(t * (MOUNT.gait > 5 ? 9 : 7))) * 0.07 : 0) : 0), P_.z);
+  if (MRH.on) mrhStep(dt);
   updateGround(P_.x, P_.z);
   lifeStep(dt, t); fireStep(dt, t); beastStep(t); reactStep(t); countryStep(t); lionStep(t); lodStep(); vehStep(t, dt); mountStep(dt, t); boatsStep(t, dt * Math.min(timeRate, 10));
   // the sun, low in the south all day; sky and light

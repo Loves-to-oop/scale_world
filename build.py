@@ -439,6 +439,7 @@ LN = LN[:i0] + """<div id="intro"><div class="card">
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>E</kbd> read a marker, a person, or go into a house &nbsp;&middot;&nbsp;
   <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>G</kbd> graphics quality<br>
   In VR: left stick walk, right stick turn, <b>A</b> read / go in, <b>B</b> next place, <b>X</b> next moment, <b>Y</b> time speed</p>
+  <p><b>Mixed reality</b> (Quest 3): your own room becomes the inside of a timber house on the Strand. Its oak frame and thatch go over your walls and ceiling (your floor and furniture stay visible), your windows look out on the Strand, and your door becomes the house door: open it, step onto the threshold, and you are outside in VR to explore London. Press A at the house door to come home.</p>
   <p class="dim">Every marker says whether a thing is <b>known</b> (archaeology, records), <b>inferred</b> (place known, form guessed), or <b>typical</b> (a stand-in where
   what stood is unknown). The places on the guide list are all open from the start. Click to begin.</p>
 </div></div>
