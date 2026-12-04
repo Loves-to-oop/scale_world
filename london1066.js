@@ -3099,7 +3099,7 @@ addEventListener("keydown", e => { keys[e.code] = true; start();
   if (e.code === "KeyF") flying = !flying; if (e.code === "KeyE") interact(); if (e.code === "KeyM") MAPC.style.display = MAPC.style.display === "none" ? "" : "none";
   if (e.code === "KeyL") labelsOn = !labelsOn; if (e.code === "KeyT") cycleRate(); if (e.code === "KeyN") nextMoment(); });
 addEventListener("keyup", e => keys[e.code] = false);
-addEventListener("wheel", e => { if (renderer.xr.isPresenting) return; speedI = clampN(speedI + (e.deltaY < 0 ? 1 : -1), 0, SPEEDS.length - 1); });
+addEventListener("wheel", e => { if (renderer.xr.isPresenting || !started) return; speedI = clampN(speedI + (e.deltaY < 0 ? 1 : -1), 0, SPEEDS.length - 1); });
 renderer.domElement.addEventListener("pointerdown", () => { dragging = true; start(); }); addEventListener("pointerup", () => dragging = false);
 addEventListener("pointermove", e => { if (!dragging) return; yaw -= e.movementX * 0.004; pitch = clampN(pitch - e.movementY * 0.004, -1.5, 1.5); });
 intro?.addEventListener("click", start);
@@ -3214,7 +3214,7 @@ for (const i of [0, 1]) { const grip = renderer.xr.getControllerGrip(i); rig.add
 if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (!ok) return; VRB.style.display = "block";
   VRB.onclick = async () => { const s = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] });
     renderer.xr.setReferenceSpaceType("local-floor"); renderer.xr.setFoveation(1.0); renderer.xr.setFramebufferScaleFactor(0.8);
-    await renderer.xr.setSession(s); start(); camera.position.set(0, 0, 0); vrTurn = yaw; vrPanel.visible = true; wrist.visible = true; vrDirty = true;
+    await renderer.xr.setSession(s); start(); speedI = 0; camera.position.set(0, 0, 0); vrTurn = yaw; vrPanel.visible = true; wrist.visible = true; vrDirty = true;
     s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }; });
 
 // wattle hurdles: hazel rods woven in and out of upright stakes (sails), as excavated in Saxon London (Cheapside, the waterfront): each fence
@@ -3513,7 +3513,7 @@ for (const i of [0, 1]) { const c = renderer.xr.getController(i); rig.add(c); c.
 for (const i of [0, 1]) { const grip = renderer.xr.getControllerGrip(i); grip.addEventListener("connected", e => { if (e.data.handedness === "left") { MRH_PANEL.me.position.set(0, 0.11, 0.1); MRH_PANEL.me.rotation.set(-1.0, 0, 0); grip.add(MRH_PANEL.me); } }); }
 function mrhPointer() { const c = [MRH_PANEL.c0, MRH_PANEL.c1].find(c => c && c.userData.hand === "right"); if (!c || !MRH_PANEL.me.parent) return; const rc = new THREE.Raycaster(); rc.ray.origin.setFromMatrixPosition(c.matrixWorld); rc.ray.direction.set(0, 0, -1).applyMatrix4(new THREE.Matrix4().extractRotation(c.matrixWorld)); const h = rc.intersectObject(MRH_PANEL.me, false)[0]; let id = null;
   if (h && h.uv) { const x = h.uv.x * 768, y = (1 - h.uv.y) * 646, B = MRH_PANEL.btn.find(B => x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h); id = B ? B.id : null; } if (id !== MRH_PANEL.hover) { MRH_PANEL.hover = id; mrhDrawPanel(); } }
-async function enterMRH() { const s = await navigator.xr.requestSession("immersive-ar", { optionalFeatures: ["local-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); renderer.xr.setFoveation(1.0); await renderer.xr.setSession(s); start();
+async function enterMRH() { const s = await navigator.xr.requestSession("immersive-ar", { optionalFeatures: ["local-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); renderer.xr.setFoveation(1.0); await renderer.xr.setSession(s); start(); speedI = 0;
   camera.position.set(0, 0, 0); MRH.on = true; MRH.mode = "inside"; MRH.g.visible = true; MRH.asked = false; MRH.t0 = 0; mrhExterior(false); mrhStencil(true); vrPanel.visible = true; wrist.visible = true; MRH_PANEL.me.visible = true; mrhDrawPanel(); vrDirty = true;
   s.addEventListener("end", () => { MRH.on = false; MRH.g.visible = false; MRH.fade = -1; MRH_FADE.visible = false; if (MRH.mode !== "outside") teleport(STRAND_H.porch[0] + STRAND_H.out[0] * 3.5, STRAND_H.porch[1] + STRAND_H.out[1] * 3.5, STRAND_H.door[0], STRAND_H.door[1]); MRH.mode = "inside"; MRH_PANEL.me.visible = false; mrhExterior(true); mrhStencil(false); camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }
 { const ARB = document.createElement("button"); ARB.textContent = "Enter mixed reality: your room is a house on the Strand"; ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#7a4a1e;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
