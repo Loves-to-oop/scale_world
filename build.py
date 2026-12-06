@@ -899,6 +899,24 @@ BY = BY[:i0] + """<div id="intro"><div class="card">
 (HERE / "backyard.html").write_text(BY.replace("__THREE__", three).replace("__SCENE__", (HERE / "backyard.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote backyard.html")
 
+# A bathroom sink at ×10,000, starting in your own room as a house on the counter (mixed reality)
+SK = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A bathroom sink at ×10,000</title>").replace("background:#c8d4d8", "background:#d8d4cc")
+i0, i1 = SK.index('<div id="intro">'), SK.index('<button id="vr">')
+SK = SK[:i0] + """<div id="intro"><div class="card">
+  <h1>A bathroom sink, at ×10,000</h1>
+  <p>You are 10,000 times smaller: 170 µm tall. A micrometre is a centimetre here, a millimetre is 10 m, a centimetre 100 m, so the basin is
+  a white bowl 4.9 km across and 1.65 km deep, the faucet a chrome tower 1 km high, the drain a shaft 330 m wide falling 1.2 km to the water
+  in the trap. Bacteria are pebbles of 1-2 cm, viruses specks of a millimetre or two, a hair a cable 70 cm thick.</p>
+  <p>On a Quest, <b>Enter mixed reality</b>: your own room becomes a house 0.5 mm across on the counter, its windows looking out on the sink.
+  Walk into the entry booth; its door closes behind you, the outer door opens, and you step out. <b>Enter VR</b> starts you outside the house.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> run &nbsp;&middot;&nbsp; <kbd>B</kbd> get on / off the motorbike &nbsp;&middot;&nbsp; <kbd>R</kbd> clip the winch rope on / off &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> places &nbsp;&middot;&nbsp; <kbd>T</kbd> slow time<br>
+  In VR: left stick move (left trigger fast), right stick turn; <b>A</b> or right trigger: what is that?; <b>B</b> motorbike; <b>X</b> rope; <b>Y</b> next place; click the right stick: slow time; click the left stick: labels</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + SK[i1:]
+(HERE / "sink.html").write_text(SK.replace("__THREE__", three).replace("__SCENE__", (HERE / "sink.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote sink.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
