@@ -920,6 +920,24 @@ SK = SK[:i0] + """<div id="intro"><div class="card">
 (HERE / "sink.html").write_text(SK.replace("__THREE__", three).replace("__SCENE__", (HERE / "sink.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote sink.html")
 
+# A strep throat at ×10,000, starting in your own room as a module of a research capsule on the tonsil (mixed reality)
+TH = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A strep throat at ×10,000</title>").replace("background:#c8d4d8", "background:#1a0c0c")
+i0, i1 = TH.index('<div id="intro">'), TH.index('<button id="vr">')
+TH = TH[:i0] + """<div id="intro"><div class="card">
+  <h1>A strep throat, at ×10,000</h1>
+  <p>You are 10,000 times smaller: 170 µm tall. A micrometre is a centimetre here, a millimetre 10 m, a centimetre 100 m. The throat is a red cave
+  280 m wide; the mouth a cavern 700 m long with teeth 100 m tall; the windpipe a tube 200 m across and 1.1 km long; an air sac in the lung a room
+  2 m across. The bacteria of strep throat, <i>Streptococcus pyogenes</i>, are chains of beads 1 cm each, and white blood cells 12 cm across hunt them.</p>
+  <p>On a Quest, <b>Enter mixed reality</b>: your own room becomes a module of Tonsil Station, a sealed research capsule 1.4 mm long on a deck above the infected tonsil; your windows look out into the throat. Walk into the airlock; it closes behind you and opens on the deck. From there, with your thruster pack, everything is open: up into the mouth and nose, down past the vocal folds to the windpipe and an air sac of the lung, or down the esophagus to the stomach. Walk back into the station's airlock to go home. <b>Enter VR</b> starts you on the deck, with a lab behind the airlock.</p>
+  <p>Inside a body it is dark: you have a helmet lamp, the station has floodlights, and daylight glows in through the open mouth and nostrils (<kbd>F</kbd> for an even light instead). Ten rarer things are hidden about (a tonsil stone, a sesame seed, a dust cell in the lung...): your field guide keeps the ones you find.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> fast &nbsp;&middot;&nbsp; <kbd>space</kbd> / <kbd>C</kbd> up / down &nbsp;&middot;&nbsp; <kbd>G</kbd> walk / fly &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> places &nbsp;&middot;&nbsp; <kbd>F</kbd> lights<br>
+  In VR: left stick move (left trigger fast), right stick turn and up / down; <b>A</b> or right trigger: what is that?; <b>X</b> walk / fly; <b>Y</b> next place (press twice); <b>B</b> lights; the left-wrist menu has places and more</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + TH[i1:]
+(HERE / "throat.html").write_text(TH.replace("__THREE__", three).replace("__SCENE__", (HERE / "throat.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote throat.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
