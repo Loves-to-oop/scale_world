@@ -908,9 +908,10 @@ SK = SK[:i0] + """<div id="intro"><div class="card">
   a white bowl 4.9 km across and 1.65 km deep, the faucet a chrome tower 1 km high, the drain a shaft 330 m wide falling 1.2 km to the water
   in the trap. Bacteria are pebbles of 1-2 cm, viruses specks of a millimetre or two, a hair a cable 70 cm thick.</p>
   <p>On a Quest, <b>Enter mixed reality</b>: your own room becomes a house 0.5 mm across on the counter, its windows looking out on the sink.
-  Walk into the entry booth; its door closes behind you, the outer door opens, and you step out. <b>Enter VR</b> starts you outside the house.</p>
-  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> run &nbsp;&middot;&nbsp; <kbd>B</kbd> get on / off the motorbike &nbsp;&middot;&nbsp; <kbd>R</kbd> clip the winch rope on / off &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> places &nbsp;&middot;&nbsp; <kbd>T</kbd> slow time<br>
-  In VR: left stick move (left trigger fast), right stick turn; <b>A</b> or right trigger: what is that?; <b>B</b> motorbike; <b>X</b> rope; <b>Y</b> next place; click the right stick: slow time; click the left stick: labels</p>
+  Your house is a small science station: map and instruments on your walls, never over your own furniture. Walk into the airlock; its door closes behind you, the outer door opens, and you step out. <b>Enter VR</b> starts you outside the house.</p>
+  <p>Three vehicles are parked by the porch: an electric trail bike for the flats, a wall-climbing crawler with gecko-style adhesive tracks (down the basin's walls and the drain), and a flapping-wing micro-drone like Harvard's RoboBee. Or clip on the winch rope.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> run &nbsp;&middot;&nbsp; <kbd>B</kbd> get on / off the nearest vehicle &nbsp;&middot;&nbsp; <kbd>R</kbd> clip the winch rope on / off &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> places &nbsp;&middot;&nbsp; <kbd>T</kbd> slow time<br>
+  In VR: left stick move (left trigger fast), right stick turn; <b>A</b> or right trigger: what is that?; <b>B</b> get on / off a vehicle; <b>X</b> rope; <b>Y</b> next place; click the right stick: slow time; click the left stick: labels</p>
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + SK[i1:]
