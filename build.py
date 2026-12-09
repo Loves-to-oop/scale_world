@@ -938,6 +938,24 @@ TH = TH[:i0] + """<div id="intro"><div class="card">
 (HERE / "throat.html").write_text(TH.replace("__THREE__", three).replace("__SCENE__", (HERE / "throat.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote throat.html")
 
+# A human head at ×10,000: from the scalp, through the hair, down a lift through the skull, and through glass tunnels into the brain (mixed reality)
+BRN = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Into the brain at ×10,000</title>").replace("background:#c8d4d8", "background:#0e1218")
+i0, i1 = BRN.index('<div id="intro">'), BRN.index('<button id="vr">')
+BRN = BRN[:i0] + """<div id="intro"><div class="card">
+  <h1>Into the brain, at ×10,000</h1>
+  <p>You are 10,000 times smaller: 170 µm tall. A micrometre is a centimetre here, a millimetre 10 m, a centimetre 100 m. You stand on the top of someone's head:
+  the hairs are trunks 70 cm thick and hundreds of metres long, the skin a plain of flat dead cells 35 cm across. Under you, 65 m of scalp, 60 m of skull,
+  the brain's coverings and a layer of fluid; then the brain, 1.7 km long, its folds 100 m wide and its grooves 150 m deep.</p>
+  <p>On a Quest, <b>Enter mixed reality</b>: your own room becomes a module of Crown Station, a research capsule on a shaved patch of scalp. Walk into the airlock; it opens on the deck. A glass walkway leads through the hair to the portal, where a lift goes down through the layers of the scalp and the skull into the fluid over the brain. From there glass galleries and lifts go on: over the folds, down through the cortex's six layers, through the white matter to a ventricle, to the hippocampus, and down to the cerebellum. Walk back into the station's airlock to go home. <b>Enter VR</b> starts you on the deck, with a lab behind the airlock.</p>
+  <p>Brain tissue is solid with cells and opaque, so, as in a modern microscope picture, it is shown cleared, with a few neurons glowing in their own colours and every nucleus a faint blue speck. Eleven rarer things are hidden about (a head louse, a Betz cell, a new neuron being born...): your field guide keeps the ones you find.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> fast &nbsp;&middot;&nbsp; <kbd>space</kbd> / <kbd>C</kbd> up / down &nbsp;&middot;&nbsp; <kbd>G</kbd> walk / fly &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> places &nbsp;&middot;&nbsp; <kbd>F</kbd> lights<br>
+  Lifts: stand on the platform a moment and it goes; at a landing it comes to you. In VR: left stick move (left trigger fast), right stick turn and up / down; <b>A</b> or right trigger: what is that?; <b>X</b> walk / fly; <b>Y</b> next place (press twice); <b>B</b> lights; the left-wrist menu has places and more</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + BRN[i1:]
+(HERE / "brain.html").write_text(BRN.replace("__THREE__", three).replace("__SCENE__", (HERE / "brain.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote brain.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
