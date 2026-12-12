@@ -973,6 +973,27 @@ EAR = EAR[:i0] + """<div id="intro"><div class="card">
 (HERE / "ear.html").write_text(EAR.replace("__THREE__", three).replace("__SCENE__", (HERE / "ear.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote ear.html")
 
+# Planets and stars in your room at the scale where the Earth is a baseball: make them, size them, throw them; real gravity (mixed reality)
+GV = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Throw planets: gravity in your room</title>").replace("background:#c8d4d8", "background:#101216")
+i0, i1 = GV.index('<div id="intro">'), GV.index('<button id="vr">')
+GV = GV[:i0] + """<div id="intro"><div class="card">
+  <h1>Throw planets: gravity in your room</h1>
+  <p>Everything is at one scale, 1 : 172 million, where the Earth is a baseball (7.4 cm). Jupiter is 81 cm across, a white dwarf the size of the Earth,
+  a neutron star a grain of sand. The Sun would be 8 m across, so it starts shown smaller; its pull is the same. Distances are at the same scale, and the masses
+  are the real ones: every body pulls on every other, as real ones would. Only time is sped up, 150 times at first, so the Earth goes round the Sun
+  1.5 m away (at this scale 260,000 km, far closer than the real 150 million km) in 15 seconds.</p>
+  <p>In mixed reality: choose a planet or star on the menu on your left wrist, then pull the right trigger to make one in your hand, and let go of the trigger
+  while you swing to throw it. Squeeze a grip to grab one already flying and throw it again. While you hold one, the right stick makes it bigger or smaller.
+  <b>X</b> pauses; <b>Y</b> tells you about the one you are looking at. Bodies that touch merge; a black hole swallows what touches it.</p>
+  <p>On a screen: choose from the list, then drag on empty space to make it and throw it (let go while still moving); drag a body to throw it again; the wheel sizes it.
+  <kbd>space</kbd> pause, <kbd>+</kbd>/<kbd>-</kbd> time faster/slower, <kbd>T</kbd> trails, <kbd>L</kbd> labels, right-drag or arrows to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + GV[i1:]
+_gv = "".join(f'const {k} = "{img(f)}";\n' for k, f in [("EARTH_JPG", "earth.jpg"), ("MOON_JPG", "moon.jpg"), ("JUPITER_JPG", "jupiter.jpg"), ("MARS_JPG", "mars.jpg"), ("MERCURY_JPG", "mercury.jpg")])
+(HERE / "gravity.html").write_text(GV.replace("__THREE__", three).replace("__SCENE__", _gv + (HERE / "gravity.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote gravity.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
