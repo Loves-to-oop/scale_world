@@ -978,14 +978,18 @@ GV = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Throw
 i0, i1 = GV.index('<div id="intro">'), GV.index('<button id="vr">')
 GV = GV[:i0] + """<div id="intro"><div class="card">
   <h1>Throw planets: gravity in your room</h1>
-  <p>Everything is at one scale, 1 : 172 million, where the Earth is a baseball (7.4 cm). Jupiter is 81 cm across, a white dwarf the size of the Earth,
-  a neutron star a grain of sand. The Sun would be 8 m across, so it starts shown smaller; its pull is the same. Distances are at the same scale, and the masses
-  are the real ones: every body pulls on every other, as real ones would. Only time is sped up, 150 times at first, so the Earth goes round the Sun
-  1.5 m away (at this scale 260,000 km, far closer than the real 150 million km) in 15 seconds.</p>
-  <p>In mixed reality: choose a planet or star on the menu on your left wrist, then pull the right trigger to make one in your hand, and let go of the trigger
-  while you swing to throw it. Squeeze a grip to grab one already flying and throw it again. While you hold one, the right stick makes it bigger or smaller.
-  <b>X</b> pauses; <b>Y</b> tells you about the one you are looking at. Bodies that touch merge; a black hole swallows what touches it.</p>
-  <p>On a screen: choose from the list, then drag on empty space to make it and throw it (let go while still moving); drag a body to throw it again; the wheel sizes it.
+  <p>Everything is at one scale, 1 : 172 million, where the Earth is a baseball (7.4 cm): sizes and distances alike, with real masses. A star like the Sun
+  is 8.1 m across, 108 times the Earth; the smallest red dwarf 1.1 m; Jupiter 81 cm; a white dwarf about the Earth's size; a neutron star a grain of sand.
+  Every body pulls on every other. Only time is sped up, 150 times at first: a planet 1.5 m from a star of the Sun's mass would go round in 15 seconds
+  (at this scale 260,000 km, far closer than the Earth's real 150 million km).</p>
+  <p>Make kinds of things: asteroids, rocky planets, ice giants, gas giants, brown dwarfs, stars, white dwarfs, neutron stars, black holes. Make one bigger
+  or smaller and its mass changes the way nature's does (a heavier gas giant hardly grows; a heavier white dwarf shrinks), within the real range for its kind.
+  Planets take on the look their temperature gives them, from the light of every star at its distance: frozen, temperate, baked, a glowing crust, a lava ocean;
+  a gas giant close in becomes a hot Jupiter, dark and glowing and puffed up. Nothing stops a thrown body: it can fly as far as it goes.</p>
+  <p>In mixed reality: choose a kind on the menu on your left wrist, pull the right trigger to make one in your hand, and let go of the trigger mid-swing to
+  throw it. Squeeze a grip to grab one already moving. While you hold one, the right stick makes it bigger or smaller. <b>X</b> pauses; <b>Y</b> tells you about
+  the one you look at. Bodies that touch merge.</p>
+  <p>On a screen: choose from the list, drag on empty space to make one and throw it (let go while still moving); drag a body to throw it again; the wheel sizes it.
   <kbd>space</kbd> pause, <kbd>+</kbd>/<kbd>-</kbd> time faster/slower, <kbd>T</kbd> trails, <kbd>L</kbd> labels, right-drag or arrows to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
