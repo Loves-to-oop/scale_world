@@ -53146,12 +53146,27 @@ const nUnit = (x, u) => { const n = +x.toPrecision(2); return `${n} ${u}${n === 
 // a body's kind from its mass (for what a merger makes)
 function kindFor(m) { return m < 1.5e-9 ? "asteroid" : m <= 7 * ME ? "rocky" : m <= 48 * ME ? "icegiant" : m <= 13 * MJ ? "gas" : m < 0.08 ? "brown" : "star"; }
 
+// ---------- daylight: every planet is lit by every star at once, each in its own colour, as bright as its light is at that distance. The light
+// that falls on a planet (in units of what the Earth gets from the Sun) is L / d², with d in AU (870 m here); full daylight from about the Earth's
+// level up, dimming ten times per tenfold fall (Neptune's sky gets 1/900 of ours); the side away from every star is night ----------
+const AU = KM(1.496e8), NL = 8, BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); BLACK.needsUpdate = true;
+const LU = { pos: { value: Array.from({ length: NL }, () => V3()) }, col: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) }, lum: { value: new Float32Array(NL) }, n: { value: 0 } };
+function planetMat() { return new THREE.ShaderMaterial({ uniforms: { map: { value: BLACK }, emap: { value: BLACK }, glow: { value: 0 }, gcol: { value: new THREE.Color(1, 0.3, 0.05) }, sPos: LU.pos, sCol: LU.col, sLum: LU.lum, sN: LU.n, au: { value: AU } },
+  vertexShader: "varying vec3 vN; varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
+  fragmentShader: `uniform sampler2D map; uniform sampler2D emap; uniform float glow; uniform vec3 gcol; uniform vec3 sPos[${NL}]; uniform vec3 sCol[${NL}]; uniform float sLum[${NL}]; uniform int sN; uniform float au; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main() { vec3 base = texture2D(map, vUv).rgb, n = normalize(vN), light = vec3(0.015);
+  for (int i = 0; i < ${NL}; i++) { if (i >= sN) break; vec3 d = sPos[i] - vW; float r = max(length(d), 1e-5), F = sLum[i] / pow(r / au, 2.0), b = clamp(1.0 + 0.3 * log(F) / log(10.0), 0.0, 1.0); light += sCol[i] * b * max(dot(n, d / r), 0.0); }
+  gl_FragColor = vec4(base * min(light, vec3(1.2)) + texture2D(emap, vUv).rgb * gcol * glow, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` }); }
+
 // ---------- the bodies ----------
 const BODIES = []; let nextId = 1;
 const GLOW = texOf((g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 128, 128);
 const RING_BH = texOf((g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * 0.18, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,240,220,0)"); gr.addColorStop(0.12, "rgba(255,240,220,0.9)"); gr.addColorStop(0.3, "rgba(255,200,150,0.15)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 128, 128);
 function makeMesh(b) { const t = b.t, G2 = new THREE.Group(); let mat;
-  if (t.id === "blackhole") mat = new THREE.MeshBasicMaterial({ color: 0x000000 }); else if (t.kind === "star" || t.kind === "compact") mat = new THREE.MeshBasicMaterial({ map: STAR_T, color: 0xffffff, toneMapped: false }); else mat = new THREE.MeshStandardMaterial({ map: look("baked"), roughness: 0.85, emissive: 0x000000 });
+  if (t.id === "blackhole") mat = new THREE.MeshBasicMaterial({ color: 0x000000 }); else if (t.kind === "star" || t.kind === "compact") mat = new THREE.MeshBasicMaterial({ map: STAR_T, color: 0xffffff, toneMapped: false }); else mat = planetMat();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); G2.add(ball); b.ball = ball;
   if (t.kind === "star" || t.kind === "compact") { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t.id === "blackhole" ? RING_BH : GLOW, color: t.id === "blackhole" ? 0xffffff : t.col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 })); G2.add(sp); b.glow = sp; }
   return G2; }
@@ -53168,20 +53183,20 @@ function removeBody(b) { const i = BODIES.indexOf(b); if (i < 0) return; BODIES.
 function setMass(b, m) { b.m = m; b.Rr = KM(b.t.R(m)); let R = b.Rr; if (b.t.id === "gas") R *= 1 + 0.6 * sstep(b.Tshow, 1000, 2200); if (b.t.id === "icegiant") R *= 1 + 0.25 * sstep(b.Tshow, 1000, 2000); b.R = Math.max(R, b.t.minR || 0.0015);
   b.mesh.scale.setScalar(b.t.kind === "compact" ? Math.max(b.Rr, 0.0004) : R); if (b.glow) b.glow.scale.setScalar(b.t.id === "blackhole" ? 3 : b.t.kind === "compact" ? 0.03 / Math.max(b.Rr, 0.0004) : 2.6);
   if (b.t.kind === "star") { const Rs = b.t.R(m) / RSUN, L = starL(m), T = 5772 * (L / (Rs * Rs)) ** 0.25; b.Tstar = T; b.L = L; const c = bbColor(T); b.ball.material.color.copy(c); b.glow.material.color.copy(c); b.trail?.material.color.copy(c); }
-  if (b.t.kind === "compact" && b.t.T) { b.Tstar = b.t.T; } }
+  if (b.t.kind === "compact" && b.t.T) { b.Tstar = b.t.T; b.L = (b.t.R(m) / RSUN) ** 2 * (b.t.T / 5772) ** 4; } }
 const sstep = (x, a, b) => { const t = clampN((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- warmth: each planet's temperature from every star's light at its distance (both at the same scale, so the ratio is the real one).
 // Equilibrium temperature with the heat spread round the planet and 30% reflected: T = (Σ 0.7 · T★⁴ · R★² / 4d²)^¼ ----------
-function warmth(only = null) { for (const b of only ? [only] : BODIES) { if (b.t.kind !== "planet") continue; let s = 0; for (const o of BODIES) { if (!o.Tstar) continue; const Rs = KM(o.t.R(o.m)), d2 = Math.max(o.p.distanceToSquared(b.p), Rs * Rs); s += 0.7 * o.Tstar ** 4 * Rs * Rs / (4 * d2); } b.Teq = Math.max(3, s ** 0.25); } }
+function warmth(only = null) { for (const b of only ? [only] : BODIES) { if (b.t.kind !== "planet") continue; let s = 0, top = 0; b.near = null; for (const o of BODIES) { if (!o.Tstar) continue; const Rs = KM(o.t.R(o.m)), d2 = Math.max(o.p.distanceToSquared(b.p), Rs * Rs), q = 0.7 * o.Tstar ** 4 * Rs * Rs / (4 * d2); s += q; if (q > top) { top = q; b.near = Math.sqrt(d2) / AU; } } b.Teq = Math.max(3, s ** 0.25); } }
 function updateLook(b, now = false) { const t = b.t; if (t.kind !== "planet") { setLabel(b.lb, `${cap(t.name.replace(/^(a|an) /, ""))} · ${mStr(b.m)}${b.Tstar && t.kind === "star" ? ` · ${Math.round(b.Tstar / 100) * 100} K` : ""}`); return; }
   b.Tshow = now ? b.Teq : b.Tshow + (b.Teq - b.Tshow) * 0.05; const T = b.Tshow; let k, word, glow = 0;
-  if (t.id === "brown") { k = "bd"; word = "glowing from within"; glow = 0.5; }
-  else if (t.id === "gas" || t.id === "icegiant") { const ice = t.id === "icegiant"; if (T < 150) { k = ice ? "c1i" : "c1"; word = ice ? "cold methane clouds" : "ammonia clouds"; } else if (T < 350) { k = "c2"; word = "water clouds"; } else if (T < 800) { k = "c3"; word = "clear blue skies"; } else if (T < 1400) { k = "c4"; word = ice ? "a hot Neptune" : "a hot Jupiter: dark"; glow = sstep(T, 1000, 1400) * 0.3; } else { k = "c5"; word = ice ? "a hot Neptune, glowing" : "a hot Jupiter, glowing"; glow = 0.3 + 0.7 * sstep(T, 1400, 2400); } }
-  else { if (T < 240) { k = "ice"; word = "frozen"; } else if (T < 400) { k = "temperate" + b.variant; word = "temperate"; } else if (T < 900) { k = "baked"; word = "baking hot"; } else if (T < 1500) { k = "crust"; word = "a glowing crust over magma"; glow = sstep(T, 900, 1500); } else { k = "lava"; word = "a lava ocean"; glow = 1; } }
-  if (k !== b.lookK) { b.lookK = k; const M2 = b.ball.material; M2.map = k.startsWith("temperate") ? ROCKY_LOOKS[b.variant]() : look(k); M2.emissiveMap = k === "crust" ? look("lavaE") : k === "lava" || k === "c5" || k === "bd" ? M2.map : null; M2.emissive.setHex(M2.emissiveMap ? 0xffffff : 0x000000); M2.needsUpdate = true; }
-  b.ball.material.emissiveIntensity = glow; if (t.id === "gas" || t.id === "icegiant") setMass(b, b.m);
-  setLabel(b.lb, `${cap(t.name.replace(/^(a|an) /, ""))} · ${mStr(b.m)} · ${Math.round(T)} K, ${word}`); }
+  if (t.id === "brown") { k = "bd"; word = "glowing from within"; glow = 0.3; }
+  else if (t.id === "gas" || t.id === "icegiant") { const ice = t.id === "icegiant"; if (T < 150) { k = ice ? "c1i" : "c1"; word = ice ? "cold methane clouds" : "ammonia clouds"; } else if (T < 350) { k = "c2"; word = "water clouds"; } else if (T < 800) { k = "c3"; word = "clear blue skies"; } else if (T < 1400) { k = "c4"; word = ice ? "a hot Neptune" : "a hot Jupiter: dark"; glow = sstep(T, 1000, 1400) * 0.3; } else { k = "c5"; word = ice ? "a hot Neptune, glowing" : "a hot Jupiter, glowing"; glow = 0.1 + 0.3 * sstep(T, 1400, 2600); } }
+  else { if (T < 190) { k = "ice"; word = "frozen"; } else if (T < 270) { k = "temperate" + b.variant; word = "temperate"; } else if (T < 900) { k = "baked"; word = T < 400 ? "too hot for oceans" : "baking hot"; } else if (T < 1500) { k = "crust"; word = "a glowing crust over magma"; glow = sstep(T, 900, 1500); } else { k = "lava"; word = "a lava ocean"; glow = 0.3 + 0.3 * sstep(T, 1500, 3000); } }
+  if (k !== b.lookK) { b.lookK = k; const U = b.ball.material.uniforms; U.map.value = k.startsWith("temperate") ? ROCKY_LOOKS[b.variant]() : look(k); U.emap.value = k === "crust" ? look("lavaE") : k === "lava" || k === "c5" || k === "bd" ? U.map.value : BLACK; }
+  { const U = b.ball.material.uniforms; U.glow.value = glow; U.gcol.value.copy(bbColor(clampN(T, 900, 3000))); } if (t.id === "gas" || t.id === "icegiant") setMass(b, b.m);
+  setLabel(b.lb, `${cap(t.name.replace(/^(a|an) /, ""))} · ${mStr(b.m)} · ${Math.round(T)} K, ${word}${b.near ? ` · ${b.near < 0.01 ? b.near.toPrecision(2) : +b.near.toPrecision(2)} AU` : " · no starlight"}`); }
 
 // ---------- gravity: every body pulls on every other (and is pulled by every other); bodies held in a hand are moved by the hand but still pull ----------
 // Leapfrog steps, short enough near close passes; bodies that touch merge, keeping their momentum
@@ -53199,7 +53214,7 @@ function merge(A, B) { const big = A.m >= B.m ? A : B, small = big === A ? B : A
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 // ---------- the room light; in VR and on a screen, a dark room to play in ----------
-scene.add(new THREE.HemisphereLight(0xe8eef8, 0x40382e, 0.35)); const LIGHTS = [0, 1, 2].map(() => { const L = new THREE.PointLight(0xffffff, 0, 0, 2); scene.add(L); return L; });
+scene.add(new THREE.HemisphereLight(0xe8eef8, 0x40382e, 0.35)); 
 const ROOMG = new THREE.Group(); scene.add(ROOMG);
 { const fl = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.95 })); ROOMG.add(fl); const grid = new THREE.GridHelper(80, 80, 0x44484e, 0x30333a); grid.position.y = 0.002; ROOMG.add(grid);
   const wm = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 1, side: THREE.BackSide }); const room = new THREE.Mesh(new THREE.BoxGeometry(8, 3, 8).translate(0, 1.5, 0), wm); }
@@ -53291,7 +53306,8 @@ scene.background = new THREE.Color(0x101216);
 // ---------- each frame ----------
 const clock = new THREE.Clock(); let frame = 0, simT = 0; const _cp = V3();
 function trails() { for (const b of BODIES) { if (++b.tk % 2) continue; const a = b.trail.geometry.attributes.position, arr = a.array; if (b.tn < TRAIL_N) b.tn++; arr.copyWithin(3, 0, (TRAIL_N - 1) * 3); arr[0] = b.p.x; arr[1] = b.p.y; arr[2] = b.p.z; a.needsUpdate = true; b.trail.geometry.setDrawRange(0, b.tn); } }
-function lights() { const stars = BODIES.filter(b => b.Tstar && b.t.id !== "neutron").sort((a, b) => (b.L || 0.01) - (a.L || 0.01)); LIGHTS.forEach((L, i) => { const s = stars[i]; if (!s) { L.intensity = 0; return; } L.position.copy(s.p); L.color.copy(bbColor(s.Tstar)); L.intensity = s.t.kind === "star" ? 8 * clampN((s.L || 0.01) ** 0.25, 0.3, 4) * Math.max(1, s.R / 0.7) ** 2 : 2; }); }
+// each frame: the lights (the brightest eight stars and star remnants) for every planet's shader
+function lights() { const src = BODIES.filter(b => b.L > 0).sort((a, b) => b.L - a.L).slice(0, NL); LU.n.value = src.length; src.forEach((o, i) => { LU.pos.value[i].copy(o.p); LU.col.value[i].copy(bbColor(o.Tstar)); LU.lum.value[i] = o.L; }); }
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); frame++; if (!renderer.xr.isPresenting) camera.rotation.set(pitch, yaw, 0, "YXZ");
   walk(dt); handsUpdate(dt); buttons(); if (!paused && BODIES.length) { step(dt * RATE); simT += dt * RATE; }
   camera.getWorldPosition(_cp); for (const b of [...BODIES]) { b.mesh.position.copy(b.p); b.mesh.children[0].rotation.y += dt * 0.6; b.lb.position.copy(b.p).add(V3(0, b.R + 0.04, 0)); const d = b.p.distanceTo(_cp); b.lb.scale.set(0.36 * Math.max(0.6, d / 1.5), 0.045 * Math.max(0.6, d / 1.5), 1); }
