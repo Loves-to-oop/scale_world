@@ -956,6 +956,23 @@ BRN = BRN[:i0] + """<div id="intro"><div class="card">
 (HERE / "brain.html").write_text(BRN.replace("__THREE__", three).replace("__SCENE__", (HERE / "brain.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote brain.html")
 
+# The ear at ×10,000: a research station at the ear canal's mouth; the canal, the eardrum, the middle ear (up the Eustachian tube) and the cleared inner ear (mixed reality)
+EAR = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Into the ear at ×10,000</title>").replace("background:#c8d4d8", "background:#0e1218")
+i0, i1 = EAR.index('<div id="intro">'), EAR.index('<button id="vr">')
+EAR = EAR[:i0] + """<div id="intro"><div class="card">
+  <h1>Into the ear, at ×10,000</h1>
+  <p>You are 10,000 times smaller: 170 µm tall. A micrometre is a centimetre here, a millimetre 10 m, a centimetre 100 m. You stand in the bowl of someone's outer ear,
+  which towers 600 m tall round you; in front of you is the mouth of the ear canal, 70 m wide, guarded by coarse hairs and globs of wax. It runs 250 m in to the eardrum.</p>
+  <p>On a Quest, <b>Enter mixed reality</b>: your own room becomes a module of Concha Station, a research capsule on a deck at the canal's mouth, fitted out as a real hearing-research lab (a patch-clamp rig, a two-photon microscope, a light-sheet microscope, freezers, a cryostat, a working bench) round your walls, clear of your furniture; a door on the far wall leads further into the building. Walk into the airlock; it opens on the deck. Walk down the canal to the eardrum, a pearly membrane 90 m tall with the handle of the malleus showing through. Nothing is cut: you reach the middle ear the way air does, up the Eustachian tube from the throat (in Places), and look at the three smallest bones in the body; the inner ear, sealed in fluid inside the bone, is shown as if the bone were cleared. Press <b>T</b> (or Sound on the wrist menu) to play a tone: the drum and the bones move with it, and a wave runs along the cochlea to the place tuned to that pitch, where the hair cells light up (slowed down and hugely exaggerated). Click anything (or point and pull the trigger in VR) for a panel explaining it. <b>Enter VR</b> starts you on the deck, with a lab behind the airlock.</p>
+  <p>Five rarer things are hidden about (a Demodex mite, a fibre from a cotton bud...): your field guide keeps the ones you find.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> fast &nbsp;&middot;&nbsp; <kbd>space</kbd> / <kbd>C</kbd> up / down &nbsp;&middot;&nbsp; <kbd>G</kbd> walk / fly &nbsp;&middot;&nbsp; <kbd>E</kbd> what is that? &nbsp;&middot;&nbsp; <kbd>T</kbd> tone &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> places &nbsp;&middot;&nbsp; <kbd>F</kbd> lights<br>
+  In VR: left stick walks, right stick turns (push it forward to aim a teleport arc), <b>X</b> walk / fly, <b>Y</b> next place, <b>A</b> what is that?, <b>B</b> lights; the menu on your left wrist has every place.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + EAR[i1:]
+(HERE / "ear.html").write_text(EAR.replace("__THREE__", three).replace("__SCENE__", (HERE / "ear.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote ear.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
