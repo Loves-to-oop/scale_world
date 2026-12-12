@@ -998,6 +998,30 @@ _gv = "".join(f'const {k} = "{img(f)}";\n' for k, f in [("EARTH_JPG", "earth.jpg
 (HERE / "gravity.html").write_text(GV.replace("__THREE__", three).replace("__SCENE__", _gv + (HERE / "gravity.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote gravity.html")
 
+# A smithy by the Fleet in 1285: your room is the forge, and the master smith teaches you to forge an iron cramp for St Paul's new choir (mixed reality)
+FGH = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The smithy by the Fleet, 1285</title>").replace("background:#c8d4d8", "background:#2a2420").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = FGH.index('<div id="intro">'), FGH.index('<button id="vr">')
+FGH = FGH[:i0] + """<div id="intro"><div class="card">
+  <h1>The smithy by the Fleet, 1285</h1>
+  <p>Michaelmas 1285, London. Your own room becomes a smith's workshop on the Fleet river, just outside Ludgate: a charcoal fire on a raised hearth with a
+  hood over it, a great leather bellows worked by a pole, a block anvil on an elm stump, a slack tub of water, tongs and hammers on the rack. Out of the
+  door and the window across the river: the Templars' water mill, and up on its hill St Paul's, where the masons are building the cathedral's new Gothic choir,
+  the New Work.</p>
+  <p>Cathedral builders needed smiths every day: to sharpen and re-steel the masons' chisels, and to make the ironwork of the building itself: the bars that
+  carry the window glass, the hinges, the ties, and the cramps that hold stones together. Your master, Walter the smith, teaches you to forge one cramp
+  for the New Work's parapet, step by step, and stops you when you go wrong:</p>
+  <p>work the bellows (right grip on the pole, pull down) · take the tongs from the rack (left grip) and grip the bar (left trigger) · heat its end in the fire
+  to a bright orange · take up the hammer (right grip) and draw the end to a point on the anvil, turning it between blows · hang it over the anvil's edge and
+  bend it down · do the other end · straighten it · check it against the masons' mould · cool it in the tub.</p>
+  <p>Too cold and it cracks; too hot and it burns; strike the bare anvil and the hammer jumps back: he'll tell you. When you want, walk into the little entry room
+  against your wall: its far door opens onto the waterside by the Fleet, and London in 1285 is yours to walk.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up in Space setup) is where the smithy is. On a screen you start outside it, by the Fleet, and can walk London.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + FGH[i1:]
+(HERE / "forge.html").write_text(FGH.replace("__THREE__", three).replace("__SCENE__", _lnph + "const FORGE_MODE = true;\n" + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + (HERE / "forge.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote forge.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
