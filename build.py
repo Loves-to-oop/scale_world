@@ -1022,6 +1022,28 @@ FGH = FGH[:i0] + """<div id="intro"><div class="card">
 (HERE / "forge.html").write_text(FGH.replace("__THREE__", three).replace("__SCENE__", _lnph + "const FORGE_MODE = true;\n" + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + (HERE / "forge.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote forge.html")
 
+# Home builds: your room fitted with a sink, a range, a workbench, a coffee table and your window, each carrying a real build you could make (mixed reality)
+HB = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Home builds</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = HB.index('<div id="intro">'), HB.index('<button id="vr">')
+HB = HB[:i0] + """<div id="intro"><div class="card">
+  <h1>Home builds</h1>
+  <p>Your room, fitted with pieces of a kitchen, a garage and a living room, each carrying a finished build that you could really make, from parts sold at a
+  hardware store or online and a few 3D-printed pieces: a <b>touchless faucet</b> at the sink, a <b>sous-vide cooker</b> on the counter by the range, a
+  <b>cyclone dust collector</b> at the workbench, a <b>kinetic sand table</b> for a coffee table, and <b>motorized blinds</b> on your own window.</p>
+  <p>Each one works. Run it and watch it: the water starts when your hand comes near the sensor, the water heats and holds its temperature, the dust spirals
+  down into the bucket, the ball draws in the sand, the slats tilt. Explode it to see every part pulled out and named, the 3D-printed ones with their sizes.
+  Its panel explains the engineering behind it, lists the parts and what they cost, says how it goes together, and what to be careful of.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up in Space setup): the fixtures stand along your walls, clear of your furniture, your door and your windows,
+  the table in the clearest spot, the blinds on your largest window. Point with your right hand and pull the trigger to choose a build; <b>A</b> runs it, <b>B</b> explodes it.
+  Put your hand under the faucet's sensor to start the water.</p>
+  <p>On a screen: click a build; <kbd>R</kbd> run, <kbd>X</kbd> exploded view, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> panel pages, <kbd>H</kbd> a hand at the faucet,
+  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look.</p>
+  <p class="dim">Prices are typical US prices in 2026 and vary. Click to begin.</p>
+</div></div>
+""" + HB[i1:]
+(HERE / "homebuilds.html").write_text(HB.replace("__THREE__", three).replace("__SCENE__", (HERE / "homebuilds.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote homebuilds.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
