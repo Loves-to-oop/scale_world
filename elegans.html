@@ -15,14 +15,16 @@
 <div id="intro"><div class="card">
   <h1>A worm embryo, 10,000 times life size</h1>
   <p>The egg of the nematode <i>Caenorhabditis elegans</i> is about 50 µm long; here it is half a metre, on your table. Watch it go from one cell, the
-  zygote, to about 355 cells over four or five hours, cell by cell exactly as one real embryo did under a microscope: every nucleus traced, minute by minute.
+  zygote, to a worm hatching about 14 hours later. Up to about 355 cells (four or five hours) it is one real embryo exactly as filmed under a microscope, every
+  nucleus traced minute by minute; after that, when no film can follow every cell, it is drawn from the worm's anatomy: the skin closing over it, the bean, the
+  comma, folding 1.5, 2 and 3 times inside the egg, twitching, the pharynx pumping, and hatching as a larva 250 µm long (2.5 m here).
   Every cell of this worm has a name and the same fate in every embryo, so each cell here is coloured by what its descendants will become: nerve cells,
   skin, muscle, the pharynx, the gut, the germ line, or cells that die on schedule.</p>
   <p>Point at a cell for its name and what it will make; select it to follow its family through the divisions while the rest fade. Watch the two gut
   cells sink inside at about 28 cells, the start of gastrulation.</p>
   <p><b>Mixed reality</b> (Quest 3, with your room set up): the embryo appears on your table. Trigger: a cell, <b>A</b>: play/pause, right stick: through time,
-  left stick: speed, <b>B</b>: colours, <b>X</b>: nuclei, <b>Y</b>: clear, grip near the egg: pick it up and turn it.</p>
-  <p>On a screen: drag to turn round it, wheel to zoom, click a cell, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>C</kbd> colours, <kbd>N</kbd> nuclei.</p>
+  left stick: speed, <b>B</b>: colours, <b>X</b>: nuclei, left stick click: cut it open, <b>Y</b>: clear, grip near the egg: pick it up and turn it.</p>
+  <p>On a screen: drag to turn round it, wheel to zoom, click a cell, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>C</kbd> colours, <kbd>N</kbd> nuclei, <kbd>K</kbd> cut it open.</p>
   <p class="dim">Data: EPIC (Waterston lab; Bao et al. 2006, Murray et al. 2012), the embryonic lineage of Sulston et al. 1983 via the WormGUIDES parts list.
   Cell outlines are drawn round the traced nuclei. Click to begin.</p>
 </div></div>
@@ -53135,7 +53137,7 @@ CELLS.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 
 const GHOST = new THREE.InstancedMesh(SPH, new THREE.MeshBasicMaterial({ visible: false }), CAP); GHOST.frustumCulled = false; GHOST.count = 0; GHOST.renderOrder = 4; EMB.add(GHOST);
 const NUC = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.0 }), CAP); NUC.frustumCulled = false; NUC.count = 0; NUC.visible = false; EMB.add(NUC);
 NUC.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
-const VIEW = { mode: "fate", nuclei: false, follow: null, dic: 0 };
+const VIEW = { mode: "fate", nuclei: false, follow: null, dic: 0, cut: false };
 // where each cell is at time t (a fractional frame): between two frames it moves smoothly; a newborn cell comes out of where its mother was
 const _p0 = V3(), _p1 = V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V3(), _c = new THREE.Color();
 let SHOWN = [];
@@ -53166,28 +53168,28 @@ const TD = new THREE.Data3DTexture(VD, VNX, VNY, VNZ); TD.format = THREE.RedForm
 const PAL = new Uint8Array(512 * 4), TPAL = new THREE.DataTexture(PAL, 512, 1, THREE.RGBAFormat); TPAL.needsUpdate = true;
 const SIT = new Float32Array(512 * 4), TSIT = new THREE.DataTexture(SIT, 512, 1, THREE.RGBAFormat, THREE.FloatType); TSIT.needsUpdate = true;
 const TNOISE = (() => { const S = 32, d = new Uint8Array(S * S * S); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 255; const t = new THREE.Data3DTexture(d, S, S, S); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
-const VOLMAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, defines: { NQ: IS_HEADSET ? 4 : 7 }, uniforms: { cellU: { value: V3(1 / VNX, 1 / VNY, 1 / VNZ) }, tId: { value: TID }, tD: { value: TD }, tPal: { value: TPAL }, tSit: { value: TSIT }, tN: { value: TNOISE }, egg: { value: EGG.clone() }, inv: { value: new THREE.Matrix4() }, um: { value: UM }, stepU: { value: IS_HEADSET ? 0.7 : 0.45 }, dic: { value: 0 } },
+const VOLMAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, defines: { NQ: IS_HEADSET ? 4 : 7 }, uniforms: { cellU: { value: V3(1 / VNX, 1 / VNY, 1 / VNZ) }, tId: { value: TID }, tD: { value: TD }, tPal: { value: TPAL }, tSit: { value: TSIT }, tN: { value: TNOISE }, egg: { value: EGG.clone() }, inv: { value: new THREE.Matrix4() }, um: { value: UM }, stepU: { value: IS_HEADSET ? 0.7 : 0.45 }, dic: { value: 0 }, fade: { value: 1 }, cut: { value: 0 } },
   glslVersion: THREE.GLSL3,
   vertexShader: "out vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: `precision highp float; precision highp sampler3D; uniform sampler3D tId, tD, tN; uniform sampler2D tPal, tSit; uniform vec3 egg, cellU; uniform mat4 inv; uniform float um, stepU, dic; in vec3 vW; out vec4 fragColor;
+  fragmentShader: `precision highp float; precision highp sampler3D; uniform sampler3D tId, tD, tN; uniform sampler2D tPal, tSit; uniform vec3 egg, cellU; uniform mat4 inv; uniform float um, stepU, dic, fade, cut; in vec3 vW; out vec4 fragColor;
     void main() { vec3 ro = (inv * vec4(cameraPosition, 1.0)).xyz / um, rd = normalize((inv * vec4(vW, 1.0)).xyz / um - ro); vec3 o = ro / egg, d = rd / egg; float a = dot(d, d), b = dot(o, d), c = dot(o, o) - 1.0, disc = b * b - a * c; if (disc < 0.0) discard;
       float s = sqrt(disc), t0 = max((-b - s) / a, 0.0), t1 = (-b + s) / a; vec4 acc = vec4(0.0); float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-      for (int k = 0; k < 220; k++) { float t = t0 + (float(k) + jit) * stepU; if (t > t1 || acc.a > 0.97) break; vec3 p = ro + rd * t, uvw = p / (2.0 * egg) + 0.5;
+      for (int k = 0; k < 220; k++) { float t = t0 + (float(k) + jit) * stepU; if (t > t1 || acc.a > 0.97) break; vec3 p = ro + rd * t, uvw = p / (2.0 * egg) + 0.5; if (cut > 0.5 && p.y > 0.0) continue;
         float b1 = 1e9, b2 = 1e9, i1 = -1.0; vec3 s1 = vec3(0.0), s2 = vec3(0.0); vec4 st1 = vec4(0.0);
         for (int q = 0; q < NQ; q++) { vec3 off = q == 0 ? vec3(0.0) : q == 1 ? vec3(1.0, 0.0, 0.0) : q == 2 ? vec3(-1.0, 0.0, 0.0) : q == 3 ? vec3(0.0, 1.0, 0.0) : q == 4 ? vec3(0.0, -1.0, 0.0) : q == 5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 0.0, -1.0);
           vec2 rg = texture(tId, uvw + off * cellU).rg; float id = floor(rg.r * 255.0 + 0.5) + 256.0 * floor(rg.g * 255.0 + 0.5); if (id > 600.0) continue; vec4 st = texture(tSit, vec2((id + 0.5) / 512.0, 0.5)); vec3 dv = p - st.xyz; float dd = dot(dv, dv);
           if (abs(id - i1) < 0.5) continue; if (dd < b1) { b2 = b1; s2 = s1; b1 = dd; s1 = st.xyz; i1 = id; st1 = st; } else if (dd < b2) { b2 = dd; s2 = st.xyz; } }
         if (i1 < 0.0) continue; float wall = b2 > 1e8 ? 9.0 : (b2 - b1) / (2.0 * max(length(s1 - s2), 0.01)); vec3 qn = p / egg; wall = min(wall, (1.0 - length(qn)) * min(egg.x, min(egg.y, egg.z)) * 1.2);
-        vec4 pal = texture(tPal, vec2((i1 + 0.5) / 512.0, 0.5)); vec4 st = st1; float mem = 1.0 - smoothstep(0.08, 0.38, wall), nd = length(p - st.xyz) / st.w, nuc = 1.0 - smoothstep(0.9, 1.0, nd), env = smoothstep(0.8, 0.97, nd) * nuc, g = texture(tN, p * 0.42).r;
+        vec4 pal = texture(tPal, vec2((i1 + 0.5) / 512.0, 0.5)); vec4 st = st1; float mem = 1.0 - smoothstep(0.06, 0.3, wall), nd = length(p - st.xyz) / st.w, nuc = 1.0 - smoothstep(0.9, 1.0, nd), env = smoothstep(0.8, 0.97, nd) * nuc, g = texture(tN, p * 0.42).r;
         vec3 base = mix(pal.rgb, vec3(0.78, 0.76, 0.72), dic); vec3 col = base * (0.7 + 0.55 * g); float al = 0.045 + 0.035 * g;
-        vec3 wn = normalize(s1 - s2 + vec3(1e-4)); float lit = 0.55 + 0.45 * abs(dot(wn, normalize(vec3(0.4, 0.9, 0.3)))); col = mix(col, base * 0.42 + vec3(0.12), nuc); al = mix(al, 0.02, nuc - env); al += 0.35 * env; col = mix(col, mix(base, vec3(1.0), 0.55) * lit, mem); al += 0.55 * mem; al = 1.0 - pow(1.0 - clamp(al * pal.a, 0.0, 1.0), stepU / 0.5);
+        vec3 wn = normalize(s1 - s2 + vec3(1e-4)); float lit = 0.55 + 0.45 * abs(dot(wn, normalize(vec3(0.4, 0.9, 0.3)))); col = mix(col, base * 0.42 + vec3(0.12), nuc); al = mix(al, 0.02, nuc - env); al += 0.35 * env; col = mix(col, mix(base, vec3(1.0), 0.55) * lit, mem); al += 0.7 * mem; al = 1.0 - pow(1.0 - clamp(al * pal.a, 0.0, 1.0), stepU / 0.5);
         acc.rgb += (1.0 - acc.a) * col * al; acc.a += (1.0 - acc.a) * al; }
-      if (acc.a < 0.003) discard; fragColor = vec4(acc.rgb / acc.a, acc.a); }` });
+      if (acc.a < 0.003) discard; fragColor = vec4(acc.rgb / acc.a, acc.a * fade); }` });
 const VOL = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), VOLMAT); VOL.scale.copy(EGG).multiplyScalar(UM * 1.005); VOL.renderOrder = 3; EMB.add(VOL);
 VOL.onBeforeRender = () => { VOLMAT.uniforms.inv.value.copy(EMB.matrixWorld).invert(); };
 // cut the egg into boxes: for each, the nearest nucleus and the distance to the wall it shares with the next nearest (sites bucketed 4 µm apart)
 let volKey = "";
-function volUpdate() { const key = PLAY.t.toFixed(3) + VIEW.mode + (VIEW.follow || "") + VIEW.dic; if (key === volKey) return; volKey = key; const S = SITES, ns = S.length, B = 4, bx = Math.ceil(EGG.x * 2 / B) + 1, by = Math.ceil(EGG.y * 2 / B) + 1, bz = Math.ceil(EGG.z * 2 / B) + 1, bk = Array.from({ length: bx * by * bz }, () => []);
+function volUpdate() { const key = Math.min(PLAY.t, NF - 1).toFixed(3) + VIEW.cut + VIEW.mode + (VIEW.follow || "") + VIEW.dic; if (key === volKey) return; volKey = key; const S = SITES, ns = S.length, B = 4, bx = Math.ceil(EGG.x * 2 / B) + 1, by = Math.ceil(EGG.y * 2 / B) + 1, bz = Math.ceil(EGG.z * 2 / B) + 1, bk = Array.from({ length: bx * by * bz }, () => []);
   S.forEach((q, k) => { const i = clampN(Math.floor((q.x + EGG.x) / B), 0, bx - 1), j = clampN(Math.floor((q.y + EGG.y) / B), 0, by - 1), l = clampN(Math.floor((q.z + EGG.z) / B), 0, bz - 1); bk[i + bx * (j + by * l)].push(k); });
   const all = S.map((q, k) => k), cand = [];
   for (let z = 0; z < VNZ; z++) for (let y = 0; y < VNY; y++) for (let x = 0; x < VNX; x++) { const px = (x + 0.5) * VH - EGG.x, py = (y + 0.5) * VH - EGG.y, pz = (z + 0.5) * VH - EGG.z, v = x + VNX * (y + VNY * z), qn = (px / EGG.x) ** 2 + (py / EGG.y) ** 2 + (pz / EGG.z) ** 2;
@@ -53197,7 +53199,7 @@ function volUpdate() { const key = PLAY.t.toFixed(3) + VIEW.mode + (VIEW.follow 
     let w = 9; if (k2 >= 0) { const a = S[k1], b = S[k2], sep = Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2); w = (d2 - d1) / (2 * Math.max(sep, 0.01)); } w = Math.min(w, (1 - Math.sqrt(qn)) * Math.min(EGG.x, EGG.y, EGG.z) * 1.2);
     VID[v * 2] = k1 & 255; VID[v * 2 + 1] = k1 >> 8; VD[v] = Math.min(255, Math.round(w * 40)); }
   for (let k = 0; k < Math.min(ns, 512); k++) { const q = S[k], c = colFor(q.i, VIEW.mode); PAL[k * 4] = c.r * 255; PAL[k * 4 + 1] = c.g * 255; PAL[k * 4 + 2] = c.b * 255; PAL[k * 4 + 3] = q.fam ? 255 : 16; SIT[k * 4] = q.x; SIT[k * 4 + 1] = q.y; SIT[k * 4 + 2] = q.z; SIT[k * 4 + 3] = q.r; }
-  TID.needsUpdate = TD.needsUpdate = TPAL.needsUpdate = TSIT.needsUpdate = true; VOLMAT.uniforms.dic.value = VIEW.mode === "plain" ? 1 : 0; }
+  TID.needsUpdate = TD.needsUpdate = TPAL.needsUpdate = TSIT.needsUpdate = true; VOLMAT.uniforms.dic.value = VIEW.mode === "plain" ? 1 : 0; VOLMAT.uniforms.cut.value = VIEW.cut ? 1 : 0; }
 // ---------- what is happening, in plain words, at each stage (read from the film itself: which cells are present) ----------
 function stage(f) { const m = FR[f], N = m.size, has = n => m.has(IDX[n]);
   if (N === 1) return ["The zygote", "One cell, just fertilized, inside its eggshell. The egg's and the sperm's nuclei meet, and the cell sets up its front and back: proteins (the PARs) gather at either end, so that when it divides the two halves will differ."];
@@ -53209,10 +53211,10 @@ function stage(f) { const m = FR[f], N = m.size, has = n => m.has(IDX[n]);
   if (N < 110) return ["Gastrulation", "More cells move in after the gut: the MS descendants (muscle, pharynx), then P4's daughters, the germ line, then the muscle precursors from C and D. AB's descendants spread over the outside: they will be the skin and most of the nervous system."];
   if (N < 250) return ["Gastrulation closes", "The ventral cleft closes over the cells that went in. AB cells divide on: most of the future nervous system lies on the underside (ventral), with left and right sides now mirror images of each other."];
   if (f < NF - 1) return ["About 350 cells", "Most cells have divided eight or nine times. Muscle precursors are lined up in rows along the back; the pharynx's precursors are gathering at the front; the gut is a row of cells in the middle."];
-  return ["Here the film ends", "About 355 cells, some 4 to 5 hours after fertilization. Still to come (not in this film): 113 cells kill themselves on schedule, the skin wraps round the embryo, and it stretches into a worm folded three times inside the egg. It hatches at about 14 hours with 558 cells."]; }
+  return ["Here the film ends", "About 355 cells, some 4 to 5 hours after fertilization: the end of the recording. From here on the program carries on from the embryo's anatomy: the skin wraps round it, it stretches into a worm folded three times inside the egg, and it hatches at about 14 hours with 558 cells."]; }
 // ---------- the room: on a screen or in VR a dark microscope room with a bench; in mixed reality your own room, the embryo on your table ----------
 const LAB = new THREE.Group(); scene.add(LAB);
-{ const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.8), new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.8 })); bench.position.set(0, 0.875, 0); LAB.add(bench); for (const [x, z] of [[-0.75, -0.35], [0.75, -0.35], [-0.75, 0.35], [0.75, 0.35]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.85, 0.05), bench.material); l.position.set(x, 0.425, z); LAB.add(l); }
+{ const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.05, 0.9), new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.8 })); bench.position.set(0, 0.875, 0); LAB.add(bench); for (const [x, z] of [[-1.15, -0.4], [1.15, -0.4], [-1.15, 0.4], [1.15, 0.4]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.85, 0.05), bench.material); l.position.set(x, 0.425, z); LAB.add(l); }
   const fl = new THREE.Mesh(new THREE.CircleGeometry(6, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 1 })); LAB.add(fl); }
 const BG = new THREE.Color(0x0b0d10); scene.background = BG;
 const TABLE_Y = 0.9; EMB.position.set(0, TABLE_Y + EGG.y * UM * 1.06, 0);
@@ -53220,19 +53222,19 @@ const TABLE_Y = 0.9; EMB.position.set(0, TABLE_Y + EGG.y * UM * 1.06, 0);
 const PANEL = (() => { const c = document.createElement("canvas"); c.width = 1024; c.height = 1180; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.346), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); scene.add(m); return { c, t, m, g: c.getContext("2d"), key: "" }; })();
 const SPEEDS = [0.5, 1, 2, 4]; const PLAY = { t: 0, on: true, si: 1 };
 function wrapText(g, txt, x, y, w, lh) { let line = ""; for (const word of txt.split(" ")) { if (g.measureText(line + word).width > w && line) { g.fillText(line, x, y); y += lh; line = ""; } line += word + " "; } g.fillText(line, x, y); return y + lh; }
-function drawPanel(info) { const [title, words] = stage(info.f), key = title + "|" + info.N + "|" + VIEW.mode + "|" + (VIEW.follow || "") + "|" + PLAY.on + "|" + PLAY.si + "|" + Math.round(PLAY.t); if (key === PANEL.key) return; PANEL.key = key;
+function drawPanel(info) { const [title, words] = info.worm ? wormStage(info.m) : stage(info.f), key = title + "|" + info.N + "|" + VIEW.mode + "|" + (VIEW.follow || "") + "|" + PLAY.on + "|" + PLAY.si + "|" + Math.round(PLAY.t) + VIEW.cut; if (key === PANEL.key) return; PANEL.key = key;
   const g = PANEL.g, W = 1024, H = 1180; g.clearRect(0, 0, W, H); g.fillStyle = "rgba(10,14,20,0.9)"; g.beginPath(); g.roundRect(0, 0, W, H, 34); g.fill(); g.strokeStyle = "rgba(150,200,255,0.35)"; g.lineWidth = 3; g.stroke();
   g.fillStyle = "#9cc8ff"; g.font = "30px -apple-system, Helvetica"; g.fillText("C. elegans embryo · 10,000 times life size", 40, 58);
-  g.fillStyle = "#ffffff"; g.font = "600 56px -apple-system, Helvetica"; g.fillText(title, 40, 128, W - 80); g.fillStyle = "#cfe0f0"; g.font = "34px -apple-system, Helvetica"; g.fillText(`${info.N} cell${info.N === 1 ? "" : "s"} · film step ${info.f + 1} of ${NF} (a minute or so apart)`, 40, 180, W - 80);
-  g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(40, 205, W - 80, 14); g.fillStyle = "#9cc8ff"; g.fillRect(40, 205, (W - 80) * PLAY.t / (NF - 1), 14);
+  g.fillStyle = "#ffffff"; g.font = "600 56px -apple-system, Helvetica"; g.fillText(title, 40, 128, W - 80); g.fillStyle = "#cfe0f0"; g.font = "34px -apple-system, Helvetica"; g.fillText(info.worm ? `about ${Math.round(info.m)} min after the first division (${(info.m / 60 + 0.7).toFixed(1)} h after fertilization) · drawn from anatomy` : `${info.N} cell${info.N === 1 ? "" : "s"} · filmed: step ${info.f + 1} of ${NF}, a minute or so apart`, 40, 180, W - 80);
+  g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(40, 205, W - 80, 14); g.fillStyle = "#9cc8ff"; g.fillRect(40, 205, (W - 80) * PLAY.t / TEND, 14); g.fillStyle = "rgba(255,255,255,0.5)"; g.fillRect(40 + (W - 80) * (NF - 1) / TEND - 2, 199, 4, 26);
   g.fillStyle = "#e8eef4"; g.font = "32px -apple-system, Helvetica"; let y = wrapText(g, words, 40, 272, W - 80, 42) + 10;
   if (VIEW.follow) { const i = IDX[VIEW.follow]; g.fillStyle = "#ffe8a0"; g.font = "600 34px -apple-system, Helvetica"; y = wrapText(g, `Following ${VIEW.follow} and its descendants (the rest faded).`, 40, y, W - 80, 42); }
   y = Math.max(y, 700); g.fillStyle = "#9cc8ff"; g.font = "600 32px -apple-system, Helvetica"; g.fillText(VIEW.mode === "fate" ? "Colour: what each cell's descendants become" : VIEW.mode === "founder" ? "Colour: founder cell (the lineage it comes from)" : "No colour: the cells as they look under a microscope", 40, y); y += 22;
   const keys = VIEW.mode === "plain" ? [] : VIEW.mode === "fate" ? ["neuron", "skin", "muscle", "pharynx", "intestine", "glia", "excretory", "rectum", "coelomocyte", "germline", "death"] : ["AB", "MS", "E", "C", "D", "P4", "P"];
   const label = k => VIEW.mode === "fate" ? CAT_WORD[k] : { AB: "AB: most nerve cells, skin, part of the pharynx", MS: "MS: body muscle, much of the pharynx", E: "E: the whole gut (20 cells)", C: "C: muscle and skin", D: "D: body-wall muscle only", P4: "P4: the germ line", P: "P0, P1, EMS, P2, P3: before the founders split off" }[k];
   keys.forEach((k, j) => { const cx = 40 + (j % 2) * 480, cy = y + 30 + Math.floor(j / 2) * 46; g.fillStyle = "#" + new THREE.Color(VIEW.mode === "fate" ? CAT_COL[k] : FOUNDER_COL[k]).getHexString(); g.beginPath(); g.arc(cx + 14, cy, 13, 0, 7); g.fill(); g.fillStyle = "#e8eef4"; g.font = "26px -apple-system, Helvetica"; g.fillText(label(k), cx + 38, cy + 9, 430); });
-  g.fillStyle = "rgba(200,220,240,0.6)"; g.font = "24px -apple-system, Helvetica"; g.fillText(VIEW.mode === "fate" ? "Paler: a cell whose descendants will be of mixed kinds." : "", 40, H - 70); g.fillText(renderer.xr.isPresenting ? "Trigger: a cell · A play/pause · right stick: time · B colours · X nuclei · Y clear" : "Click a cell · Space play/pause · ←/→ time · C colours · N nuclei · Esc clear", 40, H - 32, W - 80);
-  PANEL.t.needsUpdate = true; HTMLP.innerHTML = `<b style="font-size:16px">${title}</b> · ${info.N} cells<br><span style="color:#cfe0f0">${words}</span>`; }
+  g.fillStyle = "rgba(200,220,240,0.6)"; g.font = "24px -apple-system, Helvetica"; g.fillText(VIEW.mode === "fate" ? "Paler: a cell whose descendants will be of mixed kinds." : "", 40, H - 70); g.fillText(renderer.xr.isPresenting ? "Trigger: a cell · A play/pause · right stick: time · B colours · X nuclei · left stick click: cut open · Y clear" : "Click a cell · Space play/pause · ←/→ time · C colours · N nuclei · K cut open · Esc clear", 40, H - 32, W - 80);
+  PANEL.t.needsUpdate = true; HTMLP.innerHTML = `<b style="font-size:16px">${title}</b> · ${info.worm ? Math.round(info.m) + " min" : info.N + " cells"}<br><span style="color:#cfe0f0">${words}</span>`; }
 const HTMLP = document.createElement("div"); HTMLP.style.cssText = "position:fixed;left:14px;top:12px;max-width:440px;z-index:2;background:rgba(10,14,20,.85);color:#e8eef4;font:13.5px/1.5 -apple-system,Helvetica,sans-serif;padding:10px 14px;border-radius:12px;display:none"; document.body.appendChild(HTMLP);
 // ---------- picking a cell: its name, its founder, and what its descendants become; following its family ----------
 const LABEL = (() => { const c = document.createElement("canvas"); c.width = 1024; c.height = 300; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.0586).translate(0.1, 0.03, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); m.renderOrder = 50; m.visible = false; scene.add(m); return { c, t, m, g: c.getContext("2d"), i: -1 }; })();
@@ -53244,6 +53246,90 @@ function drawLabel(i) { if (i === LABEL.i) return; LABEL.i = i; const g = LABEL.
   g.fillStyle = "#e8eef4"; g.font = "30px -apple-system, Helvetica"; const s = T ? (T[2] === "death" ? "dies on schedule (programmed cell death)" : "a final cell: it does not divide again in the embryo") : `${tot} descendants at hatching: ` + parts.slice(0, 4).map(([v, k]) => `${v} ${k === "death" ? "die" : CAT_WORD[k].split(" (")[0]}`).join(", ") + (parts.length > 4 ? " …" : ""); g.fillText(s, 72, 176, 930);
   g.fillStyle = "rgba(200,220,240,0.75)"; g.font = "26px -apple-system, Helvetica"; g.fillText(VIEW.follow === n ? "following its family · select again or clear to see all" : (renderer.xr.isPresenting ? "trigger: follow its family" : "click: follow its family"), 72, 250); LABEL.t.needsUpdate = true; }
 function select(i) { if (i < 0) { VIEW.follow = null; } else { const n = EL_NAMES[i]; VIEW.follow = VIEW.follow === n ? null : n; } LABEL.i = -2; }
+// ---------- after the film: becoming a worm. The recording ends at about 355 cells; no film follows every cell through what comes next (once it starts
+// twitching it can't be tracked), so from here the embryo is drawn from its anatomy: its skin closes over it, it lengthens about four times as its
+// skin squeezes it thin, folds back on itself in the egg (comma, 1.5-fold, 2-fold, 3-fold), starts to twitch and then to move, its pharynx begins to pump,
+// and it hatches: a larva about 250 µm long (2.5 m here). Times are minutes after the first division at 20 °C (WormAtlas; Sulston et al. 1983). ----------
+const NB = 140, MIN0 = 300, MIN1 = 860, minOf = t => lerpN(MIN0, MIN1, clampN((t - (NF - 1)) / NB, 0, 1)), TEND = NF - 1 + NB;
+// which way is the front (where AB was) and which side is the belly (where the gut cells went in)
+const ANT = (() => { const a = FR[4].get(IDX.AB), p = FR[4].get(IDX.P1); return a && p && a[0] > p[0] ? 1 : -1; })();
+const VENTZ = (() => { for (let f = 0; f < NF; f++) if (FR[f].has(IDX.Ea)) { let c = 0, n = 0; for (const q of FR[f].values()) { c += q[1]; n++; } const e = FR[f].get(IDX.Ea); return (e[1] - c / n) > 0 ? -1 : 1; } return 1; })();
+// the body's length (µm) through the stages: a bean the length of the egg, then longer and thinner, its volume kept
+const BODYV = 24000;
+function bodyLen(m) { return m < 390 ? 46 : m < 420 ? lerpN(46, 62, sstep(m, 390, 420)) : m < 460 ? lerpN(62, 95, sstep(m, 420, 460)) : m < 520 ? lerpN(95, 140, sstep(m, 460, 520)) : m < 620 ? lerpN(140, 195, sstep(m, 520, 620)) : lerpN(195, 215, sstep(m, 620, 800)); }
+// the centre line: from the head at the front of the egg, along it, then folding back toward the belly side, again and again (it lies in folds side by side)
+const SEG = (EGG.x - 6) * 2;
+function centreLine(m, wig, out) { const L = bodyLen(m), r = Math.sqrt(BODYV / (Math.PI * L)), zmax = Math.max(0, EGG.z - r - 1.4); let xa = EGG.x - 3, nL = Math.max(1, Math.ceil((L - 0.01) / (2 * xa + 0.5))); if (nL > 1) { xa = EGG.x - 1.5 - Math.min(2 * r, 2 * zmax / (nL - 1)) / 2 - r * 0.3; nL = Math.max(1, Math.ceil((L - 0.01) / (2 * xa + 2))); } const pts = [];
+  // the folds: straight runs along the egg, side by side across it (toward the belly each time), and where they don't fit side by side, stacked over each other
+  const sp = nL > 1 ? Math.min(2 * r * 1.02, 2 * zmax / (nL - 1)) : 0, lanes = []; for (let j = 0; j < nL; j++) { const z = nL > 1 ? (-zmax + j * sp + (2 * zmax - (nL - 1) * sp) / 2) * VENTZ : 0, y = sp < 2 * r * 0.98 && nL > 1 ? (j % 2 ? 1 : -1) * Math.min(EGG.y - r - 0.6, r * 0.9) * (1 - sp / (2 * r)) : 0; lanes.push([z, y]); }
+  let s = 0, dir = -ANT; const step = 1.0;
+  for (let j = 0; j < nL && s < L; j++) { const [z, y] = lanes[j]; let x = -dir * xa; while (s < L && dir * x < xa) { pts.push(V3(x, y, z)); x += dir * step; s += step; }
+    if (j + 1 < nL && s < L) { const [z2, y2] = lanes[j + 1], R = Math.max(Math.abs(z2 - z) / 2, 0.8), n = Math.max(4, Math.ceil(Math.PI * R / step)); for (let k = 1; k < n && s < L; k++) { const a = k / n * Math.PI; pts.push(V3(dir * (xa + Math.sin(a) * R * 0.9), lerpN(y, y2, k / n), lerpN(z, z2, (1 - Math.cos(a)) / 2))); s += step; } } dir = -dir; }
+  // hatching: it slides out of the shell's end head first and lies beside the egg, crawling in an S
+  const hp = sstep(m, 800, 840); if (hp > 0) { const n = pts.length; for (let k = 0; k < n; k++) { const d = (1 - k / (n - 1)) * L, tgt = V3(ANT * (EGG.x + 2 + d * 0.62), 0, 24 * Math.sin(d / 130 * Math.PI * 2 - performance.now() * 0.0007) * Math.min(1, d / 40)); pts[k].lerp(tgt, hp); } }
+  // twitching, then moving: a slow wave runs along the body
+  if (wig > 0 && hp < 1) pts.forEach((p, k) => { const u = k / pts.length; p.y += Math.sin(u * 9 - performance.now() * 0.0025) * wig * 0.6 * (1 - hp); });
+  out.pts = pts.length > 1 ? pts : [V3(-1, 0, 0), V3(1, 0, 0)]; out.L = L; out.r = r; return out; }
+// the body: a tube round the centre line, thick at the head, tapering to a pointed tail; its skin translucent so the inside shows
+const BODY = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: 0x9ec8f0, transparent: true, opacity: 0.32, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide })); BODY.renderOrder = 6; BODY.visible = false; EMB.add(BODY);
+const INNER = new THREE.Group(); INNER.visible = false; EMB.add(INNER);
+const GUT = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: CAT_COL.intestine, roughness: 0.6, transparent: true, opacity: 0.85 })); INNER.add(GUT);
+const PHX = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: CAT_COL.pharynx, roughness: 0.5 })); INNER.add(PHX);
+const NRING = new THREE.Mesh(new THREE.TorusGeometry(1, 0.22, 10, 28), new THREE.MeshStandardMaterial({ color: CAT_COL.neuron, roughness: 0.5, emissive: CAT_COL.neuron, emissiveIntensity: 0.25 })); INNER.add(NRING);
+const VCORD = new THREE.Mesh(new THREE.BufferGeometry(), NRING.material); INNER.add(VCORD);
+// every cell's nucleus, placed in its tissue (counts from the lineage: 222 neurons hatch, 81 body-wall muscles, 20 gut cells ...)
+const WN = (() => { const L = []; const add = (cat, n, f) => { for (let k = 0; k < n; k++) L.push({ cat, ...f(k, n) }); }; const H = (k, j) => { let h = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); };
+  add("neuron", 130, k => ({ s: 0.06 + 0.16 * H(k, 1), a: H(k, 2) * 6.283, rr: 0.35 + 0.5 * H(k, 3) })); add("neuron", 60, k => ({ s: 0.24 + 0.62 * k / 60, a: Math.PI + (H(k, 4) - 0.5) * 0.5, rr: 0.8 })); add("neuron", 32, k => ({ s: 0.86 + 0.08 * H(k, 5), a: H(k, 6) * 6.283, rr: 0.5 + 0.3 * H(k, 7) }));
+  add("glia", 50, k => ({ s: 0.02 + 0.12 * H(k, 8), a: H(k, 9) * 6.283, rr: 0.6 + 0.3 * H(k, 10) }));
+  add("skin", 20, k => ({ s: 0.12 + 0.78 * (k % 10) / 9, a: k < 10 ? Math.PI / 2 : -Math.PI / 2, rr: 0.93 })); add("skin", 56, k => ({ s: 0.02 + 0.94 * H(k, 11), a: (H(k, 12) - 0.5) * 2.2, rr: 0.93 }));
+  add("muscle", 81, k => { const q = k % 4; return { s: 0.08 + 0.85 * Math.floor(k / 4) / 20, a: [0.55, -0.55, Math.PI - 0.55, Math.PI + 0.55][q], rr: 0.82 }; });
+  add("excretory", 3, k => ({ s: 0.2 + k * 0.01, a: Math.PI, rr: 0.45 })); add("rectum", 8, k => ({ s: 0.86 + 0.03 * H(k, 13), a: Math.PI + (H(k, 14) - 0.5), rr: 0.5 }));
+  add("coelomocyte", 4, k => ({ s: 0.35 + 0.1 * k, a: Math.PI * (k % 2 ? 0.6 : 1.4), rr: 0.65 })); add("germline", 2, k => ({ s: 0.56 + k * 0.015, a: Math.PI, rr: 0.55 })); add("gonad", 2, k => ({ s: 0.545 + k * 0.045, a: Math.PI, rr: 0.55 }));
+  add("intestine", 20, k => { const ring = k < 4 ? 0 : 1 + Math.floor((k - 4) / 2); return { s: 0.3 + 0.55 * ring / 8, a: (k % 2 ? 1.2 : -1.2) + (k < 4 && k > 1 ? Math.PI : 0), rr: 0.28 }; });
+  add("pharynx", 60, k => ({ s: 0.015 + 0.2 * H(k, 15), a: H(k, 16) * 6.283, rr: 0.18 + 0.12 * H(k, 17) }));
+  return L; })();
+const WNUC = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, opacity: 0.8 }), WN.length); WNUC.frustumCulled = false; INNER.add(WNUC);
+WN.forEach((w, k) => WNUC.setColorAt(k, new THREE.Color(CAT_COL[w.cat]))); WNUC.instanceColor.needsUpdate = true;
+// a frame along the centre line: tangent, belly (ventral) and side, carried along so the body doesn't twist
+function frames(pts) { const T = [], N = [], B = []; for (let k = 0; k < pts.length; k++) { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)]; T.push(b.clone().sub(a).normalize()); }
+  let n = V3(0, 0, VENTZ); n.sub(T[0].clone().multiplyScalar(n.dot(T[0]))).normalize(); for (let k = 0; k < pts.length; k++) { if (k) { const t = T[k]; n.sub(t.clone().multiplyScalar(n.dot(t))).normalize(); } N.push(n.clone()); B.push(T[k].clone().cross(n)); } return { T, N, B }; }
+const radiusAt = (u, r) => r * (u < 0.06 ? 0.55 + 0.45 * Math.sin(u / 0.06 * Math.PI / 2) : u > 0.82 ? Math.max(0.08, 1 - ((u - 0.82) / 0.18) ** 1.3) : 1);
+function tube(geo, pts, F, rf, seg = 14) { const n = pts.length, pos = new Float32Array(n * seg * 3), idx = []; for (let k = 0; k < n; k++) { const r = rf(k / (n - 1)); for (let j = 0; j < seg; j++) { const a = j / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), p = pts[k], o = (k * seg + j) * 3; keepIn(p.x + (F.N[k].x * c + F.B[k].x * s) * r, p.y + (F.N[k].y * c + F.B[k].y * s) * r, p.z + (F.N[k].z * c + F.B[k].z * s) * r, _ki); pos[o] = _ki[0] * UM; pos[o + 1] = _ki[1] * UM; pos[o + 2] = _ki[2] * UM; } }
+  for (let k = 0; k < n - 1; k++) for (let j = 0; j < seg; j++) { const a = k * seg + j, b = k * seg + (j + 1) % seg, c = a + seg, d = b + seg; idx.push(a, c, b, b, c, d); }
+  geo.dispose?.(); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+const _cl = {}, _wm = new THREE.Matrix4(); let INEGG = 1;
+// inside the egg nothing can poke through the shell: points outside it are drawn back to just inside
+function keepIn(x, y, z, o) { if (INEGG > 0.5) { const q = Math.sqrt((x / EGG.x) ** 2 + (y / EGG.y) ** 2 + (z / EGG.z) ** 2); if (q > 0.97) { const k = 0.97 / q; x *= k; y *= k; z *= k; } } o[0] = x; o[1] = y; o[2] = z; return o; }
+const _ki = [0, 0, 0];
+// position on the body: u along (0 head, 1 tail), angle round (0 back, π belly), rr fraction of the radius
+function bodyPoint(u, a, rr, pts, F, r, out) { const k = Math.min(pts.length - 1, Math.round(u * (pts.length - 1))), R = radiusAt(u, r) * rr; const n = F.N[k], b = F.B[k]; out.copy(pts[k]).addScaledVector(n, -Math.cos(a) * R).addScaledVector(b, Math.sin(a) * R); keepIn(out.x, out.y, out.z, _ki); return out.set(_ki[0] * 0.985, _ki[1] * 0.985, _ki[2] * 0.985); }
+function wormAt(t) { const m = minOf(t), wig = m < 430 ? 0 : m < 520 ? 0.25 * (0.5 + 0.5 * Math.sin(performance.now() * 0.004)) : m < 800 ? 0.6 : 1.0; INEGG = m < 805 ? 1 : 0; const C = centreLine(m, wig, _cl), F = frames(C.pts), pts = C.pts, r = C.r;
+  // cells to worm: during enclosure the filmed cells fade and the body takes their place
+  const k = sstep(m, 300, 370); VOLMAT.uniforms.fade.value = 1 - k; VOL.visible = k < 0.999 && !VIEW.nuclei; NUC.visible = VIEW.nuclei && k < 0.5;
+  BODY.visible = INNER.visible = k > 0.001; BODY.geometry = tube(BODY.geometry, pts, F, u => radiusAt(u, r) * (1 + 0.04 * (1 - k)), IS_HEADSET ? 12 : 18); BODY.material.opacity = 0.32 * k;
+  // skin closing over the belly during ventral enclosure: shown by the body's skin colour spreading
+  const enc = sstep(m, 310, 360);
+  const pe = Math.round(0.2 * (pts.length - 1)), ge = pts.slice(Math.round(0.28 * (pts.length - 1)), Math.round(0.87 * (pts.length - 1))), gf = { T: F.T.slice(Math.round(0.28 * (pts.length - 1))), N: F.N.slice(Math.round(0.28 * (pts.length - 1))), B: F.B.slice(Math.round(0.28 * (pts.length - 1))) };
+  GUT.geometry = tube(GUT.geometry, ge, gf, u => r * 0.33 * (0.8 + 0.2 * Math.sin(u * 50)), 10);
+  // the pharynx: a pump with two bulbs (the second, with its grinder, at the back); it pumps from 760 minutes
+  const pp = pts.slice(0, pe + 1), pf = { T: F.T, N: F.N, B: F.B }, pump = m > 760 ? 0.12 * Math.max(0, Math.sin(performance.now() * 0.022)) : 0;
+  PHX.geometry = tube(PHX.geometry, pp, pf, u => r * (0.22 + 0.18 * Math.exp(-(((u - 0.45) / 0.12) ** 2)) + (0.3 + pump) * Math.exp(-(((u - 0.88) / 0.1) ** 2))), 10);
+  { const q = bodyPoint(0.12, 0, 0, pts, F, r, V3()), kk = Math.round(0.12 * (pts.length - 1)); NRING.position.copy(q).multiplyScalar(UM); NRING.quaternion.setFromUnitVectors(V3(0, 0, 1), F.T[kk]); NRING.scale.setScalar(r * 0.62 * UM); }
+  { const cp = []; for (let u = 0.12; u <= 0.88; u += 0.01) cp.push(bodyPoint(u, Math.PI, 0.78, pts, F, r, V3())); const cf = frames(cp); VCORD.geometry = tube(VCORD.geometry, cp, cf, () => r * 0.06, 6); }
+  const p = V3(); WN.forEach((w, i) => { bodyPoint(w.s, w.a, w.rr, pts, F, r, p).multiplyScalar(UM); const sz = (w.cat === "intestine" ? 1.5 : w.cat === "germline" ? 1.3 : 0.6) * UM * clampN(r / 7, 0.7, 1.3); _wm.compose(p, _q.identity(), _s.set(sz, sz, sz)); WNUC.setMatrixAt(i, _wm); }); WNUC.instanceMatrix.needsUpdate = true;
+  // hatching: the shell opens and the larva slides out
+  SHELL.material.uniforms.col.value.setHex(m > 790 ? 0xd8c8a0 : 0xfff2c8); SHELL.visible = m < 805;
+  return { m, enc }; }
+function wormStage(m) {
+  if (m < 360) return ["The skin closes over", `About ${Math.round(m)} minutes. Cells of the future skin (hypodermis) on the back spread round and close over the belly, wrapping the embryo (ventral enclosure). Cell division is almost over: from here the embryo changes shape, not number. From this point the picture is drawn from anatomy, not filmed.`];
+  if (m < 390) return ["The bean", `About ${Math.round(m)} minutes. Wrapped in its skin, the embryo is a bean-shaped ball of cells: the pharynx at the front, the gut down the middle, the muscle in four rows under the skin, the nerve cells gathering round the future nerve ring.`];
+  if (m < 420) return ["The comma", `About ${Math.round(m)} minutes. It begins to lengthen: the skin's internal cables (actin bundles running round its girth) squeeze it, so it gets thinner and longer, and the tail bends under, toward the belly.`];
+  if (m < 460) return ["1.5-fold", `About ${Math.round(m)} minutes. Now half again as long as the egg, folded back on itself.${m >= 430 ? " At 430 minutes the muscles give their first twitches." : ""}`];
+  if (m < 520) return ["2-fold", `About ${Math.round(m)} minutes. Twice the egg's length, folded double. The muscles now help it stretch: their contractions pull on the skin. ${m >= 510 ? "At 510 minutes, in a hermaphrodite, the four CEM sensory neurons die on schedule (the male keeps them)." : ""}`];
+  if (m < 620) return ["3-fold", `About ${Math.round(m)} minutes. Folded three times in the egg, about four times its first length, and moving: rolling and turning inside the shell.`];
+  if (m < 760) return ["Finishing", `About ${Math.round(m)} minutes. The first cuticle (its outer skin) is laid down; the nerve ring links up; the gut and its cells mature. It moves round and round in the egg.`];
+  if (m < 800) return ["The pharynx starts to pump", `About ${Math.round(m)} minutes. The pharynx begins pumping (at 760 minutes), the same rhythmic pump it will feed with on bacteria all its life.`];
+  return ["Hatched", `About ${Math.round(m)} minutes (some 14 hours after fertilization): the larva breaks out of the eggshell. It is an L1 larva of 558 cells, about 250 µm long (2.5 m here); 113 cells died on schedule along the way. It will molt four times and be an adult in about three days.`]; }
 // ---------- mixed reality: find your table (a horizontal surface the headset knows, labelled table or desk, or any at table height) and set the embryo on
 // it, the panel standing beside it; with no table found, in front of you at waist height. Grip (either hand) near the egg: pick it up and move or turn it. ----------
 const MRS = { on: false, placed: false, t0: 0, planes: [], ids: new WeakMap(), next: 1 };
@@ -53263,14 +53349,14 @@ function say(s, sec = 6) { MSG.textContent = s; MSG.style.display = renderer.xr.
 const NOTE = { text: "", t: 0 };
 // ---------- controls ----------
 let started = false, orbit = { yaw: 0.5, pitch: 0.55, dist: 0.85 }, drag = null; const keys = {}, prevB = {};
-function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); HTMLP.style.display = "block"; say("Click a cell to see what it becomes and follow its family. Space pauses; ← → move through time; C switches the colours; N shows the nuclei as the microscope sees them.", 9); }
+function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); HTMLP.style.display = "block"; say("Click a cell to see what it becomes and follow its family. Space pauses; ← → move through time; C switches the colours; N shows the nuclei as the microscope sees them; K cuts it in half to see inside.", 9); }
 document.getElementById("intro")?.addEventListener("click", begin);
 renderer.domElement.addEventListener("pointerdown", e => { begin(); drag = { x: e.clientX, y: e.clientY, m: 0 }; });
 addEventListener("pointermove", e => { PTR.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); if (!drag) return; drag.m += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y); orbit.yaw -= (e.clientX - drag.x) * 0.006; orbit.pitch = clampN(orbit.pitch + (e.clientY - drag.y) * 0.006, -0.2, 1.45); drag.x = e.clientX; drag.y = e.clientY; });
 addEventListener("pointerup", () => { if (drag && drag.m < 6 && started) { RC.setFromCamera(PTR, camera); select(pickCell(RC.ray.origin, RC.ray.direction)); } drag = null; });
 addEventListener("wheel", e => { orbit.dist = clampN(orbit.dist * (1 + Math.sign(e.deltaY) * 0.08), 0.25, 2.5); });
 const PTR = new THREE.Vector2(9, 9);
-addEventListener("keydown", e => { keys[e.code] = true; if (!started) return; if (e.code === "Space") { PLAY.on = !PLAY.on; e.preventDefault(); } if (e.code === "KeyC") VIEW.mode = { fate: "founder", founder: "plain", plain: "fate" }[VIEW.mode]; if (e.code === "KeyN") VIEW.nuclei = !VIEW.nuclei; if (e.code === "Escape") select(-1); if (e.code === "BracketRight") PLAY.si = Math.min(SPEEDS.length - 1, PLAY.si + 1); if (e.code === "BracketLeft") PLAY.si = Math.max(0, PLAY.si - 1); if (e.code === "Home") PLAY.t = 0; });
+addEventListener("keydown", e => { keys[e.code] = true; if (!started) return; if (e.code === "Space") { PLAY.on = !PLAY.on; e.preventDefault(); } if (e.code === "KeyC") VIEW.mode = { fate: "founder", founder: "plain", plain: "fate" }[VIEW.mode]; if (e.code === "KeyN") VIEW.nuclei = !VIEW.nuclei; if (e.code === "KeyK") VIEW.cut = !VIEW.cut; if (e.code === "Escape") select(-1); if (e.code === "BracketRight") PLAY.si = Math.min(SPEEDS.length - 1, PLAY.si + 1); if (e.code === "BracketLeft") PLAY.si = Math.max(0, PLAY.si - 1); if (e.code === "Home") PLAY.t = 0; });
 addEventListener("keyup", e => keys[e.code] = false);
 // the controllers: a pointer on each; trigger picks; grip near the egg holds it
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; c.userData.live = true; }); c.addEventListener("disconnected", () => c.userData.live = false);
@@ -53289,16 +53375,16 @@ if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => {
 const clock = new THREE.Clock(); let frame = 0;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); frame++; const vr = renderer.xr.isPresenting;
   if (vr) { for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const a = gp.axes, ax = a.length >= 4 ? a[2] : a[0];
-      if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) PLAY.on = !PLAY.on; if (bB && !prevB.b) VIEW.mode = { fate: "founder", founder: "plain", plain: "fate" }[VIEW.mode]; prevB.a = bA; prevB.b = bB; if (Math.abs(ax) > 0.2) { PLAY.t = clampN(PLAY.t + ax * dt * 12, 0, NF - 1); } }
-      else { const bX = gp.buttons[4]?.pressed, bY = gp.buttons[5]?.pressed; if (bX && !prevB.x) VIEW.nuclei = !VIEW.nuclei; if (bY && !prevB.y) select(-1); prevB.x = bX; prevB.y = bY; if (Math.abs(ax) > 0.6 && !prevB.sp) { PLAY.si = clampN(PLAY.si + Math.sign(ax), 0, SPEEDS.length - 1); prevB.sp = true; say(`Speed ×${SPEEDS[PLAY.si]}`, 2); } else if (Math.abs(ax) < 0.3) prevB.sp = false; } }
+      if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) PLAY.on = !PLAY.on; if (bB && !prevB.b) VIEW.mode = { fate: "founder", founder: "plain", plain: "fate" }[VIEW.mode]; prevB.a = bA; prevB.b = bB; if (Math.abs(ax) > 0.2) { PLAY.t = clampN(PLAY.t + ax * dt * 12, 0, TEND); } }
+      else { const bX = gp.buttons[4]?.pressed, bY = gp.buttons[5]?.pressed; if (bX && !prevB.x) VIEW.nuclei = !VIEW.nuclei; if (bY && !prevB.y) select(-1); const bS = gp.buttons[3]?.pressed; if (bS && !prevB.ls) VIEW.cut = !VIEW.cut; prevB.x = bX; prevB.y = bY; prevB.ls = bS; if (Math.abs(ax) > 0.6 && !prevB.sp) { PLAY.si = clampN(PLAY.si + Math.sign(ax), 0, SPEEDS.length - 1); prevB.sp = true; say(`Speed ×${SPEEDS[PLAY.si]}`, 2); } else if (Math.abs(ax) < 0.3) prevB.sp = false; } }
     for (const c of CTRL) if (c.userData.hold) { const m = new THREE.Matrix4().multiplyMatrices(c.matrixWorld, c.userData.hold.inv); m.decompose(EMB.position, EMB.quaternion, V3()); } }
-  else { const tgt = EMB.position; camera.position.set(tgt.x + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist, tgt.y + Math.sin(orbit.pitch) * orbit.dist, tgt.z + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist); camera.lookAt(tgt); if (keys.ArrowRight) PLAY.t = Math.min(NF - 1, PLAY.t + dt * 8); if (keys.ArrowLeft) PLAY.t = Math.max(0, PLAY.t - dt * 8); }
+  else { const tgt = EMB.position; camera.position.set(tgt.x + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist, tgt.y + Math.sin(orbit.pitch) * orbit.dist, tgt.z + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist); camera.lookAt(tgt); if (keys.ArrowRight) PLAY.t = Math.min(TEND, PLAY.t + dt * 8); if (keys.ArrowLeft) PLAY.t = Math.max(0, PLAY.t - dt * 8); }
   if (MRS.on) mrStep(dt);
-  if (PLAY.on && started && !(keys.ArrowLeft || keys.ArrowRight)) { PLAY.t += dt * SPEEDS[PLAY.si]; if (PLAY.t >= NF - 1) { PLAY.t = NF - 1; PLAY.on = false; } }
-  const info = drawAt(PLAY.t); if (frame % 6 === 0 || !PANEL.key) drawPanel(info); if (!vr) { PANEL.m.visible = false; } else PANEL.m.visible = true;
+  if (PLAY.on && started && !(keys.ArrowLeft || keys.ArrowRight)) { PLAY.t += dt * SPEEDS[PLAY.si]; if (PLAY.t >= TEND) { PLAY.t = TEND; PLAY.on = false; } }
+  const info = drawAt(Math.min(PLAY.t, NF - 1)); if (PLAY.t > NF - 1 + 1e-6) { Object.assign(info, wormAt(PLAY.t)); info.worm = true; } else { BODY.visible = INNER.visible = false; VOLMAT.uniforms.fade.value = 1; VOL.visible = !VIEW.nuclei; SHELL.visible = true; } if (frame % 6 === 0 || !PANEL.key) drawPanel(info); if (!vr) { PANEL.m.visible = false; } else PANEL.m.visible = true;
   // the label: on the cell you point at (or the one you follow)
   let o, d; if (vr) { const c = CTRL.find(c => c.userData.hand === "right" && c.userData.live); if (c) { o = V3().setFromMatrixPosition(c.matrixWorld); d = V3(0, 0, -1).transformDirection(c.matrixWorld); } } else { RC.setFromCamera(PTR, camera); o = RC.ray.origin.clone(); d = RC.ray.direction.clone(); }
-  if (frame % 3 === 0) HOVER = o ? pickCell(o, d) : -1; const show = HOVER >= 0 ? HOVER : VIEW.follow ? IDX[VIEW.follow] : -1; drawLabel(show);
+  if (frame % 3 === 0) HOVER = o && PLAY.t <= NF - 1 ? pickCell(o, d) : -1; const show = HOVER >= 0 ? HOVER : VIEW.follow ? IDX[VIEW.follow] : -1; drawLabel(show);
   if (show >= 0) { let k = SHOWN.indexOf(show), p = V3(); if (k >= 0) { CELLS.getMatrixAt(k, _m); p.setFromMatrixPosition(_m).applyMatrix4(EMB.matrixWorld); const head = camera.getWorldPosition(V3()), dist = head.distanceTo(p); LABEL.m.position.copy(p); LABEL.m.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion())); LABEL.m.scale.setScalar(Math.max(0.4, dist * 1.1)); LABEL.m.visible = true; } else LABEL.m.visible = false; } else LABEL.m.visible = false;
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) MSG.style.display = "none"; }
   renderer.render(scene, camera); });

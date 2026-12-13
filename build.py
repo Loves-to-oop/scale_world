@@ -1071,14 +1071,16 @@ i0, i1 = EL.index('<div id="intro">'), EL.index('<button id="vr">')
 EL = EL[:i0] + """<div id="intro"><div class="card">
   <h1>A worm embryo, 10,000 times life size</h1>
   <p>The egg of the nematode <i>Caenorhabditis elegans</i> is about 50 µm long; here it is half a metre, on your table. Watch it go from one cell, the
-  zygote, to about 355 cells over four or five hours, cell by cell exactly as one real embryo did under a microscope: every nucleus traced, minute by minute.
+  zygote, to a worm hatching about 14 hours later. Up to about 355 cells (four or five hours) it is one real embryo exactly as filmed under a microscope, every
+  nucleus traced minute by minute; after that, when no film can follow every cell, it is drawn from the worm's anatomy: the skin closing over it, the bean, the
+  comma, folding 1.5, 2 and 3 times inside the egg, twitching, the pharynx pumping, and hatching as a larva 250 µm long (2.5 m here).
   Every cell of this worm has a name and the same fate in every embryo, so each cell here is coloured by what its descendants will become: nerve cells,
   skin, muscle, the pharynx, the gut, the germ line, or cells that die on schedule.</p>
   <p>Point at a cell for its name and what it will make; select it to follow its family through the divisions while the rest fade. Watch the two gut
   cells sink inside at about 28 cells, the start of gastrulation.</p>
   <p><b>Mixed reality</b> (Quest 3, with your room set up): the embryo appears on your table. Trigger: a cell, <b>A</b>: play/pause, right stick: through time,
-  left stick: speed, <b>B</b>: colours, <b>X</b>: nuclei, <b>Y</b>: clear, grip near the egg: pick it up and turn it.</p>
-  <p>On a screen: drag to turn round it, wheel to zoom, click a cell, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>C</kbd> colours, <kbd>N</kbd> nuclei.</p>
+  left stick: speed, <b>B</b>: colours, <b>X</b>: nuclei, left stick click: cut it open, <b>Y</b>: clear, grip near the egg: pick it up and turn it.</p>
+  <p>On a screen: drag to turn round it, wheel to zoom, click a cell, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>C</kbd> colours, <kbd>N</kbd> nuclei, <kbd>K</kbd> cut it open.</p>
   <p class="dim">Data: EPIC (Waterston lab; Bao et al. 2006, Murray et al. 2012), the embryonic lineage of Sulston et al. 1983 via the WormGUIDES parts list.
   Cell outlines are drawn round the traced nuclei. Click to begin.</p>
 </div></div>
