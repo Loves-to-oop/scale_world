@@ -1073,7 +1073,8 @@ EL = EL[:i0] + """<div id="intro"><div class="card">
   <p>The egg of the nematode <i>Caenorhabditis elegans</i> is about 50 µm long; here it is half a metre, on your table. Watch it go from one cell, the
   zygote, to a worm hatching about 14 hours later. Up to about 355 cells (four or five hours) it is one real embryo exactly as filmed under a microscope, every
   nucleus traced minute by minute; after that, when no film can follow every cell, it is drawn from the worm's anatomy: the skin closing over it, the bean, the
-  comma, folding 1.5, 2 and 3 times inside the egg, twitching, the pharynx pumping, and hatching as a larva 250 µm long (2.5 m here).
+  comma, folding 1.5, 2 and 3 times inside the egg, twitching, the pharynx pumping, and hatching as a larva 250 µm long (2.5 m here). Then it crawls
+  onto your floor and grows through four larval stages, molting four times, to an adult about 1.25 mm long: 12.5 m here, curving round you, with eggs inside.
   Every cell of this worm has a name and the same fate in every embryo, so each cell here is coloured by what its descendants will become: nerve cells,
   skin, muscle, the pharynx, the gut, the germ line, or cells that die on schedule.</p>
   <p>Point at a cell for its name and what it will make; select it to follow its family through the divisions while the rest fade. Watch the two gut
