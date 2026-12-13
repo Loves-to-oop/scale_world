@@ -1049,22 +1049,42 @@ BG = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The B
 i0, i1 = BG.index('<div id="intro">'), BG.index('<button id="vr">')
 BG = BG[:i0] + """<div id="intro"><div class="card">
   <h1>The Burgess Shale sea, 508 million years ago</h1>
-  <p>British Columbia, then the western edge of Laurentia, near the equator. A limestone platform a few metres deep ends at the Cathedral Escarpment, a cliff
-  dropping about 120 m (estimates vary) to a muddy sea floor. There, in a dim blue twilight, lived the animals of the Burgess Shale, buried now and then
-  by slumps of mud and preserved down to their soft parts: Marrella, Canadaspis, Wiwaxia, Hallucigenia, Opabinia, Hurdia, Anomalocaris and the rest.</p>
-  <p>Your room is a module of a research base on that sea floor. Out of your windows: the animals, as common or as rare as the fossil count from the Walcott
-  Quarry says. Point or look at one and its name, size and rarity appear; select it for its card and an enlarged model. Through the hatch on your wall: the base's
-  hall and labs, a corridor to the foot of the cliff, and a slow, enclosed elevator up the cliff's face (about 80 seconds) to a module at the surface. From its
-  dock a boat crosses the shallow platform: ooid sand shoals and microbial mounds under clear water, no land for a long way.</p>
-  <p><b>Mixed reality</b> (Quest 3, with your room set up in Space setup): your windows look out on the sea floor; walk into the hatch to go out into the base.
-  Left stick walk, right stick turn, trigger: an animal's card, <b>A</b>: elevator / card, <b>B</b>: close, <b>Y</b> twice: next place, <b>X</b>: comfort vignette.
-  At the boat's helm the sticks drive it.</p>
-  <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (or drive at the helm), drag to look, click an animal, <kbd>E</kbd> elevator, <kbd>N</kbd> next place.</p>
-  <p class="dim">Animals: Caron &amp; Jackson 2008 (the census), and the descriptions of each species. Colours are guesses from living relatives. Click to begin.</p>
+  <p>British Columbia, then the western edge of Laurentia, near the equator. The Cathedral Escarpment, a limestone cliff about 110 m high, drops from a
+  drowned platform (a muddy shelf some 30 m down) to a muddy sea floor about 140 m deep (estimates vary). There, in a dim blue twilight and low-oxygen water,
+  lived the animals of the Burgess Shale, buried now and then by storm-triggered mud flows and preserved down to their soft parts.</p>
+  <p>Your room is a module of a research base on that sea floor. Out of your windows: the animals in the proportions of the fossil census from the Walcott
+  Quarry. Point or look at one and its name, size and rarity appear; select it for its card. Through the light lock on your wall: the base's hall and labs, a
+  corridor to the foot of the cliff, and an elevator up the cliff's face to a module at the surface, with a boat; from its ladder you can dive to the shelf.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up): walk into the light lock to go out into the base. Left stick walk, right stick turn, trigger: an
+  animal's card, <b>A</b>: elevator / helm / ladder / card, <b>B</b>: close, <b>Y</b> twice: next place, <b>X</b>: comfort vignette, left stick click: field guide.</p>
+  <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look, click an animal, <kbd>E</kbd> elevator / helm / ladder, <kbd>N</kbd> next place, <kbd>G</kbd> field guide, <kbd>M</kbd> a mud flow.</p>
+  <p class="dim">Animals: Caron &amp; Jackson 2008 (the census) and the descriptions of each species; proportions from fossils, numbers per square metre are a
+  scaling. Colours are guesses from living relatives. Click to begin.</p>
 </div></div>
 """ + BG[i1:]
 (HERE / "burgess.html").write_text(BG.replace("__THREE__", three).replace("__SCENE__", (HERE / "burgess.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote burgess.html")
+
+# A C. elegans embryo at 10,000 times life size on your table, from the zygote to about 355 cells, as filmed (mixed reality)
+EL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A C. elegans embryo, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
+i0, i1 = EL.index('<div id="intro">'), EL.index('<button id="vr">')
+EL = EL[:i0] + """<div id="intro"><div class="card">
+  <h1>A worm embryo, 10,000 times life size</h1>
+  <p>The egg of the nematode <i>Caenorhabditis elegans</i> is about 50 µm long; here it is half a metre, on your table. Watch it go from one cell, the
+  zygote, to about 355 cells over four or five hours, cell by cell exactly as one real embryo did under a microscope: every nucleus traced, minute by minute.
+  Every cell of this worm has a name and the same fate in every embryo, so each cell here is coloured by what its descendants will become: nerve cells,
+  skin, muscle, the pharynx, the gut, the germ line, or cells that die on schedule.</p>
+  <p>Point at a cell for its name and what it will make; select it to follow its family through the divisions while the rest fade. Watch the two gut
+  cells sink inside at about 28 cells, the start of gastrulation.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up): the embryo appears on your table. Trigger: a cell, <b>A</b>: play/pause, right stick: through time,
+  left stick: speed, <b>B</b>: colours, <b>X</b>: nuclei, <b>Y</b>: clear, grip near the egg: pick it up and turn it.</p>
+  <p>On a screen: drag to turn round it, wheel to zoom, click a cell, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>C</kbd> colours, <kbd>N</kbd> nuclei.</p>
+  <p class="dim">Data: EPIC (Waterston lab; Bao et al. 2006, Murray et al. 2012), the embryonic lineage of Sulston et al. 1983 via the WormGUIDES parts list.
+  Cell outlines are drawn round the traced nuclei. Click to begin.</p>
+</div></div>
+""" + EL[i1:]
+(HERE / "elegans.html").write_text(EL.replace("__THREE__", three).replace("__SCENE__", (HERE / "elegans.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote elegans.html")
 
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
