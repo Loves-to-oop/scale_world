@@ -1044,6 +1044,28 @@ HB = HB[:i0] + """<div id="intro"><div class="card">
 (HERE / "homebuilds.html").write_text(HB.replace("__THREE__", three).replace("__SCENE__", (HERE / "homebuilds.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote homebuilds.html")
 
+# The Burgess Shale sea, about 508 million years ago: your room is a module of a base at the foot of the Cathedral Escarpment (mixed reality)
+BG = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The Burgess Shale sea, 508 million years ago</title>").replace("background:#c8d4d8", "background:#0e2a36")
+i0, i1 = BG.index('<div id="intro">'), BG.index('<button id="vr">')
+BG = BG[:i0] + """<div id="intro"><div class="card">
+  <h1>The Burgess Shale sea, 508 million years ago</h1>
+  <p>British Columbia, then the western edge of Laurentia, near the equator. A limestone platform a few metres deep ends at the Cathedral Escarpment, a cliff
+  dropping about 120 m (estimates vary) to a muddy sea floor. There, in a dim blue twilight, lived the animals of the Burgess Shale, buried now and then
+  by slumps of mud and preserved down to their soft parts: Marrella, Canadaspis, Wiwaxia, Hallucigenia, Opabinia, Hurdia, Anomalocaris and the rest.</p>
+  <p>Your room is a module of a research base on that sea floor. Out of your windows: the animals, as common or as rare as the fossil count from the Walcott
+  Quarry says. Point or look at one and its name, size and rarity appear; select it for its card and an enlarged model. Through the hatch on your wall: the base's
+  hall and labs, a corridor to the foot of the cliff, and a slow, enclosed elevator up the cliff's face (about 80 seconds) to a module at the surface. From its
+  dock a boat crosses the shallow platform: ooid sand shoals and microbial mounds under clear water, no land for a long way.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up in Space setup): your windows look out on the sea floor; walk into the hatch to go out into the base.
+  Left stick walk, right stick turn, trigger: an animal's card, <b>A</b>: elevator / card, <b>B</b>: close, <b>Y</b> twice: next place, <b>X</b>: comfort vignette.
+  At the boat's helm the sticks drive it.</p>
+  <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (or drive at the helm), drag to look, click an animal, <kbd>E</kbd> elevator, <kbd>N</kbd> next place.</p>
+  <p class="dim">Animals: Caron &amp; Jackson 2008 (the census), and the descriptions of each species. Colours are guesses from living relatives. Click to begin.</p>
+</div></div>
+""" + BG[i1:]
+(HERE / "burgess.html").write_text(BG.replace("__THREE__", three).replace("__SCENE__", (HERE / "burgess.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote burgess.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
