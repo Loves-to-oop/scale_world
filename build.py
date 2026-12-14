@@ -1093,16 +1093,19 @@ print("  wrote elegans.html")
 DM = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A fruit fly develops, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = DM.index('<div id="intro">'), DM.index('<button id="vr">')
 DM = DM[:i0] + """<div id="intro"><div class="card">
-  <h1>A fruit fly develops, 10,000 times life size</h1>
-  <p>The egg of <i>Drosophila melanogaster</i> is half a millimetre long; here it is 5 m, lying on your floor. Watch it from fertilization to the adult fly
-  (about ten days at 25 °C): the nuclei dividing thirteen times without cells, moving to the surface and becoming about 6,000 cells, the body plan written in
-  stripes of gene activity, gastrulation, the germband stretching and shrinking back, the embryo closing and hatching as a larva; the larva growing through
-  three stages to about 5 mm (50 m here); the pupa, and inside it metamorphosis; and the adult fly, 25 m here.</p>
-  <p>The blastoderm, where the body plan is laid down, is one real embryo measured nucleus by nucleus with the activity of its patterning genes; the other
-  stages are drawn from the published anatomy and timetable, and say so.</p>
+  <h1>A fruit fly embryo, cell by cell, 10,000 times life size</h1>
+  <p>The egg of <i>Drosophila melanogaster</i> is half a millimetre long; here it is 5 m, lying on your floor, and every cell is about 5 cm across. Watch it
+  from fertilization to hatching (about 22 hours at 25 °C): the egg's and sperm's nuclei meeting, thirteen fast divisions of nuclei with no cells
+  between them, the nuclei moving to the surface, about 6,000 cells forming round them with the body plan written across them in stripes of gene
+  activity; then gastrulation and the germband stretching round the back, filmed; then segments, dorsal closure, the organs, the first movements, and the
+  larva tearing its way out.</p>
+  <p>What is real: the blastoderm (about 3 h) is one embryo measured nucleus by nucleus with the activity of its patterning genes (Fowlkes et al. 2008);
+  gastrulation and germband extension (3 h to 5 h 30) are a living embryo filmed with a light-sheet microscope, every nucleus tracked (Amat et al. 2014).
+  The other stages are drawn cell by cell from the published anatomy and timetable, and say so.</p>
   <p><b>Mixed reality</b> (Quest 3): <b>A</b> play/pause, right stick: through time, left stick: speed, <b>B</b>: next gene stain, left stick click: cut open.</p>
   <p>On a screen: drag to walk round, wheel to zoom, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>G</kbd> gene stain, <kbd>K</kbd> cut open.</p>
-  <p class="dim">Data: BDTNP Virtual Embryo (Fowlkes et al. 2008). The adult fly is a micro-CT scan of a real female (Katsamenis, De Boose, Wijnen &amp; Thielens, Zenodo 14838021, CC BY 4.0). Stages and times: Campos-Ortega &amp; Hartenstein; FlyBase. Click to begin.</p>
+  <p class="dim">Data: BDTNP Virtual Embryo (Fowlkes et al. 2008); cell tracks from Amat et al. 2014 (Nature Methods), via the Virtual Embryo Zoo (CZ Biohub).
+  Stages and times: Campos-Ortega &amp; Hartenstein; FlyBase. Click to begin.</p>
 </div></div>
 """ + DM[i1:]
 (HERE / "drosophila.html").write_text(DM.replace("__THREE__", three).replace("__SCENE__", (HERE / "drosophila.js").read_text(encoding="utf-8")), encoding="utf-8")
