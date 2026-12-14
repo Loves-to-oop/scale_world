@@ -53215,20 +53215,34 @@ const SLIMEM = new THREE.MeshPhysicalMaterial({ color: 0xdfe8d8, roughness: 0.2,
 function slimeGeo(seed) { const g = new THREE.IcosahedronGeometry(1, IS_HEADSET ? 3 : 4), p = g.attributes.position, v = V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + 0.18 * Math.sin(v.x * 4.1 + seed) * Math.sin(v.z * 3.7 + seed * 2) + 0.1 * Math.sin(v.x * 9 + v.z * 7 + seed * 3); v.multiplyScalar(n); v.y = Math.max(v.y, -0.05) * 0.42; p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; }
 // ---------- bud scars on yeast: a ring of chitin left on the mother cell where each bud came away ----------
 const SCARS = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.28, 6, 14), new THREE.MeshStandardMaterial({ color: 0x9a6a5a, roughness: 0.6 }), 200); SCARS.count = 0; SCARS.frustumCulled = false; GLW.add(SCARS);
-// ---------- labels in the scene: a name with a thin pointer line to the thing it names ----------
-const LBL = (() => { const G = new THREE.Group(); scene.add(G); const pool = [];
-  function make() { const c = document.createElement("canvas"); c.width = 2048; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); sp.renderOrder = 60; sp.center.set(0, 0.5);
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3()]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthTest: false })); ln.renderOrder = 59; ln.frustumCulled = false;
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, toneMapped: false })); dot.renderOrder = 61;
-    G.add(sp, ln, dot); return { c, t, sp, ln, dot, txt: "", w: 0.5 }; }
-  function text(L, s) { if (L.txt === s) return; L.txt = s; const g = L.c.getContext("2d"); g.clearRect(0, 0, 2048, 128); g.font = "600 60px -apple-system, Helvetica, sans-serif"; const w = Math.min(2040, g.measureText(s).width + 44);
-    g.fillStyle = "rgba(10,14,20,0.82)"; g.beginPath(); g.roundRect(2, 14, w, 100, 22); g.fill(); g.fillStyle = "#ffffff"; g.fillText(s, 22, 84); L.t.needsUpdate = true; L.w = w / 2048; }
-  // items: { text, at: the world point named, pos: where the label sits }
-  function show(items) { while (pool.length < items.length) pool.push(make()); const k = renderer.xr.isPresenting ? 0.55 : clampN(camera.position.distanceTo(items[0] ? items[0].pos : camera.position) / 6, 0.05, 2.2);
-    pool.forEach((L, i) => { const it = items[i], on = !!it; L.sp.visible = L.ln.visible = L.dot.visible = on; if (!on) return; text(L, it.text);
-      const h = 0.22 * k; L.sp.position.copy(it.pos); L.sp.scale.set(h * 16, h, 1); const right = it.pos.clone().project(camera).x >= it.at.clone().project(camera).x; L.sp.center.set(right ? 0 : L.w, 0.5);
-      const a = L.ln.geometry.attributes.position; a.setXYZ(0, it.at.x, it.at.y, it.at.z); a.setXYZ(1, it.pos.x, it.pos.y, it.pos.z); a.needsUpdate = true; L.dot.position.copy(it.at); L.dot.scale.setScalar(0.006 * Math.max(0.6, k)); }); }
+// ---------- the HUD: glowing brackets round the thing named, a leader line out to its name (no box behind it: a soft dark glow keeps it readable),
+// the name large in cream (italic when it is a Latin name), what it is and its size in cyan under a rule; drawn on top, the same apparent size at any
+// distance. B (or L) hides and shows it ----------
+const LBL = (() => { const G = new THREE.Group(); scene.add(G); const pool = [], CY = "#8ff0ff";
+  const brT = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.strokeStyle = CY; g.lineWidth = 12; g.lineCap = "round"; g.shadowColor = "rgba(0,10,16,0.9)"; g.shadowBlur = 10;
+    for (const [x, y, sx, sy] of [[16, 16, 1, 1], [240, 16, -1, 1], [16, 240, 1, -1], [240, 240, -1, -1]]) { g.beginPath(); g.moveTo(x, y + sy * 62); g.lineTo(x, y); g.lineTo(x + sx * 62, y); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  function make() { const c = document.createElement("canvas"); c.width = 2048; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); sp.renderOrder = 60;
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(), V3()]), new THREE.LineBasicMaterial({ color: 0x8ff0ff, transparent: true, opacity: 0.9, depthTest: false })); ln.renderOrder = 59; ln.frustumCulled = false;
+    const br = new THREE.Sprite(new THREE.SpriteMaterial({ map: brT, transparent: true, depthTest: false, toneMapped: false })); br.renderOrder = 61;
+    G.add(sp, ln, br); return { c, t, sp, ln, br, txt: "", w: 0.5 }; }
+  // "green alga (Chlamydomonas), 10 µm" -> name Chlamydomonas (Latin, italic), detail "green alga · 10 µm"; "mould thread (hypha)" -> name "mould thread", detail "hypha";
+  // "dust: a quartz grain 12 µm across" -> name "dust", detail "a quartz grain 12 µm across"
+  function split(s) { let m = s.match(/^(.*?)\s*\(([^)]+)\)\s*,?\s*(.*)$/); if (m) { const out = [m[1], m[3]].filter(Boolean).join(" · "); return /^[A-Z]/.test(m[2]) ? { name: m[2], det: out, lat: true } : { name: m[1], det: [m[2], m[3]].filter(Boolean).join(" · "), lat: false }; }
+    m = s.match(/^([^:]+):\s*(.*)$/); if (m) return { name: m[1], det: m[2], lat: false }; m = s.match(/^([A-Z][a-z]+)\s+(.*)$/); if (m) return { name: m[1], det: m[2], lat: true }; return { name: s, det: "", lat: false }; }
+  function text(L, s, right) { const key = s + right; if (L.txt === key) return; L.txt = key; const g = L.c.getContext("2d"), P = split(s); g.clearRect(0, 0, 2048, 256);
+    g.font = `${P.lat ? "italic " : ""}600 96px Georgia, serif`; const nw = g.measureText(P.name).width; g.font = "600 62px -apple-system, Helvetica, sans-serif"; const dw = P.det ? g.measureText(P.det).width : 0; const w = Math.min(2000, Math.max(nw, dw) + 40), x0 = right ? 20 : 2048 - 20 - w;
+    g.shadowColor = "rgba(0,8,14,0.95)"; g.shadowBlur = 14; g.fillStyle = "#fff1c8"; g.font = `${P.lat ? "italic " : ""}600 96px Georgia, serif`; g.fillText(P.name, x0 + 10, 108, 1980);
+    g.strokeStyle = CY; g.lineWidth = 5; g.beginPath(); g.moveTo(right ? 0 : 2048, 138); g.lineTo(right ? x0 + w : x0, 138); g.stroke();
+    if (P.det) { g.fillStyle = "#c8f4ff"; g.font = "600 62px -apple-system, Helvetica, sans-serif"; g.fillText(P.det, x0 + 10, 212, 1980); } L.t.needsUpdate = true; }
+  // items: { text, at: the world point named, pos: where the label's rule starts }
+  const _c = V3();
+  function show(items) { while (pool.length < items.length) pool.push(make()); camera.getWorldPosition(_c);
+    pool.forEach((L, i) => { const it = items[i], on = !!it; L.sp.visible = L.ln.visible = L.br.visible = on; if (!on) return; const right = it.pos.clone().project(camera).x >= it.at.clone().project(camera).x; text(L, it.text, right);
+      const d = Math.max(0.2, _c.distanceTo(it.pos)), h = d * (renderer.xr.isPresenting ? 0.075 : 0.1); L.sp.scale.set(h * 8, h, 1); L.sp.center.set(right ? 0 : 1, 138 / 256 * 0 + 0.46); L.sp.position.copy(it.pos);
+      const db = Math.max(0.2, _c.distanceTo(it.at)), bs = db * 0.065; L.br.position.copy(it.at); L.br.scale.set(bs, bs, 1);
+      const a = L.ln.geometry.attributes.position, dir = it.pos.clone().sub(it.at), off = Math.min(dir.length(), bs * 0.5); dir.normalize(); a.setXYZ(0, it.at.x + dir.x * off, it.at.y + dir.y * off, it.at.z + dir.z * off); a.setXYZ(1, it.pos.x, it.pos.y, it.pos.z); a.setXYZ(2, it.pos.x, it.pos.y, it.pos.z); a.needsUpdate = true; }); }
   return { show, hide: () => show([]), G }; })();
 // ---------- colonies: a founder cell and all its descendants, each division at its own moment ----------
 // Each colony is a family tree: cell k divides into cells 2k and 2k+1 once it has grown for about one doubling time (each cell a little faster or slower
