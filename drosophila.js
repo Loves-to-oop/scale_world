@@ -119,8 +119,8 @@ const DAPP = new THREE.Group(); G.add(DAPP); { const mat = new THREE.MeshStandar
 const MICRO = new THREE.Mesh(new THREE.ConeGeometry(7 * UM, 12 * UM, 16), new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: 0.6, transparent: true, opacity: 0.6 })); MICRO.rotation.z = Math.PI / 2; MICRO.position.set(-EGGR.x * 1.05 * UM - 4 * UM, 0, 0); G.add(MICRO); CUTMATS.push(MICRO.material);
 // the cytoplasm: a faint creamy body, and the yolk: granules throughout except a clear outer layer (the periplasm) where the nuclei come to lie
 const OOPL = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.MeshStandardMaterial({ color: 0xe9dfc0, transparent: true, opacity: 0.16, roughness: 0.9, depthWrite: false })); OOPL.scale.copy(EGGR).multiplyScalar(UM * 0.985); OOPL.renderOrder = 18; G.add(OOPL); CUTMATS.push(OOPL.material);
-const NYOLK = IS_HEADSET ? 1600 : 3200, YOLK = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xd8c89c, roughness: 0.55, transparent: true, opacity: 0.22, depthWrite: false }), NYOLK); YOLK.frustumCulled = false; G.add(YOLK); CUTMATS.push(YOLK.material);
-{ const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0, s = 1; while (k < NYOLK) { s++; const x = hash(s, 1, 41) * 2 - 1, y = hash(s, 2, 41) * 2 - 1, z = hash(s, 3, 41) * 2 - 1; if (x * x + y * y + z * z > 1) continue; const r = (2.0 + 2.6 * hash(s, 4, 41) ** 2) * UM; m4.compose(V3(x * (EGGR.x - 26), y * (EGGR.y - 24), z * (EGGR.z - 24)).multiplyScalar(UM), q, V3(r, r * 0.9, r)); YOLK.setMatrixAt(k, m4); YOLK.setColorAt(k, new THREE.Color().setHSL(0.11, 0.22, 0.68 + 0.12 * hash(s, 5, 41))); k++; } YOLK.instanceMatrix.needsUpdate = true; }
+const NYOLK = IS_HEADSET ? 3500 : 8000, YOLK = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xe2c27e, roughness: 0.28, transparent: true, opacity: 0.6, depthWrite: false }), NYOLK); YOLK.frustumCulled = false; G.add(YOLK); CUTMATS.push(YOLK.material);
+{ const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0, s = 1; while (k < NYOLK) { s++; const x = hash(s, 1, 41) * 2 - 1, y = hash(s, 2, 41) * 2 - 1, z = hash(s, 3, 41) * 2 - 1; if (x * x + y * y + z * z > 1) continue; const r = (0.7 + 1.3 * hash(s, 4, 41) ** 2) * UM; m4.compose(V3(x * (EGGR.x - 26), y * (EGGR.y - 24), z * (EGGR.z - 24)).multiplyScalar(UM), q, V3(r, r * 0.9, r)); YOLK.setMatrixAt(k, m4); YOLK.setColorAt(k, new THREE.Color().setHSL(0.11, 0.45, 0.6 + 0.12 * hash(s, 5, 41))); k++; } YOLK.instanceMatrix.needsUpdate = true; }
 // ---------- the nuclei: drawn as they look with a glowing DNA marker under the microscope; coloured by the chosen gene stain once that gene is on ----------
 const NCAP = DM_N + 300, NUCM = new THREE.MeshStandardMaterial({ roughness: 0.35, emissive: 0x9fc4ff, emissiveIntensity: 1.4 }), NUC = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, IS_HEADSET ? 0 : 1), NUCM, NCAP); NUC.frustumCulled = false; NUC.instanceMatrix.setUsage(THREE.DynamicDrawUsage); NUC.count = 0; G.add(NUC); CUTMATS.push(NUCM);
 NUC.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NCAP * 3), 3); NUC.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -160,9 +160,10 @@ function draw(m, dt) { enterT += dt; const showGene = VIEW.gene !== "none", gi =
   if (L > 1) {
     const dataL = L, P = LV[dataL], parL = dataL - 1, par = dataL > 1 ? LV[dataL].par : null;
     for (let i = 0; i < P.pos.length; i++) { let pos, sc = 1; const pi = par ? par[i] : -1;
-      if (dataL === 1) { pos = EA_M.clone(); } else { const pp = placeAt(parL, pi, m), born = EA_END[parL] + wave(pp.x); const own = placeAt(dataL, i, m); if (m < born) { pos = pp; sc = 1 - 0.3 * sstep(m, born - 1.6, born); } else { const k = sstep(m, born, born + 1.3); pos = pp.clone().lerp(own, k); sc = 0.7 + 0.3 * k; } }
-      // mitosis coming: the nucleus shrinks and brightens as its envelope breaks and its chromosomes condense
-      if (dataL < 14) { const nb = EA_END[dataL] + wave(pos.x); sc *= 1 - 0.28 * sstep(m, nb - 1.6, nb); }
+      if (dataL === 1) { pos = EA_M.clone(); } else { const pp = placeAt(parL, pi, m), born = EA_END[parL] + wave(pp.x); const own = placeAt(dataL, i, m); if (m < born) { pos = pp; sc = 1 - 0.08 * sstep(m, born - 1.6, born); } else { const d = own.clone().sub(pp), L = d.length(), sep = Math.min(L, radiusL[dataL] * 2.2), dir = L > 1e-6 ? d.multiplyScalar(1 / L) : V3(1, 0, 0), k1 = sstep(m, born, born + 1.2), nextEnd = dataL < 14 ? EA_END[dataL] - 1.5 : born + 12, k2 = sstep(m, born + 1.2, Math.max(born + 2, nextEnd)); pos = pp.clone().addScaledVector(dir, sep * k1).addScaledVector(dir, (L - sep) * k2); sc = 0.92 + 0.08 * k1; } }
+      // mitosis: as the envelope breaks and the chromosomes condense the nucleus rounds up a little; the daughters part about a nucleus's width (telophase,
+      // about a minute), then drift apart slowly through the rest of the cycle; nothing flashes
+      if (dataL < 14) { const nb = EA_END[dataL] + wave(pos.x); sc *= 1 - 0.08 * sstep(m, nb - 1.6, nb); }
       let r = radiusL[dataL] * sc, rx = r, ry = r; let q = _q.identity();
       if (dataL === 14) { const el = 1 + 1.4 * sstep(m, EA_CELL0, EA_CELL1); q = QN[i]; rx = r; ry = r * el; pos = pos.clone().addScaledVector(NRM[i], -(el - 1) * r * 0.9); }
       _m.compose(_p.copy(pos).multiplyScalar(UM), q, _s.set(rx * UM, ry * UM, rx * UM)); NUC.setMatrixAt(n, _m);
@@ -193,11 +194,11 @@ registerPhase({ id: "early", m0: 0, m1: 180, p0: 0, p1: 0.3, group: G, draw, ent
 // stand out inside the half-millimetre egg
 { const halT = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(200,225,255,1)"); gr.addColorStop(0.35, "rgba(140,185,255,0.45)"); gr.addColorStop(1, "rgba(120,170,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const HN = NCAP + 3, hp = new Float32Array(HN * 3), hg = new THREE.BufferGeometry(); hg.setAttribute("position", new THREE.BufferAttribute(hp, 3)); hg.setDrawRange(0, 0);
-  const HALO = new THREE.Points(hg, new THREE.PointsMaterial({ map: halT, size: 16 * UM, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); HALO.frustumCulled = false; HALO.renderOrder = 30; G.add(HALO);
+  const HALO = new THREE.Points(hg, new THREE.PointsMaterial({ map: halT, size: 12 * UM, sizeAttenuation: true, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); HALO.frustumCulled = false; HALO.renderOrder = 30; G.add(HALO);
   const _hm = new THREE.Matrix4(), _hv = V3(), ph = PHASES.find(p => p.id === "early"), orig = ph.draw;
   ph.draw = (m, dt) => { const out = orig(m, dt); let n = 0; for (const src of [PRO, NUC]) { if (!src.visible) continue; for (let i = 0; i < src.count && n < HN; i++) { src.getMatrixAt(i, _hm); _hv.setFromMatrixPosition(_hm); const sx = _hm.elements[0]; if (Math.abs(sx) < 1e-7) continue; hp[n * 3] = _hv.x; hp[n * 3 + 1] = _hv.y; hp[n * 3 + 2] = _hv.z; n++; } }
     // the halo fades as the nuclei crowd at the surface and the cells form round them
-    HALO.material.size = (m < 100 ? 16 : lerpN(16, 7, sstep(m, 100, 140))) * UM; HALO.material.opacity = m < 140 ? 1 : 1 - sstep(m, 140, 160); hg.attributes.position.needsUpdate = true; hg.setDrawRange(0, n); HALO.visible = n > 0 && HALO.material.opacity > 0.01; return out; }; }
+    HALO.material.size = (m < 100 ? 12 : lerpN(12, 6, sstep(m, 100, 140))) * UM; HALO.material.opacity = 0.35 * (m < 140 ? 1 : 1 - sstep(m, 140, 160)); hg.attributes.position.needsUpdate = true; hg.setDrawRange(0, n); HALO.visible = n > 0 && HALO.material.opacity > 0.01; return out; }; }
 
 }
 // ---------- from the end of the film to hatching (330 to 1320 minutes after fertilization, 25 °C), cell by cell. Stages and times after Bownes (1975),
@@ -227,8 +228,8 @@ registerPhase({ id: "early", m0: 0, m1: 180, p0: 0, p1: 0.3, group: G, draw, ent
       G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 5 * UM, 10), mat)); const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), mat); pad.position.copy(pts[3]).add(V3(-30, -6, sd * 10).multiplyScalar(UM)); pad.scale.set(46 * UM, 5 * UM, 18 * UM); pad.rotation.set(0, sd * 0.35, -0.25); G.add(pad); } }
   { const mc = new THREE.Mesh(new THREE.ConeGeometry(7 * UM, 12 * UM, 16), new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: 0.6, transparent: true, opacity: 0.6, clippingPlanes: CLIP })); mc.rotation.z = Math.PI / 2; mc.position.set(-EGGR.x * 1.05 * UM - 4 * UM, 0, 0); G.add(mc); }
   const OOPL = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.MeshStandardMaterial({ color: 0xe9dfc0, transparent: true, opacity: 0.16, roughness: 0.9, depthWrite: false, clippingPlanes: CLIP })); OOPL.scale.copy(EGGR).multiplyScalar(UM * 0.985); OOPL.renderOrder = 18; G.add(OOPL);
-  const NYOLK = IS_HEADSET ? 1600 : 3200, YG = new THREE.Group(); G.add(YG); const YOLK = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xd8c89c, roughness: 0.55, clippingPlanes: CLIP }), NYOLK); YOLK.frustumCulled = false; YG.add(YOLK);
-  { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0, sd = 1; while (k < NYOLK) { sd++; const x = hash(sd, 1, 41) * 2 - 1, y = hash(sd, 2, 41) * 2 - 1, z = hash(sd, 3, 41) * 2 - 1; if (x * x + y * y + z * z > 1) continue; const r = (2.0 + 2.6 * hash(sd, 4, 41) ** 2) * UM; m4.compose(V3(x * (EGGR.x - 26), y * (EGGR.y - 24), z * (EGGR.z - 24)).multiplyScalar(UM), q, V3(r, r * 0.9, r)); YOLK.setMatrixAt(k, m4); YOLK.setColorAt(k, new THREE.Color().setHSL(0.11, 0.22, 0.68 + 0.12 * hash(sd, 5, 41))); k++; } YOLK.instanceMatrix.needsUpdate = true; }
+  const NYOLK = IS_HEADSET ? 3500 : 8000, YG = new THREE.Group(); G.add(YG); const YOLK = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xe2c27e, roughness: 0.28, clippingPlanes: CLIP }), NYOLK); YOLK.frustumCulled = false; YG.add(YOLK);
+  { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0, sd = 1; while (k < NYOLK) { sd++; const x = hash(sd, 1, 41) * 2 - 1, y = hash(sd, 2, 41) * 2 - 1, z = hash(sd, 3, 41) * 2 - 1; if (x * x + y * y + z * z > 1) continue; const r = (0.7 + 1.3 * hash(sd, 4, 41) ** 2) * UM; m4.compose(V3(x * (EGGR.x - 26), y * (EGGR.y - 24), z * (EGGR.z - 24)).multiplyScalar(UM), q, V3(r, r * 0.9, r)); YOLK.setMatrixAt(k, m4); YOLK.setColorAt(k, new THREE.Color().setHSL(0.11, 0.22, 0.68 + 0.12 * hash(sd, 5, 41))); k++; } YOLK.instanceMatrix.needsUpdate = true; }
   // ---- the cell volume: the same way of drawing packed cells as the film's (each point belongs to its nearest cell; walls bright, insides dim), but able to
   // follow the larva out of the egg: a grid of small boxes, each labelled with its nearest cell, over the egg (or, from hatching, over the egg and the
   // floor in front of it), looked through point by point ----
@@ -236,42 +237,42 @@ registerPhase({ id: "early", m0: 0, m1: 180, p0: 0, p1: 0.3, group: G, draw, ent
     const EBOX = { o: V3(-A0 - 6, -EGGR.y * 1.04 + 0.5, -C0 - 6), e: V3(A0 + 6, B0 + 6, C0 + 6), h: HE }, HBOX = { o: V3(-A0 - 300, -EGGR.y * 1.04 + 0.5, -C0 - 8), e: V3(A0 + 8, B0 + 8, 360), h: HH };
     for (const b of [EBOX, HBOX]) b.n = [0, 1, 2].map(k => Math.ceil((b.e.getComponent(k) - b.o.getComponent(k)) / b.h));
     const NX = Math.max(EBOX.n[0], HBOX.n[0]), NY = Math.max(EBOX.n[1], HBOX.n[1]), NZ = Math.max(EBOX.n[2], HBOX.n[2]), NV = NX * NY * NZ;
-    const vid = new Uint8Array(NV * 2), best = new Float32Array(NV), tId = new THREE.Data3DTexture(vid, NX, NY, NZ); tId.format = THREE.RGFormat; tId.minFilter = tId.magFilter = THREE.NearestFilter; tId.unpackAlignment = 1; tId.needsUpdate = true;
+    const vid = new Uint16Array(NV * 4), best = new Float32Array(NV * 4), tId = new THREE.Data3DTexture(vid, NX, NY, NZ); tId.format = THREE.RGBAIntegerFormat; tId.type = THREE.UnsignedShortType; tId.internalFormat = "RGBA16UI"; tId.minFilter = tId.magFilter = THREE.NearestFilter; tId.unpackAlignment = 1; tId.needsUpdate = true;
     const sit = new Float32Array(CAP * 4), tSit = new THREE.DataTexture(sit, TW, TH, THREE.RGBAFormat, THREE.FloatType); tSit.needsUpdate = true;
     const pal = new Uint8Array(CAP * 4), tPal = new THREE.DataTexture(pal, TW, TH, THREE.RGBAFormat); tPal.needsUpdate = true;
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, glslVersion: THREE.GLSL3, defines: { NQ: IS_HEADSET ? 4 : 7 },
       uniforms: { tId: { value: tId }, tSit: { value: tSit }, tPal: { value: tPal }, gO: { value: EBOX.o.clone() }, gH: { value: HE }, texN: { value: V3(NX, NY, NZ) }, egg: { value: EGGR.clone() }, bmin: { value: EBOX.o.clone() }, bmax: { value: EBOX.e.clone() },
         inv: { value: new THREE.Matrix4() }, um: { value: UM }, stepU: { value: IS_HEADSET ? 1.6 : 1.0 }, fade: { value: 1 }, cut: { value: 0 }, eggMode: { value: 1 }, hTerm: { value: 0 } },
       vertexShader: "out vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-      fragmentShader: `precision highp float; precision highp sampler3D; uniform sampler3D tId; uniform sampler2D tSit, tPal; uniform vec3 gO, texN, egg, bmin, bmax; uniform mat4 inv; uniform float gH, um, stepU, fade, cut, eggMode, hTerm; in vec3 vW; out vec4 fragColor;
+      fragmentShader: `precision highp float; precision highp usampler3D; uniform usampler3D tId; uniform sampler2D tSit, tPal; uniform vec3 gO, texN, egg, bmin, bmax; uniform mat4 inv; uniform float gH, um, stepU, fade, cut, eggMode, hTerm; in vec3 vW; out vec4 fragColor;
         vec2 tc(float id) { return vec2((mod(id, 256.0) + 0.5) / 256.0, (floor(id / 256.0) + 0.5) / 128.0); }
         void main() { vec3 ro = (inv * vec4(cameraPosition, 1.0)).xyz / um, rd = normalize((inv * vec4(vW, 1.0)).xyz / um - ro); float t0, t1;
           if (eggMode > 0.5) { vec3 o = ro / egg, d = rd / egg; float a = dot(d, d), b = dot(o, d), c = dot(o, o) - 1.0, disc = b * b - a * c; if (disc < 0.0) discard; float s = sqrt(disc); t0 = max((-b - s) / a, 0.0); t1 = (-b + s) / a; }
           else { vec3 ia = 1.0 / rd, ta = (bmin - ro) * ia, tb = (bmax - ro) * ia, tmn = min(ta, tb), tmx = max(ta, tb); t0 = max(max(tmn.x, tmn.y), max(tmn.z, 0.0)); t1 = min(min(tmx.x, tmx.y), tmx.z); if (t1 <= t0) discard; }
-          vec4 acc = vec4(0.0); float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), t = t0 + jit * stepU; vec3 cu = 1.0 / texN;
+          vec4 acc = vec4(0.0); float jit = 0.5 + 0.12 * (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5), t = t0 + jit * stepU; vec3 cu = 1.0 / texN;
           for (int k = 0; k < 1400; k++) { if (t > t1 || acc.a > 0.96) break; vec3 p = ro + rd * t; if (cut > 0.5 && p.z > 0.0) { t += stepU; continue; } vec3 uvw = (p - gO) / (gH * texN);
             float b1 = 1e9, b2 = 1e9, i1 = -1.0; vec3 s1 = vec3(0.0), s2 = vec3(0.0); float h1 = 0.0;
-            for (int q = 0; q < NQ; q++) { vec3 off = q == 0 ? vec3(0.0) : q == 1 ? vec3(1.0, 0.0, 0.0) : q == 2 ? vec3(-1.0, 0.0, 0.0) : q == 3 ? vec3(0.0, 1.0, 0.0) : q == 4 ? vec3(0.0, -1.0, 0.0) : q == 5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 0.0, -1.0);
-              vec3 w = uvw + off * cu; if (any(lessThan(w, vec3(0.0))) || any(greaterThan(w, vec3(1.0)))) continue; vec2 rg = texture(tId, w).rg; float id = floor(rg.r * 255.0 + 0.5) + 256.0 * floor(rg.g * 255.0 + 0.5); if (id > 65000.0) continue; if (abs(id - i1) < 0.5) continue;
-              vec4 st = texture(tSit, tc(id)); vec3 dv = p - st.xyz; float dd = dot(dv, dv); if (dd < b1) { b2 = b1; s2 = s1; b1 = dd; s1 = st.xyz; i1 = id; h1 = st.w; } else if (dd < b2) { b2 = dd; s2 = st.xyz; } }
+            if (all(greaterThanEqual(uvw, vec3(0.0))) && all(lessThan(uvw, vec3(1.0)))) { uvec4 ids = texture(tId, uvw);
+              for (int q = 0; q < 4; q++) { float id = float(ids[q]); if (id > 65000.0) break;
+                vec4 st = texture(tSit, tc(id)); vec3 dv = p - st.xyz; float dd = dot(dv, dv); if (dd < b1) { b2 = b1; s2 = s1; b1 = dd; s1 = st.xyz; i1 = id; h1 = st.w; } else if (dd < b2) { b2 = dd; s2 = st.xyz; } } }
             if (i1 < 0.0) { t += max(stepU, gH * 1.2); continue; } float dist = sqrt(b1); if (dist > h1) { t += stepU; continue; }
             float wall = b2 > 1e8 ? 9.0 : (b2 - b1) / (2.0 * max(length(s1 - s2), 0.01)); if (eggMode > 0.5) { float qn = length(p / egg); float apical = (1.0 - qn) * min(egg.y, egg.z); wall = min(wall, apical * 1.3); } wall = min(wall, mix(9.0, (h1 - dist) * 1.3, hTerm));
-            vec4 pc = texture(tPal, tc(i1)); float mem = 1.0 - smoothstep(0.12, 0.55, wall), nuc = 1.0 - smoothstep(2.4, 3.2, dist), base = smoothstep(h1 - 2.5, h1, dist);
-            float g = fract(sin(dot(floor(p * 0.9), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-            vec3 col = pc.rgb * (0.55 + 0.25 * g); float al = 0.035;
-            col = mix(col, mix(pc.rgb, vec3(1.0), 0.35) * 0.95, nuc); al += 0.05 * nuc;
-            col = mix(col, mix(pc.rgb, vec3(1.0), 0.6) * 1.2, mem); al += 0.55 * mem; al += 0.25 * base; al *= pc.a;
+            vec4 pc = texture(tPal, tc(i1)); float mem = 1.0 - smoothstep(0.3, 0.95, wall), nuc = 1.0 - smoothstep(2.4, 3.2, dist), base = smoothstep(h1 - 2.5, h1, dist);
+            
+            vec3 col = pc.rgb * vec3(0.62, 0.6, 0.56); float al = 0.03;
+            col = mix(col, pc.rgb * vec3(0.78, 0.84, 0.95), nuc); al += 0.06 * nuc;
+            col = mix(col, mix(pc.rgb, vec3(1.0), 0.25), mem); al += 0.4 * mem; al += 0.25 * base; al *= pc.a;
             al = 1.0 - pow(1.0 - clamp(al, 0.0, 1.0), stepU / 0.8); acc.rgb += (1.0 - acc.a) * col * al; acc.a += (1.0 - acc.a) * al; t += stepU; }
           if (acc.a < 0.004) discard; fragColor = vec4(acc.rgb / acc.a, acc.a * fade); }` });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); mesh.renderOrder = 4; mesh.frustumCulled = false; G.add(mesh); mesh.onBeforeRender = () => mat.uniforms.inv.value.copy(FLY.matrixWorld).invert();
     let box = EBOX; const setBox = b => { box = b; mat.uniforms.gO.value.copy(b.o); mat.uniforms.gH.value = b.h; mat.uniforms.bmin.value.copy(b.o); mat.uniforms.bmax.value.copy(b.e); const c = b.o.clone().add(b.e).multiplyScalar(0.5 * UM), s = b.e.clone().sub(b.o).multiplyScalar(UM); mesh.position.copy(c); mesh.scale.copy(s); };
     setBox(EBOX);
     // each box of the grid labelled with its nearest cell (a cell reaches no further than its extent h from its nucleus); in the egg, only inside the egg
-    function label(n, PX, PY, PZ, HX) { const b = box, H = b.h, o = b.o, eggM = b === EBOX; best.fill(1e9); vid.fill(255);
-      for (let k = 0; k < n; k++) { const h = HX[k]; if (h < 0.5) continue; const x = PX[k], y = PY[k], z = PZ[k], r = h + H, r2 = r * r;
+    function label(n, PX, PY, PZ, HX) { const b = box, H = b.h, o = b.o, eggM = b === EBOX; best.fill(1e9); vid.fill(65535);
+      for (let k = 0; k < n; k++) { const h = HX[k]; if (h < 0.5) continue; const x = PX[k], y = PY[k], z = PZ[k], r = h + H * 1.75, r2 = r * r;
         const i0 = Math.max(0, Math.floor((x - r - o.x) / H)), i1 = Math.min(NX - 1, Math.floor((x + r - o.x) / H)), j0 = Math.max(0, Math.floor((y - r - o.y) / H)), j1 = Math.min(NY - 1, Math.floor((y + r - o.y) / H)), l0 = Math.max(0, Math.floor((z - r - o.z) / H)), l1 = Math.min(NZ - 1, Math.floor((z + r - o.z) / H));
         for (let l = l0; l <= l1; l++) { const cz = o.z + (l + 0.5) * H, dz = (cz - z) * (cz - z); if (dz > r2) continue; for (let j = j0; j <= j1; j++) { const cy = o.y + (j + 0.5) * H, dyz = dz + (cy - y) * (cy - y); if (dyz > r2) continue;
-          for (let i = i0; i <= i1; i++) { const cx = o.x + (i + 0.5) * H, dd = dyz + (cx - x) * (cx - x); if (dd > r2) continue; const v = i + NX * (j + NY * l); if (dd >= best[v]) continue; if (eggM && (cx / A0) ** 2 + (cy / B0) ** 2 + (cz / C0) ** 2 > 1.02) continue; best[v] = dd; vid[v * 2] = k & 255; vid[v * 2 + 1] = k >> 8; } } } }
+          for (let i = i0; i <= i1; i++) { const cx = o.x + (i + 0.5) * H, dd = dyz + (cx - x) * (cx - x); if (dd > r2) continue; const v4 = 4 * (i + NX * (j + NY * l)); if (dd >= best[v4 + 3]) continue; if (eggM && (cx / A0) ** 2 + (cy / B0) ** 2 + (cz / C0) ** 2 > 1.02) continue; let q = 3; while (q > 0 && best[v4 + q - 1] > dd) { best[v4 + q] = best[v4 + q - 1]; vid[v4 + q] = vid[v4 + q - 1]; q--; } best[v4 + q] = dd; vid[v4 + q] = k; } } } }
       tId.needsUpdate = true; }
     function upload(n, PX, PY, PZ, HX, CR, CG, CB, CA) { for (let k = 0; k < n; k++) { sit[k * 4] = PX[k]; sit[k * 4 + 1] = PY[k]; sit[k * 4 + 2] = PZ[k]; sit[k * 4 + 3] = Math.max(0.01, HX[k]); pal[k * 4] = Math.min(255, CR[k] * 255); pal[k * 4 + 1] = Math.min(255, CG[k] * 255); pal[k * 4 + 2] = Math.min(255, CB[k] * 255); pal[k * 4 + 3] = Math.min(255, CA[k] * 255); } tSit.needsUpdate = tPal.needsUpdate = true; }
     return { mesh, mat, label, upload, CAP, egg: () => setBox(EBOX), hatch: () => setBox(HBOX), isEgg: () => box === EBOX }; })();
@@ -323,7 +324,11 @@ registerPhase({ id: "early", m0: 0, m1: 180, p0: 0, p1: 0.3, group: G, draw, ent
   // at each place, by its place round the body; likewise the muscle layer, the nerve cord and the amnioserosa
   function spread() { const cdf = []; let acc = 0; for (let i = 0; i <= 400; i++) { const u = i / 400; acc += Math.max(4, Regg(A0 * 0.96 - u * LS0)); cdf.push(acc); } const uAt = f => { const t = f * acc; let i = 0; while (i < 400 && cdf[i] < t) i++; return i / 400; };
     const sheet = (type, u0, u1, nb, setPhi) => { const L = C.filter(o => o.type === type); L.sort((x, y) => x.a - y.a || x.ps - y.ps); const f0 = cdf[Math.round(u0 * 400)] / acc, f1 = cdf[Math.round(u1 * 400)] / acc;
-      L.forEach((o, r) => { o.u = uAt(f0 + (f1 - f0) * (r + 0.5) / L.length); }); for (let b = 0; b < L.length; b += nb) { const B = L.slice(b, b + nb); B.sort((x, y) => x.ps - y.ps); B.forEach((o, r) => setPhi(o, ((r + 0.5) / B.length) * 2 - 1)); } };
+      L.forEach((o, r) => { o.u = uAt(f0 + (f1 - f0) * (r + 0.5) / L.length); });
+      // each ring of cells round the body sits half a cell along from the last, and every cell a little off its place, so they pack as a real epithelium
+      // does (mostly six-sided, a little irregular) rather than in a grid
+      for (let b = 0, ring = 0; b < L.length; b += nb, ring++) { const B = L.slice(b, b + nb), uA = B[0].u, uB = B[B.length - 1].u, du = Math.max(1e-4, uB - uA); B.sort((x, y) => x.ps - y.ps);
+        B.forEach((o, r) => { o.u = (uA + uB) / 2 + Math.sin(o.al * 3.7) * du * 0.3; setPhi(o, ((r + 0.25 + 0.5 * (ring % 2) + 0.3 * Math.cos(o.al * 5.3)) / B.length) * 2 - 1); }); } };
     const nb = n => Math.max(20, Math.round(n));
     const epiN = C.filter(o => o.type === T_EPI).length; sheet(T_EPI, 0.0, 0.985, nb(epiN / 160), (o, f) => { o.phi = f; });
     sheet(T_MESO, 0.08, 0.95, nb(C.filter(o => o.type === T_MESO).length / 120), (o, f) => { o.phi = f; });
@@ -469,7 +474,7 @@ const CV = (() => { const H = IS_HEADSET ? 5 : 4, X0 = EGGR.x + 4, Y0 = EGGR.y +
     fragmentShader: `precision highp float; precision highp sampler3D; uniform sampler3D tId; uniform sampler2D tSit, tPal; uniform vec3 box, egg, cellU; uniform mat4 inv; uniform float um, stepU, fade, cut; in vec3 vW; out vec4 fragColor;
       vec2 tc(float id) { return vec2((mod(id, 128.0) + 0.5) / 128.0, (floor(id / 128.0) + 0.5) / 64.0); }
       void main() { vec3 ro = (inv * vec4(cameraPosition, 1.0)).xyz / um, rd = normalize((inv * vec4(vW, 1.0)).xyz / um - ro); vec3 o = ro / egg, d = rd / egg; float a = dot(d, d), b = dot(o, d), c = dot(o, o) - 1.0, disc = b * b - a * c; if (disc < 0.0) discard;
-        float s = sqrt(disc), t0 = max((-b - s) / a, 0.0), t1 = (-b + s) / a; vec4 acc = vec4(0.0); float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        float s = sqrt(disc), t0 = max((-b - s) / a, 0.0), t1 = (-b + s) / a; vec4 acc = vec4(0.0); float jit = 0.5 + 0.12 * (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5);
         for (int k = 0; k < 300; k++) { float t = t0 + (float(k) + jit) * stepU; if (t > t1 || acc.a > 0.96) break; vec3 p = ro + rd * t; if (cut > 0.5 && p.z > 0.0) continue; vec3 uvw = (p + box) / (2.0 * box);
           float b1 = 1e9, b2 = 1e9, i1 = -1.0; vec3 s1 = vec3(0.0), s2 = vec3(0.0); float h1 = 0.0;
           for (int q = 0; q < NQ; q++) { vec3 off = q == 0 ? vec3(0.0) : q == 1 ? vec3(1.0, 0.0, 0.0) : q == 2 ? vec3(-1.0, 0.0, 0.0) : q == 3 ? vec3(0.0, 1.0, 0.0) : q == 4 ? vec3(0.0, -1.0, 0.0) : q == 5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 0.0, -1.0);
@@ -477,11 +482,11 @@ const CV = (() => { const H = IS_HEADSET ? 5 : 4, X0 = EGGR.x + 4, Y0 = EGGR.y +
             if (dd < b1) { b2 = b1; s2 = s1; b1 = dd; s1 = st.xyz; i1 = id; h1 = st.w; } else if (dd < b2) { b2 = dd; s2 = st.xyz; } }
           if (i1 < 0.0) continue; float dist = sqrt(b1); if (dist > h1) continue;
           float wall = b2 > 1e8 ? 9.0 : (b2 - b1) / (2.0 * max(length(s1 - s2), 0.01)); float qn = length(p / egg); float apical = (1.0 - qn) * min(egg.y, egg.z); wall = min(wall, apical * 1.3);
-          vec4 pc = texture(tPal, tc(i1)); float mem = 1.0 - smoothstep(0.12, 0.55, wall), nuc = 1.0 - smoothstep(2.4, 3.2, dist), base = smoothstep(h1 - 2.5, h1, dist);
-          float g = fract(sin(dot(floor(p * 0.9), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-          vec3 col = pc.rgb * (0.55 + 0.25 * g); float al = 0.035;
-          col = mix(col, mix(pc.rgb, vec3(1.0), 0.35) * 0.95, nuc); al += 0.05 * nuc;
-          col = mix(col, mix(pc.rgb, vec3(1.0), 0.6) * 1.2, mem); al += 0.55 * mem; al += 0.25 * base; al *= pc.a;
+          vec4 pc = texture(tPal, tc(i1)); float mem = 1.0 - smoothstep(0.3, 0.95, wall), nuc = 1.0 - smoothstep(2.4, 3.2, dist), base = smoothstep(h1 - 2.5, h1, dist);
+          
+          vec3 col = pc.rgb * vec3(0.62, 0.6, 0.56); float al = 0.03;
+          col = mix(col, pc.rgb * vec3(0.78, 0.84, 0.95), nuc); al += 0.06 * nuc;
+          col = mix(col, mix(pc.rgb, vec3(1.0), 0.25), mem); al += 0.4 * mem; al += 0.25 * base; al *= pc.a;
           al = 1.0 - pow(1.0 - clamp(al, 0.0, 1.0), stepU / 0.8); acc.rgb += (1.0 - acc.a) * col * al; acc.a += (1.0 - acc.a) * al; }
         if (acc.a < 0.004) discard; fragColor = vec4(acc.rgb / acc.a, acc.a * fade); }` });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), mat); mesh.scale.copy(EGGR).multiplyScalar(UM * 1.004); mesh.renderOrder = 4; mesh.visible = false; FLY.add(mesh);
@@ -510,6 +515,8 @@ const CV = (() => { const H = IS_HEADSET ? 5 : 4, X0 = EGGR.x + 4, Y0 = EGGR.y +
     if (key !== lastKey && (frameN % (IS_HEADSET ? 6 : 4) === 0 || Math.abs(parseFloat(lastKey) - m * 4) > 20 || !lastKey)) { lastKey = key; update(src); } }
   for (const [id, get] of [["early", () => window.DM_CELLS_A], ["morph", () => window.DM_CELLS_B]]) { const ph = PHASES.find(p => p.id === id); if (!ph) continue; const orig = ph.draw, ex = ph.exit; ph.draw = (m, dt) => { const out = orig(m, dt); step(get(), m); return out; }; ph.exit = () => { mesh.visible = false; if (ex) ex(); }; }
   return { mesh, update, showList, hide: () => { mesh.visible = false; } }; })();
+// ---------- the end: what the larva becomes (the program follows the embryo, where the cells can be watched; what comes next is told, not drawn) ----------
+{ const ph = PHASES.find(p => p.id === "morph"), orig = ph.draw; ph.draw = (m, dt) => { const out = orig(m, dt); if (m >= 1290) out.text = (out.text || "") + " What comes next: this maggot feeds and grows for about four days through three larval stages, to about 5 mm; then its skin hardens into a pupal case, and inside, over about four days, most of its body is broken down and the adult fly, wings and all, is built from small groups of cells (the imaginal discs) set aside in the embryo you just watched. The fly comes out about nine days after the egg was laid."; return out; }; }
 // ---------- mixed reality: the egg lies on your floor about 3 m in front of you, side on; the panel stands to your left ----------
 const MRS = { on: false, placed: false };
 function placeInRoom() { const head = camera.getWorldPosition(V3()), f = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(); FLY.position.set(head.x + f.x * 3.2, EGGR.y * UM * 1.04, head.z + f.z * 3.2); FLY.rotation.set(0, Math.atan2(f.x, f.z) + Math.PI / 2, 0); MRS.placed = true; placePanel(); }
