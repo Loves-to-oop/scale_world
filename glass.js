@@ -1,4 +1,4 @@
-// glass.js -- a glass of water at 10,000 times life size, in mixed reality on your floor: a drinking glass 183 µm tall (1.83 m here) full of water, and
+// glass.js -- a glass of water at 10,000 times life size, in mixed reality on your floor: a drinking glass 244 µm tall (2.44 m here) full of water, and
 // what gets into it over three days: one bacterium from the tap, dust with bacterial spores, a skin flake with staphylococci, mould spores, a droplet of
 // saliva with streptococci, a yeast, a green alga and an amoeba's cyst; and how each of them reproduces. Built into glass.html by build.py.
 //
@@ -45,11 +45,12 @@ function drawPanel(st, m) { const key = st.title + "|" + st.text + "|" + Math.ro
 const MSG = document.createElement("div"); MSG.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;background:rgba(10,14,20,.9);color:#e8eef4;font:15px/1.5 -apple-system,Helvetica,sans-serif;padding:9px 16px;border-radius:10px;display:none;max-width:70vw"; document.body.appendChild(MSG); let msgT = 0;
 function say(s, sec = 6) { MSG.textContent = s; MSG.style.display = renderer.xr.isPresenting ? "none" : "block"; msgT = sec; }
 // ---------- the glass and the water ----------
-// A plain tumbler 183 µm tall (1.83 m here), 124 µm across at the foot widening to 140 µm at the rim, its wall 6 µm thick and its base 15 µm thick.
-// Filled to 155 µm at the wall: about 1.9 nanolitres. At this size surface tension beats gravity a thousand times over (the Bond number is about 0.0006),
-// so the water's surface isn't flat: it is a spherical bowl meeting the clean glass at about 30°, its middle 36 µm lower than its edge.
-const GH = 1.83, GBOT = 0.15, GWALL = 0.06, GWL = 1.55, GCA = 30 * Math.PI / 180;
-const Rout = y => 0.62 + 0.08 * (y / GH), Rin = y => Rout(y) - GWALL;
+// A plain tumbler 244 µm tall (2.44 m here, 8 ft, under a 10 ft ceiling), 166 µm across at the foot widening to 186 µm at the rim, its wall 6 µm thick and its base 15 µm thick.
+// Filled to 207 µm at the wall: about 3.4 nanolitres. At this size surface tension beats gravity a thousand times over (the Bond number is about 0.001),
+// so the water's surface isn't flat: it is a spherical bowl meeting the glass at about 30° (an ordinary glass; a perfectly clean one is wetted almost flat against the wall and the bowl
+// would be deeper still), its middle 49 µm lower than its edge.
+const GH = 2.44, GBOT = 0.15, GWALL = 0.06, GWL = 2.07, GCA = 30 * Math.PI / 180;
+const Rout = y => 0.83 + 0.1 * (y / GH), Rin = y => Rout(y) - GWALL;
 const MEN = (() => { const r = Rin(GWL), Rc = r / Math.cos(GCA), sag = Rc - Math.sqrt(Rc * Rc - r * r); return { r, Rc, sag, y0: GWL - sag }; })();
 // the water's surface height at distance rho from the axis, and its upward normal there
 const yS = rho => MEN.y0 + MEN.Rc - Math.sqrt(Math.max(0, MEN.Rc * MEN.Rc - Math.min(rho, MEN.r) ** 2));
@@ -237,7 +238,7 @@ const liss = (sd, t, ax, ay, az, w, out) => out.set(ax * Math.sin(w * t * (0.9 +
 const brown = (sd, t, amp, out) => out.set(amp * (Math.sin(t * 1.7 + sd) * 0.6 + Math.sin(t * 4.3 + 2 * sd) * 0.4), amp * 0.7 * (Math.sin(t * 2.3 + 3 * sd) * 0.6 + Math.sin(t * 5.1 + sd) * 0.4), amp * (Math.sin(t * 1.9 + 4 * sd) * 0.6 + Math.sin(t * 3.7 + 5 * sd) * 0.4));
 // ---------- falling in: through the air at its settling speed (Stokes' law), onto the surface; then floating, or sinking to the bottom ----------
 // speeds here are 10,000 times the real ones: in air a 12 µm grain falls about 1.2 cm/s (115 m/s here), so arrivals are shown in slow motion
-// each starts near your ceiling (2.9 m here; the glass's rim is at 1.83 m) and drifts on the room's air as it settles, so its path sways; the heavier and
+// each starts near your ceiling (2.9 m here; the glass's rim is at 2.44 m) and drifts on the room's air as it settles, so its path sways; the heavier and
 // faster it falls, the straighter
 const Y_TOP = 2.9;
 function fallState(ev, m, out) { if (m < ev.t) return null; const s = (m - ev.t) * 60, ys = yS(Math.hypot(ev.x, ev.z)), sHit = (Y_TOP - ys - ev.r) / ev.vAir, yb = GBOT + ev.r;
@@ -446,7 +447,7 @@ const pace = f => { for (let k = 1; k < PACE.length; k++) if (f <= PACE[k][0]) r
 function simRate(p) { const e = 0.0005, a = Math.max(0, p - e), b = Math.min(1, p + e); return (pace(b) - pace(a)) / (b - a) * 60 / PLAY_SECONDS * SPEEDS[PLAY.si]; }
 // ---------- what is happening, in plain words ----------
 const WORDS = [
-  [EV.dust.t - 0.00005, "Fresh from the tap", "Tap water is clean but not sterile: it carries roughly 1,000 to 100,000 bacteria per millilitre, mostly ones that live in the slime lining the pipes, which the chlorine slows but doesn't kill. This glass holds 1.9 nanolitres, so it gets less than one on average: this one got one, a Pseudomonas, a rod 2 µm long (2 cm here), swimming about 25 µm a second (25 cm/s here) by spinning its flagellum. Above it the room's air carries dust, skin flakes, spores and droplets, slowly settling. (A real drop this small would dry up in seconds; this glass stands in air saturated with water, like a lab's humid chamber.)"],
+  [EV.dust.t - 0.00005, "Fresh from the tap", "Tap water is clean but not sterile: it carries roughly 1,000 to 100,000 bacteria per millilitre, mostly ones that live in the slime lining the pipes, which the chlorine slows but doesn't kill. This glass holds 3.4 nanolitres, so it gets less than one on average: this one got one, a Pseudomonas, a rod 2 µm long (2 cm here), swimming about 25 µm a second (25 cm/s here) by spinning its flagellum. Above it the room's air carries dust, skin flakes, spores and droplets, slowly settling. (A real drop this small would dry up in seconds; this glass stands in air saturated with water, like a lab's humid chamber.)"],
   [bottomTime(EV.dust) + 0.002, "Dust falls in", "A grain of quartz 12 µm across. In air it falls about 1.2 cm a second, 115 m/s here, so it is shown slowed down several hundred times. It carries three Bacillus spores: cells packed into a tough, glassy coat, able to wait for years for water and food. In the water it sinks to the bottom in under a second."],
   [EV.flake.t - 0.0001, "The tap bacterium swims", "Bacteria in water mostly don't drift: this one swims in straight runs, reverses and turns. At its size water feels as thick as honey does to you: when it stops spinning its flagellum it stops dead within a millionth of a metre."],
   [44, "A flake of skin", "You shed tens of thousands of dead skin cells a minute; much of house dust is skin. This one is a single flat cell 35 µm across but under 1 µm thick, drifting down at about 2 mm a second. Its oily surface keeps it floating for a while. On it ride a few Staphylococcus epidermidis, the commonest bacterium on human skin: spheres 1 µm across in grape-like bunches."],

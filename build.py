@@ -1116,7 +1116,7 @@ GL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A gla
 i0, i1 = GL.index('<div id="intro">'), GL.index('<button id="vr">')
 GL = GL[:i0] + """<div id="intro"><div class="card">
   <h1>A glass of water, 10,000 times life size</h1>
-  <p>A drinking glass 183 µm tall, smaller than the dot on this i, stands on your floor 1.83 m tall, filled with water: 1.9 nanolitres. A micrometre is
+  <p>A drinking glass 244 µm tall, about the size of the dot on this i, stands on your floor 2.44 m tall (8 ft), filled with water: 3.4 nanolitres. A micrometre is
   a centimetre here, so a bacterium is a pebble 1 to 2 cm long, a yeast a 4 cm egg, an amoeba a puddle of jelly 30 cm across. Watch three days: what
   gets into the water, and how each kind of microbe multiplies. One bacterium came with the tap water; then a dust grain with bacterial spores, a flake
   of skin with staphylococci, mould spores, a droplet of saliva with streptococci, a yeast, a green alga and an amoeba's cyst drift down from the air.
