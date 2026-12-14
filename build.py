@@ -1089,6 +1089,25 @@ EL = EL[:i0] + """<div id="intro"><div class="card">
 (HERE / "elegans.html").write_text(EL.replace("__THREE__", three).replace("__SCENE__", (HERE / "elegans.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote elegans.html")
 
+# The fruit fly Drosophila melanogaster developing at 10,000 times life size on your floor, from the fertilized egg to the adult fly (mixed reality)
+DM = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A fruit fly develops, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
+i0, i1 = DM.index('<div id="intro">'), DM.index('<button id="vr">')
+DM = DM[:i0] + """<div id="intro"><div class="card">
+  <h1>A fruit fly develops, 10,000 times life size</h1>
+  <p>The egg of <i>Drosophila melanogaster</i> is half a millimetre long; here it is 5 m, lying on your floor. Watch it from fertilization to the adult fly
+  (about ten days at 25 °C): the nuclei dividing thirteen times without cells, moving to the surface and becoming about 6,000 cells, the body plan written in
+  stripes of gene activity, gastrulation, the germband stretching and shrinking back, the embryo closing and hatching as a larva; the larva growing through
+  three stages to about 5 mm (50 m here); the pupa, and inside it metamorphosis; and the adult fly, 25 m here.</p>
+  <p>The blastoderm, where the body plan is laid down, is one real embryo measured nucleus by nucleus with the activity of its patterning genes; the other
+  stages are drawn from the published anatomy and timetable, and say so.</p>
+  <p><b>Mixed reality</b> (Quest 3): <b>A</b> play/pause, right stick: through time, left stick: speed, <b>B</b>: next gene stain, left stick click: cut open.</p>
+  <p>On a screen: drag to walk round, wheel to zoom, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>G</kbd> gene stain, <kbd>K</kbd> cut open.</p>
+  <p class="dim">Data: BDTNP Virtual Embryo (Fowlkes et al. 2008). Stages and times: Campos-Ortega &amp; Hartenstein; FlyBase. Click to begin.</p>
+</div></div>
+""" + DM[i1:]
+(HERE / "drosophila.html").write_text(DM.replace("__THREE__", three).replace("__SCENE__", (HERE / "drosophila.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote drosophila.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
