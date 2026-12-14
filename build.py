@@ -1102,7 +1102,7 @@ DM = DM[:i0] + """<div id="intro"><div class="card">
   stages are drawn from the published anatomy and timetable, and say so.</p>
   <p><b>Mixed reality</b> (Quest 3): <b>A</b> play/pause, right stick: through time, left stick: speed, <b>B</b>: next gene stain, left stick click: cut open.</p>
   <p>On a screen: drag to walk round, wheel to zoom, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>G</kbd> gene stain, <kbd>K</kbd> cut open.</p>
-  <p class="dim">Data: BDTNP Virtual Embryo (Fowlkes et al. 2008). Stages and times: Campos-Ortega &amp; Hartenstein; FlyBase. Click to begin.</p>
+  <p class="dim">Data: BDTNP Virtual Embryo (Fowlkes et al. 2008). The adult fly is a micro-CT scan of a real female (Katsamenis, De Boose, Wijnen &amp; Thielens, Zenodo 14838021, CC BY 4.0). Stages and times: Campos-Ortega &amp; Hartenstein; FlyBase. Click to begin.</p>
 </div></div>
 """ + DM[i1:]
 (HERE / "drosophila.html").write_text(DM.replace("__THREE__", three).replace("__SCENE__", (HERE / "drosophila.js").read_text(encoding="utf-8")), encoding="utf-8")
