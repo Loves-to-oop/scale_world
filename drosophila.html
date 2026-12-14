@@ -53276,6 +53276,7 @@ registerPhase({ id: "early", m0: 0, m1: 180, p0: 0, p1: 0.3, group: G, draw, ent
     // the halo fades as the nuclei crowd at the surface and the cells form round them
     HALO.material.size = (m < 100 ? 12 : lerpN(12, 6, sstep(m, 100, 140))) * UM; HALO.material.opacity = 0.35 * (m < 140 ? 1 : 1 - sstep(m, 140, 160)); hg.attributes.position.needsUpdate = true; hg.setDrawRange(0, n); HALO.visible = n > 0 && HALO.material.opacity > 0.01; return out; }; }
 
+window.DM_A = { NUC, YOLK, POLE, PRO, CELLS, CHORION, EA_END, EA_CELL0, EA_CELL1 };
 }
 // ---------- from the end of the film to hatching (330 to 1320 minutes after fertilization, 25 °C), cell by cell. Stages and times after Bownes (1975),
 // Campos-Ortega & Hartenstein (1997) and the FlyBase stage table: stage 11 (5:20-7:20, germband extended, segment grooves, neuroblasts, tracheal pits),
@@ -53531,6 +53532,7 @@ registerPhase({ id: "early", m0: 0, m1: 180, p0: 0, p1: 0.3, group: G, draw, ent
     : m < 250 ? ["The germband stretches", "Filmed. The belly and side tissue that will make the body segments (the germband) lengthens and narrows as its cells slip in between each other (intercalation); its back end is pushed round the rear pole and up over the back, carrying the pole cells and the posterior gut pocket with it."]
     : m < 300 ? ["Germband extension", "Filmed. The germband now reaches far up the back. Under the belly's surface, neuroblasts (the stem cells of the nervous system) drop in from the cell layer in rows; the mesoderm spreads as a layer inside."]
     : ["The germband fully extended", "Filmed. Stage 10: the germband reaches about two thirds of the way along the back. Cells divide in groups (mitotic domains), each group on its own schedule. The film ends at about 5 h 30; from here the embryo is drawn from its anatomy, still cell by cell."];
+  window.DM_FILM = { S, ok: () => FILM.ok };
   let shown = false;
   registerPhase({ id: "film", m0: T0, m1: T0 + NFR - 1, p0: 0.3, p1: 0.55, group: FG,
     draw(m, dt) { const [title, text] = words(m); if (!FILM.ok) { CV.hide(); return { title, text: FILM.err ? "The film could not be loaded (" + FILM.err + ")." : "Loading the film (7 MB)…" }; } CV.showList(sitesAt(m), !shown); shown = true; return { title, text, sub: `filmed · ${S.length} nuclei tracked` }; },
@@ -53591,6 +53593,50 @@ const CV = (() => { const H = IS_HEADSET ? 5 : 4, X0 = EGGR.x + 4, Y0 = EGGR.y +
     if (key !== lastKey && (frameN % (IS_HEADSET ? 6 : 4) === 0 || Math.abs(parseFloat(lastKey) - m * 4) > 20 || !lastKey)) { lastKey = key; update(src); } }
   for (const [id, get] of [["early", () => window.DM_CELLS_A], ["morph", () => window.DM_CELLS_B]]) { const ph = PHASES.find(p => p.id === id); if (!ph) continue; const orig = ph.draw, ex = ph.exit; ph.draw = (m, dt) => { const out = orig(m, dt); step(get(), m); return out; }; ph.exit = () => { mesh.visible = false; if (ex) ex(); }; }
   return { mesh, update, showList, hide: () => { mesh.visible = false; } }; })();
+// ---------- labels in the scene: a few names with thin pointer lines to the thing they name (a nucleus, a yolk granule, a cell...), so each stage says
+// what you are looking at; and while the nuclei divide, what is happening ----------
+const LBL = (() => { const G = new THREE.Group(); scene.add(G); const pool = [];
+  function make() { const c = document.createElement("canvas"); c.width = 2048; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); sp.renderOrder = 60; sp.center.set(0, 0.5);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3()]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false })); ln.renderOrder = 59;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, toneMapped: false })); dot.renderOrder = 61;
+    G.add(sp, ln, dot); return { c, t, sp, ln, dot, txt: "" }; }
+  function text(L, s) { if (L.txt === s) return; L.txt = s; const g = L.c.getContext("2d"); g.clearRect(0, 0, 2048, 128); g.font = "600 60px -apple-system, Helvetica, sans-serif"; const w = Math.min(2040, g.measureText(s).width + 44);
+    g.fillStyle = "rgba(10,14,20,0.82)"; g.beginPath(); g.roundRect(2, 14, w, 100, 22); g.fill(); g.fillStyle = "#ffffff"; g.fillText(s, 22, 84); L.t.needsUpdate = true; L.w = w / 2048; }
+  // items: { text, at (world point or null for a caption), off (world offset of the label from the point) }
+  function show(items) { while (pool.length < items.length) pool.push(make()); const cam = camera.position, k = renderer.xr.isPresenting ? 1 : Math.max(0.6, Math.min(3, orbit.dist / 6));
+    pool.forEach((L, i) => { const it = items[i], on = !!it; L.sp.visible = L.ln.visible = L.dot.visible = on; if (!on) return; text(L, it.text);
+      const h = 0.3 * k, pos = it.at ? it.at.clone().add(it.off) : it.pos; L.sp.position.copy(pos); L.sp.scale.set(h * 16, h, 1); L.sp.center.set(it.at ? 0 : L.w / 2, 0.5);
+      L.ln.visible = L.dot.visible = !!it.at; if (it.at) { const a = L.ln.geometry.attributes.position; a.setXYZ(0, it.at.x, it.at.y, it.at.z); a.setXYZ(1, pos.x, pos.y, pos.z); a.needsUpdate = true; L.ln.geometry.computeBoundingSphere(); L.dot.position.copy(it.at); L.dot.scale.setScalar(0.018 * k); } }); }
+  return { show, hide: () => show([]) }; })();
+{ const _m = new THREE.Matrix4(), _p = V3(), _c = V3(), up = V3(0, 1, 0);
+  // the instance of an instanced mesh facing the camera most squarely (kept while it stays in view, so the pointer doesn't hop about)
+  const keep = {};
+  function facing(key, im, n, lift = 0) { const camL = FLY.worldToLocal(camera.position.clone()), N = Math.min(n, im.count); if (!N) return null; let k = keep[key];
+    const score = i => { im.getMatrixAt(i, _m); _p.setFromMatrixPosition(_m); const r = Math.hypot(_p.x / EGGR.x, _p.y / EGGR.y, _p.z / EGGR.z) / UM; const d = _c.copy(camL).sub(_p).normalize(), o = _p.clone().normalize(); return o.dot(d) + 0.3 * r - 0.6 * Math.abs(_p.x / UM / EGGR.x); };
+    if (k === undefined || k >= N || score(k) < 0.4) { let best = -9; k = 0; for (let i = 0; i < N; i += Math.max(1, Math.floor(N / 400))) { const s = score(i); if (s > best) { best = s; k = i; } } keep[key] = k; }
+    im.getMatrixAt(k, _m); _p.setFromMatrixPosition(_m); return im.parent.localToWorld(_p.clone().addScaledVector(up, lift)); }
+  const offFrom = (at, d = 0.7) => { const c = FLY.getWorldPosition(V3()), o = at.clone().sub(c).setY(0).normalize().multiplyScalar(d * 0.5); o.y = d; return o; };
+  const capPos = () => FLY.getWorldPosition(V3()).add(V3(0, EGGR.y * UM + 1.1, 0));
+  const pw = n => n.toLocaleString("en-US");
+  function earlyLabels(m) { const A = window.DM_A; if (!A) return []; const it = [], E = A.EA_END;
+    if (m < E[1]) { const pr = facing("pro", A.PRO, 3); if (pr) it.push({ text: "the two nuclei (one from the egg, one from the sperm)", at: pr, off: offFrom(pr, 0.9) }); }
+    else if (m < A.EA_CELL0 + 6) { const nu = facing("nuc", A.NUC, A.NUC.count); if (nu) it.push({ text: m < E[9] ? "nucleus (holds the DNA)" : "nucleus, now at the surface", at: nu, off: offFrom(nu, 0.8) }); }
+    else { const ce = facing("cell", A.CELLS, A.CELLS.count); if (ce) it.push({ text: "one cell: its outline is its membrane", at: ce, off: offFrom(ce, 0.8) }); }
+    const yo = facing("yolk", A.YOLK, A.YOLK.count); if (yo && m < A.EA_CELL0) { const o = offFrom(yo, 1.6); o.y = -0.25; it.push({ text: "yolk granule (food stored by the mother)", at: yo, off: o }); }
+    if (m >= E[9] - 4 && A.POLE.count > 0) { const po = facing("pole", A.POLE, A.POLE.count); if (po) it.push({ text: "pole cells (will become eggs or sperm)", at: po, off: offFrom(po, 0.6) }); }
+    // the caption over the egg: which division is happening, or why there are no cells yet
+    for (let k = 1; k <= 13; k++) if (m >= E[k] - 0.5 && m < E[k] + 3) { it.push({ text: `the nuclei are dividing: ${pw(2 ** (k - 1))} become ${pw(2 ** k)}`, pos: capPos() }); return it; }
+    if (m >= E[1] && m < A.EA_CELL0) it.push({ text: "one big cell, many nuclei: no walls between them yet", pos: capPos() });
+    else if (m >= A.EA_CELL0 && m < A.EA_CELL1) it.push({ text: "walls (membranes) growing in between the nuclei: making 6,000 cells", pos: capPos() });
+    return it; }
+  function filmLabels(m) { const F = window.DM_FILM; if (!F || !F.ok() || !F.S.length) return []; const camL = FLY.worldToLocal(camera.position.clone()).divideScalar(UM); let k = keep.fs, S = F.S;
+    const sc = i => { const q = S[i], p = V3(q.x, q.y, q.z), d = camL.clone().sub(p).normalize(); return p.clone().normalize().dot(d) - 0.6 * Math.abs(q.x / EGGR.x); };
+    if (k === undefined || k >= S.length || sc(k) < 0.4) { let b = -9; k = 0; for (let i = 0; i < S.length; i += 13) { const s = sc(i); if (s > b) { b = s; k = i; } } keep.fs = k; }
+    const at = FLY.localToWorld(V3(S[k].x, S[k].y, S[k].z).multiplyScalar(UM)); return [{ text: "one cell: its outline is its membrane", at, off: offFrom(at, 0.8) }]; }
+  for (const [id, fn] of [["early", earlyLabels], ["film", filmLabels]]) { const ph = PHASES.find(p => p.id === id); if (!ph) continue; const orig = ph.draw, ex = ph.exit;
+    ph.draw = (m, dt) => { const out = orig(m, dt); LBL.show(fn(m)); return out; }; ph.exit = () => { LBL.hide(); if (ex) ex(); }; }
+  for (const ph of PHASES) if (ph.id !== "early" && ph.id !== "film") { const ex = ph.enter; ph.enter = () => { LBL.hide(); if (ex) ex(); }; } }
 // ---------- the end: what the larva becomes (the program follows the embryo, where the cells can be watched; what comes next is told, not drawn) ----------
 { const ph = PHASES.find(p => p.id === "morph"), orig = ph.draw; ph.draw = (m, dt) => { const out = orig(m, dt); if (m >= 1290) out.text = (out.text || "") + " What comes next: this maggot feeds and grows for about four days through three larval stages, to about 5 mm; then its skin hardens into a pupal case, and inside, over about four days, most of its body is broken down and the adult fly, wings and all, is built from small groups of cells (the imaginal discs) set aside in the embryo you just watched. The fly comes out about nine days after the egg was laid."; return out; }; }
 // ---------- mixed reality: the egg lies on your floor about 3 m in front of you, side on; the panel stands to your left ----------
