@@ -1111,6 +1111,28 @@ DM = DM[:i0] + """<div id="intro"><div class="card">
 (HERE / "drosophila.html").write_text(DM.replace("__THREE__", three).replace("__SCENE__", (HERE / "drosophila.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote drosophila.html")
 
+# A glass of water at 10,000 times life size on your floor, and the microbes that get into it and multiply over three days (mixed reality)
+GL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A glass of water, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
+i0, i1 = GL.index('<div id="intro">'), GL.index('<button id="vr">')
+GL = GL[:i0] + """<div id="intro"><div class="card">
+  <h1>A glass of water, 10,000 times life size</h1>
+  <p>A drinking glass 183 µm tall, smaller than the dot on this i, stands on your floor 1.83 m tall, filled with water: 1.9 nanolitres. A micrometre is
+  a centimetre here, so a bacterium is a pebble 1 to 2 cm long, a yeast a 4 cm egg, an amoeba a puddle of jelly 30 cm across. Watch three days: what
+  gets into the water, and how each kind of microbe multiplies. One bacterium came with the tap water; then a dust grain with bacterial spores, a flake
+  of skin with staphylococci, mould spores, a droplet of saliva with streptococci, a yeast, a green alga and an amoeba's cyst drift down from the air.
+  Bacteria split in two, a yeast buds, the mould grows threads and brushes of new spores, the alga divides inside its own wall, the amoeba eats bacteria
+  and splits.</p>
+  <p>Sizes, speeds and ways of dividing follow the microbiology; the arrival times are a plausible story, not a measurement. Arrivals are shown in slow
+  motion (a dust grain falls 2 m here in a fiftieth of a second), growth in time-lapse, swimming at its real speed. At this size water's surface tension
+  beats gravity, so the water's surface is a curved bowl. (A real drop this small would dry up in seconds: this glass stands in air saturated with water.)</p>
+  <p><b>Mixed reality</b> (Quest 3): the glass stands on your floor in front of you; walk round it and crouch to look in. <b>A</b> play/pause, right stick: through time, left stick: speed, <b>B</b>: labels on/off.</p>
+  <p>On a screen: drag to walk round, wheel to zoom, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>[</kbd><kbd>]</kbd> speed, <kbd>L</kbd> labels.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + GL[i1:]
+(HERE / "glass.html").write_text(GL.replace("__THREE__", three).replace("__SCENE__", (HERE / "glass.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote glass.html")
+
 # Machines ancient and modern, life size and working, in your room (mixed reality)
 TC = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Machines ancient and modern, in your room</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = TC.index('<div id="intro">'), TC.index('<button id="vr">')
