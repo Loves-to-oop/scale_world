@@ -1065,6 +1065,31 @@ BG = BG[:i0] + """<div id="intro"><div class="card">
 (HERE / "burgess.html").write_text(BG.replace("__THREE__", three).replace("__SCENE__", (HERE / "burgess.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote burgess.html")
 
+# A lake shore in Torridon, Scotland, about 1.0 billion years ago: your room is a module of a field station on the shore (mixed reality)
+TD = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Torridon, 1.0 billion years ago: the earliest freshwater eukaryotes</title>").replace("background:#c8d4d8", "background:#1a2630")
+i0, i1 = TD.index('<div id="intro">'), TD.index('<button id="vr">')
+TD = TD[:i0] + """<div id="intro"><div class="card">
+  <h1>Torridon, about 1.0 billion years ago</h1>
+  <p>North-west Scotland, then part of Laurentia in the southern tropics or subtropics. A lake lies in a valley cut into hills of Lewisian gneiss, already
+  billions of years old. Its grey muds became the Diabaig Formation, and phosphate nodules in them preserved some of the earliest eukaryotes known from
+  fresh water: round cells with thick layered walls, cell clusters, and <i>Bicellum</i>, a ball of cells wrapped in long cells. There are no plants, no animals,
+  no soil: the only life you can see is the microbial mats and crusts on the wet ground. The day is about 19 hours long; the Sun is about 8% dimmer; the
+  Moon is a little closer; the air has too little oxygen to breathe.</p>
+  <p>Your room is a module of a field station on the shore. Out of your window: the lake. Through the light lock on your wall: the station's hall, the lab
+  with a microscope that shows the lake's microbes alive at their real sizes, the suit room, and the airlock out onto the shore. Time runs at its real
+  rate; speed it up or slow it down in steps of two.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up): walk into the light lock to go out into the station. Left stick walk, right stick turn (left/right)
+  and time (up: faster, down: slower; click: pause), trigger or <b>A</b>: select (a card; the microscope: next slide), <b>B</b>: close, <b>Y</b> twice: next
+  place, <b>X</b>: comfort vignette, left trigger: labels, left stick click: field guide.</p>
+  <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look, click or <kbd>E</kbd> select, <kbd>[</kbd> <kbd>]</kbd> time slower / faster,
+  <kbd>P</kbd> pause, <kbd>N</kbd> next place, <kbd>G</kbd> field guide, <kbd>H</kbd> labels.</p>
+  <p class="dim">Strother et al. 2011 and 2021; Prave 2002; Wellman &amp; Strother 2015; Stewart 2002; Mitchell &amp; Kirscher 2023. What the cells looked like
+  inside, the lake's exact size and the latitude are reconstructions. Click to begin.</p>
+</div></div>
+""" + TD[i1:]
+(HERE / "torridon.html").write_text(TD.replace("__THREE__", three).replace("__SCENE__", (HERE / "torridon.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote torridon.html")
+
 # A C. elegans embryo at 10,000 times life size on your table, from the zygote to about 355 cells, as filmed (mixed reality)
 EL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A C. elegans embryo, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = EL.index('<div id="intro">'), EL.index('<button id="vr">')
