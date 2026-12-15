@@ -1111,22 +1111,26 @@ DM = DM[:i0] + """<div id="intro"><div class="card">
 (HERE / "drosophila.html").write_text(DM.replace("__THREE__", three).replace("__SCENE__", (HERE / "drosophila.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote drosophila.html")
 
-# A glass of water at 10,000 times life size on your floor, and the microbes that get into it and multiply over three days (mixed reality)
+# A glass of water at 10,000 times life size on your floor: a simulation of the microbes that get into it and multiply, at real rates (mixed reality)
 GL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A glass of water, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = GL.index('<div id="intro">'), GL.index('<button id="vr">')
 GL = GL[:i0] + """<div id="intro"><div class="card">
   <h1>A glass of water, 10,000 times life size</h1>
-  <p>A drinking glass 244 µm tall, about the size of the dot on this i, stands on your floor 2.44 m tall (8 ft), filled with water: 3.4 nanolitres. A micrometre is
-  a centimetre here, so a bacterium is a pebble 1 to 2 cm long, a yeast a 4 cm egg, an amoeba a puddle of jelly 30 cm across. Watch three days: what
-  gets into the water, and how each kind of microbe multiplies. One bacterium came with the tap water; then a dust grain with bacterial spores, a flake
-  of skin with staphylococci, mould spores, a droplet of saliva with streptococci, a yeast, a green alga and an amoeba's cyst drift down from the air.
-  Bacteria split in two, a yeast buds, the mould grows threads and brushes of new spores, the alga divides inside its own wall, the amoeba eats bacteria
-  and splits.</p>
-  <p>Sizes, speeds and ways of dividing follow the microbiology; the arrival times are a plausible story, not a measurement. Arrivals are shown in slow
-  motion (a dust grain falls 2 m here in a fiftieth of a second), growth in time-lapse, swimming at its real speed. At this size water's surface tension
-  beats gravity, so the water's surface is a curved bowl. (A real drop this small would dry up in seconds: this glass stands in air saturated with water.)</p>
-  <p><b>Mixed reality</b> (Quest 3): the glass stands on your floor in front of you; walk round it and crouch to look in. <b>A</b> play/pause, right stick: through time, left stick: speed, <b>B</b>: labels on/off.</p>
-  <p>On a screen: drag to walk round, wheel to zoom, <kbd>Space</kbd> play/pause, <kbd>←</kbd><kbd>→</kbd> time, <kbd>[</kbd><kbd>]</kbd> speed, <kbd>L</kbd> labels.</p>
+  <p>A simulation. A drinking glass 244 µm tall, about the size of the dot on this i, stands on your floor 2.44 m tall (8 ft), holding 3.4 nanolitres of
+  tap water. A micrometre is a centimetre here: a bacterium is 1 to 2 cm, a yeast 5 cm, an amoeba 25 cm.</p>
+  <p>Nothing is scripted. Microbes get in the ways they really do, at measured rates: tap water's own bacteria (10,000-100,000 per mL, so this glass
+  usually starts with none), particles settling out of the room's air through its 174 µm mouth (skin flakes, dust grains, mould spores, yeasts, algae,
+  amoeba cysts, a few of them carrying bacteria), and droplets when you talk, cough or sneeze over it. Each cell grows, divides, moves and dies at its own
+  species' rates, limited by the food actually in the water: plain tap water has very little. In a typical home a glass this small usually catches
+  nothing for days; run it faster to see months.</p>
+  <p>Time runs continuously from when the glass was filled. Halve or double the speed, from half speed to about 12 days a second. Brownian motion,
+  swimming and settling follow the physics (Stokes-Einstein, Stokes). Sources are in the readout and the code. A real drop this small would dry up in
+  seconds, so this glass stands in air saturated with water vapour.</p>
+  <p><b>Mixed reality</b> (Quest 3): the glass stands on your floor in front of you. Left stick ← →: half / double speed; <b>A</b>: pause; <b>B</b>: labels;
+  right trigger: press a button on the instrument board, or point at something for its card.</p>
+  <p>On a screen: drag to walk round, wheel to zoom, <kbd>PgUp</kbd><kbd>PgDn</kbd> look higher or lower, <kbd>Space</kbd> pause, <kbd>[</kbd><kbd>]</kbd>
+  or <kbd>−</kbd><kbd>+</kbd> half / double speed, <kbd>L</kbd> labels, click something for its card; the buttons at the bottom talk, cough or sneeze
+  over the glass, change the room and the light, add juice, or pour a new glass.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + GL[i1:]
