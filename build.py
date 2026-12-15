@@ -1078,14 +1078,14 @@ TD = TD[:i0] + """<div id="intro"><div class="card">
   <p>Your room is a module of a field station on the shore. Out of your window: the lake. Through the light lock on your wall: the station's hall, the lab
   with a microscope that shows the lake's microbes alive at their real sizes, the suit room, and the airlock out onto the shore. Outside, the land goes on
   for ever, made as you go: other lakes, mud flats, dry braided river channels of red sand and gravel, fans of breccia, and the knobbly gneiss hills. Walk,
-  run, wade in and walk the lake bottom in your sealed suit, or take the station's amphibious rover. At the water's edge stands the <b>shrink chamber</b>:
-  step in and stand still, and you are made 10,000 times smaller, onto the mat under a few millimetres of water among the cells, cyanobacteria and the
-  eukaryotes themselves, at their real sizes and speeds. Time runs at its real rate; speed it up or slow it down in steps of two.</p>
+  run, wade in and walk the lake bottom in your sealed suit, or take the station's amphibious rover. In the shallows stands the <b>shrink chamber</b>, a pod
+  whose floor is the mat itself: step in and stand still, and you watch yourself made 10,000 times smaller, until you stand on the mat under its 6 mm of
+  water among the cells, cyanobacteria and the eukaryotes themselves, at their real sizes and speeds. Time runs at its real rate; speed it up or slow it down in steps of two.</p>
   <p><b>Mixed reality</b> (Quest 3, with your room set up): walk into the light lock to go out into the station. Left stick walk (right grip: run), right stick turn (left/right)
   and time (up: faster, down: slower; click: pause), trigger or <b>A</b>: select (a card; the microscope: next slide), <b>B</b>: close, left grip: get in or out
-  of the rover, <b>Y</b> twice: next place (shrunk: back to full size), <b>X</b>: comfort vignette, left trigger: labels, left stick click: field guide.</p>
+  of the rover, <b>Y</b> twice when shrunk: grow back, <b>X</b>: comfort vignette, left trigger: labels, left stick click: field guide.</p>
   <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>Shift</kbd> run), drag to look, click or <kbd>E</kbd> select, <kbd>B</kbd> rover in / out,
-  <kbd>[</kbd> <kbd>]</kbd> time slower / faster, <kbd>P</kbd> pause, <kbd>N</kbd> next place (shrunk: <kbd>N</kbd> or <kbd>R</kbd> twice, back to full size),
+  <kbd>[</kbd> <kbd>]</kbd> time slower / faster, <kbd>P</kbd> pause, <kbd>R</kbd> twice when shrunk: grow back,
   <kbd>G</kbd> field guide, <kbd>H</kbd> labels.</p>
   <p class="dim">Strother et al. 2011 and 2021; Prave 2002; Wellman &amp; Strother 2015; Stewart 2002; Mitchell &amp; Kirscher 2023. What the cells looked like
   inside, the lake's exact size and the latitude are reconstructions. Click to begin.</p>

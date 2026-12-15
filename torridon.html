@@ -22,14 +22,14 @@
   <p>Your room is a module of a field station on the shore. Out of your window: the lake. Through the light lock on your wall: the station's hall, the lab
   with a microscope that shows the lake's microbes alive at their real sizes, the suit room, and the airlock out onto the shore. Outside, the land goes on
   for ever, made as you go: other lakes, mud flats, dry braided river channels of red sand and gravel, fans of breccia, and the knobbly gneiss hills. Walk,
-  run, wade in and walk the lake bottom in your sealed suit, or take the station's amphibious rover. At the water's edge stands the <b>shrink chamber</b>:
-  step in and stand still, and you are made 10,000 times smaller, onto the mat under a few millimetres of water among the cells, cyanobacteria and the
-  eukaryotes themselves, at their real sizes and speeds. Time runs at its real rate; speed it up or slow it down in steps of two.</p>
+  run, wade in and walk the lake bottom in your sealed suit, or take the station's amphibious rover. In the shallows stands the <b>shrink chamber</b>, a pod
+  whose floor is the mat itself: step in and stand still, and you watch yourself made 10,000 times smaller, until you stand on the mat under its 6 mm of
+  water among the cells, cyanobacteria and the eukaryotes themselves, at their real sizes and speeds. Time runs at its real rate; speed it up or slow it down in steps of two.</p>
   <p><b>Mixed reality</b> (Quest 3, with your room set up): walk into the light lock to go out into the station. Left stick walk (right grip: run), right stick turn (left/right)
   and time (up: faster, down: slower; click: pause), trigger or <b>A</b>: select (a card; the microscope: next slide), <b>B</b>: close, left grip: get in or out
-  of the rover, <b>Y</b> twice: next place (shrunk: back to full size), <b>X</b>: comfort vignette, left trigger: labels, left stick click: field guide.</p>
+  of the rover, <b>Y</b> twice when shrunk: grow back, <b>X</b>: comfort vignette, left trigger: labels, left stick click: field guide.</p>
   <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>Shift</kbd> run), drag to look, click or <kbd>E</kbd> select, <kbd>B</kbd> rover in / out,
-  <kbd>[</kbd> <kbd>]</kbd> time slower / faster, <kbd>P</kbd> pause, <kbd>N</kbd> next place (shrunk: <kbd>N</kbd> or <kbd>R</kbd> twice, back to full size),
+  <kbd>[</kbd> <kbd>]</kbd> time slower / faster, <kbd>P</kbd> pause, <kbd>R</kbd> twice when shrunk: grow back,
   <kbd>G</kbd> field guide, <kbd>H</kbd> labels.</p>
   <p class="dim">Strother et al. 2011 and 2021; Prave 2002; Wellman &amp; Strother 2015; Stewart 2002; Mitchell &amp; Kirscher 2023. What the cells looked like
   inside, the lake's exact size and the latitude are reconstructions. Click to begin.</p>
@@ -53146,11 +53146,12 @@ function geoFields(xl, zl, o = GF) { const x = xl + GEO_OX, z = zl + GEO_OZ;
     // ledges and steps where the gneiss's banding comes out (about 4-9 m apart, each a metre or two high), joints, and rough knobbly tops
     const hk = sstep(H, 0.3, 0.8), band = v / 6.5 + 2.2 * vn(u / 40, v / 40, 214), st = band - Math.floor(band), ledge = 1.4 * (sstep(st, 0.68, 0.94) - st); hill += hk * (ledge * (0.6 + 0.8 * vn(u / 23, v / 23, 215)) + 2.4 * sstep(fbm(x / 19, z / 23, 2, 213), 0.4, 0.75) - 1.2 * sstep(1 - Math.abs(2 * vn(u / 31, v / 9, 216) - 1), 0.85, 0.97)); }
   o.H = H; o.L = L; o.R = R; o.ch = ch; o.hs = hs; o.relief = relief; o.y = lerpN(f, hill + f * 0.3, H); return o; }
-// the shrink chamber's spot: on the shore itself, where the wet green mat meets the water (its pad levelled just above the water)
-const SHRINK_AT = { x: -13.5, z: 13, y: 0.28 };
+// the shrink chamber's spot: in the shallows just off the shore, a bottomless pod standing on the green mat under about 6 mm of water (the floor
+// inside it is the mat itself)
+const SHRINK_AT = { x: -19.5, z: 13, y: -0.006 };
 // the ground's height there, with the station's pad levelled and fine roughness on the flats
 function groundY(x, z) { const o = geoFields(x, z); let y = o.y + 0.06 * (vn(x / 3.1, z / 3.1, 79) - 0.5) * sstep(o.y, -0.2, 0.6) * (1 - o.H);
-  const pad = sstep(Math.max(Math.abs(x - 6) - 13, Math.abs(z) - 12), 6, 0), pod = sstep(Math.hypot(x - SHRINK_AT.x, z - SHRINK_AT.z) - 3.2, 2.5, 0); return lerpN(lerpN(y, 0.55, pad), SHRINK_AT.y, pod); }
+  const pad = sstep(Math.max(Math.abs(x - 6) - 13, Math.abs(z) - 12), 6, 0), pod = sstep(Math.hypot(x - SHRINK_AT.x, z - SHRINK_AT.z) - 1.8, 2.6, 0); return lerpN(lerpN(y, 0.55, pad), SHRINK_AT.y, pod); }
 // roughly how far from the water's edge, in metres (negative out in the water): from the height, the lakes' margins shelving a few cm a metre
 const shoreDY = y => y / 0.03;
 function shoreD(x, z) { return shoreDY(groundY(x, z)); }
@@ -53235,12 +53236,12 @@ const TGNEISS = (() => { const W = 1024, r = RNG(151), band = new Float32Array(W
 // two orientations, mixed by a slow noise, and the freshest, wettest mud near the water isn't cracked at all. Sand and gravel are redder in the regions
 // of red arkosic river sands (vertex colour blue). Wave ripples (about 8 cm apart) mark the wet margins and the shallows. Each ring of ground leaves a
 // hole where the finer ring inside it lies (uHole), so they never overlap
-const WET = { value: 0 }, GTIME = { value: 0 };
+const WET = { value: 0 }, GTIME = { value: 0 }, PODU = { value: new THREE.Vector3(SHRINK_AT.x, SHRINK_AT.z, 1.3) };
 function groundMat(key) { const hole = { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) }, m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true }); m.userData.hole = hole; m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { tMac: { value: NOISE2 }, tMud: { value: TMUD.map }, tCr: { value: TCRUST.map }, tGr: { value: TGREEN.map }, tSa: { value: TSAND.map }, tSc: { value: TSCREE.map }, tRo: { value: TGNEISS.map }, bMud: { value: TMUD.bump }, bCr: { value: TCRUST.bump }, bGr: { value: TGREEN.bump }, bSa: { value: TSAND.bump }, bSc: { value: TSCREE.bump }, bRo: { value: TGNEISS.bump }, uWet: WET, uHole: hole, wSkyH: WATERU.skyH, wSkyZ: WATERU.skyZ, wSun: WATERU.sunD, wDay: WATERU.dayK });
+    Object.assign(sh.uniforms, { tMac: { value: NOISE2 }, tMud: { value: TMUD.map }, tCr: { value: TCRUST.map }, tGr: { value: TGREEN.map }, tSa: { value: TSAND.map }, tSc: { value: TSCREE.map }, tRo: { value: TGNEISS.map }, bMud: { value: TMUD.bump }, bCr: { value: TCRUST.bump }, bGr: { value: TGREEN.bump }, bSa: { value: TSAND.bump }, bSc: { value: TSCREE.bump }, bRo: { value: TGNEISS.bump }, uWet: WET, uHole: hole, uPod: PODU, wSkyH: WATERU.skyH, wSkyZ: WATERU.skyZ, wSun: WATERU.sunD, wDay: WATERU.dayK });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aW1; attribute vec2 aW2; varying vec4 vW1; varying vec2 vW2; varying vec3 vGW; varying vec3 vGN;").replace("#include <fog_vertex>", "#include <fog_vertex>\nvW1 = aW1; vW2 = aW2; vGW = (modelMatrix * vec4(transformed, 1.0)).xyz; vGN = normalize(objectNormal);");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-uniform sampler2D tMac, tMud, tCr, tGr, tSa, tSc, tRo, bMud, bCr, bGr, bSa, bSc, bRo; uniform float uWet, wDay; uniform vec4 uHole; uniform vec3 wSkyH, wSkyZ, wSun; float WATK = 0.0; vec3 WATC = vec3(0.0); varying vec4 vW1; varying vec2 vW2; varying vec3 vGW; varying vec3 vGN;
+uniform sampler2D tMac, tMud, tCr, tGr, tSa, tSc, tRo, bMud, bCr, bGr, bSa, bSc, bRo; uniform float uWet, wDay; uniform vec4 uHole; uniform vec3 uPod; uniform vec3 wSkyH, wSkyZ, wSun; float WATK = 0.0; vec3 WATC = vec3(0.0); varying vec4 vW1; varying vec2 vW2; varying vec3 vGW; varying vec3 vGN;
 vec3 rockTri(sampler2D t, vec3 p, vec3 n, float s) { vec3 a = abs(n); a = a / (a.x + a.y + a.z); return texture2D(t, p.zy / s).rgb * a.x + texture2D(t, p.xz / s).rgb * a.y + texture2D(t, p.xy / s).rgb * a.z; }
 float macro(vec2 p) { return texture2D(tMac, p / 140.0).r * 0.6 + texture2D(tMac, p / 47.0).g * 0.3 + texture2D(tMac, p / 13.0).b * 0.1; }
 float crackK(vec2 p, float wt) { return smoothstep(0.38, 0.62, texture2D(tMac, p / 19.0).g * 0.7 + texture2D(tMac, p / 5.3).b * 0.3) * (1.0 - smoothstep(0.35, 0.8, wt)); }
@@ -53249,7 +53250,7 @@ vec2 rotA(vec2 p) { return vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y); }
 vec4 mudTex(sampler2D t, vec2 p) { return mix(texture2D(t, rotA(p) / 2.6), texture2D(t, p.yx / 7.3 + 0.37), mudMix(p)); }
 float ripple(vec2 p, float wt) { vec2 q = rotA(p.yx); float ph = q.x / 0.08 * 6.2832 + 5.0 * texture2D(tMac, p / 3.1).g; return (0.5 + 0.5 * sin(ph)) * smoothstep(0.15, 0.6, wt) * (1.0 - smoothstep(0.85, 1.0, wt) * 0.5) * (1.0 - step(1.4, wt)); }
 float bumpH(vec2 p, float wt) { float rp = ripple(p, wt) * (vW1.w + vW1.x * 0.6 + vW1.z * 0.25); return mix(0.55, mudTex(bMud, p).r, crackK(p, wt)) * vW1.x + texture2D(bCr, p / 3.0).r * vW1.y + texture2D(bGr, p / 3.0).r * vW1.z + texture2D(bSa, p / 2.0).r * vW1.w + texture2D(bSc, p / 3.0).r * vW2.x + rockTri(bRo, vGW, vGN, 6.0).r * vW2.y + rp * 0.35; }`)
-      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vGW.x > uHole.x && vGW.x < uHole.z && vGW.z > uHole.y && vGW.z < uHole.w) discard;")
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vGW.x > uHole.x && vGW.x < uHole.z && vGW.z > uHole.y && vGW.z < uHole.w) discard; if (length(vGW.xz - uPod.xy) < uPod.z) discard;")
       .replace("#include <color_fragment>", `#include <color_fragment>
 { vec2 p = vGW.xz; float red = vColor.b; vec3 sa = texture2D(tSa, p / 2.0).rgb * mix(vec3(1.0), vec3(1.16, 0.8, 0.68), red), sc = texture2D(tSc, p / 3.0).rgb * mix(vec3(1.0), vec3(1.1, 0.86, 0.78), red * 0.8);
   vec3 c = mix(vec3(0.46, 0.44, 0.38), mudTex(tMud, p).rgb, crackK(p, vColor.r)) * vW1.x + texture2D(tCr, p / 3.0).rgb * vW1.y + texture2D(tGr, p / 3.0).rgb * vW1.z + sa * vW1.w + sc * vW2.x + mix(rockTri(tRo, vGW, vGN, 6.0), rockTri(tRo, vGW * 0.31 + 3.7, vGN, 6.0), 0.35) * vW2.y;
@@ -53257,8 +53258,12 @@ float bumpH(vec2 p, float wt) { float rp = ripple(p, wt) * (vW1.w + vW1.x * 0.6 
   WATK = smoothstep(1.4, 1.9, vColor.r); if (WATK > 0.0) { vec3 v = normalize(cameraPosition - vGW); float fr = 0.02 + 0.98 * pow(1.0 - max(v.y, 0.0), 5.0); vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); vec3 sky = mix(wSkyH, wSkyZ, pow(max(r.y, 0.0), 0.5)); float murk = clamp(vColor.r - 2.0, 0.0, 1.0); vec3 body = mix(vec3(0.17, 0.21, 0.14), vec3(0.08, 0.11, 0.08), murk) * wDay; WATC = mix(body, sky, fr) + vec3(1.0, 0.94, 0.84) * pow(max(dot(r, wSun), 0.0), 300.0) * 1.5 * smoothstep(-0.02, 0.05, wSun.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), WATK); } }`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.92, 0.35, min(1.0, max(uWet, vColor.r)) * (0.4 + 0.6 * vW1.z + 0.3 * vW1.y + 0.4 * vW2.y));").replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, WATC, WATK);\n#include <opaque_fragment>")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-{ float wt = vColor.r, d0 = bumpH(vGW.xz, wt), dx = bumpH(vGW.xz + vec2(0.012, 0.0), wt) - d0, dz = bumpH(vGW.xz + vec2(0.0, 0.012), wt) - d0; float m0 = macro(vGW.xz), mx = macro(vGW.xz + vec2(1.5, 0.0)) - m0, mz = macro(vGW.xz + vec2(0.0, 1.5)) - m0, rk = (vW2.y + 0.5 * vW2.x) * smoothstep(40.0, 220.0, length(vViewPosition)); vec3 bn = normalize(vec3(-dx * 2.2 - mx * 9.0 * rk, 1.0, -dz * 2.2 - mz * 9.0 * rk)); vec3 nW = normalize(vGN); vec3 T = normalize(cross(vec3(0.0, 0.0, 1.0), nW)), Bt = cross(nW, T); vec3 nn = normalize(T * bn.x + nW * bn.y + Bt * bn.z); normal = normalize((viewMatrix * vec4(nn, 0.0)).xyz) * (gl_FrontFacing ? 1.0 : -1.0); }`); };
-  m.customProgramCacheKey = () => "tdground" + key; return m; }
+#ifdef FAR_RING
+{ float m0 = macro(vGW.xz), mx = macro(vGW.xz + vec2(1.5, 0.0)) - m0, mz = macro(vGW.xz + vec2(0.0, 1.5)) - m0, rk = vW2.y + 0.5 * vW2.x; vec3 nW = normalize(vGN); vec3 bn = normalize(vec3(-mx * 9.0 * rk, 1.0, -mz * 9.0 * rk)); vec3 T = normalize(cross(vec3(0.0, 0.0, 1.0), nW)), Bt = cross(nW, T); vec3 nn = normalize(T * bn.x + nW * bn.y + Bt * bn.z); normal = normalize((viewMatrix * vec4(nn, 0.0)).xyz) * (gl_FrontFacing ? 1.0 : -1.0); }
+#else
+{ float wt = vColor.r, d0 = bumpH(vGW.xz, wt), dx = bumpH(vGW.xz + vec2(0.012, 0.0), wt) - d0, dz = bumpH(vGW.xz + vec2(0.0, 0.012), wt) - d0; float m0 = macro(vGW.xz), mx = macro(vGW.xz + vec2(1.5, 0.0)) - m0, mz = macro(vGW.xz + vec2(0.0, 1.5)) - m0, rk = (vW2.y + 0.5 * vW2.x) * smoothstep(40.0, 220.0, length(vViewPosition)); vec3 bn = normalize(vec3(-dx * 2.2 - mx * 9.0 * rk, 1.0, -dz * 2.2 - mz * 9.0 * rk)); vec3 nW = normalize(vGN); vec3 T = normalize(cross(vec3(0.0, 0.0, 1.0), nW)), Bt = cross(nW, T); vec3 nn = normalize(T * bn.x + nW * bn.y + Bt * bn.z); normal = normalize((viewMatrix * vec4(nn, 0.0)).xyz) * (gl_FrontFacing ? 1.0 : -1.0); }
+#endif`); };
+  m.customProgramCacheKey = () => "tdground" + key; if (key !== "r0") m.defines = { FAR_RING: 1 }; return m; }
 // a square grid of the ground, made a few rows at a time (so walking and driving never stall): the height, slope and cover of each point, in one pass
 function* groundGridJob(n, x0, z0, s, out, paintWater) { const N = (n + 1) * (n + 1), pos = new Float32Array(N * 3), w1 = new Float32Array(N * 4), w2 = new Float32Array(N * 2), col = new Float32Array(N * 3), Y = new Float32Array(N), FO = new Array(N), sw = {};
   for (let j = 0; j <= n; j++) { for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = x0 + i * s, z = z0 + j * s; Y[k] = groundY(x, z); FO[k] = { H: GF.H, R: GF.R, ch: GF.ch }; } if (j % 6 === 5) yield; }
@@ -53274,7 +53279,7 @@ function* groundGridJob(n, x0, z0, s, out, paintWater) { const N = (n + 1) * (n 
   out.g = g; out.Y = Y; out.n = n; out.x0 = x0; out.z0 = z0; out.s = s; }
 // ---------- the land is made as you go, for ever: four rings of ground round wherever you are (fine near you, coarser further out, to the horizon), each
 // remade in the background when you've moved far enough from its centre; each coarser ring leaves a hole where the finer one inside it lies ----------
-const RINGS = [{ s: IS_HEADSET ? 1.5 : 1, W: 240, re: 50 }, { s: IS_HEADSET ? 10 : 8, W: 1800, re: 350 }, { s: IS_HEADSET ? 32 : 25, W: 7000, re: 1300 }, { s: IS_HEADSET ? 125 : 100, W: 19000, re: 3500 }];
+const RINGS = [{ s: IS_HEADSET ? 1.5 : 1, W: 240, re: 50 }, { s: IS_HEADSET ? 10 : 8, W: 1800, re: 350 }, { s: IS_HEADSET ? 44 : 35, W: 7000, re: 1300 }, { s: IS_HEADSET ? 125 : 100, W: 19000, re: 3500 }];
 RINGS.forEach((R, i) => { R.mesh = new THREE.Mesh(new THREE.BufferGeometry(), groundMat("r" + i)); R.mesh.frustumCulled = false; R.mesh.receiveShadow = true; scene.add(R.mesh); R.c = null; R.rect = null; });
 const GNEAR = RINGS[0];
 const inRing = (R, x, z, m) => R.rect && x > R.rect[0] + m && x < R.rect[2] - m && z > R.rect[1] + m && z < R.rect[3] - m;
@@ -53295,10 +53300,12 @@ vec3 tri(vec3 p, vec3 n, float s) { vec3 a = abs(n); a /= a.x + a.y + a.z; retur
     .replace("#include <color_fragment>", "#include <color_fragment>\n{ vec3 c = mix(tri(vRP, vRN, 2.3), tri(vRP * 1.7 + 3.1, vRN, 2.3), 0.4); float pit = smoothstep(0.62, 0.8, n3(vRP * 31.0)); diffuseColor.rgb *= c * (0.95 - 0.25 * pit) * 0.9; }")
     .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float e = 0.004, f0 = rf(vRP); vec3 g = vec3(rf(vRP + vec3(e, 0, 0)) - f0, rf(vRP + vec3(0, e, 0)) - f0, rf(vRP + vec3(0, 0, e)) - f0) / e; vec3 nw = normalize(vRN); g -= nw * dot(g, nw); vec3 nn = normalize(nw - g * 0.012); normal = normalize((viewMatrix * vec4(nn, 0.0)).xyz); }"); };
 ROCKM.customProgramCacheKey = () => "tdrock";
-const ROCKGEOS = IS_HEADSET ? [rockGeo(7, 1.3, 0.28), rockGeo(7, 4.1, 0.35), rockGeo(6, 7.7, 0.22)] : [rockGeo(14, 1.3, 0.28), rockGeo(14, 4.1, 0.35), rockGeo(12, 7.7, 0.22)];
+// two levels of detail: smooth, detailed stones within about 25 m of you (where you can see their shape), simple ones further out
+const ROCKGEOS = IS_HEADSET ? [rockGeo(5, 1.3, 0.28), rockGeo(5, 4.1, 0.35), rockGeo(5, 7.7, 0.22)] : [rockGeo(8, 1.3, 0.28), rockGeo(8, 4.1, 0.35), rockGeo(7, 7.7, 0.22)], ROCKGEOL = [rockGeo(2, 1.3, 0.28), rockGeo(2, 4.1, 0.35), rockGeo(2, 7.7, 0.22)];
 // pebbles and cobbles: the loose stones of the scree and the fans, drawn as real stones within about 30 m of you
-const PEBN = IS_HEADSET ? 1500 : 5000, PEB = new THREE.InstancedMesh(rockGeo(IS_HEADSET ? 3 : 5, 9.1, 0.3), ROCKM, PEBN); PEB.count = 0; PEB.frustumCulled = false; PEB.castShadow = !IS_HEADSET; PEB.receiveShadow = true; scene.add(PEB);
-const BOULD = ROCKGEOS.map(g => { const m = new THREE.InstancedMesh(g, ROCKM, 900); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; });
+const PEBN = IS_HEADSET ? 1500 : 3500, PEB = new THREE.InstancedMesh(rockGeo(2, 9.1, 0.3), ROCKM, PEBN), PEBL = new THREE.InstancedMesh(rockGeo(0, 9.1, 0.3), ROCKM, PEBN); PEBL.count = 0; PEBL.frustumCulled = false; scene.add(PEBL); PEB.count = 0; PEB.frustumCulled = false; PEB.castShadow = !IS_HEADSET; PEB.receiveShadow = true; scene.add(PEB);
+const BOULD = ROCKGEOS.map(g => { const m = new THREE.InstancedMesh(g, ROCKM, 400); m.count = 0; m.frustumCulled = false; m.castShadow = !IS_HEADSET; m.receiveShadow = true; scene.add(m); return m; });
+const BOULDL = ROCKGEOL.map(g => { const m = new THREE.InstancedMesh(g, ROCKM, 900); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; scene.add(m); return m; });
 // mat curls: a thin crust peeled up at the edges of dried polygons, curled like a potato crisp; dark above, paler beneath
 const CURLGEO = (() => { const n = 9, r = RNG(171), top = [], rad = []; for (let k = 0; k < n; k++) rad.push(0.32 + 0.18 * r()); const pts = (lift, dy) => rad.map((rr, k) => { const a = k / n * 6.283, x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.8, u = x + 0.5; return V3(x, 0.38 * u * u * lift + dy, z * (1 - 0.18 * u)); });
   const T = pts(1, 0.012), B = pts(1, 0), P = [], C = [], I = [], add = (v, c) => { P.push(v.x, v.y, v.z); C.push(...c); return P.length / 3 - 1; }, ct = add(V3(0.05, 0.03, 0), [0.62, 0.6, 0.53]), cb = add(V3(0.05, 0.018, 0), [0.24, 0.25, 0.18]);
@@ -53308,7 +53315,7 @@ const CURLM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.
 const CURLS = new THREE.InstancedMesh(CURLGEO, CURLM, 2400); CURLS.count = 0; CURLS.frustumCulled = false; scene.add(CURLS);
 // gas blisters: the mat domed up over bubbles of oxygen and methane from the mat's own life, glossy, a few cm to 15 cm across
 const BLISTM = new THREE.MeshPhysicalMaterial({ color: 0x5c6a34, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.2, map: TGREEN.map });
-const BLIST = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), BLISTM, 1400); BLIST.count = 0; BLIST.frustumCulled = false; scene.add(BLIST);
+const BLIST = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), BLISTM, 1400); BLIST.count = 0; BLIST.frustumCulled = false; scene.add(BLIST);
 // mat rafts: sheets of mat torn loose by waves (lifted by their trapped gas), drifting in the shallows; flat, irregular, a few dm to 1.5 m
 const RAFTGEO = (() => { const g = new THREE.CircleGeometry(1, 18), p = g.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), r = 0.7 + 0.3 * Math.sin(a * 3 + 1) * Math.cos(a * 5) + 0.15 * Math.sin(a * 9); p.setXY(i, Math.cos(a) * r, Math.sin(a) * r); } g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g; })();
 const RAFTS = new THREE.InstancedMesh(RAFTGEO, new THREE.MeshStandardMaterial({ color: 0xb8c070, roughness: 0.5, map: TGREEN.map, side: THREE.DoubleSide }), 160); RAFTS.count = 0; RAFTS.frustumCulled = false; scene.add(RAFTS);
@@ -53335,7 +53342,9 @@ function* detailJob(cx, cz) { const m4 = new THREE.Matrix4(), q = new THREE.Quat
       for (let k = 0; k < nB && Bl.length < 1400; k++) { const x = x0 + C * hash(ci, cj, 710 + k), z = z0 + C * hash(ci, cj, 760 + k), s = 0.015 + 0.07 * hash(ci, cj, 810 + k) ** 2, y = groundY(x, z); m4.compose(V3(x, y - s * 0.2, z), q.identity(), V3(s, s * 0.55, s * (0.8 + 0.4 * hash(ci, cj, 860 + k)))); Bl.push(m4.clone()); dBl.push([x, y, z, s]); }
       // rafts: on water 0.05 to 1.5 m deep (the mats they tore from grow in the shallows)
       if (w.y < -0.05 && w.y > -1.5 && hash(ci, cj, 901) < 0.22 && Ra.length < 160) { const x = x0 + C * hash(ci, cj, 902), z = z0 + C * hash(ci, cj, 903); Ra.push({ x, z, s: 0.25 + 0.9 * hash(ci, cj, 904) ** 2, a: hash(ci, cj, 905) * 6.3, ph: hash(ci, cj, 906) * 6.3 }); } }
-  BOULD.forEach((m, t) => { B[t].forEach((mm, i) => m.setMatrixAt(i, mm)); m.count = B[t].length; m.instanceMatrix.needsUpdate = true; }); Pb.forEach((mm, i) => PEB.setMatrixAt(i, mm)); PEB.count = Pb.length; PEB.instanceMatrix.needsUpdate = true;
+  const near = (mm, R0) => { const dx = mm.elements[12] - cx, dz = mm.elements[14] - cz; return dx * dx + dz * dz < R0 * R0; };
+  BOULD.forEach((m, t) => { const hi = B[t].filter(mm => near(mm, 19)).slice(0, 400), lo = B[t].filter(mm => !near(mm, 19)); hi.forEach((mm, i) => m.setMatrixAt(i, mm)); m.count = hi.length; m.instanceMatrix.needsUpdate = true; lo.forEach((mm, i) => BOULDL[t].setMatrixAt(i, mm)); BOULDL[t].count = lo.length; BOULDL[t].instanceMatrix.needsUpdate = true; });
+  { const hi = Pb.filter(mm => near(mm, 8)), lo = Pb.filter(mm => !near(mm, 8)); hi.forEach((mm, i) => PEB.setMatrixAt(i, mm)); PEB.count = hi.length; PEB.instanceMatrix.needsUpdate = true; lo.forEach((mm, i) => PEBL.setMatrixAt(i, mm)); PEBL.count = lo.length; PEBL.instanceMatrix.needsUpdate = true; }
   Cu.forEach((mm, i) => CURLS.setMatrixAt(i, mm)); CURLS.count = Cu.length; CURLS.instanceMatrix.needsUpdate = true; Bl.forEach((mm, i) => BLIST.setMatrixAt(i, mm)); BLIST.count = Bl.length; BLIST.instanceMatrix.needsUpdate = true;
   RAFTL.length = 0; RAFTL.push(...Ra); RAFTS.count = RAFTL.length; DET.bould = dB; DET.blist = dBl; DET.curl = dCu; DET.peb = dP; detailC = V3(cx, 0, cz); }
 // the rafts bob on the waves and drift slowly with the wind, held loosely near where they are
@@ -53458,7 +53467,7 @@ const RAIN = (() => { const N = IS_HEADSET ? 1200 : 3000, p = new Float32Array(N
 const _hc = new THREE.Color(), UNDERW = { on: false };
 function skyStep(simDt, realDt, cam) { const E = astro(TIME.t), se = SUND.y, day = sstep(se, -0.18, 0.12), wetK = WX.wet;
   SKYU.cloud.value = WX.cloud; SKYU.rain.value = WX.rain; SKYU.cT.value += realDt * 0.004 * (0.3 + WX.wind / 6) + simDt * 0.000002 * WX.wind; SKYU.wind.value.set(Math.cos(WX.wdir), 0, Math.sin(WX.wdir));
-  SKY.position.copy(cam); STARS.position.copy(cam); STARS.children[0].material.opacity = (1 - sstep(se, -0.2, -0.02)) * (1 - WX.cloud * 0.9); STARS.visible = STARS.children[0].material.opacity > 0.01;
+  SKY.position.copy(cam); STARS.position.copy(cam); STARS.children[0].material.opacity = (1 - sstep(se, -0.2, -0.02)) * (1 - WX.cloud * 0.9); STARS.visible = STARS.children[0].material.opacity > 0.01 && LIFEVIS.v;
   { const q = new THREE.Quaternion().setFromAxisAngle(POLE, -2 * Math.PI * ((TIME.t / DAY_S) % 1) * (1 + DAY_S / YEAR_S)); STARS.quaternion.copy(q); }
   MOON.position.copy(cam).addScaledVector(MOOND, 7800); MOON.scale.setScalar(7800 * Math.tan(0.29 * Math.PI / 180)); MOON.material.uniforms.dayK.value = day; MOON.visible = MOOND.y > -0.05;
   const cloudDim = (1 - 0.75 * WX.cloud * (0.4 + 0.6 * WX.rain)) * (1 - 0.6 * WX.rain), sunK = sstep(se, -0.04, 0.06) * 0.92, warm = 1 - sstep(se, 0.02, 0.3);
@@ -53466,8 +53475,9 @@ function skyStep(simDt, realDt, cam) { const E = astro(TIME.t), se = SUND.y, day
   hemi.intensity = (0.08 + 1.05 * day) * (1 - 0.25 * WX.cloud); hemi.color.setRGB(lerpN(0.12, 0.75, day), lerpN(0.14, 0.82, day), lerpN(0.22, 0.92, day)); hemi.groundColor.setRGB(lerpN(0.03, 0.42, day), lerpN(0.03, 0.37, day), lerpN(0.04, 0.32, day));
   const phase = 0.5 - 0.5 * Math.cos(E); MOONL.position.copy(cam).addScaledVector(MOOND, 200); MOONL.target.position.copy(cam); MOONL.intensity = 0.25 * phase * sstep(MOOND.y, -0.02, 0.1) * (1 - day) * (1 - WX.cloud * 0.8);
   _hc.setRGB(lerpN(0.012, 0.62, day), lerpN(0.016, 0.72, day), lerpN(0.03, 0.84, day)).lerp(new THREE.Color(0.3, 0.32, 0.34).multiplyScalar(0.15 + 0.85 * day), Math.min(1, WX.rain * 1.1 + WX.cloud * 0.25)); scene.fog.color.copy(_hc); scene.fog.density = 0.0002 + 0.0012 * WX.rain + 0.0001 * (1 - day);
-  // under water (walking the bottom in your suit): the lake's own murk, a few metres of visibility near the mats, dimmer and greener with depth
-  UNDERW.on = cam.y < -0.02 && groundY(cam.x, cam.z) < cam.y; SKY.visible = !UNDERW.on; scene.background = UNDERW.on ? scene.fog.color : null; if (UNDERW.on) { const dk = Math.exp(cam.y / 6); scene.fog.color.setRGB(0.13 * dk + 0.01, 0.17 * dk + 0.015, 0.11 * dk + 0.01).multiplyScalar(0.25 + 0.75 * day); scene.fog.density = 0.11 - 0.03 * dk; SUN.intensity *= 0.45 * dk; }
+  // under water (walking the bottom in your suit): the lake's own murk, a few metres of visibility near the mats, dimmer and greener with depth. Fog is
+  // measured in the camera's space, which shrinks with you: at 1/10,000 the haze of fine particles keeps the view to some tens of your body-lengths
+  UNDERW.on = cam.y < 0 && groundY(cam.x, cam.z) < cam.y; SKY.visible = !UNDERW.on && LIFEVIS.v; scene.background = UNDERW.on ? scene.fog.color : null; if (UNDERW.on) { const dk = Math.exp(cam.y / 6); scene.fog.color.setRGB(0.13 * dk + 0.01, 0.17 * dk + 0.015, 0.11 * dk + 0.01).multiplyScalar(0.25 + 0.75 * day); scene.fog.density = Math.max((0.11 - 0.03 * dk) / SHRINK.k, 0.012); SUN.intensity *= 0.35 + 0.65 * Math.exp(cam.y / 0.4); }
   WATERU.skyH.value.copy(_hc); WATERU.skyZ.value.setRGB(lerpN(0.004, 0.16, day), lerpN(0.006, 0.34, day), lerpN(0.016, 0.68, day)).lerp(_hc, WX.cloud * 0.7); WATERU.dayK.value = 0.08 + 0.92 * day; WATERU.wind.value = WX.wind; WATERU.wDir.value.set(Math.cos(WX.wdir), Math.sin(WX.wdir)); WATERU.rain.value = WX.rain; WATERU.wT.value += realDt * (0.5 + WX.wind / 5);
   WET.value = wetK; RAIN.visible = WX.rain > 0.02; RAIN.userData.u.uT.value += realDt; RAIN.userData.u.uC.value.copy(cam); RAIN.userData.u.uW.value.set(Math.cos(WX.wdir) * WX.wind * 0.3, 0, Math.sin(WX.wdir) * WX.wind * 0.3); RAIN.userData.u.uA.value = WX.rain * (0.3 + 0.7 * day + 0.2);
   renderer.toneMappingExposure = lerpN(1.6, 1.0, day); }
@@ -53684,7 +53694,7 @@ const BASEG = new THREE.Group(); scene.add(BASEG);
 const HALL = { x0: PORCH.x, x1: PORCH.x + 4, z0: -6, z1: 6 }, LAB = { x0: HALL.x1, x1: HALL.x1 + 4.5, zi: 1.5 };
 const LOCK = { x0: HALL.x1, x1: LAB.x1, z0: -LAB.zi, z1: LAB.zi, inner: 1, outer: 0, st: "hall", t: 0, cyc: 0, arm: true };
 const MAST = { x0: 10.2, x1: 20.7, z0: -9.7, z1: -8.5, y0: 0.55, y1: 8.05, dx0: 20.7, dx1: 24.4, dz0: -11.4, dz1: -6.8 };
-const SHRINK = { x: SHRINK_AT.x, z: SHRINK_AT.z, y0: SHRINK_AT.y + 0.05, r: 1.35, gap: 0.42, door: 1, st: "open", t: 0, k: 1 };
+const SHRINK = { x: SHRINK_AT.x, z: SHRINK_AT.z, y0: SHRINK_AT.y, r: 1.35, gap: 0.42, door: 1, st: "open", t: 0, k: 1 };
 // your module in the world (what you see from the hall, and in VR the room you start in): 4.5 by 4 m, a broad window west onto the lake, its hatch east
 const USERMOD = new THREE.Group(); scene.add(USERMOD);
 { const x0 = PORCH.x - 4.5, x1 = PORCH.x, z0 = -2, z1 = 2, y0 = BASE_Y, H = 2.5, g = USERMOD, K = Kit();
@@ -53774,34 +53784,32 @@ LOCK.dIn = slideDoor(LOCK.x0, 0); LOCK.dOut = slideDoor(LOCK.x1, 0);
 // doorway faces the station (east); its door is a curved glass-and-steel panel that slides round the pod. Step in and stand: the door closes, and you
 // are made 10,000 times smaller (watch the shore grow through the door's glass), then step out onto the mat under the water, among the cells. Inside,
 // a panel shows your size. The pod and the platform are part of the station's kit, the door moves ----------
-{ const g = new THREE.Group(); BASEG.add(g); const K = Kit(), { x, z, r } = SHRINK, y0 = SHRINK.y0, H = 2.4, dg = SHRINK.gap;
-  kcyl(K, KM.steelW, r + 1.0, 0.1, x, y0 - 0.05, z, 40, 0x8a8a86); kgeo(K, KM.paint, new THREE.TorusGeometry(r + 0.85, 0.05, 6, 48), x, y0 + 0.01, z, Math.PI / 2, 0, 0, 0xe8b000);
-  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; kcyl(K, KM.steelW, 0.07, 0.9, x + Math.cos(a) * (r + 0.7), y0 - 0.5, z + Math.sin(a) * (r + 0.7), 8, 0x5a5e62); }
-  // the wall, open at the doorway (three's cylinder: angle 0 at +z, pi/2 at +x)
-  kgeo(K, KM.paint, new THREE.CylinderGeometry(r, r, H, 48, 1, true, Math.PI / 2 + dg, 2 * Math.PI - 2 * dg), x, y0 + H / 2, z, 0, 0, 0, 0xc4c8cc); kgeo(K, KM.paint, flipGeo(new THREE.CylinderGeometry(r - 0.06, r - 0.06, H, 48, 1, true, Math.PI / 2 + dg, 2 * Math.PI - 2 * dg)), x, y0 + H / 2, z, 0, 0, 0, 0xdadcd8); kcyl(K, KM.paint, r - 0.03, 0.05, x, y0 + H - 0.03, z, 40, 0xe8e8e4);
-  ksph(K, KM.paint, r, x, y0 + H, z, 0xc4c8cc, 0.45); kcyl(K, KM.deck, r - 0.05, 0.06, x, y0 + 0.03, z, 40, 0xffffff);
-  for (const yy of [0.9, 2.1]) kgeo(K, KM.paint, new THREE.TorusGeometry(r + 0.01, 0.045, 6, 48, 2 * Math.PI - 2 * dg), x, y0 + yy, z, Math.PI / 2, 0, -dg, 0x6a2a8a);
+{ const g = new THREE.Group(); BASEG.add(g); SHRINK.g = g; const K = Kit(), { x, z, r } = SHRINK, y0 = SHRINK.y0, H = 2.4, dg = SHRINK.gap;
+  // the wall, open at the doorway (three's cylinder: angle 0 at +z, pi/2 at +x), its foot set a few cm into the mud; no sill, no rim, no floor plate
+  kgeo(K, KM.paint, new THREE.CylinderGeometry(r, r, H + 0.08, 48, 1, true, Math.PI / 2 + dg, 2 * Math.PI - 2 * dg), x, y0 + H / 2 - 0.04, z, 0, 0, 0, 0xc4c8cc); kgeo(K, KM.paint, flipGeo(new THREE.CylinderGeometry(r - 0.06, r - 0.06, H + 0.08, 48, 1, true, Math.PI / 2 + dg, 2 * Math.PI - 2 * dg)), x, y0 + H / 2 - 0.04, z, 0, 0, 0, 0xdadcd8);
+  ksph(K, KM.paint, r, x, y0 + H, z, 0xc4c8cc, 0.45); kcyl(K, KM.paint, r - 0.03, 0.05, x, y0 + H - 0.03, z, 40, 0xe8e8e4);
+  // purple bands round the outside, broken at the doorway (the torus's arc starts at +x before it is laid flat, so it starts at the doorway's edge)
+  for (const yy of [0.9, 2.1]) kgeo(K, KM.paint, new THREE.TorusGeometry(r + 0.01, 0.045, 6, 48, 2 * Math.PI - 2 * dg), x, y0 + yy, z, Math.PI / 2, 0, dg, 0x6a2a8a);
   for (const s of [-1, 1]) { const a = s * dg; kbox(K, KM.paint, 0.12, H, 0.1, x + Math.cos(a) * r, y0 + H / 2, z + Math.sin(a) * r, -a, 0x4a4e52); }
   kquad(K, 1.2, 0.3, x + Math.cos(0.9) * (r + 0.02), y0 + 2.25, z + Math.sin(0.9) * (r + 0.02), Math.PI / 2 - 0.9, "surfCtl");
-  // inside: a ring rail and the size panel facing the door
-  kgeo(K, KM.steel, new THREE.TorusGeometry(r - 0.2, 0.025, 6, 40, 2 * Math.PI - 2 * dg - 0.2), x, y0 + 1.05, z, Math.PI / 2, 0, -dg - 0.1, 0xb8bcc0);
-  kbox(K, KM.paint, 0.06, 0.6, 0.9, x - r + 0.12, y0 + 1.35, z, 0, 0x2a2e32);
+  // inside: the size panel facing the door, on a slim post
+  kbox(K, KM.paint, 0.06, 0.6, 0.9, x - r + 0.12, y0 + 1.35, z, 0, 0x2a2e32); kbox(K, KM.steel, 0.05, 1.05, 0.05, x - r + 0.12, y0 + 0.52, z, 0, 0xb8bcc0);
   kflush(K, g);
-  // the door: a steel frame round curved glass, sliding round the outside of the wall
+  // the door: a steel frame round curved glass, sliding round the outside of the wall; the glass (and the pod's window band) can frost, like smart glass
   const D = new THREE.Group(); D.position.set(x, y0, z); g.add(D); const dm = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.45, metalness: 0.5, map: TS });
   const arc = (r0, h, yc, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r0, h, 16, 1, true, Math.PI / 2 - dg - 0.02, 2 * dg + 0.04), mat); m.position.y = yc; D.add(m); return m; };
-  arc(r + 0.035, 0.45, 0.225, dm); arc(r + 0.035, 0.5, H - 0.25, dm); arc(r + 0.035, H - 0.95, 0.45 + (H - 0.95) / 2, new THREE.MeshPhysicalMaterial({ color: 0xd8eef4, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xd8eef4, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }); SHRINK.glass = glass;
+  arc(r + 0.035, 0.45, 0.225, dm); arc(r + 0.035, 0.5, H - 0.25, dm); arc(r + 0.035, H - 0.95, 0.45 + (H - 0.95) / 2, glass);
   for (const s of [-1, 1]) { const a = s * dg; const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, H, 0.07), dm); m.position.set(Math.cos(a) * (r + 0.035), H / 2, Math.sin(a) * (r + 0.035)); m.rotation.y = -a; D.add(m); }
   SHRINK.doorG = D;
-  // the size panel: drawn live (×1 ... ×10,000)
   const c = document.createElement("canvas"); c.width = 512; c.height = 320; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); pm.position.set(x - r + 0.16, y0 + 1.4, z); pm.rotation.y = Math.PI / 2; g.add(pm); SHRINK.panel = { c, t, last: "" };
   const L = new THREE.PointLight(0xfff2e4, 1.6, 4, 1.2); L.position.set(x, y0 + 2.2, z); g.add(L); }
-function shrinkPanel(k) { const P = SHRINK.panel, txt = (k < 1.05 ? "1" : Math.round(k).toLocaleString("en")) + SHRINK.st; if (txt === P.last) return; P.last = txt; const g = P.c.getContext("2d"); g.fillStyle = "#0a1418"; g.fillRect(0, 0, 512, 320); g.fillStyle = "#8ff0ff"; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText("SIZE", 30, 60); g.fillStyle = "#fff1c8"; g.font = "600 92px -apple-system, Helvetica, sans-serif"; g.fillText(k < 1.05 ? "full size" : "1/" + Math.round(k).toLocaleString("en"), 30, 170, 460); g.fillStyle = "#c8f4ff"; g.font = "32px -apple-system, Helvetica, sans-serif"; g.fillText(`you: ${fmtLen(1.7 / Math.max(1, k))} tall`, 30, 240); g.fillText(SHRINK.st === "micro" ? "on the mat, under the water" : "stand inside: the door closes", 30, 290); P.t.needsUpdate = true; }
+function shrinkPanel(k) { const P = SHRINK.panel, txt = (k < 1.05 ? "1" : Math.round(k).toLocaleString("en")) + SHRINK.st; if (txt === P.last) return; P.last = txt; const g = P.c.getContext("2d"); g.fillStyle = "#0a1418"; g.fillRect(0, 0, 512, 320); g.fillStyle = "#8ff0ff"; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText("SIZE", 30, 60); g.fillStyle = "#fff1c8"; g.font = "600 92px -apple-system, Helvetica, sans-serif"; g.fillText(k < 1.05 ? "full size" : "1/" + Math.round(k).toLocaleString("en"), 30, 170, 460); g.fillStyle = "#c8f4ff"; g.font = "32px -apple-system, Helvetica, sans-serif"; g.fillText(`you: ${fmtLen(1.7 / Math.max(1, k))} tall`, 30, 240); g.fillText(SHRINK.st === "micro" ? "on the mat, under the water" : SHRINK.st === "open" ? "stand still inside: the door closes" : "stand still", 30, 290); P.t.needsUpdate = true; }
 const fmtLen = m => m >= 1 ? m.toFixed(2) + " m" : m >= 0.01 ? (m * 100).toFixed(1) + " cm" : m >= 1e-3 ? (m * 1000).toFixed(1) + " mm" : Math.round(m * 1e6) + " µm";
 // a geometry turned inside out (seen from inside)
 function flipGeo(g) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); return g; }
 // where the pod's floor and walls are: inside it, the floor; through the doorway when the door is open; else its wall
-function podFloor(x, z) { const dx = x - SHRINK.x, dz = z - SHRINK.z, d = Math.hypot(dx, dz); if (d > SHRINK.r + 0.25) return undefined; const a = Math.atan2(dz, dx); if (d < SHRINK.r - 0.18) return SHRINK.y0 + 0.06; if (Math.abs(a) < SHRINK.gap - 0.12 && SHRINK.door > 0.9) return SHRINK.y0 + 0.03; return null; }
+function podFloor(x, z) { const dx = x - SHRINK.x, dz = z - SHRINK.z, d = Math.hypot(dx, dz); if (d > SHRINK.r + 0.12) return undefined; const a = Math.atan2(dz, dx); if (d < SHRINK.r - 0.14) return groundY(x, z); if (Math.abs(a) < SHRINK.gap - 0.1 && SHRINK.door > 0.9) return groundY(x, z); return null; }
 // ---------- the field rover: a sealed, pressurised six-wheeled rover for long trips, amphibious (its hull floats, and its wheels paddle it across a
 // lake at walking pace). 4.8 m long, 2.5 m wide; you drive it from the left seat of its glass-fronted cab. Parked south of the station. Up to about
 // 12 m/s (43 km/h) on the flats, slowing on slopes, stopped by slopes over about 25 degrees; 2.5 m/s afloat ----------
@@ -53814,14 +53822,16 @@ const ROVER = { x: 4, z: 19, yaw: Math.PI / 2, v: 0, y: 0.6, pitch: 0, roll: 0, 
   // the cab: its own panels, seen from inside and out: floor, lower walls, roof, the bulkhead to the rear module; glass above; two seats and the dash
   const pm = new THREE.MeshStandardMaterial({ color: 0xe4e2dc, roughness: 0.5, side: THREE.DoubleSide }), dm = new THREE.MeshStandardMaterial({ color: 0x2a2e32, roughness: 0.6, side: THREE.DoubleSide }), sm = new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.9 });
   const box = (m, w, h, d, x, y, z, rx = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.x = rx; g.add(b); return b; };
-  box(pm, 2.2, 0.05, 2.1, 0, 0.74, -1.25); for (const s of [-1, 1]) box(pm, 0.05, 0.62, 2.1, s * 1.12, 1.06, -1.25); box(pm, 2.28, 0.05, 2.0, 0, 2.3, -1.2); box(pm, 2.24, 0.5, 0.05, 0, 1.0, -2.3); box(dm, 2.2, 1.6, 0.05, 0, 1.55, -0.2);
+  box(pm, 2.2, 0.05, 2.1, 0, 0.74, -1.25); box(pm, 0.05, 0.62, 2.1, 1.12, 1.06, -1.25); box(pm, 2.28, 0.05, 2.0, 0, 2.3, -1.2); box(pm, 2.24, 0.5, 0.05, 0, 1.0, -2.3); box(dm, 2.2, 1.6, 0.05, 0, 1.55, -0.2);
   for (const s of [-1, 1]) { box(pm, 0.08, 1.0, 0.08, s * 1.12, 1.82, -2.26); box(pm, 0.08, 1.0, 0.08, s * 1.12, 1.82, -0.24); box(sm, 0.55, 0.12, 0.55, s * 0.5, 1.1, -1.0); box(sm, 0.55, 0.75, 0.12, s * 0.5, 1.5, -0.72); }
   box(dm, 2.1, 0.3, 0.45, 0, 1.3, -2.05, -0.45); const wh = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 6, 24), dm); wh.position.set(-0.5, 1.45, -1.72); wh.rotation.x = -0.9; g.add(wh);
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xc8e4ee, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
-  const fg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.12), glass); fg.position.set(0, 1.77, -2.22); fg.rotation.x = -0.12; g.add(fg); for (const s of [-1, 1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.92), glass); sg.position.set(s * 1.12, 1.82, -1.25); sg.rotation.y = Math.PI / 2; g.add(sg); }
+  const fg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.12), glass); fg.position.set(0, 1.77, -2.22); fg.rotation.x = -0.12; g.add(fg); { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.92), glass); sg.position.set(1.12, 1.82, -1.25); sg.rotation.y = Math.PI / 2; g.add(sg); }
+  // the cab's left side is its door, hinged at the front: a panel below, glass above, in a frame; it swings open as you get in or out
+  { const D = new THREE.Group(); D.position.set(-1.14, 0, -2.2); g.add(D); const fr = (w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), pm); b.position.set(x, y, z); D.add(b); }; fr(0.05, 0.62, 1.9, 0, 1.06, 0.95); fr(0.05, 0.06, 1.9, 0, 2.28, 0.95); fr(0.05, 1.0, 0.06, 0, 1.82, 1.88); const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 0.92), glass); sg.position.set(0, 1.82, 0.95); sg.rotation.y = Math.PI / 2; D.add(sg); const h = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.22), dm); h.position.set(-0.04, 1.3, 1.6); D.add(h); ROVER.door = D; ROVER.doorA = 0; ROVER.doorT = 0; }
   // six wheels on swing arms, big low-pressure tyres with chevron treads
   const tg = new THREE.CylinderGeometry(0.55, 0.55, 0.42, 24, 1); tg.rotateZ(Math.PI / 2); const tm = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.9, map: TS }), hm = new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.4, metalness: 0.6 });
-  for (const s of [-1, 1]) for (const zz of [-1.6, 0, 1.6]) { const w = new THREE.Group(); w.position.set(s * W, 0.55, zz); const t = new THREE.Mesh(tg, tm); w.add(t); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.44, 12).rotateZ(Math.PI / 2), hm); w.add(hub); for (let k = 0; k < 12; k++) { const lug = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.12), tm); const a = k / 12 * 6.283; lug.position.set(0, Math.cos(a) * 0.56, Math.sin(a) * 0.56); lug.rotation.x = -a; w.add(lug); } g.add(w); ROVER.wheels.push(w); } }
+  for (const s of [-1, 1]) for (const zz of [-1.6, 0, 1.6]) { const w0 = new THREE.Group(); const t = new THREE.Mesh(tg, tm); w0.add(t); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.44, 12).rotateZ(Math.PI / 2), hm); w0.add(hub); for (let k = 0; k < 12; k++) { const lug = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.12), tm); const a = k / 12 * 6.283; lug.position.set(0, Math.cos(a) * 0.56, Math.sin(a) * 0.56); lug.rotation.x = -a; w0.add(lug); } const w = mergeByMat(w0); w.position.set(s * W, 0.55, zz); g.add(w); ROVER.wheels.push(w); } }
 function roverPlace() { const R = ROVER; R.g.position.set(R.x, R.y, R.z); R.g.rotation.set(0, R.yaw, 0, "YXZ"); R.g.rotateX(R.pitch); R.g.rotateZ(R.roll); R.g.updateMatrixWorld(true); }
 // the rover's resting height and tilt where it stands: on its wheels on the ground, or afloat
 function roverSettle() { const R = ROVER, f = V3(-Math.sin(R.yaw), 0, -Math.cos(R.yaw)), sd = V3(f.z, 0, -f.x), at = (a, b) => groundY(R.x + f.x * a + sd.x * b, R.z + f.z * a + sd.z * b);
@@ -53890,7 +53900,7 @@ function mrDoors(dt) { if (!MR.drum) return; const a = MR.drumBase + Math.PI * M
 function inHatchW(x, z, m) { if (!MR.hw || !MR.booth) return false; const B = MR.booth, q = MR.hw.worldToLocal(V3(x, BASE_Y, z)).sub(B.C); const u = q.dot(B.t), v = q.dot(B.n); return Math.hypot(u, v) < B.R - 0.08 - m || (v < 0 && v > -B.R - 0.1 && Math.abs(u) < Math.sin(B.HO) * B.R - m * 0.5 && MR.outOpen > 0.9); }
 // ---------- mixed reality: in your room; the hatch; out into the base and back ----------
 function mrStep(dt) { const f = renderer.xr.getFrame?.(), ref = renderer.xr.getReferenceSpace?.();
-  if (MR.mode === "outside") { const off = MR.head0.clone().applyAxisAngle(UP, vrYaw); rig.position.set(P.x - off.x, P.y, P.z - off.z); rig.rotation.set(0, vrYaw, 0); const hw = camera.getWorldPosition(V3()), inH = inHatchW(hw.x, hw.z, 0.15);
+  if (MR.mode === "outside") { const off = MR.head0.clone().applyAxisAngle(UP, vrYaw).multiplyScalar(1 / SHRINK.k); rig.position.set(P.x - off.x, P.y, P.z - off.z); rig.rotation.set(0, vrYaw, 0); const hw = camera.getWorldPosition(V3()), inH = inHatchW(hw.x, hw.z, 0.15);
     if (MR.bst === "out") { if (!inH) MR.leftH = true; MR.backT = inH && MR.leftH ? (MR.backT || 0) + dt : 0; if (MR.backT > 1.0) { MR.bst = "closingOut"; say("The light lock turns: its opening moves round from the station to your room.", 4); } } else if (MR.bst === "closingOut") { if (!inH) { MR.bst = "out"; MR.backT = 0; } else if (MR.outOpen < 0.5) mrGoInside(); }
     drumTurn(MR.bst === "out" ? 1 : 0, dt); mrDoors(dt); return; }
   if (f && f.detectedPlanes && ref) { const L = []; f.detectedPlanes.forEach(pl => { const pose = f.getPose(pl.planeSpace, ref); if (!pose) return; if (!MR.ids.has(pl)) MR.ids.set(pl, MR.next++); L.push({ id: MR.ids.get(pl), label: pl.semanticLabel || "", polygon: pl.polygon, matrix: Array.from(pose.transform.matrix) }); }); const key = L.map(p => p.id + p.label).sort().join(","); if (L.length && key !== MR.key) { MR.key = key; MR.planes = L; MR.settle = 1.2; } }
@@ -53994,10 +54004,13 @@ function micRender(dt, cam) { const near = cam.distanceTo(MSCREEN.position) < 9 
 //     (taken as a few tens of µm/s: calm water at the edge) and sink at their Stokes speeds (density about 1% above water's), so the big ones settle;
 //   - the water's surface overhead (where it's shallow enough to see), the Sun's light coming down through it.
 // Units here: metres of this world (1 m = 100 µm) ----------
-const MW = { on: false, scene: new THREE.Scene(), D: 40, home: V3(), P: V3(1.8, 0, 1.8), vy: 0, items: [], groundC: null, chunkC: null, t: 0, askT: -9, life: V3() };
+const MW = { on: false, D: 60, home: V3(), P: V3(1.8, 0, 1.8), vy: 0, items: [], groundC: null, chunkC: null, t: 0, askT: -9, life: V3() };
 const UMW = 1e-4; // one metre here, in real metres
-MW.scene.fog = new THREE.FogExp2(0x2c4030, 0.012); MW.scene.background = new THREE.Color(0x2c4030);
-const MWSUN = new THREE.DirectionalLight(0xfff0dc, 1.6), MWHEMI = new THREE.HemisphereLight(0x9ac8c0, 0x2a3a1c, 0.6); MW.scene.add(MWSUN, MWSUN.target, MWHEMI);
+// all of it lives in the real world, inside the shrink chamber: a group 10,000 times smaller than its own units, its origin on the mat at the middle of
+// the chamber's floor. As you shrink in the chamber it is simply there under your feet, too small to see at first, then growing into view
+const MWROOT = new THREE.Group(); MWROOT.scale.setScalar(UMW); MWROOT.position.set(SHRINK_AT.x, SHRINK_AT.y, SHRINK_AT.z); scene.add(MWROOT); MWROOT.updateMatrixWorld(true);
+const MWLIVE = new THREE.Group(); MWROOT.add(MWLIVE); MWLIVE.visible = false;
+const MWW = { o: V3(), d: V3() };
 // ---- the mat's surface: gentle swells and hummocks (tens to a few hundred µm), never flat; everything here is relative to where you arrive. In places
 // the mat is torn or not yet grown over, and the silt under it shows (matK: 1 where there is mat, 0 in the gaps)
 function mwH(x, z) { return 1.4 * (fbm(x / 23, z / 23, 3, 601) - 0.5) + 0.45 * (fbm(x / 6.5, z / 6.5, 2, 602) - 0.5) + 0.9 * sstep(fbm(x / 11, z / 11, 2, 603), 0.6, 0.85) + 0.12 * (vn(x / 1.3, z / 1.3, 604) - 0.5) - 0.35 * (1 - matK(x, z)); }
@@ -54017,19 +54030,17 @@ MATM.onBeforeCompile = sh => { Object.assign(sh.uniforms, MWU, { tN: { value: NO
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uT, uCau; uniform sampler2D tN, tSed; varying vec3 vMW;").replace("#include <map_fragment>", "vec4 sampledDiffuseColor = mix(texture2D(tSed, vMW.xz / 3.0) * 0.7 + texture2D(tSed, vMW.zx / 9.0 + 0.4) * 0.3, texture2D(map, vMW.xz / 4.0) * 0.6 + texture2D(map, vMW.zx / 11.0 + 0.3) * 0.4, smoothstep(0.2, 0.8, vColor.r)); diffuseColor.rgb *= sampledDiffuseColor.rgb;")
     .replace("#include <color_fragment>", "").replace("#include <opaque_fragment>", "{ float c1 = texture2D(tN, vMW.xz / 70.0 + uT * 0.0008).r, c2 = texture2D(tN, vMW.zx / 53.0 - uT * 0.0006).g; float cau = pow(1.0 - abs(c1 + c2 - 1.0), 6.0); outgoingLight *= 1.0 + 0.5 * cau * uCau; }\n#include <opaque_fragment>"); };
 MATM.customProgramCacheKey = () => "mwmat2";
-const MWG = new THREE.Mesh(new THREE.BufferGeometry(), MATM); MWG.receiveShadow = false; MW.scene.add(MWG);
+const MWG = new THREE.Mesh(new THREE.BufferGeometry(), MATM); MWG.receiveShadow = false; MWLIVE.add(MWG);
 // the EPS gel over the mat: a glistening, faintly blue-green translucent layer some 20-80 µm thick, in which the filaments lie; none over the gaps
 const GELM = new THREE.MeshPhysicalMaterial({ color: 0xa8ccc0, roughness: 0.06, transparent: true, opacity: 0.2, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide, specularIntensity: 1 });
 GELM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "{ float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); diffuseColor.a = clamp(diffuseColor.a + 0.5 * pow(fr, 2.5), 0.0, 0.85); outgoingLight += vec3(0.7, 0.85, 0.8) * pow(fr, 4.0) * 0.25; }\n#include <opaque_fragment>"); }; GELM.customProgramCacheKey = () => "mwgel";
-const MWGEL = new THREE.Mesh(new THREE.BufferGeometry(), GELM); MWGEL.renderOrder = 5; MW.scene.add(MWGEL);
+const MWGEL = new THREE.Mesh(new THREE.BufferGeometry(), GELM); MWGEL.renderOrder = 5; MWLIVE.add(MWGEL);
 const gelH = (x, z) => mwH(x, z) + (0.2 + 0.55 * fbm(x / 7, z / 7, 2, 621)) * matK(x, z) - 0.05;
 function mwGround(cx, cz) { MW.groundC = V3(cx, 0, cz); const s = IS_HEADSET ? 1.6 : 1, W = 170, n = Math.round(W / s), x0 = Math.round((cx - W / 2) / s) * s, z0 = Math.round((cz - W / 2) / s) * s;
   const mk = (f, st, col) => { const m = Math.round(n / st), N = (m + 1) * (m + 1), pos = new Float32Array(N * 3), cl = col ? new Float32Array(N * 3) : null, idx = new Uint32Array(m * m * 6); for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) { const k = j * (m + 1) + i, x = x0 + i * s * st, z = z0 + j * s * st; pos[k * 3] = x; pos[k * 3 + 1] = f(x, z); pos[k * 3 + 2] = z; if (cl) { cl[k * 3] = matK(x, z); cl[k * 3 + 1] = cl[k * 3 + 2] = 1; } }
     let q = 0; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); if (cl) g.setAttribute("color", new THREE.BufferAttribute(cl, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); return g; };
   MWG.geometry.dispose(); MWG.geometry = mk(mwH, 1, true); MWGEL.geometry.dispose(); MWGEL.geometry = mk(gelH, 2, false); }
-// ---- the water's surface overhead (only drawn when it is near enough to see: shallower than about 1.5 cm, 150 m here): calm, bright where the sky is
-const MWSURF = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xa8d0d8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })); MWSURF.renderOrder = 6; MW.scene.add(MWSURF);
 // ---- the cells' look: a membrane or wall seen in water, clearer face-on and brighter at the rim where you look through more of it (lit like everything here)
 function cellMat(col, a0, rim, o = {}) { const m = new THREE.MeshStandardMaterial({ color: col, roughness: o.rough ?? 0.35, transparent: a0 < 1, opacity: a0, depthWrite: a0 >= 0.95, side: o.side ?? THREE.FrontSide, map: o.map || null, emissive: o.em ?? 0x000000, bumpMap: o.bump || null, bumpScale: o.bump ? 0.6 : 1 }); const rc = new THREE.Color(o.rimC ?? 0xe8f4e8);
   m.onBeforeCompile = sh => { sh.uniforms.uRim = { value: rim }; sh.uniforms.uRimC = { value: rc }; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uRim; uniform vec3 uRimC;").replace("#include <opaque_fragment>", "{ float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); diffuseColor.a = clamp(diffuseColor.a + uRim * pow(fr, 2.0), 0.0, 1.0); outgoingLight += uRimC * pow(fr, 3.0) * uRim * 0.35; }\n#include <opaque_fragment>"); };
@@ -54069,20 +54080,21 @@ FILM.onBeforeCompile = sh => { sh.uniforms.uT = FILU.uT; sh.vertexShader = sh.ve
     .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= 0.62 + 0.38 * ring;")
     .replace("#include <opaque_fragment>", "{ float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight += vec3(0.55, 0.8, 0.7) * pow(fr, 3.0) * 0.25; }\n#include <opaque_fragment>"); };
 FILM.customProgramCacheKey = () => "mwfil2";
-const MWFIL = new THREE.Mesh(new THREE.BufferGeometry(), FILM), MWSHE = new THREE.Mesh(new THREE.BufferGeometry(), CM.sheath); MWSHE.renderOrder = 4; MW.scene.add(MWFIL, MWSHE);
+const MWFIL = new THREE.Mesh(new THREE.BufferGeometry(), FILM), MWSHE = new THREE.Mesh(new THREE.BufferGeometry(), CM.sheath); MWSHE.renderOrder = 4; MWLIVE.add(MWFIL, MWSHE);
 // ---- bacteria and coccoid colonies: instanced; the free bacteria jiggle (Brownian motion, about 1 µm a second: a centimetre here)
 const BACU = { uT: { value: 0 } };
 const BACM = cellMat(0xc8c4a8, 0.8, 0.4); BACM.onBeforeCompile = (orig => sh => { orig(sh); sh.uniforms.uT = BACU.uT; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uT;").replace("#include <project_vertex>", "vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);\n{ vec3 ip = instanceMatrix[3].xyz; float f = step(0.5, fract(ip.x * 7.13 + ip.z * 3.71)); mvPosition.xyz += vec3(sin(uT * 1.3 + ip.x * 17.0) + 0.6 * sin(uT * 3.1 + ip.z * 11.0), sin(uT * 1.7 + ip.z * 13.0) + 0.6 * sin(uT * 2.3 + ip.x * 7.0), sin(uT * 1.1 + ip.y * 19.0 + ip.x) + 0.6 * sin(uT * 2.9 + ip.z * 5.0)) * 0.006 * f; }\nmvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;"); })(BACM.onBeforeCompile);
 BACM.customProgramCacheKey = () => "mwbact";
-const BACN = IS_HEADSET ? 1500 : 5000, MWBAC = new THREE.InstancedMesh(new THREE.CapsuleGeometry(1, 1, 3, 8), BACM, BACN); MWBAC.count = 0; MWBAC.frustumCulled = false; MW.scene.add(MWBAC);
-const COCN = IS_HEADSET ? 600 : 1800, MWCOC = new THREE.InstancedMesh(SPHS, CM.cyan, COCN), MWENV = new THREE.InstancedMesh(SPHS, CM.env, COCN); MWCOC.count = MWENV.count = 0; MWCOC.frustumCulled = MWENV.frustumCulled = false; MWENV.renderOrder = 4; MW.scene.add(MWCOC, MWENV);
+const BACN = IS_HEADSET ? 1500 : 5000, MWBAC = new THREE.InstancedMesh(new THREE.CapsuleGeometry(1, 1, 3, 8), BACM, BACN); MWBAC.count = 0; MWBAC.frustumCulled = false; MWLIVE.add(MWBAC);
+const COCN = IS_HEADSET ? 600 : 1800, MWCOC = new THREE.InstancedMesh(SPHS, CM.cyan, COCN), MWENV = new THREE.InstancedMesh(SPHS, CM.env, COCN); MWCOC.count = MWENV.count = 0; MWCOC.frustumCulled = MWENV.frustumCulled = false; MWENV.renderOrder = 4; MWLIVE.add(MWCOC, MWENV);
 // ---- mineral grains, rounded to subangular, smoothly shaded: quartz (clear, glassy, its surface frosted and pitted), feldspar (pink, with flat cleavage
 // faces), dark lithic grains (bits of gneiss); sand half sunk in the mat, silt scattered on it and caught in the gel
 const sphUV = g => { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), L = Math.hypot(x, y, z) || 1; uv[i * 2] = Math.atan2(z, x) / 6.2832 + 0.5; uv[i * 2 + 1] = Math.acos(clampN(y / L, -1, 1)) / Math.PI; } g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); return g; };
-function grainGeo(k, cleave) { const g = weld(new THREE.IcosahedronGeometry(1, IS_HEADSET ? 8 : 16)), p = g.attributes.position, v = V3(), r = RNG(650 + k), planes = cleave ? [0, 1, 2].map(i => { const n = V3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(); return [n, 0.66 + 0.12 * r(), 0.7 + 0.12 * r()]; }) : [];
+function grainGeo(k, cleave, det) { const g = weld(new THREE.IcosahedronGeometry(1, det)), p = g.attributes.position, v = V3(), r = RNG(650 + k), planes = cleave ? [0, 1, 2].map(i => { const n = V3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(); return [n, 0.66 + 0.12 * r(), 0.7 + 0.12 * r()]; }) : [];
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(); let f = 1 + 0.2 * (fbm(n.x * 1.6 + k * 3, n.y * 1.6 + n.z, 3, 640 + k) - 0.5) * 2 + 0.012 * (vn(n.x * 14 + n.z * 6, n.y * 14 - n.z * 5, 645 + k) - 0.5); v.copy(n).multiplyScalar(f);
     for (const [pn, d1, d2] of planes) { const t = v.dot(pn); if (t > d1) v.addScaledVector(pn, d1 - t + 0.015 * (t - d1)); else if (t < -d2) v.addScaledVector(pn, -d2 - t + 0.015 * (t + d2)); } v.x *= 1 + 0.18 * (k % 3); v.y *= 0.78; p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return sphUV(g); }
-const GRAINGEO = [grainGeo(0, false), grainGeo(1, true), grainGeo(2, false), grainGeo(3, false)];
+// sand grains are big here (1-12 m) and get fine meshes; silt (0.1-0.6 m, thousands of grains) simple ones
+const GRAINGEO = [grainGeo(0, false, IS_HEADSET ? 6 : 10), grainGeo(1, true, IS_HEADSET ? 6 : 10), grainGeo(2, false, IS_HEADSET ? 6 : 10), grainGeo(3, false, 2)];
 // frosting and pits (bump and roughness), from a speckle of tiny craters
 const TFROST = ctex(512, 256, (g, w, h) => { const r = RNG(655); g.fillStyle = "#909090"; g.fillRect(0, 0, w, h); for (let k = 0; k < 9000; k++) { const v = 110 + 80 * r(); g.fillStyle = `rgba(${v},${v},${v},0.5)`; dot(g, r() * w, r() * h, 0.6 + 0.8 * r()); } for (let k = 0; k < 260; k++) { const x = r() * w, y = r() * h, rr = 1.5 + 5 * r() ** 2, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, "rgba(20,20,20,0.8)"); gr.addColorStop(0.7, "rgba(60,60,60,0.4)"); gr.addColorStop(1, "rgba(220,220,220,0.3)"); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); } }, false);
 TFROST.repeat.set(3, 2);
@@ -54091,10 +54103,10 @@ CM.quartz.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replac
 CM.feld = new THREE.MeshStandardMaterial({ color: 0xe0b0a4, roughness: 0.5, roughnessMap: TFROST, bumpMap: TFROST, bumpScale: 0.9 });
 const TLITH = ctex(512, 256, (g, w, h) => { const r = RNG(657); g.fillStyle = "#3c3a38"; g.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { const c = r(); g.fillStyle = c < 0.5 ? "rgba(150,128,120,0.45)" : c < 0.8 ? "rgba(170,170,166,0.4)" : "rgba(20,22,20,0.6)"; const x = r() * w, y = r() * h, s = 0.8 + 2.4 * r() ** 2; g.beginPath(); g.ellipse(x, y, s, s * (0.5 + 0.5 * r()), r() * 3, 0, 7); g.fill(); } });
 CM.dark = new THREE.MeshStandardMaterial({ color: 0xc8c4c0, roughness: 0.55, bumpMap: TFROST, bumpScale: 1.2, map: TLITH });
-const MWSAND = [[CM.quartz, GRAINGEO[0]], [CM.feld, GRAINGEO[1]], [CM.dark, GRAINGEO[2]]].map(([m, geo]) => { const im = new THREE.InstancedMesh(geo, m, 120); im.count = 0; im.frustumCulled = false; MW.scene.add(im); return im; });
-const SILTN = IS_HEADSET ? 600 : 2000, MWSILT = new THREE.InstancedMesh(GRAINGEO[3], new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, bumpMap: TFROST, bumpScale: 0.6 }), SILTN); MWSILT.count = 0; MWSILT.frustumCulled = false; MW.scene.add(MWSILT);
+const MWSAND = [[CM.quartz, GRAINGEO[0]], [CM.feld, GRAINGEO[1]], [CM.dark, GRAINGEO[2]]].map(([m, geo]) => { const im = new THREE.InstancedMesh(geo, m, 120); im.count = 0; im.frustumCulled = false; MWLIVE.add(im); return im; });
+const SILTN = IS_HEADSET ? 600 : 2000, MWSILT = new THREE.InstancedMesh(GRAINGEO[3], new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, bumpMap: TFROST, bumpScale: 0.6 }), SILTN); MWSILT.count = 0; MWSILT.frustumCulled = false; MWLIVE.add(MWSILT);
 // gas bubbles (oxygen from the cyanobacteria) caught in the gel, 10-150 µm
-const BUBN = IS_HEADSET ? 120 : 400, MWBUB = new THREE.InstancedMesh(SPHM, CM.bubble, BUBN); MWBUB.count = 0; MWBUB.frustumCulled = false; MWBUB.renderOrder = 6; MW.scene.add(MWBUB);
+const BUBN = IS_HEADSET ? 120 : 400, MWBUB = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), CM.bubble, BUBN); MWBUB.count = 0; MWBUB.frustumCulled = false; MWBUB.renderOrder = 6; MWLIVE.add(MWBUB);
 // ---- what is near you, by 20 m cells (the same every time); remade when you move to another cell
 const MWC = 20;
 function* mwCells(cx, cz, R) { const c0 = Math.floor(cx / MWC), c1 = Math.floor(cz / MWC), n = Math.ceil(R / MWC); for (let i = c0 - n; i <= c0 + n; i++) for (let j = c1 - n; j <= c1 + n; j++) { if (Math.hypot((i + 0.5) * MWC - cx, (j + 0.5) * MWC - cz) > R + MWC) continue; yield [i, j]; } }
@@ -54136,14 +54148,22 @@ function mwChunk(cx, cz) { MW.chunkC = V3(cx, 0, cz); const m4 = new THREE.Matri
 // region, so the numbers stay as they are). The density taken: about 300 eukaryotic cells per millilitre in the water (a moderately productive lake has
 // hundreds to thousands; 1 mL is a cube 1 cm across, 100 m here), and as many again resting on the mat; on the headset about a third of that. Each
 // drifts with the slow water and sinks at its own Stokes speed: v = 2 Δρ g r² / 9 η, with Δρ about 10 kg/m³; the bigger cells settle onto the mat
-const EUK = { G: new THREE.Group(), list: [] }; MW.scene.add(EUK.G);
+const EUK = { G: new THREE.Group(), list: [] }; MWLIVE.add(EUK.G);
 const KINDS = [["bic", 0.3, () => 0.22 + 0.1 * Math.random()], ["leio", 0.34, () => 0.2 + 1.8 * Math.random() ** 2], ["orn", 0.12, () => 0.5 + 0.7 * Math.random()], ["syn", 0.24, () => 0.1]];
 const stokes = Dhere => { const r = Dhere / 2 * UMW; return 2 * 10 * 9.81 * r * r / (9 * 1.0e-3) / UMW; };
 const EUKR = 34, EUKN = IS_HEADSET ? 40 : 110;
-function eukMake(kind, D, r) { return kind === "bic" ? euBic(D, r) : kind === "leio" ? euLeio(D, r) : kind === "orn" ? euOrn(D, r) : euSyn(8 + Math.floor(r() * 18), D, r); }
+// each organism is built of many parts; they are joined into one mesh per material (a few draw calls per cell instead of dozens)
+function mergeByMat(g) { g.updateMatrixWorld(true); const by = new Map(), keep = []; g.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) { keep.push(o); return; } if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); });
+  const out = new THREE.Group(); out.userData = g.userData; for (const [mat, list] of by) { let nv = 0, ni = 0; for (const m of list) { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni), v = V3(), nm = new THREE.Matrix3(); let ov = 0, oi = 0;
+    for (const m of list) { const ge = m.geometry, pa = ge.attributes.position, na = ge.attributes.normal, ua = ge.attributes.uv, M = m.matrixWorld; nm.getNormalMatrix(M); for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(M); P.set([v.x, v.y, v.z], (ov + i) * 3); v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], (ov + i) * 3); if (ua) { U[(ov + i) * 2] = ua.getX(i); U[(ov + i) * 2 + 1] = ua.getY(i); } }
+      if (ge.index) { for (let i = 0; i < ge.index.count; i++) I[oi + i] = ge.index.getX(i) + ov; oi += ge.index.count; } else { for (let i = 0; i < pa.count; i++) I[oi + i] = ov + i; oi += pa.count; } ov += pa.count; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(P, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(N, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(U, 2)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere(); const mm = new THREE.Mesh(geo, mat); mm.renderOrder = list[0].renderOrder; out.add(mm); }
+  for (const o of keep) { const c = o; c.parent.remove(c); out.add(c); } return out; }
+function eukMake(kind, D, r) { return mergeByMat(kind === "bic" ? euBic(D, r) : kind === "leio" ? euLeio(D, r) : kind === "orn" ? euOrn(D, r) : euSyn(8 + Math.floor(r() * 18), D, r)); }
 // where: "edge" (a ring at the region's edge, for replacements), "all" (anywhere in the region), or a point and radius (round where you arrive)
 function eukSpawn(o, where, forceKind) { let a = Math.random(), k = 0; while (k < KINDS.length - 1 && a > KINDS[k][1]) { a -= KINDS[k][1]; k++; } const kind = forceKind || KINDS[k][0], D = KINDS.find(q => q[0] === kind)[2](), r = RNG((Math.random() * 1e9) | 0);
-  if (o.obj) { EUK.G.remove(o.obj); o.obj.traverse(c => { if (c.geometry && c.geometry !== SPHM && c.geometry !== SPHS) c.geometry.dispose(); }); }
+  if (o.obj) { EUK.G.remove(o.obj); o.obj.traverse(c => { if (c.geometry && c.geometry !== SPHM && c.geometry !== SPHS && !c.isInstancedMesh) c.geometry.dispose(); }); }
   const obj = eukMake(kind, D, r); EUK.G.add(obj); const R = obj.userData.R, ang = Math.random() * 6.283; let dist, cx = MW.P.x, cz = MW.P.z;
   if (where === "edge") dist = EUKR - 4 + 4 * Math.random(); else if (where === "all") dist = EUKR * Math.sqrt(Math.random()); else { cx = where.x; cz = where.z; dist = where.r0 + (where.r1 - where.r0) * Math.random(); }
   const x = cx + Math.cos(ang) * dist, z = cz + Math.sin(ang) * dist, gh = gelH(x, z), rest = where.rest ?? Math.random() < 0.5, top = Math.min(MW.D - 2 * R, gh + (where.h ?? 30));
@@ -54154,15 +54174,18 @@ function eukStep(dt, sdt) { for (const o of EUK.list) { if (Math.hypot(o.x - MW.
     if (!o.rest) { const t = MW.t * 0.02 + o.ph, ux = 0.2 * (vn(o.x / 30 + t, o.z / 30, 651) - 0.5), uz = 0.2 * (vn(o.x / 30, o.z / 30 + t, 652) - 0.5), uy = 0.08 * (vn(o.x / 25 + t, o.y / 25, 653) - 0.5); o.x += ux * sdt; o.z += uz * sdt; o.y += (uy - o.vs) * sdt; if (o.y < gh + o.R * 0.7) { o.y = gh + o.R * 0.7; o.rest = true; } if (o.y > MW.D - o.R) o.y = MW.D - o.R; o.obj.rotation.x += o.spin.x * sdt; o.obj.rotation.y += o.spin.y * sdt; }
     o.obj.position.set(o.x, o.y, o.z); } }
 // ---- the beacon where you arrive: a slim mast with a light, the way back to full size
-const BEACON = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.4, metalness: 0.6 }); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.6, 10), m); p.position.y = 1.3; BEACON.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), new THREE.MeshBasicMaterial({ color: 0x8ff0ff })); l.position.y = 2.7; BEACON.add(l); BEACON.userData.light = l; const pl = new THREE.PointLight(0x8ff0ff, 1.2, 8, 1.5); pl.position.y = 2.7; BEACON.add(pl); } MW.scene.add(BEACON);
-// ---- where the micro world is, in the life-size world: the spot at the water's edge just west of the shrink chamber, 3 to 8 mm deep
-function mwFindSpot() { let x = SHRINK.x - SHRINK.r - 3, z = SHRINK.z, best = null; for (let k = 0; k < 400; k++, x -= 0.05) { const d = -groundY(x, z); if (d > 0.003 && d < 0.008) { best = x; break; } if (d >= 0.008) { best = x; break; } } MW.life.set(best ?? x, 0, z); MW.D = clampN(-groundY(MW.life.x, MW.life.z), 0.002, 0.05) / UMW; }
-// ---- going in and coming out
-function mwEnter() { mwFindSpot(); MW.on = true; MW.t = 0; MW.P.set(1.6, 0, 1.6); MW.P.y = mwFloor(MW.P.x, MW.P.z); MW.vy = 0; scene.remove(rig); MW.scene.add(rig); MW.scene.add(TAG.m, BRK.m); rig.scale.setScalar(1); camera.near = 0.01; camera.far = 600; camera.updateProjectionMatrix();
-  BEACON.position.set(0, mwH(0, 0) + 0.1, 0); mwGround(MW.P.x, MW.P.z); mwChunk(MW.P.x, MW.P.z); eukFill(); eukStep(0, 0); MWSURF.visible = MW.D < 150; MWSURF.position.y = MW.D; MW.scene.fog.density = 0.012;
-  say(`<b>On the mat, 10,000 times smaller.</b> You are 170 µm tall, standing on the green microbial mat at the lake's edge under ${(MW.D * UMW * 1000).toFixed(1)} mm of water (${Math.round(MW.D)} m over your head here). The cables are filaments of cyanobacteria gliding in their sheaths; the clear balls drifting and resting round you are the eukaryotes. Walk, or swim where you look. To go back to full size: Y twice (on a screen N or R), or stand at the beacon.`, 12); }
-function mwExit() { MW.on = false; MW.scene.remove(rig); scene.add(rig); scene.add(TAG.m, BRK.m); camera.near = 0.03; camera.far = 9000; camera.updateProjectionMatrix(); EUK.G.clear(); EUK.list.length = 0; }
-function mwExitAsk() { const now = performance.now() / 1000; if (now - MW.askT < 4) { MW.askT = -9; shrinkBack(); return; } MW.askT = now; say(`Back to full size? Press ${renderer.xr.isPresenting ? "Y" : "N (or R)"} again.`, 4); }
+const BEACON = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.4, metalness: 0.6 }); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.6, 10), m); p.position.y = 1.3; BEACON.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), new THREE.MeshBasicMaterial({ color: 0x8ff0ff })); l.position.y = 2.7; BEACON.add(l); BEACON.userData.light = l; const pl = new THREE.PointLight(0x8ff0ff, 1.2, 8, 1.5); pl.position.y = 2.7; BEACON.add(pl); } MWLIVE.add(BEACON);
+// ---- the floor of the whole chamber at this scale: the mat beyond the detailed patch round you, out to the chamber's wall (13 m here are 1.3 mm)
+const MWFLOOR = new THREE.Mesh(new THREE.CircleGeometry((1.3 - 0.02) / UMW, 96).rotateX(-Math.PI / 2), MATM); MWFLOOR.position.y = -1.9; MWROOT.add(MWFLOOR);
+{ const c = new Float32Array(MWFLOOR.geometry.attributes.position.count * 3).fill(1); MWFLOOR.geometry.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
+// ---- getting ready (as the chamber starts to shrink you): what lies under your feet, made round the spot where you stand
+function mwPrepare(worldP) { MW.D = -SHRINK_AT.y / UMW; MW.t = 0; MW.P.copy(MWROOT.worldToLocal(worldP.clone())); MW.P.y = mwFloor(MW.P.x, MW.P.z); BEACON.position.set(MW.P.x + 1.2, mwH(MW.P.x + 1.2, MW.P.z) + 0.1, MW.P.z);
+  mwGround(MW.P.x, MW.P.z); mwChunk(MW.P.x, MW.P.z); MW.P.y = mwFloor(MW.P.x, MW.P.z); eukFill(); eukStep(0, 0); MWLIVE.visible = true; }
+// ---- standing on the mat at 1/10,000: you walk or swim here
+function mwEnter() { MW.on = true; say(`<b>On the mat, 10,000 times smaller.</b> You are 170 µm tall, on the green microbial mat inside the chamber, under ${(MW.D * UMW * 1000).toFixed(1)} mm of water (${Math.round(MW.D)} m over your head here). The cables are filaments of cyanobacteria gliding in their sheaths; the clear balls drifting and resting round you are the eukaryotes. Walk, or swim where you look. To grow back to full size where you stand: Y twice (on a screen R twice), or stand by the beacon.`, 12); }
+function mwExit() { MW.on = false; }
+function mwHide() { MWLIVE.visible = false; EUK.G.clear(); EUK.list.length = 0; }
+function mwExitAsk() { const now = performance.now() / 1000; if (now - MW.askT < 4) { MW.askT = -9; shrinkBack(); return; } MW.askT = now; say(`Grow back to full size, here? Press ${renderer.xr.isPresenting ? "Y" : "R"} again.`, 4); }
 // the floor here: the mat's surface (a little springy: you stand in the top of the gel), and the big sand grains you can climb onto
 function mwFloor(x, z) { let y = mwH(x, z) + 0.25; for (const g of MW.grains || []) { if (g.k !== "sandq" && g.k !== "sandf" && g.k !== "sandl") continue; const d = Math.hypot(x - g.x, z - g.z); if (d < g.r) y = Math.max(y, g.y + Math.sqrt(g.r * g.r - d * d) * 0.75); } return y; }
 // ---- each frame in the micro world: walking on the mat or swimming where you look (with your suit a little heavier than water, you settle back)
@@ -54171,12 +54194,11 @@ function mwStep(dt, mx, my, run, vr) { const sdt = TIME.paused ? 0 : dt * Math.m
   let moving = false; if (mx || my) { moving = true; const vx = fl.x * -my + sd.x * mx, vz = fl.z * -my + sd.z * mx, nx = MW.P.x + vx * sp, nz = MW.P.z + vz * sp; if (mwFloor(nx, nz) - MW.P.y < 0.5) { MW.P.x = nx; MW.P.z = nz; } if (-my > 0 && Math.abs(f.y) > 0.35) MW.P.y += f.y * -my * sp; }
   const floor = mwFloor(MW.P.x, MW.P.z); if (MW.P.y < floor) MW.P.y = floor; else if (!moving || Math.abs(f.y) <= 0.35) MW.P.y = Math.max(floor, MW.P.y - 0.25 * dt); MW.P.y = Math.min(MW.P.y, MW.D - 1.7);
   if (!MW.groundC || Math.hypot(MW.P.x - MW.groundC.x, MW.P.z - MW.groundC.z) > 40) mwGround(MW.P.x, MW.P.z); if (!MW.chunkC || Math.hypot(MW.P.x - MW.chunkC.x, MW.P.z - MW.chunkC.z) > 14) mwChunk(MW.P.x, MW.P.z);
-  eukStep(dt, sdt); MWSURF.position.x = MW.P.x; MWSURF.position.z = MW.P.z;
-  // the light: the Sun's, through the water (bent toward the vertical by refraction, dimmed a little), and the sky's from above
-  const day = sstep(SUND.y, -0.18, 0.12), sy = Math.max(0.05, SUND.y); MWSUN.position.set(MW.P.x + SUND.x * 0.75 * 100, MW.P.y + Math.sqrt(1 - Math.min(1, (SUND.x * SUND.x + SUND.z * SUND.z) * 0.56)) * 100, MW.P.z + SUND.z * 0.75 * 100); MWSUN.target.position.copy(MW.P); MWSUN.intensity = 2.0 * sstep(SUND.y, -0.04, 0.08) * (1 - 0.6 * WX.cloud); MWHEMI.intensity = 0.15 + 0.75 * day; MWU.uCau.value = sstep(SUND.y, 0, 0.2) * (1 - WX.cloud);
-  MW.scene.fog.color.setRGB(0.13 + 0.1 * day, 0.2 + 0.14 * day, 0.15 + 0.08 * day).multiplyScalar(0.25 + 0.75 * day); MW.scene.background.copy(MW.scene.fog.color);
+  eukStep(dt, sdt);
+  MWU.uCau.value = sstep(SUND.y, 0, 0.2) * (1 - WX.cloud) * (1 - SHRINK.frost);
   BEACON.userData.light.material.color.setHSL(0.52, 0.8, 0.5 + 0.25 * Math.sin(performance.now() / 300)); if (Math.hypot(MW.P.x - BEACON.position.x, MW.P.z - BEACON.position.z) < 0.6) { MW.atB = (MW.atB || 0) + dt; if (MW.atB > 2) { MW.atB = -99; shrinkBack(); } } else if (MW.atB > -50) MW.atB = 0;
-  rig.position.copy(MW.P); return moving; }
+  { const lim = (SHRINK.r - 0.3) / UMW, d = Math.hypot(MW.P.x, MW.P.z); if (d > lim) { MW.P.x *= lim / d; MW.P.z *= lim / d; } }
+  rig.position.copy(MWROOT.localToWorld(MW.P.clone())); return moving; }
 // ---- what you point at down here (for the labels): the eukaryotes, the grains and colonies, the filaments, the beacon, the mat, the gel, the surface
 function mwPick(o, d) { let best = null, bt = 60; const hitS = (c, r) => { const oc = c.clone().sub(o), t = oc.dot(d); if (t < 0.05 || t > bt) return -1; const q = oc.lengthSq() - t * t; return q < r * r ? t : -1; };
   for (const e of EUK.list) { const t = hitS(e.obj.position, e.R * 1.05); if (t > 0) { bt = t; best = { id: e.kind, S: MICROBE[e.kind], p: o.clone().addScaledVector(d, t), r: e.R }; } }
@@ -54204,7 +54226,7 @@ const FEAT = {
   sun: { name: "The Sun", what: "about 92% as bright as today", size: "the same size in the sky", info: "A billion years ago the Sun gave out about 8% less light than it does now (stars brighten as they age). The day was only about 19 hours: the Earth spun faster, and the Moon's tides have slowed it since. A year had about 461 of these days.", refs: ["gough", "mitchell"] },
   moon: { name: "The Moon", what: "closer: about 345,000 km", size: "about 11% wider than today", info: "Closer to the Earth, so a little bigger in the sky and its tides stronger. Its face is almost the one we know (the dark maria are over 3 billion years old), but without Copernicus or Tycho, bright young craters that hadn't been made yet. Its month was about 595 of our hours, about 31 of these 19-hour days.", refs: ["mitchell"] },
   scope: { name: "The microscope", what: "bright-field with relief contrast · a camera to the monitor", size: "select to change the slide", info: "", refs: [] },
-  shrink: { name: "The shrink chamber", what: "×10,000 · step in and stand still", size: "a pod 2.7 m across, at the water's edge", info: "Stand inside and its door slides shut; over about seven seconds you are made 10,000 times smaller (170 µm tall), then you step out onto the green mat under a few millimetres of water, among the cells: cyanobacteria the size of cables and pebbles, the eukaryotes as balls from a hand's width to a room's. Y twice (N or R on a screen), or the beacon where you arrive, brings you back.", refs: [] },
+  shrink: { name: "The shrink chamber", what: "×10,000 · step in and stand still", size: "a bottomless pod 2.7 m across, standing on the mat in the shallows", info: "Its floor is the lake's mat itself, under about 6 mm of water. Stand still inside and its door slides shut; over about nine seconds you are made 10,000 times smaller, and see it happen: the walls rise round you, the glass frosts as you sink below the water, and the mat under your boots, its filaments, grains and cells, comes up to meet you. To grow back, press Y twice (R twice on a screen) or stand by the beacon: you grow where you stand, and the door opens.", refs: [] },
   gravel: { name: "A dry river channel", what: "braided channels of arkosic gravel and sand", size: "channels 1–5 m wide, a few dm deep", info: "With no plants anywhere to slow the water or hold the ground, rain ran straight off the bare land in sheets and flash floods, then the channels dried out again: wide, shallow, braided beds of gravel and red arkosic sand from the weathered gneiss, like those of the later Torridonian rivers (the Applecross Formation).", refs: ["stewart"] },
   stream: { name: "Water in a channel", what: "the lake's water backed up a river channel", size: "a few dm deep", info: "Where the dry rivers' channels reach the lake, its water fills them. After rain they would run brown with silt.", refs: ["stewart"] },
   ripples: { name: "Wave ripples", what: "ripple marks in sand and silt at the lake's edge", size: "crests about 8 cm apart", info: "Small waves sloshing back and forth at the margin heap the sand and silt into rows of ripples; the Diabaig lake siltstones are full of them, and of the mud cracks of the margins drying out.", refs: ["stewart"] },
@@ -54224,7 +54246,7 @@ const MFEAT = { mat: { name: "The mat's surface", what: "cyanobacterial filament
   sandl: { name: "A sand grain: a rock fragment", what: "dark gneiss, many minerals in one grain", size: "0.1–1.2 mm (1–12 m here)", info: "A piece of the gneiss itself, hornblende and feldspar and quartz still locked together, not yet broken into single minerals.", refs: ["stewart"] },
   bubble: { name: "A gas bubble", what: "oxygen from the cyanobacteria, caught in the slime", size: "10–150 µm (0.1–1.5 m here)", info: "By day the cyanobacteria make oxygen faster than it can diffuse away; it collects as bubbles in the slime, which grow, lift the mat into blisters (as you saw at full size) and finally break free.", refs: ["wellman"] },
   surfw: { name: "The water's surface", what: "seen from below", size: "", info: "The lake's water over the mat here is only a few millimetres deep: tens of metres over your head at this size. The Sun's light comes down through it.", refs: [] },
-  beacon: { name: "The way back", what: "the shrink chamber's beacon", size: "stand by it for 2 s", info: "Stand next to it, or press Y twice (N or R on a screen), to be brought back to the chamber and grown to full size.", refs: [] },
+  beacon: { name: "The way back", what: "the shrink chamber's beacon", size: "stand by it for 2 s", info: "Stand next to it, or press Y twice (R twice on a screen), and you grow back to full size where you stand, inside the chamber.", refs: [] },
   bact: { name: "Bacteria", what: "rods and cocci", size: "1–3 µm (1–3 cm here)", info: "Bacteria of many kinds live in and on the mat: the free ones jiggle with Brownian motion, about a micrometre a second (a centimetre here).", refs: [] } };
 const MICROBE = {
   bic: { name: "Bicellum brasieri", lat: true, what: "a ball of cells wrapped in long cells", size: "a few tens of µm (about 25 µm here)", info: "Found in phosphate nodules of the Diabaig Formation: a solid ball of rounded cells (a stereoblast) wrapped in one layer of long, sausage-shaped cells. Two kinds of cell, organised into a body, a billion years ago: it may be an early holozoan, of the group that includes animals and their closest single-celled relatives. That reading is debated; what it was alive is a reconstruction.", refs: ["strother21"] },
@@ -54273,7 +54295,7 @@ function aimRay() { if (renderer.xr.isPresenting) { const c = CTRL.find(c => c.u
 const WINS = [["x", -4.5, -1.8, 1.8, 0.7, 2.15], ["x", 0, 3.2, 5.2, 0.9, 2.1], ["x", 0, -5.2, -3.2, 0.9, 2.1], ["z", 6, HALL.x1 + 0.8, HALL.x1 + 3, 0.9, 2.1], ["z", -6, HALL.x1 + 0.8, HALL.x1 + 3, 0.9, 2.1], ["x", LAB.x1, 2.6, 5.0, 0.9, 2.1]];
 function leavesByWindow(o, d) { let t = 0; const p = o.clone(); for (let k = 0; k < 120; k++) { t += 0.08; p.copy(o).addScaledVector(d, t); if (!inStation(p.x, p.z, 0.05)) { const q = o.clone().addScaledVector(d, t - 0.08); return WINS.some(([ax, c, a, b, h0, h1]) => { const y = q.y - BASE_Y; if (y < h0 || y > h1) return false; return ax === "x" ? Math.abs(q.x - c) < 0.3 && q.z > a && q.z < b : Math.abs(q.z - c) < 0.3 && q.x > a && q.x < b; }) || (LOCK.outer > 0.9 && Math.abs(q.x - LAB.x1) < 0.3 && Math.abs(q.z) < 0.55 && q.y - BASE_Y < 2.1); } } return false; }
 // what the ray meets first: the microscope or its monitor, the shrink chamber, the ground or the water (marched out to 120 m), else the Sun or the Moon
-function pickThing(o, d) { if (MW.on) return mwPick(o, d); const sp = (c, r) => { const oc = c.clone().sub(o), t = oc.dot(d); if (t < 0.1) return -1; return oc.lengthSq() - t * t < r * r ? t : -1; };
+function pickThing(o, d) { if (MW.on || SHRINK.k > 100) { const om = MWROOT.worldToLocal(o.clone()), t = mwPick(om, d); if (t) { t.p = MWROOT.localToWorld(t.p.clone()); t.r *= UMW; } return t; } const sp = (c, r) => { const oc = c.clone().sub(o), t = oc.dot(d); if (t < 0.1) return -1; return oc.lengthSq() - t * t < r * r ? t : -1; };
   { const t = sp(MSCOPE.clone().add(V3(0, 0.3, 0)), 0.35), n = V3(-1, 0, 0), den = d.dot(n); let ts = -1; if (Math.abs(den) > 1e-3) { const tt = MSCREEN.position.clone().sub(o).dot(n) / den; const q = o.clone().addScaledVector(d, tt); if (tt > 0.1 && Math.abs(q.z - MSCREEN.position.z) < 0.7 && Math.abs(q.y - MSCREEN.position.y) < 0.45) ts = tt; } const best = [t, ts].filter(x => x > 0).sort((a, b) => a - b)[0]; if (best !== undefined && best < 6) return { id: "scope", S: FEAT.scope, p: o.clone().addScaledVector(d, best), r: 0.35 }; }
   // in your own room (mixed reality): a ray leaves it only through one of your windows (the portals the outside is drawn in)
   if (MR_INSIDE()) { if (!MR.booth) return null; const rc = new THREE.Raycaster(o, d, 0.05, 12), hits = []; MR.fit.traverse(c => { if (c.isMesh && c.material === PORTAL) hits.push(...rc.intersectObject(c, false)); }); if (!hits.length) return null; hits.sort((a, b) => a.distance - b.distance); o = hits[0].point.clone().addScaledVector(d, 0.05); }
@@ -54377,24 +54399,25 @@ function unstick() { const ey = camera.getWorldPosition(V3()).y; for (const b of
 function roverHit(x, z) { const R = ROVER, dx = x - R.x, dz = z - R.z, c = Math.cos(R.yaw), s = Math.sin(R.yaw), u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < 1.35 && Math.abs(v) < 2.5; }
 function moveP(dx, dz) { const nx = P.x + dx, nz = P.z + dz, L = Math.hypot(dx, dz) || 1e-6; const ok = (x, z) => { if (blocked(P.x, P.z, x, z)) return null; const f = floorAt(x, z, P.y); if (f === null) return null; if (f - P.y > Math.max(0.25, 1.4 * Math.hypot(x - P.x, z - P.z))) return null; return f; };
   let f = ok(nx, nz); if (f !== null) { P.x = nx; P.z = nz; P.y = f; return; } f = ok(nx, P.z); if (f !== null) { P.x = nx; P.y = f; return; } f = ok(P.x, nz); if (f !== null) { P.z = nz; P.y = f; } }
-// ---------- places (Y twice in VR, N on a screen): a short fade, and you keep facing the way you were ----------
+// ---------- named places (used by the tests to put you somewhere; in the program you walk, run or drive) ----------
 const shoreAt = z => { for (let x = -4; x > -200; x -= 0.5) if (groundY(x, z) < 0.12) return x + 1.2; return -14; };
 const outside = () => { LOCK.st = "out"; LOCK.outer = 1; LOCK.inner = 0; };
 const PLACES = [["Your module, at the window", () => setP(PORCH.x - 3.7, BASE_Y, 0.5)], ["The lab, at the microscope", () => setP(HALL.x1 + 2.6, BASE_Y, -3.6)], ["The airlock's landing, outside", () => { outside(); setP(LAB.x1 + 1.0, BASE_Y, 0); }],
   ["The water's edge", () => { outside(); const z = 4, x = shoreAt(z); setP(x, groundY(x, z), z); }], ["The shrink chamber, at its door", () => { outside(); const x = SHRINK.x + SHRINK.r + 1.4, z = SHRINK.z; setP(x, groundY(x, z), z); yaw = Math.PI / 2; }],
   ["The field rover", () => { outside(); const x = ROVER.x - Math.cos(ROVER.yaw) * 3.2, z = ROVER.z + Math.sin(ROVER.yaw) * 3.2; setP(x, groundY(x, z), z); }], ["The mast deck, 7.5 m up", () => { outside(); setP(MAST.dx0 + 1.5, MAST.y1, (MAST.dz0 + MAST.dz1) / 2); }],
   ["A gneiss knob above the valley", () => { let bx = 300, bz = 0, bh = -1; for (let x = 150; x < 900; x += 15) for (let z = -500; z < 500; z += 15) { const h = groundY(x, z) - 0.25 * Math.hypot(x, z) * 0.05; if (h > bh) { bh = h; bx = x; bz = z; } } outside(); setP(bx, groundY(bx, bz), bz); }]];
-let placeI = 0, askT = -9, fadeT = -1, fadeFn = null; const FADE = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, fog: false })); FADE.renderOrder = 999; FADE.visible = false; camera.add(FADE);
+// (for the tests only: set where you are, as the places list above says; there is no jumping about in the program itself)
+let placeI = 0;
 function setP(x, y, z) { P.set(x, y, z); }
-function goPlace(i) { if (MR_INSIDE()) { say("Walk into the light lock in your room first: this is your room.", 4); return; } if (MW.on) { mwExitAsk(); return; } if (ROVER.on) roverOut(true); placeI = (i + PLACES.length) % PLACES.length; fadeT = 0; fadeFn = () => { PLACES[placeI][1](); say(`<b>${PLACES[placeI][0]}</b>`, 3); }; FADE.visible = true; }
-function placeAsk() { if (MW.on) { mwExitAsk(); return; } const now = performance.now() / 1000; if (now - askT < 4) { askT = -9; goPlace(placeI + 1); return; } askT = now; say(`Next place: <b>${PLACES[(placeI + 1) % PLACES.length][0]}</b>. Press Y again to go.`, 4); }
+function goPlace(i) { if (ROVER.on) roverOut(true); placeI = (i + PLACES.length) % PLACES.length; PLACES[placeI][1](); }
+function placeAsk() { if (MW.on) mwExitAsk(); }
 // ---------- starting, and the headset ----------
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); HUD.style.display = "block"; say(`<b>HAB-1, on the shore of a lake in Torridon, about 1.0 billion years ago.</b> Out of the window: bare land, the lake, and the only life you can see, the microbial mats. The station's microscope shows the eukaryotes. Point or look at anything for its name; click for its card. W A S D walk · drag to look · N next place · [ ] time slower / faster · P pause.`, 12); }
 document.getElementById("intro")?.addEventListener("click", begin);
 let drag = null; renderer.domElement.addEventListener("pointerdown", e => { begin(); drag = { x: e.clientX, y: e.clientY, m: 0 }; });
 addEventListener("pointermove", e => { PTR_NDC = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); if (!drag) return; drag.m += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y); yaw -= (e.clientX - drag.x) * 0.004; pitch = clampN(pitch - (e.clientY - drag.y) * 0.004, -1.4, 1.4); drag.x = e.clientX; drag.y = e.clientY; });
 addEventListener("pointerup", () => { if (drag && drag.m < 6 && started) select(); drag = null; });
-addEventListener("keydown", e => { keys[e.code] = true; if (!started) return; if (e.code === "KeyE") select(); if (e.code === "Escape") closeCard(); if (e.code === "KeyN") goPlace(placeI + 1); if (e.code === "KeyG") guideToggle(); if (e.code === "KeyH" || e.code === "KeyL") { HUDON.on = !HUDON.on; say(HUDON.on ? "Labels on." : "Labels off (H brings them back).", 2); } if (e.code === "BracketRight" || e.code === "Equal") speedStep(1); if (e.code === "BracketLeft" || e.code === "Minus") speedStep(-1); if (e.code === "KeyP") pauseToggle(); if (e.code === "KeyB") roverToggle(); if (e.code === "KeyR" && MW.on) mwExitAsk(); if (e.code === "KeyV") { comfortVig = !comfortVig; say(comfortVig ? "Comfort vignette on (while moving)." : "Comfort vignette off.", 3); } });
+addEventListener("keydown", e => { keys[e.code] = true; if (!started) return; if (e.code === "KeyE") select(); if (e.code === "Escape") closeCard();  if (e.code === "KeyG") guideToggle(); if (e.code === "KeyH" || e.code === "KeyL") { HUDON.on = !HUDON.on; say(HUDON.on ? "Labels on." : "Labels off (H brings them back).", 2); } if (e.code === "BracketRight" || e.code === "Equal") speedStep(1); if (e.code === "BracketLeft" || e.code === "Minus") speedStep(-1); if (e.code === "KeyP") pauseToggle(); if (e.code === "KeyB") roverToggle(); if (e.code === "KeyR" && MW.on) mwExitAsk(); if (e.code === "KeyV") { comfortVig = !comfortVig; say(comfortVig ? "Comfort vignette on (while moving)." : "Comfort vignette off.", 3); } });
 addEventListener("keyup", e => keys[e.code] = false);
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#1a5a6a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 async function enterXR(mode) { const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); camera.position.set(0, 0, 0);
@@ -54413,9 +54436,9 @@ function placeWords() { const p = camera.getWorldPosition(V3()); if (MR_INSIDE()
   return (ROVER.on ? (ROVER.float ? "afloat in the rover · " : "driving · ") : "") + (ROVER.on && ROVER.float ? `${(-y).toFixed(1)} m of water under you` : where) + (dist > 60 ? ` · ${dist < 1000 ? Math.round(dist / 10) * 10 + " m" : (dist / 1000).toFixed(1) + " km"} ${dir} of the station` : ""); }
 // ---------- the rover: get in (B, or the left grip, beside it), drive (left stick or W/S forward and back, A/D or the stick's sides to steer), get out
 // (B again). Its speed is shown; the land is made ahead of you as you drive, and it goes on for ever ----------
-function roverToggle() { if (MW.on || MR_INSIDE() || SHRINK.st !== "open") return; if (ROVER.on) { roverOut(); return; } const p = camera.getWorldPosition(V3()); if (Math.hypot(p.x - ROVER.x, p.z - ROVER.z) < 4.2) roverIn(); else say("The rover is parked south of the station (N: places). Walk up to it and press B (in the headset, the left grip).", 4); }
-function roverIn() { ROVER.on = true; ROVER.v = 0; ROVER.look = 0; if (renderer.xr.isPresenting) vrYaw = ROVER.yaw; else { yaw = 0; pitch = -0.08; } say("<b>In the rover's cab.</b> Forward and back: left stick (W / S); steer: its sides (A / D). Up to about 12 m/s on the flats; it climbs slopes up to about 25°, and floats across lakes at 2.5 m/s. B (left grip) to get out.", 8); }
-function roverOut(quiet) { const R = ROVER, f = V3(-Math.sin(R.yaw), 0, -Math.cos(R.yaw)), sd = V3(-f.z, 0, f.x); let x = R.x - sd.x * 2.2 - f.x * 0.6, z = R.z - sd.z * 2.2 - f.z * 0.6; R.on = false; R.v = 0; setP(x, groundY(x, z), z); if (!renderer.xr.isPresenting) { yaw = R.yaw + yaw; } if (!quiet) say(R.float ? "Out of the rover, into the lake: your suit is sealed; walk the bottom." : "Out of the rover. B beside it to get back in.", 4); }
+function roverToggle() { if (MW.on || MR_INSIDE() || SHRINK.st !== "open") return; if (ROVER.on) { roverOut(); return; } const p = camera.getWorldPosition(V3()); if (Math.hypot(p.x - ROVER.x, p.z - ROVER.z) < 4.2) roverIn(); else say("The rover is parked south of the station. Walk up to it and press B (in the headset, the left grip).", 4); }
+function roverIn() { ROVER.doorT = 1.8; ROVER.on = true; ROVER.v = 0; ROVER.look = 0; if (renderer.xr.isPresenting) vrYaw = ROVER.yaw; else { yaw = 0; pitch = -0.08; } say("<b>In the rover's cab.</b> Forward and back: left stick (W / S); steer: its sides (A / D). Up to about 12 m/s on the flats; it climbs slopes up to about 25°, and floats across lakes at 2.5 m/s. B (left grip) to get out.", 8); }
+function roverOut(quiet) { ROVER.doorT = 1.8; const R = ROVER, f = V3(-Math.sin(R.yaw), 0, -Math.cos(R.yaw)), sd = V3(-f.z, 0, f.x); let x = R.x - sd.x * 2.2 - f.x * 0.6, z = R.z - sd.z * 2.2 - f.z * 0.6; R.on = false; R.v = 0; setP(x, groundY(x, z), z); if (!renderer.xr.isPresenting) { yaw = R.yaw + yaw; } if (!quiet) say(R.float ? "Out of the rover, into the lake: your suit is sealed; walk the bottom." : "Out of the rover. B beside it to get back in.", 4); }
 function roverStep(dt, mx, my, run) { const R = ROVER; if (!R.on) return false; const throttle = -my, steer = mx, f = V3(-Math.sin(R.yaw), 0, -Math.cos(R.yaw)), here = groundY(R.x, R.z), ahead = groundY(R.x + f.x * 2.4 * Math.sign(R.v || throttle || 1), R.z + f.z * 2.4 * Math.sign(R.v || throttle || 1)), slope = (ahead - here) / 2.4;
   const vmax = R.float ? 2.5 : 12 * (1 - clampN(Math.abs(slope) / 0.6, 0, 0.75)) * (run > 1 ? 1.2 : 1), target = throttle * vmax, acc = Math.abs(target) > Math.abs(R.v) ? 2.2 : 5; R.v += clampN(target - R.v, -acc * dt, acc * dt);
   if (!R.float && slope * Math.sign(R.v) > 0.47 && Math.abs(R.v) > 0.05) { R.v = 0; if (!R.toldSteep) { R.toldSteep = true; say("Too steep for the rover (over about 25°).", 3); } } else if (Math.abs(slope) < 0.4) R.toldSteep = false;
@@ -54424,23 +54447,38 @@ function roverStep(dt, mx, my, run) { const R = ROVER; if (!R.on) return false; 
   // you sit in the left seat: in the headset your feet on the cab floor (your own seated height puts your eyes about 1.2 m above it); on a screen your eyes
   // where a seated driver's are, about 1.15 m above the floor
   const seat = R.g.localToWorld(V3(-0.5, 0.77, -1.05)); P.set(seat.x, seat.y + (renderer.xr.isPresenting ? 0 : -0.46), seat.z); return Math.abs(R.v) > 0.2; }
-// ---------- the shrink chamber: stand inside for a moment and its door closes; you are made 10,000 times smaller over about 7 seconds (you see the shore
-// through the door's glass grow), then step out onto the mat. Coming back, the same in reverse ----------
+// ---------- the shrink chamber: stand still inside for a moment and its door closes; you are made 10,000 times smaller, steadily, over about 9 seconds,
+// and see it happen: the chamber's walls rise and widen round you, the world outside its glass grows, then (as you sink below the 6 mm of water on its
+// floor) the glass frosts, and the mat under your boots, its filaments, grains and cells, comes up to meet you. Growing back is the same in reverse,
+// wherever you stand in the chamber. Nothing jumps and nothing goes dark: the comfort vignette narrows your view while it happens ----------
+const SHRINK_T = 9;
+SHRINK.frost = 0;
 function shrinkStep(dt) { const S = SHRINK, cam = camera.getWorldPosition(V3()), inPod = !MW.on && !ROVER.on && !MR_INSIDE() && Math.hypot(cam.x - S.x, cam.z - S.z) < S.r - 0.35 && Math.abs(P.y - S.y0) < 0.6;
   const doorTo = (v, sp) => { S.door = clampN(S.door + clampN(v - S.door, -dt / sp, dt / sp), 0, 1); };
   if (S.st === "open") { doorTo(1, 2); if (!inPod) S.arm = true; if (inPod && S.arm !== false) { S.t += dt; if (S.t > 1.5) { S.st = "closing"; S.t = 0; say("The chamber's door slides shut. Stand still: you are about to be made 10,000 times smaller.", 5); } } else S.t = 0; }
-  else if (S.st === "closing") { doorTo(0, 2); if (!inPod) { S.st = "open"; say("You stepped out: the door opens again.", 3); } else if (S.door <= 0) { S.st = "shrinking"; S.t = 0; } }
-  else if (S.st === "shrinking") { S.t += dt; S.k = Math.pow(10, 4 * sstep(S.t, 0.6, 7.0)); FADE.visible = true; FADE.material.opacity = sstep(S.t, 5.6, 6.9); if (S.t > 7.0) { S.k = 1; S.st = "micro"; mwEnter(); S.t = 0; } }
-  else if (S.st === "micro") { if (S.t < 1.2) { S.t += dt; FADE.material.opacity = 1 - sstep(S.t, 0.1, 1.2); if (S.t >= 1.2) FADE.visible = false; } }
-  else if (S.st === "growing") { S.t += dt; S.k = Math.pow(10, 4 * (1 - sstep(S.t, 0.2, 6.6))); FADE.visible = S.t < 1.3; FADE.material.opacity = 1 - sstep(S.t, 0.1, 1.2); if (S.t > 6.6) { S.k = 1; S.st = "opening"; say("Full size again. The door slides open.", 3); } }
+  else if (S.st === "closing") { doorTo(0, 2); if (!inPod) { S.st = "open"; say("You stepped out: the door opens again.", 3); } else if (S.door <= 0) { S.st = "shrinking"; S.t = 0; S.feet = P.clone(); mwPrepare(P); } }
+  else if (S.st === "shrinking") { S.t += dt; S.k = Math.pow(10, 4 * sstep(S.t / SHRINK_T, 0, 1)); if (S.t >= SHRINK_T) { S.k = 1e4; S.st = "micro"; mwEnter(); } }
+  else if (S.st === "growing") { S.t += dt; S.k = Math.pow(10, 4 * (1 - sstep(S.t / SHRINK_T, 0, 1))); if (S.t >= SHRINK_T) { S.k = 1; S.st = "opening"; mwHide(); say("Full size again. The door slides open.", 3); } }
   else if (S.st === "opening") { doorTo(1, 2); if (S.door >= 1) { S.st = "open"; S.arm = false; } }
-  S.doorG.rotation.y = -S.door * (2 * S.gap + 0.1); if (Math.hypot(cam.x - S.x, cam.z - S.z) < 8 || MW.on) shrinkPanel(MW.on ? 1e4 : S.k);
-  // your size: the rig (you, your hands, your view) scaled down; the near and far planes with it, so the world looks the same, only bigger
-  const k = S.k; if (!MW.on) { rig.scale.setScalar(1 / k); const nn = 0.03 / k, ff = 9000 / k; if (Math.abs(camera.near - nn) > nn * 1e-3) { camera.near = nn; camera.far = ff; camera.updateProjectionMatrix(); } } }
-function shrinkBack() { if (!MW.on) return; FADE.visible = true; FADE.material.opacity = 1; mwExit(); const S = SHRINK; S.st = "growing"; S.t = 0; S.k = 1e4; S.door = 0; setP(S.x - 0.2, S.y0 + 0.06, S.z); if (!renderer.xr.isPresenting) { yaw = Math.PI / 2; pitch = 0; } say("Back in the chamber: growing to full size.", 4); }
+  // the glass frosts while you are small (from about 1/40 to 1/150 of your size), and clears again as you grow
+  S.frost = sstep(Math.log10(S.k), 1.6, 2.2); S.glass.opacity = lerpN(0.16, 0.94, S.frost); S.glass.color.setRGB(lerpN(0.85, 0.9, S.frost), lerpN(0.93, 0.93, S.frost), lerpN(0.96, 0.92, S.frost)); S.glass.roughness = lerpN(0.04, 0.9, S.frost);
+  S.doorG.rotation.y = -S.door * (2 * S.gap + 0.1); if (Math.hypot(cam.x - S.x, cam.z - S.z) < 8 || MW.on) shrinkPanel(S.k);
+  // while you shrink or grow you stand still: your feet stay on the mat where you stood (its surface, at this scale, a fraction of a millimetre up or down)
+  if (S.st === "shrinking" || S.st === "growing") { const fw = MWROOT.localToWorld(V3(MW.P.x, mwFloor(MW.P.x, MW.P.z), MW.P.z)), w = sstep(Math.log10(S.k), 0.5, 2.5); P.set(lerpN(S.feet.x, fw.x, w), lerpN(S.feet.y, fw.y, w), lerpN(S.feet.z, fw.z, w)); if (!MR.on) rig.position.copy(P); }
+  // your size: the rig (you, your hands, your view) scaled down. The camera's own space shrinks with it, so its near and far planes (and the fog, which
+  // is measured in it) stay what they are in your own body-lengths: nothing pops
+  const k = S.k; rig.scale.setScalar(1 / k);
+  // the far land, the sky, the rocks: once you are below the water inside the frosted chamber none of it can be seen, so none of it is drawn
+  lifeShown(k < 200); }
+function lifeShown(v) { if (LIFEVIS.v === v) return; LIFEVIS.v = v; for (const R of RINGS) R.mesh.visible = v; for (const m of [...BOULD, ...BOULDL, PEB, PEBL, CURLS, BLIST, RAFTS, STARS, ROVER.g]) m.visible = v; SKY.visible = v; for (const c of BASEG.children) if (c !== SHRINK.g) c.visible = v; if (MR.hw) MR.hw.visible = v && MR.on && MR.mode === "outside"; }
+const LIFEVIS = { v: true };
+// from the mat: you grow where you stand (Y or R twice, or the beacon); the chamber's door opens when you are full size
+function shrinkBack() { if (!MW.on) return; mwExit(); const S = SHRINK; S.st = "growing"; S.t = 0; S.k = 1e4; S.door = 0; S.feet = MWROOT.localToWorld(V3(MW.P.x, 0, MW.P.z)); S.feet.y = groundY(S.feet.x, S.feet.z); say("Growing back to full size, where you stand.", 4); }
 // your speed, for the readout: at full size in m/s (and km/h in the rover); shrunk, the speed here and what it really is
 const SPD = { v: 0, last: null };
 function hudExtra() { const v = SPD.v < 0.05 ? 0 : SPD.v; if (MW.on) return `<br>your speed ${v.toFixed(1)} m/s here = ${Math.round(v * 100)} µm/s really · water ${(MW.D * UMW * 1000).toFixed(1)} mm deep (${Math.round(MW.D)} m here)`; if (ROVER.on) return `<br>rover ${(ROVER.v * 3.6).toFixed(0)} km/h${ROVER.float ? " · afloat" : ""}`; if (SHRINK.k > 1.01) return `<br>size 1/${Math.round(SHRINK.k).toLocaleString("en")}: you are ${fmtLen(1.7 / SHRINK.k)} tall`; return v > 0.05 ? ` · ${v.toFixed(1)} m/s` : ""; }
+// the cab door: open while you get in or out, then shut
+function roverDoorStep(dt) { const R = ROVER; if (!R.door) return; R.doorT = Math.max(0, R.doorT - dt); const want = R.doorT > 0.6 ? 1.15 : 0; R.doorA += clampN(want - R.doorA, -dt * 1.8, dt * 1.8); R.door.rotation.y = -R.doorA; }
 // ---------- each frame ----------
 const clock = new THREE.Clock();
 slideLoad(0); worldStep(P, true); try { renderer.compile(scene, camera); } catch (e) { console.warn(e); }
@@ -54451,7 +54489,6 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05), v
       else { rx = Math.abs(a[i]) > 0.15 ? a[i] : 0; ry = Math.abs(a[i + 1]) > 0.15 ? a[i + 1] : 0; const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed, bS = gp.buttons[3]?.pressed; if (bA && !prevB.a) select(); if (bB && !prevB.b) closeCard(); if (bS && !prevB.rs) pauseToggle(); prevB.a = bA; prevB.b = bB; prevB.rs = bS;
         if (Math.abs(ry) > 0.75 && !prevB.spd) { speedStep(ry < 0 ? 1 : -1); prevB.spd = true; } else if (Math.abs(ry) < 0.3) prevB.spd = false; run = gp.buttons[1]?.value > 0.3 ? 3 : 1; } } }
   else { if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1; if (keys.KeyD) mx += 1; if (keys.KeyA) mx -= 1; if (keys.ArrowLeft) rx -= 1; if (keys.ArrowRight) rx += 1; if (keys.ShiftLeft || keys.ShiftRight) run = 3; camera.rotation.set(pitch, yaw, 0, "YXZ"); }
-  if (fadeT >= 0) { fadeT += dt; FADE.material.opacity = clampN(fadeT < 0.3 ? fadeT / 0.3 : 1 - (fadeT - 0.45) / 0.3, 0, 1); if (fadeT > 0.3 && fadeFn) { fadeFn(); fadeFn = null; } if (fadeT > 0.8) { fadeT = -1; FADE.visible = false; } }
   if (MR.on && !MW.on) mrStep(dt);
   const inside = MR_INSIDE(); let moving = false; const busy = SHRINK.st === "closing" || SHRINK.st === "shrinking" || SHRINK.st === "growing";
   if (MW.on) { if (vr) { if (Math.abs(rx) > 0.7 && !prevB.turn) { vrYaw -= Math.sign(rx) * Math.PI / 6; prevB.turn = true; } else if (Math.abs(rx) < 0.3) prevB.turn = false; } else yaw -= rx * dt * 1.6; moving = mwStep(dt, mx, my, run, vr); rig.rotation.set(0, vr ? vrYaw : 0, 0); if (!vr) camera.position.set(0, 1.6, 0); }
@@ -54460,17 +54497,17 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05), v
     if (ROVER.on) { moving = roverStep(dt, mx, my, run); if (vr) vrYaw = ROVER.yaw + ROVER.look; }
     else if (!busy) { const fwd = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(), side = V3(-fwd.z, 0, fwd.x), gy = groundY(P.x, P.z), wade = P.y < 0.3 && gy < -0.25 ? (gy < -1.3 ? 0.5 : 0.7) : 1, sp = 1.4 * run * wade * dt; if (mx || my) { moveP((fwd.x * -my + side.x * mx) * sp, (fwd.z * -my + side.z * mx) * sp); moving = true; } }
     if (!MR.on) { rig.position.copy(P); rig.rotation.set(0, vr ? vrYaw : ROVER.on ? ROVER.yaw : 0, 0); if (!vr) camera.position.set(0, 1.6, 0); } }
-  shrinkStep(dt);
+  shrinkStep(dt); roverDoorStep(dt);
   if (!MW.on) lockStep(dt);
-  VIG.material.opacity += clampN((comfortVig && moving && vr ? 0.85 : 0) - VIG.material.opacity, -dt * 2, dt * 2); VIG.visible = VIG.material.opacity > 0.01;
+  VIG.material.opacity += clampN((comfortVig && (moving || busy) && vr ? 0.85 : 0) - VIG.material.opacity, -dt * 2, dt * 2); VIG.visible = VIG.material.opacity > 0.01;
   // the clock: real time times your chosen speed; the weather and sky follow it
   const simDt = TIME.paused ? 0 : dt * TIME.speed; TIME.t += simDt; weatherStep(simDt);
-  const cam = camera.getWorldPosition(V3()); if (MW.on) { astro(TIME.t); } else { skyStep(simDt, dt, cam); worldStep(ROVER.on ? V3(ROVER.x, 0, ROVER.z) : cam); raftStep(performance.now() / 1000, Math.min(1, WX.wind / 8)); poolStep(cam); micRender(dt, cam); }
+  const cam = camera.getWorldPosition(V3()); skyStep(simDt, dt, cam); if (SHRINK.k < 1.01 && !MW.on) { worldStep(ROVER.on ? V3(ROVER.x, 0, ROVER.z) : cam); raftStep(performance.now() / 1000, Math.min(1, WX.wind / 8)); micRender(dt, cam); } poolStep(cam); if (MWLIVE.visible && !MW.on) { FILU.uT.value = MW.t; BACU.uT.value = MW.t; }
   { const cp = MW.on ? MW.P : P; if (SPD.last) SPD.v += (Math.min(60, cp.distanceTo(SPD.last) / Math.max(dt, 1e-3)) - SPD.v) * Math.min(1, dt * 3); SPD.last = cp.clone(); }
-  if (frame % 3 === 0) hudStep(); else placeTag(); guideStep();
+  if (frame % 4 === 0) hudStep(); else placeTag(); guideStep();
   if (frame % 15 === 0 && started) { const out = MW.on || (!inStation(cam.x, cam.z, 0.1) && !inside), wdirs = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"], wd = wdirs[((Math.round(WX.wdir / (Math.PI / 4)) % 8) + 8) % 8];
     HUD.innerHTML = `<b>Torridon · about 1.0 billion years ago</b><br>day ${dayNum(TIME.t)} · ${clockStr(TIME.t)} of a 19-hour day · ${TIME.paused ? "<b>paused</b>" : TIME.speed === 1 ? "real time" : TIME.speed < 1 ? "half speed" : "×" + TIME.speed.toLocaleString("en")}<br>${placeWords()}${hudExtra()} · wind ${WX.wind.toFixed(1)} m/s from the ${wd}${WX.rain > 0.3 ? " · <b>raining</b>" : WX.cloud > 0.6 ? " · overcast" : ""}${out ? "<br>suit sealed · outside O₂ about 0.1–few % of today's (uncertain)" : ""}${LOCK.st === "toOut" || LOCK.st === "toIn" ? "<br><b>airlock cycling</b>" : ""}<br><span style="color:#8ac8d0">point at anything to name it · click for its card · E select · G field guide · H labels · N next place · [ ] time · P pause · V vignette</span>`; }
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) { MSG.style.display = "none"; TOAST.m.visible = false; } }
-  if (MW.on) { rig.updateMatrixWorld(true); renderer.render(MW.scene, camera); } else renderer.render(scene, camera); });
+  renderer.render(scene, camera); });
 
 </script></body></html>
