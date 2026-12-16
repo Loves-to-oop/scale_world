@@ -432,10 +432,10 @@ function fitRoom(walls, head, ceil) { if (!walls.length) return null; let best =
     const reach = (px, pz, dx, dz) => { let t = 30; for (const w of Lw) { const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue; const qx = w.a[0] - px, qz = w.a[1] - pz, s = (qx * ez - qz * ex) / den, u = (qx * dz - qz * dx) / den; if (s > 0.05 && u >= -0.02 && u <= 1.02) t = Math.min(t, s); } return t; };
     const Sx = ROUTE[3].x, Sz = ROUTE[3].z, zc = Sz - 1.7, xR = reach(Sx, zc, 1, 0), xL = reach(Sx, zc, -1, 0);
     if (xR > 25 || xL > 25) continue;
-    for (const side of [1, -1]) { const xt = side > 0 ? Sx + xR - 0.45 : Sx - xL + 0.45; if (Math.abs(xt - Sx) < 0.6) continue; const zt = zc - reach(xt, zc, 0, -1) + 0.5; if (zc - zt < 1.2) continue;
+    for (const side of [1, -1]) { const xt = side > 0 ? Sx + xR - 0.6 : Sx - xL + 0.6; if (Math.abs(xt - Sx) < 0.6) continue; const zt = zc - reach(xt, zc, 0, -1) + 0.7; if (zc - zt < 1.2) continue;
       const len2 = (zc - zt) + Math.abs(xt - Sx) + (Sz - zc); if (!best || len2 > best.len) {
         const hl0 = toL(head[0], head[1], O); let zp = (zt + zc) / 2; if (Math.abs(hl0[1] - zp) < 0.7) { const up = hl0[1] + 0.7, dn = hl0[1] - 0.7; zp = up < zc - 0.4 ? up : dn > zt + 0.5 ? dn : zp; } const pR = reach(Sx, zp, 1, 0), pL = reach(Sx, zp, -1, 0), hl = toL(head[0], head[1], O);
-        best = { O, th, route: [[xt, zt], [xt, zc], [Sx, zc], [Sx, Sz]], len: len2, part: { z: zp, x0: Sx - pL + 0.12, x1: Sx + pR - 0.12, xd: Math.max(Sx - pL + 0.9, Math.min(Sx + pR - 0.9, xt > Sx ? (Sx + xt) / 2 - 0.3 : (Sx + xt) / 2 + 0.3)) }, head: hl }; } } }
+        best = { O, th, route: [[xt, zt], [xt, zc], [Sx, zc], [Sx, Sz]], len: len2, part: { z: zp, x0: Sx - pL + 0.3, x1: Sx + pR - 0.3, xd: Math.max(Sx - pL + 0.9, Math.min(Sx + pR - 0.9, xt > Sx ? (Sx + xt) / 2 - 0.3 : (Sx + xt) / 2 + 0.3)) }, head: hl }; } } }
   return best; }
 function applyRoom(F, ceil) { HOUSE.position.set(F.O[0], 0, F.O[1]); HOUSE.rotation.set(0, F.th, 0); HOUSE.updateMatrixWorld(true);
   if (ceil && ceil > TRACK_Y + 0.15) MR_CEIL = ceil; for (let i = 0; i < 3; i++) ROUTE[i].set(F.route[i][0], 0, F.route[i][1]);
@@ -449,6 +449,20 @@ function roomFromPlanes(frame, ref) { const walls = []; let ceil = null; const m
     const pts = P.polygon.map(p => v.set(p.x, p.y, p.z).applyMatrix4(m).clone()); for (const q of pts) { const s = q.x * t[0] + q.z * t[1]; lo = Math.min(lo, s); hi = Math.max(hi, s); cx += q.x / pts.length; cz += q.z / pts.length; }
     const c0 = cx * t[0] + cz * t[1]; walls.push({ a: [cx + (lo - c0) * t[0], cz + (lo - c0) * t[1]], b: [cx + (hi - c0) * t[0], cz + (hi - c0) * t[1]], n }); }
   return { walls, ceil }; }
+// the Guardian boundary (bounded-floor space): its outline's edges stand in for walls, each with its normal pointing into the boundary. Nearly straight
+// runs of a hand-drawn outline are merged into long edges
+function boundsToWalls(P) { const n = P.length; if (n < 3) return []; let cx = 0, cz = 0; for (const q of P) { cx += q.x / n; cz += q.z / n; }
+  // Douglas-Peucker on the closed outline (tolerance 15 cm): split at the two points farthest apart, simplify each half
+  const dp = (pts, tol) => { if (pts.length < 3) return pts; const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1e-9; let mi = -1, md = 0;
+    for (let k = 1; k < pts.length - 1; k++) { const d = Math.abs((pts[k].x - a.x) * dz - (pts[k].z - a.z) * dx) / L; if (d > md) { md = d; mi = k; } }
+    if (md <= tol) return [a, b]; const l = dp(pts.slice(0, mi + 1), tol), r = dp(pts.slice(mi), tol); return l.slice(0, -1).concat(r); };
+  let i0 = 0, i1 = 0, far = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const d = Math.hypot(P[a].x - P[b].x, P[a].z - P[b].z); if (d > far) { far = d; i0 = a; i1 = b; } }
+  const h1 = P.slice(i0, i1 + 1), h2 = P.slice(i1).concat(P.slice(0, i0 + 1)), S = dp(h1, 0.15).slice(0, -1).concat(dp(h2, 0.15).slice(0, -1));
+  const walls = []; for (let k = 0; k < S.length; k++) { const A = S[k], B = S[(k + 1) % S.length], dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); if (l < 0.3) continue;
+    let nx = -dz / l, nz = dx / l; if (nx * (cx - (A.x + B.x) / 2) + nz * (cz - (A.z + B.z) / 2) < 0) { nx = -nx; nz = -nz; } walls.push({ a: [A.x, A.z], b: [B.x, B.z], n: [nx, nz] }); }
+  return walls; }
+function roomFromBounds(frame, ref, bs) { const pose = frame.getPose(bs, ref); if (!pose) return null; const m = new THREE.Matrix4().fromArray(pose.transform.matrix);
+  return { walls: boundsToWalls(bs.boundsGeometry.map(p => V3(p.x, 0, p.z).applyMatrix4(m))), ceil: null, src: "bounds" }; }
 // ---------- you: where you stand in the house's coordinates; walking (keys or stick), looking, mixed reality ----------
 const USER = { pos: V3(), inRoom: true }, MRS = { on: false, placed: false };
 let started = false, yaw = Math.PI, pitch = -0.05, drag = null; const keys = {}, prevB = {};
@@ -475,7 +489,7 @@ const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c
     if (hit && hit.uv) { const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 1280; for (const B of PANEL.btns) if (x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h) ACTIONS[B.i][1](); return; } const h = pickRay(o, d); VIEW.sel = h ? h.key : null; }); return c; });
 // a comfort vignette while you glide with the stick (on by default)
 const VIG = new THREE.Mesh(new THREE.RingGeometry(0.16, 1.2, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false })); VIG.position.z = -0.3; VIG.renderOrder = 99; camera.add(VIG); let vigK = 0;
-async function enterXR(mode) { const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "plane-detection"] }); MRS.t0 = performance.now(); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); MRS.on = mode === "immersive-ar"; MRS.placed = false;
+async function enterXR(mode) { const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "plane-detection"] }); MRS.t0 = performance.now(); MRS.bounded = null; s.requestReferenceSpace("bounded-floor").then(b => { MRS.bounded = b; }).catch(() => {}); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); MRS.on = mode === "immersive-ar"; MRS.placed = false;
   rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.position.set(0, 0, 0); HOUSE.position.set(0, 0, 0); HOUSE.rotation.set(0, 0, 0); if (!MRS.on) { rig.position.set(0.2, 0, -4.4); rig.rotation.y = Math.PI; MRS.placed = true; placeBoard(); }
   s.addEventListener("end", () => { MRS.on = false; MRS.placed = false; PANEL.m.visible = false; HOUSE.position.set(0, 0, 0); HOUSE.rotation.set(0, 0, 0); rig.position.set(0.2, 0, -4.4); rig.rotation.set(0, 0, 0); camera.position.set(0, 1.6, 0); }); }
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#2a5a8a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
@@ -487,8 +501,12 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr
   STANDIN.visible = !MRS.on; scene.background = MRS.on ? null : BG; HOUSE.visible = !MRS.on || MRS.placed;
   if (vr) { if (!MRS.placed && camera.getWorldPosition(V3()).y > 0.5) { const fr = renderer.xr.getFrame(), ref = renderer.xr.getReferenceSpace(); let done = false;
       // in your room, fit the layout to the headset's room scan if it has one (wait up to 3 s for it); otherwise the fixed layout in front of you
-      if (MRL && MRS.on && fr && ref && fr.detectedPlanes && fr.detectedPlanes.size) { const R2 = roomFromPlanes(fr, ref), hp = camera.getWorldPosition(V3()), F = fitRoom(R2.walls, [hp.x, hp.z], R2.ceil); if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); done = true; } }
-      if (!done && (!MRL || !MRS.on || performance.now() - (MRS.t0 || 0) > 3000)) placeHouse(MRL ? 1.2 : 2.6); }
+      // in your room: first the room scan's walls (Space Setup); failing that, the edges of your Guardian boundary; failing both, after 5 s, the fixed layout
+      if (MRL && MRS.on && fr && ref) { const hp = camera.getWorldPosition(V3()); let R2 = null;
+        if (fr.detectedPlanes && fr.detectedPlanes.size) { R2 = roomFromPlanes(fr, ref); if (!R2.walls.length) R2 = null; }
+        if (!R2 && MRS.bounded && MRS.bounded.boundsGeometry && MRS.bounded.boundsGeometry.length >= 3) R2 = roomFromBounds(fr, ref, MRS.bounded);
+        const F = R2 && fitRoom(R2.walls, [hp.x, hp.z], R2.ceil); if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); done = true; say(R2.src === "bounds" ? "Laid out inside your Guardian boundary" : "Laid out against your walls (room scan)", 5); } }
+      if (!done && (!MRL || !MRS.on || performance.now() - (MRS.t0 || 0) > 5000)) placeHouse(MRL ? 1.2 : 2.6); }
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const a = gp.axes, ax = a.length >= 4 ? a[2] : a[0], ay = a.length >= 4 ? a[3] : a[1];
       if (src.handedness === "left") { if (!MRS.on && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(1, 0, 0).applyQuaternion(q).setY(0).normalize(); const v = 1.4 * dt; walk((f.x * -ay + r.x * ax) * v, (f.z * -ay + r.z * ax) * v); moving = 1; } }
       else { if (!MRS.on && Math.abs(ax) > 0.7 && !prevB.turn) { const hp = camera.getWorldPosition(V3()); rig.rotation.y -= Math.sign(ax) * Math.PI / 6; rig.updateMatrixWorld(true); const hp2 = camera.getWorldPosition(V3()); rig.position.add(hp.sub(hp2)); prevB.turn = true; } else if (Math.abs(ax) < 0.3) prevB.turn = false;
