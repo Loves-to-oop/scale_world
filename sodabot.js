@@ -351,14 +351,14 @@ function drawMachine(t) { const p = carPos(); CAR.g.position.set(p.x, TRACK_Y, p
 const VIEW = { labels: true, list: false, sel: null };
 const HTMLP = document.createElement("div"); HTMLP.style.cssText = "position:fixed;left:12px;top:10px;width:380px;z-index:2;background:rgba(6,16,22,.8);border:1px solid rgba(143,240,255,.35);color:#e6f6fa;font:13px/1.45 -apple-system,Helvetica,sans-serif;padding:10px 14px;border-radius:10px;display:none"; document.body.appendChild(HTMLP);
 const BAR = document.createElement("div"); BAR.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:none;gap:8px"; document.body.appendChild(BAR);
-const ACTIONS = [["Pause / run", () => CLOCK.on = !CLOCK.on], ["½× slower", () => setSpeed(CLOCK.k - 1)], ["2× faster", () => setSpeed(CLOCK.k + 1)], ["Set a can down", () => setCanDown("you set")], ["Parts list", () => VIEW.list = !VIEW.list], ["Labels", () => VIEW.labels = !VIEW.labels], ["Doorway here", () => placeHouse(1.4)]];
+const ACTIONS = [["Pause / run", () => CLOCK.on = !CLOCK.on], ["½× slower", () => setSpeed(CLOCK.k - 1)], ["2× faster", () => setSpeed(CLOCK.k + 1)], ["Set a can down", () => setCanDown("you set")], ["Parts list", () => VIEW.list = !VIEW.list], [MRL ? "Fit to my room" : "Labels", () => { if (MRL) { MRS.fitted = false; MRS.tryNow = true; } else VIEW.labels = !VIEW.labels; }], ["Doorway here", () => placeHouse(1.4)]];
 for (const [t, f] of ACTIONS) { const b = document.createElement("button"); b.textContent = t; b.style.cssText = "padding:9px 13px;font:600 13px -apple-system,sans-serif;border:1px solid rgba(143,240,255,.5);border-radius:8px;background:rgba(8,26,34,.88);color:#dff8ff;cursor:pointer"; b.onclick = e => { e.stopPropagation(); f(); }; BAR.appendChild(b); }
 function setSpeed(k) { CLOCK.k = clampN(k, CLOCK.K0, CLOCK.K1); }
 const speedWords = () => CLOCK.k === 0 ? "×1 (real time)" : CLOCK.k < 0 ? "×½ (half speed)" : `×${speedOf()}`;
 const TOTAL = Object.values(PARTS).reduce((s, p) => s + p.price * p.qty, 0);
 function cardText(k) { const P = PARTS[k]; return `<b style="color:#fff1c8;font:600 16px Georgia,serif">${P.name}</b><br><span style="color:#c8f4ff">${P.spec}</span><br>${P.qty ? `Qty ${P.qty} · about $${P.price}${P.qty > 1 ? " each" : ""}<br>` : ""}<span style="color:#ffd890">Where: ${P.buy}</span><br>${P.what}`; }
 function readout() { const L = [`<b style="font-size:15px">The soda-can machine</b> · ${speedWords()}${CLOCK.on ? "" : " · PAUSED"}`, `Now: <b>${SIM.state}</b>`,
-    `Coaster: ${weight() ? weight().toFixed(0) + " g (a can is waiting)" : "empty"} · cans emptied ${SIM.cans} · poured ${SIM.ml.toFixed(0)} mL`, `Carriage battery ${(CAR.batt * 100).toFixed(0)}% · 19 m of track, 0.3 m/s`];
+    `Coaster: ${weight() ? weight().toFixed(0) + " g (a can is waiting)" : "empty"} · cans emptied ${SIM.cans} · poured ${SIM.ml.toFixed(0)} mL`, `Carriage battery ${(CAR.batt * 100).toFixed(0)}% · ${(SEGS.reduce((s, q) => s + q.L, 0)).toFixed(1)} m of track, 0.3 m/s`].concat(MRS.on && MRS.diag ? [`<span style="color:#9ff0c0">${MRS.diag}</span>`] : []);
   return L.join("<br>") + `<div style="margin-top:6px;color:#9fc8d4;font:12px/1.4 ui-monospace,Menlo,monospace">${SIM.log.slice(0, 6).join("<br>")}</div>` + (VIEW.sel ? `<div style="margin-top:8px;border-top:1px solid rgba(143,240,255,.3);padding-top:6px">${cardText(VIEW.sel)}</div>` : "")
     + (VIEW.list ? `<div style="margin-top:8px;border-top:1px solid rgba(143,240,255,.3);padding-top:6px;max-height:40vh;overflow:auto"><b>Parts list</b> (about $${TOTAL.toFixed(0)} in all)<br>${Object.values(PARTS).filter(p => p.qty).map(p => `${p.qty} × ${p.name} · $${(p.price * p.qty).toFixed(0)} · <span style="color:#ffd890">${p.buy}</span>`).join("<br>")}</div>` : ""); }
 // the board in the headset: the same text, with buttons you point at
@@ -430,12 +430,14 @@ function fitRoom(walls, head, ceil) { if (!walls.length) return null; let best =
     const Lw = walls.map(w => ({ a: toL(w.a[0], w.a[1], O), b: toL(w.b[0], w.b[1], O) }));
     // how far the room reaches from a point along a direction (to the nearest wall)
     const reach = (px, pz, dx, dz) => { let t = 30; for (const w of Lw) { const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue; const qx = w.a[0] - px, qz = w.a[1] - pz, s = (qx * ez - qz * ex) / den, u = (qx * dz - qz * dx) / den; if (s > 0.05 && u >= -0.02 && u <= 1.02) t = Math.min(t, s); } return t; };
-    const Sx = ROUTE[3].x, Sz = ROUTE[3].z, zc = Sz - 1.7, xR = reach(Sx, zc, 1, 0), xL = reach(Sx, zc, -1, 0);
+    const Sx = ROUTE[3].x, Sz = ROUTE[3].z;
+    // the last leg (into the sink) is 1.7 m where the room is deep enough, shorter in a smaller room, down to 0.7 m
+    for (const lastLeg of [1.7, 1.2, 0.7]) { const zc = Sz - lastLeg, xR = reach(Sx, zc, 1, 0), xL = reach(Sx, zc, -1, 0);
     if (xR > 25 || xL > 25) continue;
-    for (const side of [1, -1]) { const xt = side > 0 ? Sx + xR - 0.6 : Sx - xL + 0.6; if (Math.abs(xt - Sx) < 0.6) continue; const zt = zc - reach(xt, zc, 0, -1) + 0.7; if (zc - zt < 1.2) continue;
+    for (const side of [1, -1]) { const xt = side > 0 ? Sx + xR - 0.55 : Sx - xL + 0.55; if (Math.abs(xt - Sx) < 0.6) continue; const zt = zc - reach(xt, zc, 0, -1) + 0.55; if (zc - zt < 0.8) continue;
       const len2 = (zc - zt) + Math.abs(xt - Sx) + (Sz - zc); if (!best || len2 > best.len) {
-        const hl0 = toL(head[0], head[1], O); let zp = (zt + zc) / 2; if (Math.abs(hl0[1] - zp) < 0.7) { const up = hl0[1] + 0.7, dn = hl0[1] - 0.7; zp = up < zc - 0.4 ? up : dn > zt + 0.5 ? dn : zp; } const pR = reach(Sx, zp, 1, 0), pL = reach(Sx, zp, -1, 0), hl = toL(head[0], head[1], O);
-        best = { O, th, route: [[xt, zt], [xt, zc], [Sx, zc], [Sx, Sz]], len: len2, part: { z: zp, x0: Sx - pL + 0.3, x1: Sx + pR - 0.3, xd: Math.max(Sx - pL + 0.9, Math.min(Sx + pR - 0.9, xt > Sx ? (Sx + xt) / 2 - 0.3 : (Sx + xt) / 2 + 0.3)) }, head: hl }; } } }
+        const hl0 = toL(head[0], head[1], O); let zp = (zt + zc) / 2; if (Math.abs(hl0[1] - zp) < 0.6) { const up = hl0[1] + 0.6, dn = hl0[1] - 0.6; zp = up < zc - 0.3 ? up : dn > zt + 0.35 ? dn : zp; } const pR = reach(Sx, zp, 1, 0), pL = reach(Sx, zp, -1, 0), hl = toL(head[0], head[1], O);
+        best = { O, th, route: [[xt, zt], [xt, zc], [Sx, zc], [Sx, Sz]], len: len2, part: { z: zp, x0: Sx - pL + 0.3, x1: Sx + pR - 0.3, xd: Math.max(Sx - pL + 0.9, Math.min(Sx + pR - 0.9, xt > Sx ? (Sx + xt) / 2 - 0.3 : (Sx + xt) / 2 + 0.3)) }, head: hl }; } } } }
   return best; }
 function applyRoom(F, ceil) { HOUSE.position.set(F.O[0], 0, F.O[1]); HOUSE.rotation.set(0, F.th, 0); HOUSE.updateMatrixWorld(true);
   if (ceil && ceil > TRACK_Y + 0.15) MR_CEIL = ceil; for (let i = 0; i < 3; i++) ROUTE[i].set(F.route[i][0], 0, F.route[i][1]);
@@ -448,7 +450,7 @@ function roomFromPlanes(frame, ref) { const walls = []; let ceil = null; const m
     nrm.set(0, 1, 0).transformDirection(m); const n = [nrm.x, nrm.z], nl = Math.hypot(n[0], n[1]); if (nl < 0.5) continue; n[0] /= nl; n[1] /= nl; const t = [-n[1], n[0]]; let lo = 1e9, hi = -1e9, cx = 0, cz = 0;
     const pts = P.polygon.map(p => v.set(p.x, p.y, p.z).applyMatrix4(m).clone()); for (const q of pts) { const s = q.x * t[0] + q.z * t[1]; lo = Math.min(lo, s); hi = Math.max(hi, s); cx += q.x / pts.length; cz += q.z / pts.length; }
     const c0 = cx * t[0] + cz * t[1]; walls.push({ a: [cx + (lo - c0) * t[0], cz + (lo - c0) * t[1]], b: [cx + (hi - c0) * t[0], cz + (hi - c0) * t[1]], n }); }
-  return { walls, ceil }; }
+  return { walls, ceil, src: "planes" }; }
 // the Guardian boundary (bounded-floor space): its outline's edges stand in for walls, each with its normal pointing into the boundary. Nearly straight
 // runs of a hand-drawn outline are merged into long edges
 function boundsToWalls(P) { const n = P.length; if (n < 3) return []; let cx = 0, cz = 0; for (const q of P) { cx += q.x / n; cz += q.z / n; }
@@ -499,14 +501,13 @@ const clock = new THREE.Clock(); let lastIn = null;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr = renderer.xr.isPresenting, t = clock.elapsedTime; let moving = 0;
   // in mixed reality nothing of the stand-in room is drawn and the background is your room: before your head's pose arrives, nothing is placed
   STANDIN.visible = !MRS.on; scene.background = MRS.on ? null : BG; HOUSE.visible = !MRS.on || MRS.placed;
-  if (vr) { if (!MRS.placed && camera.getWorldPosition(V3()).y > 0.5) { const fr = renderer.xr.getFrame(), ref = renderer.xr.getReferenceSpace(); let done = false;
-      // in your room, fit the layout to the headset's room scan if it has one (wait up to 3 s for it); otherwise the fixed layout in front of you
-      // in your room: first the room scan's walls (Space Setup); failing that, the edges of your Guardian boundary; failing both, after 5 s, the fixed layout
-      if (MRL && MRS.on && fr && ref) { const hp = camera.getWorldPosition(V3()); let R2 = null;
-        if (fr.detectedPlanes && fr.detectedPlanes.size) { R2 = roomFromPlanes(fr, ref); if (!R2.walls.length) R2 = null; }
-        if (!R2 && MRS.bounded && MRS.bounded.boundsGeometry && MRS.bounded.boundsGeometry.length >= 3) R2 = roomFromBounds(fr, ref, MRS.bounded);
-        const F = R2 && fitRoom(R2.walls, [hp.x, hp.z], R2.ceil); if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); done = true; say(R2.src === "bounds" ? "Laid out inside your Guardian boundary" : "Laid out against your walls (room scan)", 5); } }
-      if (!done && (!MRL || !MRS.on || performance.now() - (MRS.t0 || 0) > 5000)) placeHouse(MRL ? 1.2 : 2.6); }
+  if (vr) { const headUp = camera.getWorldPosition(V3()).y > 0.5;
+    // in your room: fit the layout to the room scan's walls (Space Setup) or, failing that, to the edges of your Guardian boundary. The room data can
+    // arrive a while after the session starts, so keep checking (twice a second) until it fits, even after the fixed layout has been put down; the
+    // "Fit to my room" button checks again at once
+    if (MRL && MRS.on && headUp && !MRS.fitted && (MRS.tryNow || frameN % 36 === 0)) { MRS.tryNow = false; tryFitRoom(); }
+    if (!MRS.placed && headUp && (!MRL || !MRS.on || performance.now() - (MRS.t0 || 0) > 5000)) placeHouse(MRL ? 1.2 : 2.6); }
+  if (vr) {
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const a = gp.axes, ax = a.length >= 4 ? a[2] : a[0], ay = a.length >= 4 ? a[3] : a[1];
       if (src.handedness === "left") { if (!MRS.on && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(1, 0, 0).applyQuaternion(q).setY(0).normalize(); const v = 1.4 * dt; walk((f.x * -ay + r.x * ax) * v, (f.z * -ay + r.z * ax) * v); moving = 1; } }
       else { if (!MRS.on && Math.abs(ax) > 0.7 && !prevB.turn) { const hp = camera.getWorldPosition(V3()); rig.rotation.y -= Math.sign(ax) * Math.PI / 6; rig.updateMatrixWorld(true); const hp2 = camera.getWorldPosition(V3()); rig.position.add(hp.sub(hp2)); prevB.turn = true; } else if (Math.abs(ax) < 0.3) prevB.turn = false;
@@ -525,3 +526,11 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr
   if (started && CLOCK.on) { let left = dt * speedOf(); while (left > 1e-6) { const h = Math.min(left, 0.05); simStep(h); left -= h; } }
   drawMachine(t); updateLabels(); drawUI(dt); frameN++; renderer.render(scene, camera); });
 let frameN = 0;
+function tryFitRoom() { const fr = renderer.xr.getFrame(), ref = renderer.xr.getReferenceSpace(), ses = renderer.xr.getSession(); if (!fr || !ref) return;
+  const feats = ses && ses.enabledFeatures ? ses.enabledFeatures : null, planes = fr.detectedPlanes ? fr.detectedPlanes.size : -1, hp = camera.getWorldPosition(V3()); let R2 = null, nWalls = 0, nB = 0;
+  if (planes > 0) { const r = roomFromPlanes(fr, ref); nWalls = r.walls.length; if (nWalls) R2 = r; }
+  if (MRS.bounded && MRS.bounded.boundsGeometry) nB = MRS.bounded.boundsGeometry.length;
+  if (!R2 && nB >= 3) R2 = roomFromBounds(fr, ref, MRS.bounded);
+  const F = R2 && fitRoom(R2.walls, [hp.x, hp.z], R2.ceil);
+  if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); say(R2.src === "bounds" ? "Laid out inside your Guardian boundary" : "Laid out against your walls (room scan)", 5); }
+  MRS.diag = `room scan: ${planes < 0 ? "not offered by this browser" : planes + " planes, " + nWalls + " walls"}${feats ? (feats.includes("plane-detection") ? "" : " (permission not given)") : ""} · Guardian: ${MRS.bounded ? nB + " points" : "not available"} · layout: ${MRS.fitted ? (R2.src === "bounds" ? "your Guardian boundary" : "your walls") : R2 ? "room too small or odd shape for the counter, fixed layout" : "fixed (no room data yet)"}`; }
