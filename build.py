@@ -1044,6 +1044,28 @@ HB = HB[:i0] + """<div id="intro"><div class="card">
 (HERE / "homebuilds.html").write_text(HB.replace("__THREE__", three).replace("__SCENE__", (HERE / "homebuilds.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote homebuilds.html")
 
+# The soda-can machine: a buildable machine on a ceiling track carries half-drunk cans from a side table in your room to the kitchen sink (mixed reality)
+SB = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The soda-can machine</title>").replace("background:#c8d4d8", "background:#15181c")
+i0, i1 = SB.index('<div id="intro">'), SB.index('<button id="vr">')
+SB = SB[:i0] + """<div id="intro"><div class="card">
+  <h1>The soda-can machine</h1>
+  <p>A machine you could build yourself from hardware-store and online parts, finished and running. Someone sets a half-drunk can down on the coaster on
+  the side table; the coaster weighs it and calls the carriage, which waits overhead on a ceiling track. It lowers a gripper on a winch line, lifts the
+  can, and rolls 19 m along the track, out of everyone's way at 2.6 m, through your wall into the hallway, round two corners on turntables, through the
+  dining room and into the kitchen. There it lowers the can into a cradle over the sink, which tips it out, then turns the other way and sends the empty
+  can down a chute into the recycling bin. It won't lower its gripper over anyone standing beneath it.</p>
+  <p>Point at any part to see what it is, about what it costs and where to get it; click it (or pull the trigger) for its card. The parts list adds it all up.</p>
+  <p><b>Mixed reality</b> (Quest 3): the side table, the track and a light-lock door stand in your own room. Stand facing a wall and press "Doorway here"
+  to set the door 1.4 m in front of you. Walk through the light lock into the house to follow the carriage. Left stick: walk; right stick: turn; trigger:
+  point at a part or press the board's buttons; <b>A</b> pause; <b>B</b> labels.</p>
+  <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>shift</kbd> faster), drag to look, point at parts, click for a card;
+  <kbd>Space</kbd> pause, <kbd>[</kbd><kbd>]</kbd> half / double speed, <kbd>C</kbd> set a can down, <kbd>P</kbd> parts list, <kbd>L</kbd> labels.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + SB[i1:]
+(HERE / "sodabot.html").write_text(SB.replace("__THREE__", three).replace("__SCENE__", (HERE / "sodabot.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote sodabot.html")
+
 # The Burgess Shale sea, about 508 million years ago: your room is a module of a base at the foot of the Cathedral Escarpment (mixed reality)
 BG = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The Burgess Shale sea, 508 million years ago</title>").replace("background:#c8d4d8", "background:#0e2a36")
 i0, i1 = BG.index('<div id="intro">'), BG.index('<button id="vr">')

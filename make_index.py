@@ -17,7 +17,7 @@ GROUPS = [
      ["catalhoyuk", "eridu", "uruk", "train2500", "london1066", "forge", "medieval_train", "cahokia", "stlouis1800", "etta1910",
       "ws1903", "edwardsville", "time_train", "glencarbon"]),
     ("In your room", "Mixed reality: things at full size where you stand.",
-     ["giants", "pets", "tech", "homebuilds", "house", "hole", "spring", "stairs", "airport", "blower"]),
+     ["giants", "pets", "tech", "homebuilds", "sodabot", "house", "hole", "spring", "stairs", "airport", "blower"]),
     ("Out in the world", "Open land, rivers, woods, and practice.",
      ["endless", "float", "wild", "eskabo", "president"]),
 ]
