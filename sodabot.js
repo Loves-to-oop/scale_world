@@ -532,5 +532,5 @@ function tryFitRoom() { const fr = renderer.xr.getFrame(), ref = renderer.xr.get
   if (MRS.bounded && MRS.bounded.boundsGeometry) nB = MRS.bounded.boundsGeometry.length;
   if (!R2 && nB >= 3) R2 = roomFromBounds(fr, ref, MRS.bounded);
   const F = R2 && fitRoom(R2.walls, [hp.x, hp.z], R2.ceil);
-  if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); say(R2.src === "bounds" ? "Laid out inside your Guardian boundary" : "Laid out against your walls (room scan)", 5); }
+  if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); log(R2.src === "bounds" ? "laid out inside your Guardian boundary" : "laid out against your walls (room scan)"); }
   MRS.diag = `room scan: ${planes < 0 ? "not offered by this browser" : planes + " planes, " + nWalls + " walls"}${feats ? (feats.includes("plane-detection") ? "" : " (permission not given)") : ""} · Guardian: ${MRS.bounded ? nB + " points" : "not available"} · layout: ${MRS.fitted ? (R2.src === "bounds" ? "your Guardian boundary" : "your walls") : R2 ? "room too small or odd shape for the counter, fixed layout" : "fixed (no room data yet)"}`; }
