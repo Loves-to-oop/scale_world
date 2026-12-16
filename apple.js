@@ -436,18 +436,26 @@ function logEv(s) { S.log.unshift({ t: CLOCK.t, s }); if (S.log.length > 40) S.l
 // ---------- water: one step of dt seconds ----------
 function waterStep(dt) { const T = SET.T, cA = SET.rh * csat(T), h = hExt(T); let Jtot = 0; const dW = new Float64Array(CS.length);
   const cS = csat(S.Ts);
-  for (const c of CS) { let J = 0; if (c.Aopen > 0) J += c.Aopen * h * (c.aw * cS - cA); if (c.Askin > 0) J += c.Askin / (1 / h + 1 / PCUT) * (c.aw * cS - cA); dW[c.i] -= J; Jtot += J; }
-  for (const P of PAIRS) { const a = CS[P.i], b = CS[P.j], J = P.g * (b.X - a.X); dW[P.i] += J; dW[P.j] -= J; }
+  // each cell's water trade with the air, solved exactly over the step for its local slope of a_w against water content: it relaxes toward the air's
+  // humidity and can never overshoot it, however long the step
+  for (const c of CS) { const G = (c.Aopen > 0 ? c.Aopen * h : 0) + (c.Askin > 0 ? c.Askin / (1 / h + 1 / PCUT) : 0); if (G <= 0) continue;
+    const e = Math.max(1e-4, c.X * 1e-3), sl = Math.max(1e-6, (awOf(c.X + e) - awOf(c.X)) / e), k = G * cS * sl / c.Dm, aT = cA / cS, aN = aT + (c.aw - aT) * Math.exp(-k * dt), dX = (aN - c.aw) / sl;
+    dW[c.i] += dX * c.Dm / dt; Jtot -= dX * c.Dm / dt; }
   // the film on the plate
-  if (FILMS.W > 0) { const J = FILMS.A * h * (filmAw() * cS - cA); FILMS.W = Math.max(0, FILMS.W - J * dt); Jtot += J; }
+  if (FILMS.W > 0 && !filmDry()) { const J = FILMS.A * h * (filmAw() * cS - cA); FILMS.W = Math.max(0, FILMS.W - J * dt); Jtot += J; }
   for (const c of CS) { c.W = Math.max(c.Dm * 0.02, c.W + dW[c.i] * dt); c.X = c.W / c.Dm; c.aw = awOf(c.X); }
+  // water passing between neighbouring cells: each pair relaxes toward a shared water content exactly (the two-compartment solution), so the step can be
+  // as long as the drying allows, not limited by the tissue's fast internal exchange
+  for (const P of PAIRS) { const a = CS[P.i], b = CS[P.j], r = 1 / a.Dm + 1 / b.Dm, k = P.g * r, f = 1 - Math.exp(-k * dt), m = f * (b.X - a.X) / r; a.W += m; b.W -= m; a.X = a.W / a.Dm; b.X = b.W / b.Dm; }
+  for (const c of CS) { c.aw = awOf(c.X); }
   // evaporative cooling of the crumb, against warming from the air (about k/R) and, much more, from the plate it lies on (through the tissue)
   const Gh = (0.026 / RH_EQ) * 1.3 * AX + 5000 * ABOT; S.Ts = T - 2.45e6 * Math.max(0, Jtot) / Gh; S.evap = Jtot; }
+// the juice film once it has dried below about a_w 0.6 is a sugar glaze that barely trades water with the air any more: left as it is
+const filmDry = () => filmAw() < 0.6 && SET.rh < 0.9;
 // the largest stable water step now (seconds)
 function waterDt() { let m = 600; const h = hExt(SET.T), cA = SET.rh * csat(SET.T);
-  for (const c of CS) { const A = c.Aopen + c.Askin * 0.2; if (A <= 0) continue; const J = Math.abs(A * h * (c.aw * csat(S.Ts) - cA)); if (J > 0) m = Math.min(m, 0.15 * c.W / J); }
-  for (const P of PAIRS) { m = Math.min(m, 0.25 * Math.min(CS[P.i].Dm, CS[P.j].Dm) / P.g); }
-  if (FILMS.W > 0) { const J = Math.abs(FILMS.A * hExt(SET.T) * (filmAw() * csat(S.Ts) - cA)); if (J > 0) m = Math.min(m, 0.2 * FILMS.W / J); }
+  for (const c of CS) { const A = c.Aopen + c.Askin * 0.2; if (A <= 0) continue; const d = c.aw * csat(S.Ts) - cA; if (Math.abs(d) < 0.02 * cA) continue; const J = Math.abs(A * h * d); if (J > 0) m = Math.min(m, 0.15 * c.W / J); }
+  if (FILMS.W > 0 && !filmDry()) { const J = Math.abs(FILMS.A * hExt(SET.T) * (filmAw() * csat(S.Ts) - cA)); if (J > 0) m = Math.min(m, 0.2 * FILMS.W / J); }
   return Math.max(0.01, m); }
 // derived state of the cells: turgor, shrinkage, membranes, the sap's level, browning (dt seconds)
 function cellStateStep(dt) { const kT = Math.exp(-EA_B / 8.314 * (1 / (SET.T + 273.15) - 1 / 293.15));
