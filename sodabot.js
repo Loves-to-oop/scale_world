@@ -3,6 +3,9 @@
 // table, the track and a light-lock door stand in your own room; through the door is a house: a hallway, a dining room and the kitchen. Point at any part
 // for what it is, what it costs and where to get it. Built into sodabot.html by build.py.
 const IS_HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
+// on a headset the machine is laid out for your own room (mixed reality): the sink a few metres away past a glass partition, no house; on a screen the
+// whole house (add ?layout=mr to see the room layout on a screen)
+const MRL = IS_HEADSET || /layout=mr/.test(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true }); renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(Math.min(devicePixelRatio, IS_HEADSET ? 1 : 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.xr.enabled = true; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.02, 300), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
@@ -36,7 +39,7 @@ function setStencilView(inRoom) { for (const m of STENCILED) { m.stencilWrite = 
 // Plan (metres, house coordinates): light lock x -0.6..0.6, z 0..1.4 (its inner door in the wall of your room, its outer door into the hall); hallway
 // x -0.6..1.7, z 0..7.6; dining room x -4.8..-0.6, z 4.4..8.6 (doorway from the hall at z 5.7..6.9); kitchen x -4.8..-0.6, z 8.6..12.6 (open to the dining
 // room at x -4.4..-2.6); the sink under the kitchen's back window.
-const CEIL = 2.74, WT = 0.12, WALLS = [];
+const CEIL = MRL ? 3.05 : 2.74, WT = 0.12, WALLS = [];
 const M = { wall: surf(0xe9e4da, { sc: 0.7, amp: 0.035 }), ceil: surf(0xf2efe8, { sc: 0.9, amp: 0.02 }), wood: surf(0x9a6a40, { rough: 0.55, sc: 0.4, amp: 0.04, kind: 1 }), trim: surf(0xf6f4ee, { rough: 0.45, sc: 0.3, amp: 0.02 }),
   counter: surf(0x5a5650, { rough: 0.35, sc: 0.05, amp: 0.1, kind: 2 }), cab: surf(0x8b9488, { rough: 0.6, sc: 0.3, amp: 0.03 }), steel: surf(0xc8ccd0, { rough: 0.28, metal: 0.9, sc: 0.08, amp: 0.05 }),
   glass: hmat(new THREE.MeshPhysicalMaterial({ color: 0xdfeaf2, roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.12, depthWrite: false })), tile: surf(0xd9d6cf, { rough: 0.3, sc: 0.12, amp: 0.05 }) };
@@ -194,7 +197,7 @@ const TRACK_Y = 2.62;
 const PROFILE = (() => { const s = new THREE.Shape(), w = 0.01, h = 0.02, so = 0.003, sd = 0.0045; const pts = [[-w, -h], [-so, -h], [-so, -h + sd], [so, -h + sd], [so, -h], [w, -h], [w, -h + 0.007], [w - sd, -h + 0.007], [w - sd, -h + 0.013], [w, -h + 0.013], [w, h - 0.013], [w - sd, h - 0.013], [w - sd, h - 0.007], [w, h - 0.007], [w, h], [so, h], [so, h - sd], [-so, h - sd], [-so, h], [-w, h], [-w, h - 0.007], [-w + sd, h - 0.007], [-w + sd, h - 0.013], [-w, h - 0.013], [-w, -h + 0.013], [-w + sd, -h + 0.013], [-w + sd, -h + 0.007], [-w, -h + 0.007]];
   s.moveTo(...pts[0]); for (const p of pts.slice(1)) s.lineTo(...p); return s; })();
 function rail(x0, z0, x1, z1, mat) { const L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.ExtrudeGeometry(PROFILE, { depth: L, bevelEnabled: false }), m = new THREE.Mesh(g, mat); m.position.set(x0, TRACK_Y, z0); m.rotation.y = Math.atan2(x1 - x0, z1 - z0); HOUSE.add(m); return part(m, "track"); }
-const ROUTE = [V3(1.2, 0, -2.2), V3(1.2, 0, 6.3), V3(-3.9, 0, 6.3), V3(-3.9, 0, 12.15)], TT = 0.21;
+const ROUTE = MRL ? [V3(1.2, 0, -2.2), V3(1.2, 0, 0.7), V3(-1.0, 0, 0.7), V3(-1.0, 0, 2.4)] : [V3(1.2, 0, -2.2), V3(1.2, 0, 6.3), V3(-3.9, 0, 6.3), V3(-3.9, 0, 12.15)], TT = 0.21;
 rail(1.2, -2.45, 1.2, 0, ALU_R); rail(1.2, 0, 1.2, 6.3 - TT, ALU_H); rail(1.2 - TT, 6.3, -3.9 + TT, 6.3, ALU_H); rail(-3.9, 6.3 + TT, -3.9, 12.3, ALU_H);
 // hangers every metre or so: rod up to the ceiling, an angle bracket at the rail
 function hanger(x, z) { const inRoom = z < 0, top = inRoom ? ROOMH : CEIL, rodM = inRoom ? ZINC_R : ZINC_H, r = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0048, top - TRACK_Y - 0.02, 8), rodM); r.position.set(x, (top + TRACK_Y + 0.02) / 2, z); HOUSE.add(r); part(r, "rod");
@@ -368,6 +371,28 @@ let HOVER = null;
 function updateLabels() { if (!VIEW.labels || !HOVER) { LBL.hide(); return; } const P = PARTS[HOVER.key], cam = camera.getWorldPosition(V3()), up = V3(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())), right = V3(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())), d = cam.distanceTo(HOVER.point);
   LBL.show([{ text: `${P.name}: ${P.qty ? "about $" + P.price + (P.qty > 1 ? " each · " : " · ") : ""}${P.buy}`, at: HOVER.point, pos: HOVER.point.clone().addScaledVector(up, 0.12 * d).addScaledVector(right, 0.08 * d) }]); }
 let uiT = 0; function drawUI(dt) { uiT -= dt; if (uiT > 0) return; uiT = 0.25; if (renderer.xr.isPresenting) drawBoard(); else HTMLP.innerHTML = readout(); }
+// ---------- the room layout (headset): everything stands in your own room, seen in passthrough. The side table by you; about a metre ahead an open door
+// frame in a frameless glass partition (nothing to open, you just walk through); beyond it the sink counter with its cradle, chute and bin, about 4 m
+// from where you start. The track runs 6.8 m: from the table, through the top of the partition, round two corners to the sink. The house is not drawn ----------
+if (MRL) {
+  // the sink counter, the cradle, the chute and the bin move from the house's kitchen to the end of the room route
+  const D = V3(ROUTE[3].x - (-3.9), 0, ROUTE[3].z - 12.15), box3 = new THREE.Box3(), c = V3(), sz = V3();
+  for (const ch of [...HOUSE.children]) { if (ch === STANDIN || ch.isLight) continue; box3.setFromObject(ch); if (box3.isEmpty()) continue; box3.getCenter(c); box3.getSize(sz);
+    const tagged = (() => { let t = false; ch.traverse(o => { if (o.userData.part) t = true; }); return t; })();
+    const kitchen = c.x > -4.9 && c.x < -1.4 && c.z > 11.7 && c.z < 12.8 && c.y < 1.45 && sz.y < 1.2 && sz.x < 3 && sz.z < 3;
+    const doorFrame = Math.abs(c.z) < 0.2 && Math.abs(c.x) < 0.6 && ch !== DOOR_IN && ch !== PORTAL;
+    if (kitchen) ch.position.add(D);
+    else if (ch === DOOR_IN || ch === DOOR_OUT || ch === PORTAL) ch.visible = false;
+    else if (!tagged && !doorFrame) ch.visible = false;
+    else if (tagged) { let port = false; ch.traverse(o => { if (o.userData.part === "port") port = true; }); if (port) ch.visible = false; } }
+  CRADLE.pivot.add(D); CHUTE.a.add(D); CHUTE.b.add(D); BIN.x += D.x; BIN.z += D.z; SINK.x += D.x; SINK.z += D.z;
+  // the glass partition either side of the door frame: 6 mm glass panels 2.4 m high in a thin aluminium channel top and bottom
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xe6f0f4, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }), alu = surf(0xb9bdc0, { metal: 0.85, rough: 0.35, sc: 0.05, amp: 0.02, house: false });
+  for (const sd of [-1, 1]) { const x0 = sd * 0.53, x1 = sd * 2.53, xm = (x0 + x1) / 2, w = Math.abs(x1 - x0);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, 0.006), glass); p.position.set(xm, 1.2, 0); p.renderOrder = 5; HOUSE.add(p);
+    for (const y of [0.012, 2.4]) box(w, 0.025, 0.04, alu, xm, y, 0); box(0.03, 2.4, 0.04, alu, x1, 1.2, 0); }
+  setStencilView(false);
+}
 // ---------- you: where you stand in the house's coordinates; walking (keys or stick), looking, mixed reality ----------
 const USER = { pos: V3(), inRoom: true }, MRS = { on: false, placed: false };
 let started = false, yaw = Math.PI, pitch = -0.05, drag = null; const keys = {}, prevB = {};
@@ -404,10 +429,10 @@ const clock = new THREE.Clock(); let lastIn = null;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr = renderer.xr.isPresenting, t = clock.elapsedTime; let moving = 0;
   // in mixed reality nothing of the stand-in room is drawn and the background is your room: before your head's pose arrives, nothing is placed
   STANDIN.visible = !MRS.on; scene.background = MRS.on ? null : BG; HOUSE.visible = !MRS.on || MRS.placed;
-  if (vr) { if (!MRS.placed && camera.getWorldPosition(V3()).y > 0.5) placeHouse(2.6);
+  if (vr) { if (!MRS.placed && camera.getWorldPosition(V3()).y > 0.5) placeHouse(MRL ? 1.2 : 2.6);
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const a = gp.axes, ax = a.length >= 4 ? a[2] : a[0], ay = a.length >= 4 ? a[3] : a[1];
-      if (src.handedness === "left") { if (Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(1, 0, 0).applyQuaternion(q).setY(0).normalize(); const v = 1.4 * dt; walk((f.x * -ay + r.x * ax) * v, (f.z * -ay + r.z * ax) * v); moving = 1; } }
-      else { if (Math.abs(ax) > 0.7 && !prevB.turn) { const hp = camera.getWorldPosition(V3()); rig.rotation.y -= Math.sign(ax) * Math.PI / 6; rig.updateMatrixWorld(true); const hp2 = camera.getWorldPosition(V3()); rig.position.add(hp.sub(hp2)); prevB.turn = true; } else if (Math.abs(ax) < 0.3) prevB.turn = false;
+      if (src.handedness === "left") { if (!MRS.on && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(1, 0, 0).applyQuaternion(q).setY(0).normalize(); const v = 1.4 * dt; walk((f.x * -ay + r.x * ax) * v, (f.z * -ay + r.z * ax) * v); moving = 1; } }
+      else { if (!MRS.on && Math.abs(ax) > 0.7 && !prevB.turn) { const hp = camera.getWorldPosition(V3()); rig.rotation.y -= Math.sign(ax) * Math.PI / 6; rig.updateMatrixWorld(true); const hp2 = camera.getWorldPosition(V3()); rig.position.add(hp.sub(hp2)); prevB.turn = true; } else if (Math.abs(ax) < 0.3) prevB.turn = false;
         const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; } }
     const rc = CTRL.find(c => c.userData.hand === "right"); if (rc && frameN % 3 === 0) HOVER = pickRay(rc.getWorldPosition(V3()), V3(0, 0, -1).applyQuaternion(rc.getWorldQuaternion(new THREE.Quaternion()))); }
   else { camera.rotation.set(pitch, yaw, 0, "YXZ"); const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.0 : 1.4) * dt, f = V3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = V3(Math.cos(yaw), 0, -Math.sin(yaw)); let dx = 0, dz = 0;
@@ -415,7 +440,7 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr
     if (dx || dz) { const n = Math.hypot(dx, dz); walk(dx / n * sp, dz / n * sp); } }
   vigK += ((moving ? 0.55 : 0) - vigK) * Math.min(1, dt * 6); VIG.material.opacity = vr ? vigK : 0; VIG.visible = vr && vigK > 0.01;
   HOUSE.updateMatrixWorld(true); USER.pos.copy(camera.getWorldPosition(V3())).applyMatrix4(new THREE.Matrix4().copy(HOUSE.matrixWorld).invert());
-  const zone = lightLockStep(dt, USER.pos); USER.inRoom = zone.inRoom; if (USER.inRoom !== lastIn) { setStencilView(USER.inRoom); lastIn = USER.inRoom; }
+  if (!MRL) { const zone = lightLockStep(dt, USER.pos); USER.inRoom = zone.inRoom; if (USER.inRoom !== lastIn) { setStencilView(USER.inRoom); lastIn = USER.inRoom; } } else USER.inRoom = false;
   // the moving things are drawn only through the doorway while they are beyond it and you are in your room
   const carIn = USER.inRoom && CAR.g.position.z > 0.06; for (const m of CAR.mats) { m.stencilWrite = carIn; m.stencilFunc = THREE.EqualStencilFunc; m.stencilRef = 1; }
   for (const can of [SIM.can, CRADLE.can]) if (can) for (const m of can.g.userData.mats) { m.stencilWrite = USER.inRoom && can.g.position.z > 0.06; m.stencilFunc = THREE.EqualStencilFunc; m.stencilRef = 1; }
