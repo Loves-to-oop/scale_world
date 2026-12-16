@@ -389,7 +389,10 @@ function rand() { let t = (RNG.s += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15
 function gauss() { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); }
 function poisson(lam) { if (lam <= 0) return 0; if (lam > 60) return Math.max(0, Math.round(lam + Math.sqrt(lam) * gauss())); const L = Math.exp(-lam); let k = 0, p = 1; do { k++; p *= rand(); } while (p > L); return k - 1; }
 // ---------- the room ----------
-const SET = { rh: 0.5, T: 20, room: "home" };
+// licence (on by default): the crumb is kept moist, as the inside of a whole slice keeps its cut face moist for days, and it starts with the yeasts,
+// acid-tolerant bacteria and blue-mould spores a cut, handled apple carries; so it rots at the real rates. Off: a true lone crumb, which dries in minutes
+const SET = { rh: 0.5, T: 20, room: "home", licence: true };
+const airRH = () => SET.licence ? Math.max(SET.rh, 0.985) : SET.rh;
 const RHS = [0.3, 0.5, 0.7, 0.9, 0.95, 0.98], TEMPS = [5, 20, 30];
 // particle deposition scales with how many people are about; "a mouldy apple nearby" adds the blue mould's own spores (a sporulating rot sheds
 // millions of conidia; within a metre or so of one, air holds thousands per m^3: an assumption, order of magnitude)
@@ -434,7 +437,7 @@ function filmAw() { if (FILMS.W <= 0) return 0; const xs = (FILMS.S / 0.18) / (F
 const S = { bodies: [], log: [], nextId: 1, cap: IS_HEADSET ? 2500 : 6000, nCells: 0, seed: 1, Ts: 20, evap: 0, tW: 0 };
 function logEv(s) { S.log.unshift({ t: CLOCK.t, s }); if (S.log.length > 40) S.log.pop(); }
 // ---------- water: one step of dt seconds ----------
-function waterStep(dt) { const T = SET.T, cA = SET.rh * csat(T), h = hExt(T); let Jtot = 0; const dW = new Float64Array(CS.length);
+function waterStep(dt) { const T = SET.T, cA = airRH() * csat(T), h = hExt(T); let Jtot = 0; const dW = new Float64Array(CS.length);
   const cS = csat(S.Ts);
   // each cell's water trade with the air, solved exactly over the step for its local slope of a_w against water content: it relaxes toward the air's
   // humidity and can never overshoot it, however long the step
@@ -453,7 +456,7 @@ function waterStep(dt) { const T = SET.T, cA = SET.rh * csat(T), h = hExt(T); le
 // the juice film once it has dried below about a_w 0.6 is a sugar glaze that barely trades water with the air any more: left as it is
 const filmDry = () => filmAw() < 0.6 && SET.rh < 0.9;
 // the largest stable water step now (seconds)
-function waterDt() { let m = 600; const h = hExt(SET.T), cA = SET.rh * csat(SET.T);
+function waterDt() { let m = 600; const h = hExt(SET.T), cA = airRH() * csat(SET.T);
   for (const c of CS) { const A = c.Aopen + c.Askin * 0.2; if (A <= 0) continue; const d = c.aw * csat(S.Ts) - cA; if (Math.abs(d) < 0.02 * cA) continue; const J = Math.abs(A * h * d); if (J > 0) m = Math.min(m, 0.15 * c.W / J); }
   if (FILMS.W > 0 && !filmDry()) { const J = Math.abs(FILMS.A * hExt(SET.T) * (filmAw() * csat(S.Ts) - cA)); if (J > 0) m = Math.min(m, 0.2 * FILMS.W / J); }
   return Math.max(0.01, m); }
@@ -622,6 +625,14 @@ function simStepH(dt) { if (dt <= 0) return; S.lastStep = performance.now(); for
   if (FILMS.dry && FILMS.W > 2 * FILMS.S) { FILMS.dry = false; FILMS.wet = true; }
   // dead cells stay (on a dry crumb nothing breaks them down)
   countCells(); }
+
+// ---------- the licence's starting microbes: what a cut, handled apple typically carries onto its cut face (yeasts of the fruit's skin, vinegar and lactic
+// bacteria, and a few spores of blue mould, Penicillium expansum, the commonest rot of stored apples), placed on the crumb's cut faces ----------
+function licenceSeed() { if (!SET.licence) return; const put = (sp, n, why) => { for (let i = 0; i < n; i++) { const pl = placeOn("any", { cut: true }); if (!pl) continue; const b = newBody("colony", pl, { origin: why }); newCell(b, sp, [0, 0, 0]); } };
+  put("han", 2, "from the apple's skin, on the knife"); put("mpu", 1, "from the apple's skin, on the knife"); put("glu", 2, "from the apple's skin, on the knife"); put("lab", 1, "from the apple's skin, on the knife");
+  for (let i = 0; i < 2; i++) { const pl = placeOn("any", { cut: true }); if (pl) { const b = newBody("mould", pl, mouldInit("pex")); b.origin = "a spore from the apple's skin"; } }
+  logEv("Licence: kept moist like the cut face of a whole slice; starting with yeasts, vinegar and lactic bacteria and two blue-mould spores, as a cut apple carries."); }
+{ const nc0 = newCrumb; newCrumb = function (seed) { nc0(seed); licenceSeed(); }; }
 // ---------- drawing the state each frame ----------
 // where a point of the tissue (µm) is now, in the plate's coordinates (m): the crumb shrinks about its foot as it dries, and each cell shrinks about its
 // own centre by its own loss of water
@@ -688,8 +699,8 @@ const ACTIONS = [
   ["temperature", () => { SET.T = cycle(TEMPS, SET.T); logEv(`Temperature set to ${SET.T} °C${SET.T === 5 ? " (a fridge)" : ""}.`); }],
   ["room", () => { SET.room = cycle(Object.keys(ROOMS), SET.room); logEv(`Room: ${ROOMS[SET.room].name}.`); }],
   ["talk 1 min · 30 cm", () => spray("talk", 0.3)], ["cough · 30 cm", () => spray("cough", 0.3)], ["sneeze · 30 cm", () => spray("sneeze", 0.3)], ["sneeze · 5 cm", () => spray("sneeze", 0.05)],
-  ["touch it", () => touch()], ["dab with mouldy apple", () => dabMould()], ["new crumb", () => newCrumb((Math.random() * 4e9) >>> 0)], ["labels", () => { VIEW.labels = !VIEW.labels; }] ];
-const actLabel = (a, i) => i === 2 ? (CLOCK.on ? "pause" : "run") : i === 3 ? `HUMIDITY ${Math.round(SET.rh * 100)}% (tap to change)` : i === 4 ? `${SET.T} °C` : i === 5 ? `room: ${ROOMS[SET.room].name}` : a[0];
+  ["licence: on", () => { SET.licence = !SET.licence; logEv(SET.licence ? "Licence on: the crumb is kept moist like the cut face of a whole slice." : "Licence off: a true lone crumb; at room humidity it dries in minutes."); newCrumb((Math.random() * 4e9) >>> 0); }], ["touch it", () => touch()], ["dab with mouldy apple", () => dabMould()], ["new crumb", () => newCrumb((Math.random() * 4e9) >>> 0)], ["labels", () => { VIEW.labels = !VIEW.labels; }] ];
+const actLabel = (a, i) => a[0].startsWith("licence") ? `licence: ${SET.licence ? "ON (kept moist)" : "OFF (true crumb)"}` : i === 2 ? (CLOCK.on ? "pause" : "run") : i === 3 ? `HUMIDITY ${Math.round(SET.rh * 100)}% (tap to change)` : i === 4 ? `${SET.T} °C` : i === 5 ? `room: ${ROOMS[SET.room].name}` : a[0];
 ACTIONS.forEach((a, i) => { const bt = document.createElement("button"); bt.style.cssText = "padding:7px 11px;font:600 12.5px -apple-system,sans-serif;border:1px solid rgba(143,240,255,.55);border-radius:7px;background:rgba(6,22,30,.85);color:#c8f4ff;cursor:pointer"; bt.onclick = e => { e.stopPropagation(); a[1](); }; BAR.appendChild(bt); });
 function setSpeed(k) { CLOCK.k = clampN(k, CLOCK.K0, CLOCK.K1); say(`Speed ${speedWords()}`, 2); }
 function census() { const C = {}, add = (k, n, dead) => { const e = C[k] || (C[k] = { a: 0, d: 0 }); if (dead) e.d += n; else e.a += n; };
@@ -711,7 +722,8 @@ function readout() { const C = census(), st = crumbStats(), L = [];
   L.push(`browning of the cut cells ${(st.BI * 100).toFixed(0)}% · sugar left in the cut cells ${(st.sug * 1e12).toFixed(0)} ng · juice round its foot: ${FILMS.wet ? "wet" : FILMS.dry ? "dried to a sugar film" : "none"}`);
   const awc = crumbStats().aw, wet = CS.filter(c => TIS.CELLS[c.i].cut).reduce((m, c) => Math.max(m, c.aw), 0);
   L.push(`<span style="color:#ffd8a0">can things grow?</span> ${wet >= 0.93 ? "moist enough for yeasts and acid-tolerant bacteria" : wet >= 0.89 ? `too dry for bacteria (a_w ${wet.toFixed(2)}, they need 0.93+); yeasts just` : `too dry for bacteria (a_w ${wet.toFixed(2)}, they need 0.93+) and yeasts (0.89+)`}${wet >= 0.83 ? "; moist enough for blue mould" : `; too dry for mould (blue mould needs 0.83+)`}`);
-  if (SET.rh < 0.9) L.push(`<span style="color:#ffd8a0">at ${Math.round(SET.rh * 100)}% RH a crumb this small dries in minutes, so nothing can grow on it: set HUMIDITY to 95-98% to watch mould and yeasts grow.</span>`);
+  if (SET.licence) L.push(`<span style="color:#9ff0c0">licence taken: the crumb is kept moist, as the inside of a whole slice keeps its cut face moist; a real crumb this small dries in minutes and nothing grows on it (switch licence off to see that)</span>`);
+  else if (SET.rh < 0.9) L.push(`<span style="color:#ffd8a0">at ${Math.round(SET.rh * 100)}% RH a crumb this small dries in minutes, so nothing can grow on it: set HUMIDITY to 95-98% to watch mould and yeasts grow.</span>`);
   L.push(`expected arrivals from the air: ${perDay().toPrecision(2)} per day`);
   const ks = Object.keys(C); L.push(`<span style="color:#ffd8a0">on the crumb:</span> ${ks.length ? ks.map(k => `${k} ${fmtInt(C[k].a)}${C[k].d ? ` (+${fmtInt(C[k].d)} dead)` : ""}`).join(" · ") : "no microbe"}`);
   L.push(`<span style="color:#ffd8a0">log:</span>`); for (const e of S.log.slice(0, renderer.xr.isPresenting ? 3 : 6)) L.push(`<span style="color:#8ff0ff">${clockWords(e.t).replace("day ", "d")}</span> ${e.s}`);
