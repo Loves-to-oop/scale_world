@@ -1,5 +1,5 @@
 // apple.js -- a crumb of apple at 10,000 times life size, in mixed reality on your floor: a piece 320 by 240 by 220 µm from the edge of a slice of a red
-// apple (3.2 m long here), lying on a glazed plate, simulated. You see its cells: the waxy skin, the small red cells under it, the big thin-walled cells of
+// apple (3.2 m long here), lying on your floor, simulated. You see its cells: the waxy skin, the small red cells under it, the big thin-walled cells of
 // the flesh, cut open where the knife went through. Nothing is scripted: cut cells leak their juice and brown, the crumb loses water to the room's air and
 // shrivels (at ordinary humidity in minutes), and microbes already on it or arriving grow only as fast as water activity, sugar, acidity and temperature
 // allow, at measured rates. The clock runs continuously; speed it up or slow it down by factors of two. Built into apple.html by build.py.
@@ -19,8 +19,8 @@ const ENV = (() => { const pm = new THREE.PMREMGenerator(renderer), sc = new THR
   for (const [x, y, z, w, h, c] of [[0, 6.9, 0, 6, 3, 0xfff4e6], [-9.9, 3, 2, 4, 3, 0xdfe8f4], [6, 3, -9.9, 5, 2.5, 0xeef2f8], [9.9, 2.5, -3, 3, 2, 0xffe8d0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 2, 0); sc.add(m); }
   const t = pm.fromScene(sc, 0.03).texture; pm.dispose(); return t; })();
 scene.environment = ENV;
-// ---------- the frame: the plate's own coordinates, the clock, messages ----------
-// The plate's coordinates (metres here): the glaze's surface is the floor, the crumb lies at the origin, y up, its skin facing +x.
+// ---------- the frame: the crumb's coordinates on the floor, the clock, messages ----------
+// The crumb's coordinates (metres here): the floor at y = 0, the crumb at the origin, its skin facing +x.
 const GLW = new THREE.Group(); scene.add(GLW);
 // the clock: simulated hours since the apple was cut (at 09:00). It runs continuously at a speed of 2^k times real time, k from -1 (half speed) to 20
 // (about 12 days a second)
@@ -40,28 +40,9 @@ function wrapText(g, txt, x, y, w, lh) { let line = ""; for (const word of txt.s
 // ---------- messages ----------
 const MSG = document.createElement("div"); MSG.style.cssText = "position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:3;background:rgba(6,18,24,.82);border:1px solid rgba(143,240,255,.45);color:#d8f6ff;font:14px/1.5 -apple-system,Helvetica,sans-serif;padding:8px 16px;border-radius:8px;display:none;max-width:70vw"; document.body.appendChild(MSG); let msgT = 0;
 function say(s, sec = 6) { MSG.textContent = s; MSG.style.display = renderer.xr.isPresenting ? "none" : "block"; msgT = sec; }
-// ---------- the plate ----------
-// A glazed ceramic plate. At 10,000 times its glaze is a vast, glassy plain: smooth to well under a micrometre (glaze roughness Ra about 0.02-0.1 µm, so
-// a few tenths of a millimetre here), with long, gentle waves (the glaze's "orange peel", millimetres across in life, so tens of metres here, and only a
-// fraction of a micrometre deep), and the scratches that knives and forks leave: grooves a few micrometres wide and a fraction of one deep (a few
-// centimetres wide here), running long and straight. Drawn to about 25 m (4 m in mixed reality, where your own floor shows beyond it).
-LAB.visible = false;
-const PLATE = (() => { const N = 1024, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), H = new Float32Array(N * N);
-  // the height field: soft waves plus scratches (in units of the glaze's own micro-relief)
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * 6.2832, v = y / N * 6.2832; H[y * N + x] = 0.35 * Math.sin(u * 2 + 0.7 * Math.sin(v * 3)) * Math.cos(v * 2 + 0.4) + 0.18 * Math.sin(u * 5 + v * 3 + 1.3) + 0.08 * Math.sin(u * 11 - v * 7); }
-  const scratch = (x0, y0, a, L, w, d) => { const ca = Math.cos(a), sa = Math.sin(a); for (let s = 0; s < L; s += 0.5) { const cx = x0 + ca * s, cy = y0 + sa * s; for (let o = -w * 2; o <= w * 2; o++) { const px = Math.round(cx - sa * o), py = Math.round(cy + ca * o); const X = ((px % N) + N) % N, Y = ((py % N) + N) % N; H[Y * N + X] -= d * Math.exp(-(o * o) / (w * w)) * (0.6 + 0.4 * Math.sin(s * 0.05)); } } };
-  for (let k = 0; k < 9; k++) scratch(hash(k, 1, 51) * N, hash(k, 2, 51) * N, hash(k, 3, 51) * 6.2832, 300 + hash(k, 4, 51) * 900, 1.2 + hash(k, 5, 51) * 2.5, 2.5 + hash(k, 6, 51) * 3);
-  const img = g.createImageData(N, N), sc = 2.2; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N], dy = H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x], nx = -dx * sc, ny = -dy * sc, l = Math.hypot(nx, ny, 1);
-    img.data[i * 4] = (nx / l * 0.5 + 0.5) * 255; img.data[i * 4 + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i * 4 + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i * 4 + 3] = 255; }
-  g.putImageData(img, 0, 0); const nt = new THREE.CanvasTexture(c); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(5, 5); nt.anisotropy = 8;
-  // the scratches hold a little more grime and scatter light: a roughness map
-  const c2 = document.createElement("canvas"); c2.width = c2.height = 512; const g2 = c2.getContext("2d"), im2 = g2.createImageData(512, 512); for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const h = H[(y * 2) * N + x * 2], v = 30 + Math.max(0, -h - 0.6) * 60; const i = (y * 512 + x) * 4; im2.data[i] = im2.data[i + 1] = im2.data[i + 2] = Math.min(255, v); im2.data[i + 3] = 255; } g2.putImageData(im2, 0, 0);
-  const rt = new THREE.CanvasTexture(c2); rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(5, 5);
-  // the edge of what is drawn: the plate goes on far beyond; in mixed reality it gives way to your floor
-  const c3 = document.createElement("canvas"); c3.width = c3.height = 256; const g3 = c3.getContext("2d"), gr = g3.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "#fff"); gr.addColorStop(0.8, "#fff"); gr.addColorStop(1, "#000"); g3.fillStyle = gr; g3.fillRect(0, 0, 256, 256);
-  const mat = new THREE.MeshPhysicalMaterial({ color: 0xf3f1ea, roughness: 0.22, roughnessMap: rt, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: nt, normalScale: new THREE.Vector2(0.12, 0.12), alphaMap: new THREE.CanvasTexture(c3), transparent: true, envMapIntensity: 0.9 });
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), mat); m.scale.setScalar(25); m.renderOrder = 0; m.receiveShadow = false; GLW.add(m);
-  return { m, mat, setMR(on) { m.scale.setScalar(on ? 4 : 25); nt.repeat.set(on ? 0.8 : 5, on ? 0.8 : 5); rt.repeat.copy(nt.repeat); } }; })();
+// ---------- the floor ----------
+// The crumb lies on the floor: in mixed reality your own floor (seen as it is), on a screen or in VR a dim lab floor.
+LAB.visible = true;
 // ---------- drawing cells ----------
 // Every rod, coccus, spore, yeast cell and length of fungal thread is one instance of a single shape: a sphere whose two halves are pulled apart along its
 // axis by a per-cell amount, which makes a capsule (a rod with round ends) of any length; a dividing cell is two such halves pinching apart. The look is
@@ -360,18 +341,17 @@ const SAP = (() => { const NS = IS_HEADSET ? 20 : 40, NL = 6, patches = [], pos 
   function update(levelOf) { const P = g.attributes.position, A = P.array; let dirty = false; for (const pt of patches) { const L = levelOf(pt.ci); if (Math.abs(L - pt.lastL) < 0.01) continue; pt.lastL = L; dirty = true; const f = (1 - clampN(L, 0, 1)) * (NL - 1), l0 = Math.min(NL - 2, Math.floor(f)), t = f - l0;
       for (let k = 0; k <= NS; k++) for (let c = 0; c < 3; c++) A[(pt.base + k) * 3 + c] = pt.lev[(l0 * (NS + 1) + k) * 3 + c] * (1 - t) + pt.lev[((l0 + 1) * (NS + 1) + k) * 3 + c] * t; } if (dirty) P.needsUpdate = true; }
   return { patches, update, mesh: m }; })();
-// ---------- the juice on the plate ----------
-// Where the crumb's bottom face lies on the glaze, the sap of the cells cut there wets the plate and spreads into a thin film round it (glaze is
-// wettable: water meets it at about 20-40°). The film is a few µm thick and dries within seconds at room humidity, leaving a sticky film of sugars and
+// ---------- the juice on the floor ----------
+// Where the crumb's bottom face lies on the floor, the sap of the cells cut there wets it and spreads into a thin film round its foot. The film is a few µm thick and dries within seconds at room humidity, leaving a sticky film of sugars and
 // malic acid (fructose does not crystallize; it stays a syrup that only slowly stiffens).
 const FILM = (() => { const bot = TIS.FACES.find(F => F.name === "bottom"), w = V3(), pts = bot.pts.map(t => { TIS.toW(t[0], t[1], t[2], w); return [w.x, w.z]; }); let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / pts.length; cz += p[1] / pts.length; }
   const NS = 64, ring = []; for (let k = 0; k < NS; k++) { const a = k / NS * 6.2832, dx = Math.cos(a), dz = Math.sin(a); let best = 0; for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], ex = B[0] - A[0], ez = B[1] - A[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue; const t = ((A[0] - cx) * ez - (A[1] - cz) * ex) / den, s = ((A[0] - cx) * dz - (A[1] - cz) * dx) / den; if (t > 0 && s >= 0 && s <= 1) best = Math.max(best, t); } ring.push([dx, dz, best]); }
   const pos = [cx, 0.0006, cz]; for (const [dx, dz, r] of ring) pos.push(cx + dx * r, 0.0006, cz + dz * r); const idx = []; for (let k = 0; k < NS; k++) idx.push(0, 1 + (k + 1) % NS, 1 + k);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.attributes.position.setUsage(THREE.DynamicDrawUsage);
-  const mat = new THREE.MeshPhysicalMaterial({ color: 0xf2ecc8, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.3, depthWrite: false }); const m = new THREE.Mesh(g, mat); m.renderOrder = 2; GLW.add(m);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xf2ecc8, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.3, depthWrite: false, depthTest: true }); const m = new THREE.Mesh(g, mat); m.renderOrder = 2; GLW.add(m);
   // perimeter of the footprint, for spreading a volume into a rim of given thickness
   let per = 0; for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length]; per += Math.hypot(B[0] - A[0], B[1] - A[1]); }
-  function set(rimM, wet, dry) { const P = g.attributes.position; ring.forEach(([dx, dz, r], k) => { const R = r + rimM; P.setXYZ(1 + k, cx + dx * R, 0.0006, cz + dz * R); }); P.needsUpdate = true; mat.opacity = wet > 0 ? 0.18 + 0.22 * wet : dry ? 0.16 : 0; mat.roughness = wet > 0 ? 0.03 : 0.25; mat.color.setRGB(wet > 0 ? 0.95 : 0.86, wet > 0 ? 0.93 : 0.74, wet > 0 ? 0.8 : 0.48); m.visible = wet > 0 || dry; }
+  function set(rimM, wet, dry) { const P = g.attributes.position; ring.forEach(([dx, dz, r], k) => { const R = r + rimM; P.setXYZ(1 + k, cx + dx * R, 0.0006, cz + dz * R); }); P.needsUpdate = true; mat.opacity = wet > 0 ? 0.08 + 0.12 * wet : dry ? 0.05 : 0; mat.roughness = wet > 0 ? 0.03 : 0.25; mat.color.setRGB(wet > 0 ? 0.95 : 0.86, wet > 0 ? 0.93 : 0.74, wet > 0 ? 0.8 : 0.48); m.visible = wet > 0 || dry; }
   return { set, per, mesh: m, centre: V3(cx, 0, cz) }; })();
 // ---------- the organelles of the whole cells ----------
 // In the thin layer of cytoplasm between wall and vacuole: the nucleus (about 12-16 µm in the flesh, 6-8 µm in the small skin cells), plastids (2-5 µm;
@@ -410,7 +390,7 @@ function gauss() { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * 
 function poisson(lam) { if (lam <= 0) return 0; if (lam > 60) return Math.max(0, Math.round(lam + Math.sqrt(lam) * gauss())); const L = Math.exp(-lam); let k = 0, p = 1; do { k++; p *= rand(); } while (p > L); return k - 1; }
 // ---------- the room ----------
 const SET = { rh: 0.5, T: 20, room: "home" };
-const RHS = [0.3, 0.5, 0.7, 0.9, 0.98], TEMPS = [5, 20, 30];
+const RHS = [0.3, 0.5, 0.7, 0.9, 0.95, 0.98], TEMPS = [5, 20, 30];
 // particle deposition scales with how many people are about; "a mouldy apple nearby" adds the blue mould's own spores (a sporulating rot sheds
 // millions of conidia; within a metre or so of one, air holds thousands per m^3: an assumption, order of magnitude)
 const ROOMS = { office: { k: 0.2, pen: 0, name: "clean office" }, home: { k: 1, pen: 0, name: "typical home" }, kitchen: { k: 5, pen: 0, name: "busy kitchen, people about" }, mouldy: { k: 1, pen: 2000, name: "next to a mouldy apple" } };
@@ -566,11 +546,15 @@ function spray(kind, dist) { const sp = SPRAY[kind], A = Math.PI * (dist * Math.
 // A fingertip touching the crumb's top: hands carry about 1e4-1e6 bacteria per cm^2 (staphylococci, micrococci, corynebacteria, sometimes Candida), of
 // which a light touch passes on a few percent (here 5%, from transfer studies such as Montville & Schaffner 2003)
 function touch() { const n = poisson(1e5 * ATOP * 1e4 * 0.05), parts = {}; for (let i = 0; i < n; i++) { const sp = pickW({ sta: 60, mic: 20, cor: 15, can: 5 }), pl = placeOn("top"); if (!pl) continue; const b = newBody("colony", pl, { origin: "from your fingertip" }); newCell(b, sp, [0, 0, 0]); parts[sp] = (parts[sp] || 0) + 1; }
-  FINGER.anim = { t: 0 }; logEv(`You touched the top of the crumb with a fingertip (lightly; it stays on the plate): ${n ? Object.entries(parts).map(([k, v]) => `${v} ${SP[k].label}`).join(", ") : "no cells passed on"}.`); countCells(); }
+  FINGER.anim = { t: 0 }; logEv(`You touched the top of the crumb with a fingertip (lightly; it stays where it lies): ${n ? Object.entries(parts).map(([k, v]) => `${v} ${SP[k].label}`).join(", ") : "no cells passed on"}.`); countCells(); }
+// Touching it with a bit of a mouldy apple: a sporulating blue-mould lesion carries millions of conidia per cm^2; a dab passes on a few to the crumb's
+// top (an estimate)
+function dabMould() { const n = 2 + poisson(4); let k = 0; for (let i = 0; i < n; i++) { const pl = placeOn("top"); if (pl) { const b = newBody("mould", pl, mouldInit("pex")); b.origin = "from a mouldy apple"; k++; } } FINGER.anim = { t: 0 }; logEv(`You dabbed the crumb's top with a bit of a mouldy apple: ${k} blue-mould (Penicillium expansum) spores stuck to it. They germinate only if the crumb stays moist (a_w above about 0.83).`); }
 // ---------- growth ----------
 function sugarPool() { let t = 0; for (const c of CS) if (TIS.CELLS[c.i].cut && c.aw > 0.9) t += c.sugar; return t; }
-function takeSugar(ci, kg) { const c = CS[ci], own = Math.min(c.sugar, kg); c.sugar -= own; let rest = kg - own; if (rest <= 0) return; const pool = sugarPool(); if (pool <= 0) return; const f = Math.min(1, rest / pool); for (const d of CS) if (TIS.CELLS[d.i].cut && d.aw > 0.9) d.sugar -= d.sugar * f; }
-function habitatOf(b) { if (b.hab === "skin") return { aw: Math.min(SET.rh, 0.995), pH: 5.5, food: SET.rh >= 0.95 ? 0.15 : 0 }; const c = CS[b.cell]; return { aw: c.aw, pH: PH_SAP, food: c.sugar > 1e-16 || (c.aw > 0.9 && sugarPool() > 1e-15) ? 1 : 0 }; }
+function takeSugar(ci, kg) { const c = CS[ci], own = Math.min(c.sugar, kg); c.sugar -= own; let rest = kg - own; if (rest <= 0) return; S.need = (S.need || 0) + rest; }
+function settleSugar() { const need = S.need || 0; S.need = 0; if (need <= 0) return; const pool = sugarPool(); if (pool <= 0) return; const f = Math.min(1, need / pool); for (const d of CS) if (TIS.CELLS[d.i].cut && d.aw > 0.9) d.sugar -= d.sugar * f; S.pool = pool * (1 - f); }
+function habitatOf(b) { if (b.hab === "skin") return { aw: Math.min(SET.rh, 0.995), pH: 5.5, food: SET.rh >= 0.95 ? 0.15 : 0 }; const c = CS[b.cell]; return { aw: c.aw, pH: PH_SAP, food: c.sugar > 1e-16 || (c.aw > 0.9 && (S.pool || 0) > 1e-15) ? 1 : 0 }; }
 function muOf(sp, H) { const P = SP[sp]; if (!P.mu) return 0; return P.mu * gT(SET.T, P.T) * gAw(H.aw, P.awMin) * gPH(H.pH, P.pHmin, P.pHopt) * H.food; }
 function countCells() { let n = 0; for (const b of S.bodies) for (const c of b.cells) n++; S.nCells = n; }
 function growStep(dt) { for (const b of S.bodies) { if (!b.cells.length || b.type === "mould") continue; const H = habitatOf(b);
@@ -578,7 +562,7 @@ function growStep(dt) { for (const b of S.bodies) { if (!b.cells.length || b.typ
       if (c.mu > 0) { c.m += c.m * c.mu * dt; if (P.kind === "yeast" && c.m > 1.15 && !c.bud) c.bud = { a: P.bud === "bipolar" ? (c.scars % 2 ? Math.PI : 0) : rand() * 6.2832, el: (rand() - 0.5) * 0.8 };
         // sugar used per new cell: yeasts about 600 pg (they ferment, so most sugar goes to ethanol and CO2; juice reaches about 1e8 yeasts per g),
         // bacteria about 100 pg (about 1e9 per g at most); drawn from the cell it sits on, then from the juice of the other cut cells
-        const use = c.w * c.m * c.mu * dt * (P.kind === "yeast" ? 600e-15 : 100e-15) * 1e-3; if (b.hab === "cut") takeSugar(b.cell, use);
+        const use = c.w * c.m * c.mu * dt * (P.kind === "yeast" ? 600e-12 : 100e-12) * 1e-3; if (b.hab === "cut") takeSugar(b.cell, use);
         if (c.m >= 2) divide(b, c); }
       else { const k = H.aw < P.awMin ? P.dry : H.pH < P.pHmin ? Math.max(P.die, P.acid) : P.die; if (k > 0 && rand() < 1 - Math.exp(-k * dt)) { c.alive = false; c.tDead = CLOCK.t; } } } } }
 function divide(b, c) { const P = SP[c.sp]; c.m = 1; c.gen++; c.scars++; const d = { sp: c.sp, a: c.a, m: 1, alive: true, gen: c.gen, born: CLOCK.t, w: c.w, mu: c.mu, scars: 0, bud: null, id: S.nextId++, o: c.o.slice() };
@@ -600,7 +584,7 @@ function mouldInit(sp) { return { sp, state: "dormant", prog: 0, tips: [], segs:
 function onFaces(p) { let worst = null, wv = 0; for (const F of TIS.FACES) { const v = TIS.dot(F.pl.n, p) - F.pl.k; if (v > wv) { wv = v; worst = F; } } return worst; }
 function mouldStep(b, dt) { const M = MOULD[b.sp], H = habitatOf(b), gt = gT(SET.T, M.T), ga = gAw(H.aw, M.awMin);
   if (b.state === "dormant" || b.state === "swelling") { if (ga > 0 && gt > 0 && (H.food > 0 || b.hab === "skin" && SET.rh >= 0.95)) { b.prog += dt / (M.tg / (gt * ga)); b.state = b.prog > 0.4 ? "swelling" : "dormant"; if (b.prog >= 1) { b.state = "growing"; b.t0 = CLOCK.t; for (let i = 0; i < 2; i++) { const a = rand() * 6.2832, dir = [b.u[0] * Math.cos(a) + b.v[0] * Math.sin(a), b.u[1] * Math.cos(a) + b.v[1] * Math.sin(a), b.u[2] * Math.cos(a) + b.v[2] * Math.sin(a)]; b.tips.push({ p: b.p.slice(), dir, face: b.face, run: 0, inner: -1, done: false }); } logEv(`A ${M.label} spore germinated.`); } } return; }
-  const v = M.v * gt * ga * (1 - Math.exp(-(CLOCK.t - b.t0) / 12)); if (v <= 0) return; const capSegs = IS_HEADSET ? 700 : 2200; let grown = 0;
+  const v = M.v * gt * ga * (1 - Math.exp(-(CLOCK.t - b.t0) / 12)); if (v <= 0) return; const nGrow = S.bodies.filter(x => x.type === "mould" && x.state === "growing").length, capSegs = Math.max(120, Math.floor((IS_HEADSET ? 900 : 3000) / Math.max(1, nGrow))); let grown = 0;
   for (const T of [...b.tips]) { if (T.done) continue; let L = v * dt; while (L > 1e-3) { const step = Math.min(L, 5); L -= step; if (b.segs.length >= capSegs) break;
       const q = [T.p[0] + T.dir[0] * step, T.p[1] + T.dir[1] * step, T.p[2] + T.dir[2] * step];
       if (T.inner >= 0) { const C = TIS.CELLS[T.inner]; if (TIS.F(C, q, TIS.wallOf(C)) > 0 || !TIS.inCrumb(q)) { T.done = true; break; } }
@@ -611,7 +595,7 @@ function mouldStep(b, dt) { const M = MOULD[b.sp], H = habitatOf(b), gt = gT(SET
       if (T.inner < 0 && T.face.name !== "skin" && rand() < step / 60) { const ci = TIS.cellAt([q[0] - T.face.pl.n[0] * 2, q[1] - T.face.pl.n[1] * 2, q[2] - T.face.pl.n[2] * 2]); if (ci >= 0 && TIS.CELLS[ci].cut) { const nn = T.face.pl.n; b.tips.push({ p: q.slice(), dir: TIS.nz([-nn[0] + gauss() * 0.4, -nn[1] + gauss() * 0.4, -nn[2] + gauss() * 0.4]), face: T.face, run: 0, inner: ci, done: false }); } }
       if (T.run > 35 && rand() < 0.5) { T.run = 0; const s = rand() < 0.5 ? 1 : -1, nn = T.inner >= 0 ? TIS.nz([gauss(), gauss(), gauss()]) : T.face.pl.n, cr = [nn[1] * T.dir[2] - nn[2] * T.dir[1], nn[2] * T.dir[0] - nn[0] * T.dir[2], nn[0] * T.dir[1] - nn[1] * T.dir[0]], ang = 0.6 + 0.5 * rand();
         b.tips.push({ p: q.slice(), dir: TIS.nz([T.dir[0] * Math.cos(ang) + cr[0] * s * Math.sin(ang), T.dir[1] * Math.cos(ang) + cr[1] * s * Math.sin(ang), T.dir[2] * Math.cos(ang) + cr[2] * s * Math.sin(ang)]), face: T.face, run: 0, inner: T.inner, done: false }); } } }
-  b.len += grown; if (b.hab === "cut") takeSugar(b.cell, grown * 3e-15 * 1e-3);
+  b.len += grown; if (b.hab === "cut") takeSugar(b.cell, grown * 3e-12 * 1e-3);
   // spore stalks (conidiophores) after about two days of growth at 20 °C (sooner when warmer), from the older threads on the outer faces; drawn up to
   // 85 µm (real ones of P. expansum are 200-500 µm long: shortened here to stay under a 10 ft ceiling)
   const age = (CLOCK.t - b.t0) * Math.max(0.2, gt); if (age > 48 && H.aw >= 0.9 && b.brushes.length < (IS_HEADSET ? 6 : 16) && rand() < dt * 0.4) { const s = b.segs[Math.floor(rand() * b.segs.length * 0.7)]; if (s && s.inner < 0 && s.face.name !== "bottom") { const n = s.face.pl.n, base = TIS.toW(s.b[0], s.b[1], s.b[2]); const maxH = n[2] > 0.5 ? Math.min(M.stalk, (2.95 - base.y) / UM) : M.stalk; b.brushes.push({ p: s.b.slice(), n: n.slice(), t: CLOCK.t, H: maxH, seed: S.nextId++ }); if (b.brushes.length === 1) logEv(`The ${M.label} began raising spore stalks.`); } } }
@@ -624,7 +608,7 @@ function advance(dtH) { const t0 = performance.now(); let left = dtH * 3600;
     CLOCK.t += h / 3600; if (performance.now() - t0 > PERF.budget) break; }
   const done = dtH * 3600 - Math.max(0, left); PERF.ema = PERF.ema * 0.9 + 0.1 * (dtH > 0 ? done / (dtH * 3600) : 1); }
 function simStepH(dt) { if (dt <= 0) return; S.lastStep = performance.now(); for (const k of ARR_KINDS) { const n = poisson(rateOf(k) * dt); for (let i = 0; i < n; i++) arrive(k); }
-  growStep(dt); for (const b of S.bodies) if (b.type === "mould") mouldStep(b, dt);
+  S.pool = sugarPool(); growStep(dt); for (const b of S.bodies) if (b.type === "mould") mouldStep(b, dt); settleSugar();
   // the juice film on the plate: wet until its water is gone; then a sticky sugar film
   if (FILMS.wet && FILMS.W < FILMS.S) { FILMS.wet = false; FILMS.dry = true; logEv(`The juice round the crumb's foot has dried to a sticky syrup of sugars and malic acid (it holds water in balance with the room, a_w ${filmAw().toFixed(2)}).`); }
   if (FILMS.dry && FILMS.W > 2 * FILMS.S) { FILMS.dry = false; FILMS.wet = true; }
@@ -663,7 +647,7 @@ const DRAW = (() => { const meshes = new Map(), _p = V3(), _a = V3(), _b = V3(),
       if (b.type === "mould") drawMould(b);
       for (const c of b.cells) { const P = SP[c.sp], lift = P.kind === "rod" ? P.r : P.r * (P.kind === "yeast" ? 1.2 : 1); _a.copy(_p).addScaledVector(_u, c.o[0] * UM).addScaledVector(_v, c.o[1] * UM).addScaledVector(_n, (c.o[2] + lift) * UM);
         const dim = c.alive ? 1 : 0.55, col = P.col, ax = _b.copy(_u).multiplyScalar(Math.cos(c.a)).addScaledVector(_v, Math.sin(c.a));
-        if (P.kind === "rod") { const L = P.L * (0.75 + 0.5 * (c.m - 1)); CELLS.add(_a, ax, P.r * UM, Math.max(0, L / (2 * P.r) - 1), col[0] * dim, col[1] * dim, col[2] * dim, c.id, 0, c.w); }
+        if (P.kind === "rod") { const L = P.L * (0.75 + 0.5 * (c.m - 1)); if (c.m > 1.8 && c.alive) { const pinch = (c.m - 1.8) / 0.2, half = L / 2, rr = P.r * UM; for (const sgn of [-1, 1]) CELLS.add(_c2.copy(_a).addScaledVector(ax, sgn * (half / 2 + pinch * 0.15) * UM), ax, rr, Math.max(0, half / (2 * P.r) - 1 + (1 - pinch) * 0.35), col[0] * dim, col[1] * dim, col[2] * dim, c.id + (sgn > 0 ? 3 : 0), 0, c.w); } else CELLS.add(_a, ax, P.r * UM, Math.max(0, L / (2 * P.r) - 1), col[0] * dim, col[1] * dim, col[2] * dim, c.id, 0, c.w); }
         else if (P.kind === "coccus") CELLS.add(_a, ax, P.r * UM * (0.92 + 0.12 * (c.m - 1)), c.m > 1.85 ? 0.25 : 0, col[0] * dim, col[1] * dim, col[2] * dim, c.id, 0, c.w);
         else if (P.kind === "spore") CELLS.add(_a, ax, P.r * UM, Math.max(0, P.L / (2 * P.r) - 1), col[0], col[1], col[2], c.id, 1, c.w);
         else { const r = P.r * UM * (c.bud ? 1 : 0.92 + 0.08 * (c.m - 1)); CELLS.add(_a, ax, r, Math.max(0, P.L / (2 * P.r) - 1) * 0.6, col[0] * dim, col[1] * dim, col[2] * dim, c.id, 2, c.w);
@@ -696,8 +680,8 @@ const ACTIONS = [
   ["temperature", () => { SET.T = cycle(TEMPS, SET.T); logEv(`Temperature set to ${SET.T} °C${SET.T === 5 ? " (a fridge)" : ""}.`); }],
   ["room", () => { SET.room = cycle(Object.keys(ROOMS), SET.room); logEv(`Room: ${ROOMS[SET.room].name}.`); }],
   ["talk 1 min · 30 cm", () => spray("talk", 0.3)], ["cough · 30 cm", () => spray("cough", 0.3)], ["sneeze · 30 cm", () => spray("sneeze", 0.3)], ["sneeze · 5 cm", () => spray("sneeze", 0.05)],
-  ["touch it", () => touch()], ["new crumb", () => newCrumb((Math.random() * 4e9) >>> 0)], ["labels", () => { VIEW.labels = !VIEW.labels; }] ];
-const actLabel = (a, i) => i === 2 ? (CLOCK.on ? "pause" : "run") : i === 3 ? `humidity ${Math.round(SET.rh * 100)}%` : i === 4 ? `${SET.T} °C` : i === 5 ? `room: ${ROOMS[SET.room].name}` : a[0];
+  ["touch it", () => touch()], ["dab with mouldy apple", () => dabMould()], ["new crumb", () => newCrumb((Math.random() * 4e9) >>> 0)], ["labels", () => { VIEW.labels = !VIEW.labels; }] ];
+const actLabel = (a, i) => i === 2 ? (CLOCK.on ? "pause" : "run") : i === 3 ? `HUMIDITY ${Math.round(SET.rh * 100)}% (tap to change)` : i === 4 ? `${SET.T} °C` : i === 5 ? `room: ${ROOMS[SET.room].name}` : a[0];
 ACTIONS.forEach((a, i) => { const bt = document.createElement("button"); bt.style.cssText = "padding:7px 11px;font:600 12.5px -apple-system,sans-serif;border:1px solid rgba(143,240,255,.55);border-radius:7px;background:rgba(6,22,30,.85);color:#c8f4ff;cursor:pointer"; bt.onclick = e => { e.stopPropagation(); a[1](); }; BAR.appendChild(bt); });
 function setSpeed(k) { CLOCK.k = clampN(k, CLOCK.K0, CLOCK.K1); say(`Speed ${speedWords()}`, 2); }
 function census() { const C = {}, add = (k, n, dead) => { const e = C[k] || (C[k] = { a: 0, d: 0 }); if (dead) e.d += n; else e.a += n; };
@@ -717,6 +701,9 @@ function readout() { const C = census(), st = crumbStats(), L = [];
   L.push(`water activity a_w ${st.aw.toFixed(3)} (cells ${st.awMin.toFixed(2)}-${st.awMax.toFixed(2)}) · in balance with the room at ${SET.rh.toFixed(2)}`);
   L.push(`turgor of the whole cells ${(st.turg * P0).toFixed(2)} MPa · shrunk ${(st.shrink * 100).toFixed(0)}% in volume · membranes failed in ${st.failN} cells`);
   L.push(`browning of the cut cells ${(st.BI * 100).toFixed(0)}% · sugar left in the cut cells ${(st.sug * 1e12).toFixed(0)} ng · juice round its foot: ${FILMS.wet ? "wet" : FILMS.dry ? "dried to a sugar film" : "none"}`);
+  const awc = crumbStats().aw, wet = CS.filter(c => TIS.CELLS[c.i].cut).reduce((m, c) => Math.max(m, c.aw), 0);
+  L.push(`<span style="color:#ffd8a0">can things grow?</span> ${wet >= 0.93 ? "moist enough for yeasts and acid-tolerant bacteria" : wet >= 0.89 ? `too dry for bacteria (a_w ${wet.toFixed(2)}, they need 0.93+); yeasts just` : `too dry for bacteria (a_w ${wet.toFixed(2)}, they need 0.93+) and yeasts (0.89+)`}${wet >= 0.83 ? "; moist enough for blue mould" : `; too dry for mould (blue mould needs 0.83+)`}`);
+  if (SET.rh < 0.9) L.push(`<span style="color:#ffd8a0">at ${Math.round(SET.rh * 100)}% RH a crumb this small dries in minutes, so nothing can grow on it: set HUMIDITY to 95-98% to watch mould and yeasts grow.</span>`);
   L.push(`expected arrivals from the air: ${perDay().toPrecision(2)} per day`);
   const ks = Object.keys(C); L.push(`<span style="color:#ffd8a0">on the crumb:</span> ${ks.length ? ks.map(k => `${k} ${fmtInt(C[k].a)}${C[k].d ? ` (+${fmtInt(C[k].d)} dead)` : ""}`).join(" · ") : "no microbe"}`);
   L.push(`<span style="color:#ffd8a0">log:</span>`); for (const e of S.log.slice(0, renderer.xr.isPresenting ? 3 : 6)) L.push(`<span style="color:#8ff0ff">${clockWords(e.t).replace("day ", "d")}</span> ${e.s}`);
@@ -747,8 +734,7 @@ const ANAT = (() => { const L = [], cells = TIS.CELLS, wholeFlesh = cells.findIn
   const cutF = near(C => C.kind === 3 && C.cut && C.cutA[1] > 2000, [215, 0, 110]); if (cutF >= 0) { const pt = SAP.patches.find(p => p.ci === cutF && p.j === 1) || SAP.patches.find(p => p.ci === cutF); if (pt) { add("cut flesh cell", "opened by the knife; its sap stands in it", () => { const v = SAP.mesh.geometry.attributes.position; return deformW(cutF, TIS.fromW(V3(v.getX(pt.base), v.getY(pt.base), v.getZ(pt.base)))); }, cellCard(cutF)); add("cell wall", "cellulose, hemicellulose, pectin; 1-2 µm", () => { const v = SAP.mesh.geometry.attributes.position; return deformW(cutF, TIS.fromW(V3(v.getX(pt.base + 1), v.getY(pt.base + 1) + 0.01, v.getZ(pt.base + 1)))); }, () => ["The wall of a flesh cell: about 1.5 µm of cellulose microfibrils in hemicellulose and pectin; between neighbours, the pectin-rich middle lamella glues them. Turgor presses the cell against it; without water it buckles."]); } }
   // an air space: a corner of a flesh cell's polyhedron inside the crumb (where cells meet, rounding leaves room)
   if (wholeFlesh >= 0) { const C = cells[wholeFlesh]; let pick = null; for (const F of C.faces) for (const q of F.pts) if (TIS.inCrumb(q, -5) && (!pick || q[2] > pick[2])) pick = q; if (pick) add("air space", "between the cells: 20-25% of apple flesh", () => deformW(wholeFlesh, pick), () => ["An air space where cells meet. Apple flesh is about 20-25% air by volume (Harker & Hallett 1992), which is why apples float and why their flesh is white: light scatters at every wall."]); }
-  add("juice film", "sap squeezed onto the plate", () => { const v = FILM.mesh.geometry.attributes.position; return V3(v.getX(17), 0.002, v.getZ(17)).lerp(FILM.centre, 0.04); }, () => [FILMS.wet ? "Juice from the cells cut on the bottom face, spread a few µm thick on the glaze." : "The juice has dried: a sticky film of sugars and malic acid (fructose won't crystallize; it stays a syrup)."]);
-  add("plate glaze", "glassy, smooth to well under 1 µm", () => V3(-2.4, 0.001, 1.2), () => ["The glaze: a glass fused onto the ceramic. Its roughness is a few hundredths of a µm (a few tenths of a mm here); knives leave scratches a few µm wide."]);
+  add("juice film", "sap squeezed out round its foot", () => { const v = FILM.mesh.geometry.attributes.position; return V3(v.getX(17), 0.002, v.getZ(17)).lerp(FILM.centre, 0.04); }, () => [FILMS.wet ? "Juice from the cells cut on the bottom face, spread a few µm thick round its foot." : "The juice has dried: a sticky film of sugars and malic acid (fructose won't crystallize; it stays a syrup)."]);
   return L; })();
 // ---------- labels: the HUD names what is around you, in front first ----------
 const SEL = { b: null, a: null };
@@ -797,13 +783,15 @@ const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c
   c.addEventListener("selectstart", () => { if (c.userData.hand !== "right") return; const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); if (panelHit(o, d)) return; pickRay(o, d); }); return c; });
 // the right controller's pointer on the instrument board's buttons
 function panelHit(o, d) { const rc = new THREE.Raycaster(o, d), hit = rc.intersectObject(PANEL.m)[0]; if (!hit || !hit.uv) return false; const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 1400; for (const B of PANEL.btns) if (x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h) { ACTIONS[B.i][1](); uiT = 0; return true; } return true; }
-async function enterXR(mode) { const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); camera.position.set(0, 0, 0); MRS.on = mode === "immersive-ar"; MRS.placed = false; PLATE.setMR(MRS.on); scene.background = MRS.on ? null : BG; PANEL.m.visible = true; CARD.style.display = "none";
-  s.addEventListener("end", () => { MRS.on = false; PLATE.setMR(false); scene.background = BG; PANEL.m.visible = false; camera.position.set(0, 1.6, 6); GLW.position.set(0, 0, 0); GLW.rotation.set(0, 0, 0); }); }
+async function enterXR(mode) { const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); camera.position.set(0, 0, 0); MRS.on = mode === "immersive-ar"; MRS.placed = false; LAB.visible = !MRS.on; scene.background = MRS.on ? null : BG; PANEL.m.visible = true; CARD.style.display = "none";
+  s.addEventListener("end", () => { MRS.on = false; LAB.visible = true; scene.background = BG; PANEL.m.visible = false; camera.position.set(0, 1.6, 6); GLW.position.set(0, 0, 0); GLW.rotation.set(0, 0, 0); }); }
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#2a5a8a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { ARB.textContent = "Mixed reality: on your floor"; ARB.style.display = "block"; ARB.onclick = () => enterXR("immersive-ar"); } }).catch(() => {}); navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {}); }
 // ---------- each frame ----------
 const clock = new THREE.Clock(); let frame = 0, simMs = 0;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); frame++; const vr = renderer.xr.isPresenting;
+  // in mixed reality nothing is drawn until the headset reports a standing head, then the crumb is placed in front of you
+  GLW.visible = !MRS.on || MRS.placed;
   if (vr) { if (!MRS.placed && camera.getWorldPosition(V3()).y > 0.5) placeInRoom();
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const a = gp.axes, ax = a.length >= 4 ? a[2] : a[0];
       if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; }

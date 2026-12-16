@@ -1166,24 +1166,25 @@ GL = GL[:i0] + """<div id="intro"><div class="card">
 (HERE / "glass.html").write_text(GL.replace("__THREE__", three).replace("__SCENE__", (HERE / "glass.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote glass.html")
 
-# A crumb of apple at 10,000 times life size on your plate: its cells, browning and drying, and the microbes on it, simulated at real rates (mixed reality)
+# A crumb of apple at 10,000 times life size on your floor: its cells, browning and drying, and the microbes on it, simulated at real rates (mixed reality)
 AP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A crumb of apple, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = AP.index('<div id="intro">'), AP.index('<button id="vr">')
 AP = AP[:i0] + """<div id="intro"><div class="card">
   <h1>A crumb of apple, 10,000 times life size</h1>
-  <p>A simulation. A crumb from the edge of a slice of a red apple, 320 by 240 by 220 µm, smaller than a grain of salt, lies on a glazed plate. Here it
+  <p>A simulation. A crumb from the edge of a slice of a red apple, 320 by 240 by 220 µm, smaller than a grain of salt, lies on the floor. Here it
   is 3.2 m long and 2.2 m high, on your floor. A micrometre is a centimetre here: the apple's cells are what you see. Its skin is a waxy cuticle over small
   red cells; behind them the flesh is a few big, thin-walled cells, 1.5 to 2 m across, full of sap, with air between them. Where the knife went through,
   cells are cut open.</p>
   <p>Nothing is scripted. The cut cells' juice spreads and browns (the enzyme polyphenol oxidase meets the apple's phenolics and oxygen), and the crumb
   loses water to the room's air at the rate physics allows: something this small has very little water to lose, so at ordinary room humidity it dries
   to a brown, leathery chip in minutes. Microbes on the apple's skin and arriving from the air, a breath or a fingertip grow only as water activity,
-  sugar, acidity and temperature allow, at measured rates; set the humidity high to see them grow. Sources are in the readout and the code.</p>
+  sugar, acidity and temperature allow, at measured rates. At ordinary room humidity a crumb this small dries before anything can grow on it; set the
+  humidity to 95-98% to watch yeasts bud and blue mould spread (dab it with a bit of mouldy apple to give it spores). Sources are in the readout and the code.</p>
   <p><b>Mixed reality</b> (Quest 3): the crumb lies on your floor in front of you. Left stick ← →: half / double speed; <b>A</b>: pause; <b>B</b>: labels;
   right trigger: press a button on the instrument board, or point at something for its card.</p>
   <p>On a screen: drag to walk round, wheel to zoom, <kbd>PgUp</kbd><kbd>PgDn</kbd> look higher or lower, <kbd>Space</kbd> pause, <kbd>[</kbd><kbd>]</kbd>
   or <kbd>−</kbd><kbd>+</kbd> half / double speed, <kbd>L</kbd> labels, click something for its card; the buttons set the room's humidity and temperature,
-  breathe, cough, sneeze or touch it, or cut a new crumb.</p>
+  breathe, cough, sneeze or touch it, dab it with mouldy apple, or cut a new crumb.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + AP[i1:]
