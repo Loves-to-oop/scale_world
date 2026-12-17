@@ -443,13 +443,17 @@ function applyRoom(F, ceil) { HOUSE.position.set(F.O[0], 0, F.O[1]); HOUSE.rotat
   if (ceil && ceil > TRACK_Y + 0.15) MR_CEIL = ceil; for (let i = 0; i < 3; i++) ROUTE[i].set(F.route[i][0], 0, F.route[i][1]);
   OUTLET_SIDE = F.route[0][0] > F.route[3][0] ? 1 : -1; FITTED = true; moveTable(F.route[0][0], F.route[0][1]); buildTrack(); buildPartition(F.part.z, F.part.x0, F.part.x1, F.part.xd); }
 // read the room scan: walls (vertical planes labelled wall) as floor segments, and the ceiling height
-function roomFromPlanes(frame, ref) { const walls = []; let ceil = null; const m = new THREE.Matrix4(), v = V3(), nrm = V3();
-  for (const P of frame.detectedPlanes || []) { const pose = frame.getPose(P.planeSpace, ref); if (!pose) continue; m.fromArray(pose.transform.matrix); const lab = P.semanticLabel || "";
-    if (P.orientation === "horizontal" && lab === "ceiling") { ceil = V3().setFromMatrixPosition(m).y; continue; }
-    if (P.orientation !== "vertical" || (lab && lab !== "wall")) continue;
-    nrm.set(0, 1, 0).transformDirection(m); const n = [nrm.x, nrm.z], nl = Math.hypot(n[0], n[1]); if (nl < 0.5) continue; n[0] /= nl; n[1] /= nl; const t = [-n[1], n[0]]; let lo = 1e9, hi = -1e9, cx = 0, cz = 0;
-    const pts = P.polygon.map(p => v.set(p.x, p.y, p.z).applyMatrix4(m).clone()); for (const q of pts) { const s = q.x * t[0] + q.z * t[1]; lo = Math.min(lo, s); hi = Math.max(hi, s); cx += q.x / pts.length; cz += q.z / pts.length; }
-    const c0 = cx * t[0] + cz * t[1]; walls.push({ a: [cx + (lo - c0) * t[0], cz + (lo - c0) * t[1]], b: [cx + (hi - c0) * t[0], cz + (hi - c0) * t[1]], n }); }
+function roomFromPlanes(frame, ref) { const L = []; let ceil = null;
+  frame.detectedPlanes.forEach(P => { const pose = frame.getPose(P.planeSpace, ref); if (!pose) return; L.push({ label: P.semanticLabel || "", polygon: P.polygon, m: new THREE.Matrix4().fromArray(pose.transform.matrix) }); });
+  // as burgess.html does it (which worked on your Quest): walls are the planes labelled wall (not wall art); their normals are turned to face the middle of
+  // the room, whichever way the headset reports them; with no walls labelled, the floor's outline stands in for them
+  const wallsA = L.filter(p => /wall/i.test(p.label) && !/art/i.test(p.label)), cg = L.find(p => /ceiling/i.test(p.label)); if (cg) ceil = V3().setFromMatrixPosition(cg.m).y;
+  if (!wallsA.length) { const fl = L.find(p => /floor/i.test(p.label)); return { walls: fl ? boundsToWalls(fl.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(fl.m))) : [], ceil, src: "planes" }; }
+  const ctr = V3(); wallsA.forEach(p => ctr.add(V3().setFromMatrixPosition(p.m))); ctr.multiplyScalar(1 / wallsA.length);
+  const walls = wallsA.map(p => { const pos = V3().setFromMatrixPosition(p.m), xa = V3(1, 0, 0).transformDirection(p.m), za = V3(0, 0, 1).transformDirection(p.m), useX = Math.abs(xa.y) < Math.abs(za.y), t = (useX ? xa : za).clone().setY(0).normalize();
+    const hv = p.polygon.map(q => useX ? q.x : q.z), lo = Math.min(...hv), hi = Math.max(...hv), mid = (lo + hi) / 2, c = pos.clone().addScaledVector(t, mid), W = hi - lo;
+    let n = V3(0, 1, 0).transformDirection(p.m).setY(0).normalize(); if (n.dot(ctr.clone().sub(pos).setY(0)) < 0) n.negate();
+    return { a: [c.x - t.x * W / 2, c.z - t.z * W / 2], b: [c.x + t.x * W / 2, c.z + t.z * W / 2], n: [n.x, n.z] }; });
   return { walls, ceil, src: "planes" }; }
 // the Guardian boundary (bounded-floor space): its outline's edges stand in for walls, each with its normal pointing into the boundary. Nearly straight
 // runs of a hand-drawn outline are merged into long edges
