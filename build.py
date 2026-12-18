@@ -1241,15 +1241,18 @@ PR = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Prote
 i0, i1 = PR.index('<div id="intro">'), PR.index('<button id="vr">')
 PR = PR[:i0] + """<div id="intro"><div class="card">
   <h1>Proteins in your room, 10 million times life size</h1>
-  <p>A nanometre is a centimetre here (an atom is a few millimetres, a grain of sand's size). Protein molecules share your room at their true sizes and in
-  their real shapes, from the structures scientists measured (Protein Data Bank): hemoglobin (6.5 cm), the glowing GFP, lysozyme, insulin, an antibody
-  (15 cm), ATP synthase's rotary head, and kinesin walking along a microtubule (a tube 25 cm thick) that crosses your room.</p>
+  <p>A nanometre is a centimetre here (an atom is a few millimetres). Your room becomes a place in the body, and the proteins there do their jobs at
+  their real rates, in their real shapes (from the structures scientists measured, in the Protein Data Bank). Eight places, "next place" to move on:</p>
+  <p>inside a <b>red blood cell</b> (hemoglobin taking up oxygen, carbonic anhydrase) · a <b>nerve cell's membrane</b> during an impulse (potassium ions
+  streaming out through channels) · inside an <b>axon</b> (kinesin walking a microtubule, towing a vesicle) · the <b>cytoplasm</b> (GroEL folding,
+  the proteasome, adenylate kinase opening and closing, calmodulin, myoglobin, ferritin) · your <b>airway</b> (antibodies grabbing a coronavirus's
+  spikes) · a <b>muscle fibre</b> (myosin heads pulling actin) · the <b>nucleus</b> (RNA polymerase reading a gene off DNA wound on nucleosomes) ·
+  a <b>kidney cell's membrane</b> (water through aquaporins, single file).</p>
   <p>For scale, the tip of an atomic force microscope (the instrument that feels single molecules) comes down through your ceiling: its point is 20 cm
-  across here, and the arm it hangs from would be 1.25 km long.</p>
-  <p>Everything moves at its real rate. Molecules tumble billions of times a second, so time starts at about 7.5 billionths of a second each second;
-  speed it up toward milliseconds to watch kinesin step and ATP synthase turn. Licence: they float in your room's air as if it were the water they live in.</p>
-  <p><b>Mixed reality</b> (Quest 3): they fill your real room, fitted to your walls and ceiling. Walk among them. Left stick ← →: half / double speed;
-  <b>A</b>: pause; <b>B</b>: labels; trigger: point at one for its card.</p>
+  across here. Each place starts at a speed of time where its event can be seen, from billionths of a second each second (tumbling, ions) to an
+  eighth of a second (a gene being read). "Hold still" stops the Brownian motion, a viewing aid. Licence: they float in your room's air as if it were water.</p>
+  <p><b>Mixed reality</b> (Quest 3): fitted to your walls and ceiling. Left stick ← →: half / double speed; <b>A</b>: pause; <b>B</b>: labels;
+  trigger: point at one for its card, or the board's buttons (next place, hold still).</p>
   <p>On a screen: drag to look round, wheel to move in, <kbd>Space</kbd> pause, <kbd>[</kbd><kbd>]</kbd> half / double speed, <kbd>L</kbd> labels, click one for its card.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
