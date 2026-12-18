@@ -1236,6 +1236,27 @@ MZ = MZ[:i0] + """<div id="intro"><div class="card">
 (HERE / "microbes.html").write_text(MZ.replace("__THREE__", three).replace("__SCENE__", (HERE / "microbes.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote microbes.html")
 
+# Protein molecules in your room at 10,000,000 times life size, with an atomic force microscope's tip through the ceiling for scale (mixed reality)
+PR = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Proteins in your room, 10 million times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
+i0, i1 = PR.index('<div id="intro">'), PR.index('<button id="vr">')
+PR = PR[:i0] + """<div id="intro"><div class="card">
+  <h1>Proteins in your room, 10 million times life size</h1>
+  <p>A nanometre is a centimetre here (an atom is a few millimetres, a grain of sand's size). Protein molecules share your room at their true sizes and in
+  their real shapes, from the structures scientists measured (Protein Data Bank): hemoglobin (6.5 cm), the glowing GFP, lysozyme, insulin, an antibody
+  (15 cm), ATP synthase's rotary head, and kinesin walking along a microtubule (a tube 25 cm thick) that crosses your room.</p>
+  <p>For scale, the tip of an atomic force microscope (the instrument that feels single molecules) comes down through your ceiling: its point is 20 cm
+  across here, and the arm it hangs from would be 1.25 km long.</p>
+  <p>Everything moves at its real rate. Molecules tumble billions of times a second, so time starts at about 7.5 billionths of a second each second;
+  speed it up toward milliseconds to watch kinesin step and ATP synthase turn. Licence: they float in your room's air as if it were the water they live in.</p>
+  <p><b>Mixed reality</b> (Quest 3): they fill your real room, fitted to your walls and ceiling. Walk among them. Left stick ← →: half / double speed;
+  <b>A</b>: pause; <b>B</b>: labels; trigger: point at one for its card.</p>
+  <p>On a screen: drag to look round, wheel to move in, <kbd>Space</kbd> pause, <kbd>[</kbd><kbd>]</kbd> half / double speed, <kbd>L</kbd> labels, click one for its card.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + PR[i1:]
+(HERE / "proteins.html").write_text(PR.replace("__THREE__", three).replace("__SCENE__", (HERE / "proteins.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote proteins.html")
+
 # A crumb of apple at 10,000 times life size on your floor: its cells, browning and drying, and the microbes on it, simulated at real rates (mixed reality)
 AP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A crumb of apple, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = AP.index('<div id="intro">'), AP.index('<button id="vr">')
