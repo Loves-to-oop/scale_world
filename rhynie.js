@@ -119,9 +119,9 @@ const TMUD = tpair(512, 512, (g, w, h, b) => { const r = RNG(102); g.fillStyle =
 // films of water spilled over; plant stems caught in it here and there (that is how the chert's plants were kept); 3 m across
 const TCRUST = tpair(512, 512, (g, w, h, b) => { const r = RNG(111); g.fillStyle = b ? "#8a8a8a" : "#d6d0c2"; g.fillRect(0, 0, w, h);
   for (let k = 0; k < 140; k++) { const c = r(); blot(g, w, h, r() * w, r() * h, 18 + 80 * r(), b ? `rgba(${c < 0.5 ? "70,70,70" : "210,210,210"},0.28)` : c < 0.3 ? "rgba(236,232,222,0.5)" : c < 0.55 ? "rgba(176,170,158,0.35)" : c < 0.75 ? "rgba(214,200,170,0.3)" : "rgba(150,146,140,0.28)", "rgba(0,0,0,0)"); }
-  for (let k = 0; k < 160; k++) { let x = r() * w, y = r() * h, a = r() * 6.3; g.strokeStyle = b ? (r() < 0.6 ? "rgba(235,235,235,0.5)" : "rgba(60,60,60,0.35)") : (r() < 0.6 ? "rgba(246,244,236,0.55)" : "rgba(140,132,118,0.35)"); g.lineWidth = 1 + 2.2 * r(); g.beginPath(); g.moveTo(x, y);
+  for (let k = 0; k < 45; k++) { let x = r() * w, y = r() * h, a = r() * 6.3; g.strokeStyle = b ? (r() < 0.6 ? "rgba(200,200,200,0.25)" : "rgba(60,60,60,0.25)") : (r() < 0.6 ? "rgba(240,236,226,0.16)" : "rgba(140,132,118,0.2)"); g.lineWidth = 0.8 + 1.2 * r(); g.beginPath(); g.moveTo(x, y);
     for (let j = 0; j < 22; j++) { a += (r() - 0.5) * 0.7; x += Math.cos(a) * 5; y += Math.sin(a) * 5; g.lineTo(x, y); } g.stroke(); }
-  for (let k = 0; k < 700; k++) { const x = r() * w, y = r() * h, rr = 1.5 + 6 * r() ** 2; wrapDraw(g, w, h, () => { const gr = g.createRadialGradient(x - rr * 0.35, y - rr * 0.35, 0, x, y, rr); gr.addColorStop(0, b ? "rgba(255,255,255,0.8)" : "rgba(250,248,242,0.7)"); gr.addColorStop(1, b ? "rgba(120,120,120,0)" : "rgba(200,194,182,0)"); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }); }
+  for (let k = 0; k < 700; k++) { const x = r() * w, y = r() * h, rr = 1.5 + 6 * r() ** 2; wrapDraw(g, w, h, () => { const gr = g.createRadialGradient(x - rr * 0.35, y - rr * 0.35, 0, x, y, rr); gr.addColorStop(0, b ? "rgba(255,255,255,0.5)" : "rgba(250,248,242,0.3)"); gr.addColorStop(1, b ? "rgba(120,120,120,0)" : "rgba(200,194,182,0)"); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }); }
   for (let k = 0; k < 3500; k++) { const v = r(); g.fillStyle = b ? "rgba(20,20,20,0.55)" : `rgba(${110 + 30 * v},${104 + 30 * v},${96 + 26 * v},0.5)`; g.beginPath(); g.arc(r() * w, r() * h, 0.6 + 1.3 * r() ** 2, 0, 7); g.fill(); }
   g.lineCap = "round"; for (let k = 0; k < 26; k++) { let x = r() * w, y = r() * h, a = r() * 6.3; g.strokeStyle = b ? "rgba(170,170,170,0.5)" : "rgba(120,100,70,0.4)"; g.lineWidth = 1.5 + 2 * r(); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 8; j++) { a += (r() - 0.5) * 0.25; x += Math.cos(a) * 6; y += Math.sin(a) * 6; g.lineTo(x, y); } g.stroke(); } });
 // the hot springs' microbial mats where the outflowing water has cooled: orange and ochre where it is still hot (about 50-70 °C: pigmented bacteria and
@@ -324,8 +324,8 @@ function springsStep(simDt, dt, cam) { POOLM.uniforms.uT.value += dt; const day 
   const cool = 1 + 1.2 * (1 - (typeof WATERU !== "undefined" ? WATERU.dayK.value : 1)), wx = Math.cos(WX.wdir) * WX.wind * 0.25, wz = Math.sin(WX.wdir) * WX.wind * 0.25;
   for (const [, m] of POOLS) { const S = m.userData.S, dd = Math.hypot(S.x - cam.x, S.z - cam.z); if (dd > 250) continue; const rate = S.r * S.r * 0.8 * cool * (dd < 80 ? 1 : 0.3);
     let n = rate * dt; while (n > 0) { if (Math.random() < n) { const a = Math.random() * 6.283, rr = S.r * Math.sqrt(Math.random()) * 0.9; puff(S.x + Math.cos(a) * rr, 0.05, S.z + Math.sin(a) * rr, wx * 0.3, 0.25 + 0.35 * Math.random(), wz * 0.3, 5 + 6 * Math.random(), 0.5 + 0.6 * Math.random(), 0); } n -= 1; }
-    if (S.gey && dd < 300) { const on = geyserState(S); S.erupting = on; if (on) { for (let k = 0; k < 22 * dt * 4; k++) { const a = Math.random() * 6.283, sp = 0.4 * Math.random(); puff(S.x + Math.cos(a) * 0.3, 0.2, S.z + Math.sin(a) * 0.3, Math.cos(a) * sp + wx * 0.2, 7 + 5 * Math.random(), Math.sin(a) * sp + wz * 0.2, 1.6 + 1.2 * Math.random(), 0.25 + 0.3 * Math.random(), 1); }
-      for (let k = 0; k < 12 * dt * 4; k++) puff(S.x + (Math.random() - 0.5) * 1.2, 1 + 5 * Math.random(), S.z + (Math.random() - 0.5) * 1.2, wx * 0.5, 1 + Math.random(), wz * 0.5, 6 + 5 * Math.random(), 1.4 + 1.2 * Math.random(), 0); } } }
+    if (S.gey && dd < 300) { const on = geyserState(S); S.erupting = on; if (on) { dropsEmit(S, dt, wx, wz); for (let k = 0; k < 3 * dt * 4; k++) { const a = Math.random() * 6.283, sp = 0.6 * Math.random(); puff(S.x + Math.cos(a) * 0.3, 0.6 + 4 * Math.random(), S.z + Math.sin(a) * 0.3, Math.cos(a) * sp + wx * 0.4, 2 + 2 * Math.random(), Math.sin(a) * sp + wz * 0.4, 2 + 2 * Math.random(), 0.6 + 0.5 * Math.random(), 0); }
+      for (let k = 0; k < 4 * dt * 4; k++) puff(S.x + (Math.random() - 0.5) * 1.6, 2 + 6 * Math.random(), S.z + (Math.random() - 0.5) * 1.2, wx * 0.5, 1 + Math.random(), wz * 0.5, 6 + 5 * Math.random(), 1.4 + 1.2 * Math.random(), 0); } } }
   // move the puffs: steam rises, spreads and fades; spray arcs under gravity and falls back as rain on the sinter
   const sA = PUFFG.attributes.aS.array, aA = PUFFG.attributes.aA.array;
   for (let i = 0; i < NPUFF; i++) { const a = PUFF.age[i]; if (a > PUFF.life[i]) { aA[i] = 0; continue; } PUFF.age[i] = a + dt; const f = a / PUFF.life[i];
@@ -333,6 +333,23 @@ function springsStep(simDt, dt, cam) { POOLM.uniforms.uT.value += dt; const day 
     PUFF.p[i * 3] += PUFF.v[i * 3] * dt; PUFF.p[i * 3 + 1] += PUFF.v[i * 3 + 1] * dt; PUFF.p[i * 3 + 2] += PUFF.v[i * 3 + 2] * dt; if (PUFF.p[i * 3 + 1] < 0) { PUFF.age[i] = 99; aA[i] = 0; continue; }
     sA[i] = PUFF.size[i] * (PUFF.kind[i] === 1 ? 1 : 1 + 2.5 * f); aA[i] = (PUFF.kind[i] === 1 ? 0.3 : 0.32 * Math.min(1, cool * 0.7)) * Math.min(1, a * 3) * (1 - f) * (1 - f); }
   PUFFG.attributes.position.needsUpdate = PUFFG.attributes.aS.needsUpdate = PUFFG.attributes.aA.needsUpdate = true; }
+
+// ---------- the geysers' water: a jet of separate droplets (thousands of small bright points) thrown up from the vent at 8-15 m/s in pulses, arcing and
+// falling back under gravity and drifting with the wind, onto the pool and the sinter round it; the soft puffs above are only the steam ----------
+const NDROP = IS_HEADSET ? 1500 : 5000, DROP = { p: new Float32Array(NDROP * 3), v: new Float32Array(NDROP * 3), a: new Float32Array(NDROP), live: new Uint8Array(NDROP), s: new Float32Array(NDROP), next: 0 };
+const DROPG = new THREE.BufferGeometry(); DROPG.setAttribute("position", new THREE.BufferAttribute(DROP.p, 3)); DROPG.setAttribute("aA", new THREE.BufferAttribute(DROP.a, 1)); DROPG.setAttribute("aS", new THREE.BufferAttribute(DROP.s, 1));
+const DROPM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx: { value: 600 }, uDay: { value: 1 } },
+  vertexShader: "attribute float aA; attribute float aS; varying float vA; uniform float uPx; void main() { vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(1.5, aS * uPx / max(0.1, -mv.z)); gl_Position = projectionMatrix * mv; }",
+  fragmentShader: "varying float vA; uniform float uDay; void main() { vec2 q = gl_PointCoord - 0.5; float r = length(q); if (r > 0.5) discard; float e = 1.0 - smoothstep(0.25, 0.5, r); gl_FragColor = vec4(vec3(0.86, 0.92, 0.97) * (0.3 + 0.7 * uDay) + 0.12 * (1.0 - r * 2.0), vA * e); }" });
+const DROPS = new THREE.Points(DROPG, DROPM); DROPS.frustumCulled = false; DROPS.renderOrder = 9; scene.add(DROPS);
+function dropsEmit(S, dt, wx, wz) { const pulse = 0.65 + 0.35 * Math.sin(TIME.t * 2.1 + S.k) * Math.sin(TIME.t * 0.7), n = (IS_HEADSET ? 450 : 1600) * dt * pulse;
+  for (let k = 0; k < n; k++) { const i = DROP.next; DROP.next = (i + 1) % NDROP; const a = Math.random() * 6.283, r = 0.18 * Math.sqrt(Math.random()), up = (8 + 7 * Math.random()) * (0.75 + 0.25 * pulse), lat = 0.35 + 0.9 * Math.random() * Math.random();
+    DROP.p[i * 3] = S.x + Math.cos(a) * r; DROP.p[i * 3 + 1] = 0.15; DROP.p[i * 3 + 2] = S.z + Math.sin(a) * r; DROP.v[i * 3] = Math.cos(a) * lat + wx * 0.3; DROP.v[i * 3 + 1] = up; DROP.v[i * 3 + 2] = Math.sin(a) * lat + wz * 0.3; DROP.live[i] = 1; DROP.s[i] = 0.035 + 0.05 * Math.random(); } }
+function dropsStep(dt) { DROPM.uniforms.uPx.value = PUFFM.uniforms.uPx.value; DROPM.uniforms.uDay.value = PUFFM.uniforms.uDay.value; const wx = Math.cos(WX.wdir) * WX.wind * 0.25, wz = Math.sin(WX.wdir) * WX.wind * 0.25;
+  for (let i = 0; i < NDROP; i++) { if (!DROP.live[i]) { DROP.a[i] = 0; continue; } const j = i * 3; DROP.v[j + 1] -= 9.8 * dt; DROP.v[j] += (wx - DROP.v[j]) * dt * 0.15; DROP.v[j + 2] += (wz - DROP.v[j + 2]) * dt * 0.15;
+    DROP.p[j] += DROP.v[j] * dt; DROP.p[j + 1] += DROP.v[j + 1] * dt; DROP.p[j + 2] += DROP.v[j + 2] * dt; if (DROP.p[j + 1] < 0.02) { DROP.live[i] = 0; DROP.a[i] = 0; continue; } DROP.a[i] = 0.75; }
+  DROPG.attributes.position.needsUpdate = true; DROPG.attributes.aA.needsUpdate = true; DROPG.attributes.aS.needsUpdate = true; }
+{ const ss0 = springsStep; springsStep = function (simDt, dt, cam) { ss0(simDt, dt, cam); dropsStep(Math.min(dt, 0.05)); }; }
 // ---------- the plants: the first land plants, no taller than a knee, with no leaves (except Asteroxylon's scales), no roots (except Asteroxylon's), no
 // flowers, no wood. Smooth green stems (axes) that fork in two, again and again, rising from stems creeping along or just under the ground, in clonal stands:
 // dense patches here, bare sinter or silt there. Sizes from the fossils (Edwards et al. 2018; Kerp 2018). Each species is a few stands of different shape,
@@ -354,13 +371,13 @@ function blobInto(B, c, d, a, b, col, seg) { const base = B.p.length / 3, up = M
 const shade = (c, r, k = 0.12) => [c[0] * (1 - k + 2 * k * r()), c[1] * (1 - k + 2 * k * r()), c[2] * (1 - k + 2 * k * r())];
 // one stand of a species: its creeping stem and its upright, forking axes (all sizes in metres)
 const SPEC = {
-  rhynia: { h: 0.2, r0: 0.0011, fork: [3, 4], ang: 0.42, col: [0.3, 0.46, 0.16], spor: [0.62, 0.5, 0.22], sporS: [0.0045, 0.0018], side: true, n: [12, 26], spread: 0.26 },
-  aglao: { h: 0.17, r0: 0.0026, fork: [2, 3], ang: 0.55, col: [0.34, 0.47, 0.17], spor: [0.58, 0.46, 0.2], sporS: [0.0055, 0.0028], arch: true, n: [8, 16], spread: 0.3 },
-  astero: { h: 0.42, r0: 0.004, fork: [1, 2], ang: 0.35, col: [0.26, 0.42, 0.15], spor: [0.62, 0.52, 0.24], sporS: [0.0015, 0.0012], scales: true, n: [7, 16], spread: 0.28 },
-  horneo: { h: 0.19, r0: 0.0018, fork: [2, 3], ang: 0.45, col: [0.33, 0.49, 0.19], spor: [0.6, 0.48, 0.22], sporS: [0.003, 0.0016], tuber: true, n: [6, 12], spread: 0.2 },
-  nothia: { h: 0.2, r0: 0.0016, fork: [2, 3], ang: 0.4, col: [0.31, 0.45, 0.17], spor: [0.6, 0.5, 0.24], sporS: [0.0022, 0.0016], bumps: true, n: [6, 13], spread: 0.2 },
-  tricho: { h: 0.14, r0: 0.0012, fork: [1, 2], ang: 0.5, col: [0.3, 0.43, 0.18], spor: [0.6, 0.5, 0.25], sporS: [0.0016, 0.0013], hairs: true, n: [6, 12], spread: 0.18 } };
-function standGeo(sp, seed, far) { const S = SPEC[sp], r = RNG(seed), B = { p: [], n: [], c: [], i: [] }, nr = far ? 3 : 7, segL = far ? 0.04 : 0.012;
+  rhynia: { h: 0.2, r0: 0.0011, fork: [3, 4], ang: 0.42, col: [0.3, 0.46, 0.16], spor: [0.62, 0.5, 0.22], sporS: [0.0045, 0.0018], side: true, n: [34, 60], spread: 0.45 },
+  aglao: { h: 0.17, r0: 0.0026, fork: [2, 3], ang: 0.55, col: [0.34, 0.47, 0.17], spor: [0.58, 0.46, 0.2], sporS: [0.0055, 0.0028], arch: true, n: [24, 44], spread: 0.5 },
+  astero: { h: 0.42, r0: 0.004, fork: [1, 2], ang: 0.35, col: [0.26, 0.42, 0.15], spor: [0.62, 0.52, 0.24], sporS: [0.0015, 0.0012], scales: true, n: [16, 30], spread: 0.45 },
+  horneo: { h: 0.19, r0: 0.0018, fork: [2, 3], ang: 0.45, col: [0.33, 0.49, 0.19], spor: [0.6, 0.48, 0.22], sporS: [0.003, 0.0016], tuber: true, n: [18, 32], spread: 0.35 },
+  nothia: { h: 0.2, r0: 0.0016, fork: [2, 3], ang: 0.4, col: [0.31, 0.45, 0.17], spor: [0.6, 0.5, 0.24], sporS: [0.0022, 0.0016], bumps: true, n: [16, 30], spread: 0.35 },
+  tricho: { h: 0.14, r0: 0.0012, fork: [1, 2], ang: 0.5, col: [0.3, 0.43, 0.18], spor: [0.6, 0.5, 0.25], sporS: [0.0016, 0.0013], hairs: true, n: [14, 26], spread: 0.3 } };
+function standGeo(sp, seed, far) { const S = SPEC[sp], r = RNG(seed), B = { p: [], n: [], c: [], i: [] }, nr = far ? 3 : (IS_HEADSET ? 4 : 5), segL = far ? 0.05 : 0.02;
   const nAx = Math.round((S.n[0] + (S.n[1] - S.n[0]) * r()) * (far ? 0.6 : 1)), live = shade(S.col, r, 0.08);
   // the creeping stem: along the ground (just under it, mostly), with the upright axes rising from it
   const rh = []; { let p = V3((r() - 0.5) * S.spread, 0.002, (r() - 0.5) * S.spread * 0.4), a = r() * 6.28; for (let k = 0; k < 18; k++) { rh.push(p.clone()); a += (r() - 0.5) * 0.6; p = p.clone().add(V3(Math.cos(a) * S.spread / 14, 0, Math.sin(a) * S.spread / 14)); p.y = 0.001 + 0.002 * r(); } }
@@ -388,11 +405,11 @@ const PLANTS = PLANT_KINDS.map((sp, si) => ({ sp, near: Array.from({ length: PLV
 // stands in patches (the clones), the species mixed by place: Asteroxylon and Horneophyton where it's wetter, Rhynia and Aglaophyton on the sinter
 function standAt(x, z, w) { if (w.y < 0.03 || w.rock + w.scree > 0.3) return null; if (w.site && w.sd < w.site.r + 4) return null;
   const clone = vn(x / 6.5, z / 6.5, 2101) * 0.65 + vn(x / 2.1, z / 2.1, 2102) * 0.35, wet = 1 - sstep(w.y, 0.08, 1.2); let dens = sstep(clone, 0.34, 0.6) * (0.5 + 0.5 * Math.max(w.crust, w.mud, wet * 0.8)) * (1 - 0.5 * w.sand);
-  if (w.site && w.sd < w.site.R) dens *= 0.5 + 0.8 * sstep(w.sd, w.site.r + 4, w.site.r + 10); if (dens < 0.12) return null;
+  if (w.site && w.sd < w.site.R) dens *= 0.5 + 0.8 * sstep(w.sd, w.site.r + 4, w.site.r + 10); dens = Math.min(1, dens * 1.7); if (dens < 0.12) return null;
   const u = vn(x / 23, z / 23, 2103), v = vn(x / 41, z / 41, 2104); let sp = w.crust > 0.4 ? (u < 0.55 ? "rhynia" : "aglao") : wet > 0.55 ? (u < 0.5 ? "astero" : "horneo") : u < 0.3 ? "aglao" : u < 0.55 ? "rhynia" : u < 0.75 ? "astero" : v < 0.5 ? "nothia" : "tricho";
   return { sp, dens }; }
 const PLD = { near: [], c: null, cf: null };   // the stands near you, for the labels: [x, y, z, r, sp]
-function* plantJob(cx, cz, far) { const C = far ? 2.2 : 0.7, R = far ? 110 : 30, R0 = far ? 27 : 0, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), w = {}, buckets = PLANTS.map(() => far ? [] : Array.from({ length: PLV }, () => [])), list = []; let n = 0;
+function* plantJob(cx, cz, far) { const C = far ? 1.6 : 0.7, R = far ? 110 : (IS_HEADSET ? 8 : 12), R0 = far ? (IS_HEADSET ? 8 : 12) : 0, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), w = {}, buckets = PLANTS.map(() => far ? [] : Array.from({ length: PLV }, () => [])), list = []; let n = 0;
   for (let ci = Math.floor((cx - R) / C); ci <= Math.floor((cx + R) / C); ci++) for (let cj = Math.floor((cz - R) / C); cj <= Math.floor((cz + R) / C); cj++) { const x = (ci + hash(ci, cj, 2111)) * C, z = (cj + hash(ci, cj, 2112)) * C, dd = Math.hypot(x - cx, z - cz); if (dd > R || dd < R0) continue;
     if (++n % 40 === 0) yield; if (Math.abs(x - 6) < 17 && Math.abs(z) < 15) continue; surfAt(x, z, w); const st = standAt(x, z, w); if (!st || hash(ci, cj, 2113) > st.dens) continue;
     const si = PLANT_KINDS.indexOf(st.sp), y = w.y, s = 0.8 + 0.45 * hash(ci, cj, 2114); q.setFromAxisAngle(UP, hash(ci, cj, 2115) * 6.283); m4.compose(V3(x, y - 0.004, z), q, V3(s, s * (0.85 + 0.3 * hash(ci, cj, 2116)), s));
