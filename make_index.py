@@ -12,7 +12,7 @@ GROUPS = [
      ["solar_system", "globe", "gravity", "catch", "galaxy", "universe", "starship", "betelgeuse", "blackhole", "stellarhole",
       "galileo_probe", "great_red_spot", "europa", "io", "titan", "mars", "moon_baseball"]),
     ("Deep time", "Life hundreds of millions of years ago, and our closest relatives.",
-     ["torridon", "cambrian", "burgess", "devonian", "neanderthals"]),
+     ["torridon", "rhynie", "cambrian", "burgess", "devonian", "neanderthals"]),
     ("History", "Real places on real days, from the first towns to the twentieth century.",
      ["catalhoyuk", "eridu", "uruk", "train2500", "london1066", "forge", "medieval_train", "cahokia", "stlouis1800", "etta1910",
       "ws1903", "edwardsville", "time_train", "glencarbon"]),

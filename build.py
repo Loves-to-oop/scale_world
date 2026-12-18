@@ -1116,6 +1116,33 @@ TD = TD[:i0] + """<div id="intro"><div class="card">
 (HERE / "torridon.html").write_text(TD.replace("__THREE__", three).replace("__SCENE__", (HERE / "torridon.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote torridon.html")
 
+# The Rhynie hot springs, about 407 million years ago: your room is a module of a field station among the first land plants (mixed reality)
+RH = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Rhynie, 407 million years ago: the first land plants</title>").replace("background:#c8d4d8", "background:#1a2620")
+i0, i1 = RH.index('<div id="intro">'), RH.index('<button id="vr">')
+RH = RH[:i0] + """<div id="intro"><div class="card">
+  <h1>The Rhynie hot springs, about 407 million years ago</h1>
+  <p>Aberdeenshire, Scotland, in the Early Devonian, then about 28° south of the equator in the dry interior of the Old Red Sandstone continent. A broad
+  valley floor: a sandy floodplain with ponds and a braided river, low hills of older rock round it, and across it hot springs, pools of near-boiling water in
+  aprons of white sinter, some of them geysers. Round them grow the first land plants: knee-high forking green stems with no leaves, roots or flowers
+  (<i>Rhynia</i>, <i>Aglaophyton</i>, the scale-leaved <i>Asteroxylon</i>, and others), with mites, springtails, spider-like trigonotarbids and a centipede
+  among them, a few millimetres long, and small crustaceans in the ponds. The springs' silica flooded them and turned them to stone where they stood,
+  cell by cell: the Rhynie chert. The day is about 21.8 hours; the Sun about 4% dimmer; the air's oxygen uncertain, and the springs give off gases: the
+  station and your suit are sealed.</p>
+  <p>Your room is a module of a field station beside a hot spring. Through the light lock on your wall: the station's hall, the lab with a microscope that
+  shows the springs' and ponds' microbes alive, the suit room, and the airlock out onto the sinter. Outside, the land goes on for ever, made as you go: other
+  springs and geysers, ponds, river sands and the hills. Walk, run, wade, or take the station's amphibious rover. Time runs at its real rate; speed it up or slow it down in steps of two.</p>
+  <p><b>Mixed reality</b> (Quest 3, with your room set up): walk into the light lock to go out into the station. Left stick walk (right grip: run), right stick turn (left/right)
+  and time (up: faster, down: slower; click: pause), trigger or <b>A</b>: select (a card; the microscope: next slide), <b>B</b>: close, left grip: get in or out
+  of the rover, <b>X</b>: comfort vignette, left trigger: labels, left stick click: field guide.</p>
+  <p>On a screen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>Shift</kbd> run), drag to look, click or <kbd>E</kbd> select, <kbd>B</kbd> rover in / out,
+  <kbd>[</kbd> <kbd>]</kbd> time slower / faster, <kbd>P</kbd> pause, <kbd>G</kbd> field guide, <kbd>H</kbd> labels.</p>
+  <p class="dim">Trewin &amp; Rice 2004; Rice et al. 2002; Edwards, Kenrick &amp; Dolan 2018; Kerp 2018; Dunlop &amp; Garwood 2018; Fayers &amp; Trewin 2004; Krings et al. 2018.
+  The springs' layout, the plants' exact density and colours, and the animals' behaviour are reconstructions. Click to begin.</p>
+</div></div>
+""" + RH[i1:]
+(HERE / "rhynie.html").write_text(RH.replace("__THREE__", three).replace("__SCENE__", (HERE / "rhynie.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote rhynie.html")
+
 # A C. elegans embryo at 10,000 times life size on your table, from the zygote to about 355 cells, as filmed (mixed reality)
 EL = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A C. elegans embryo, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = EL.index('<div id="intro">'), EL.index('<button id="vr">')
