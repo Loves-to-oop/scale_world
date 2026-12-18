@@ -356,7 +356,7 @@ function settle() { placePencil(ROOM.cx + 0.4, ROOM.cz - 0.3, ROOM.H); populate(
 function tryFit() { const fr = renderer.xr.getFrame(), ref = renderer.xr.getReferenceSpace(), ses = renderer.xr.getSession(); if (!fr || !ref) return false; const feats = ses && ses.enabledFeatures, planes = fr.detectedPlanes ? fr.detectedPlanes.size : -1; let R = null, nB = 0;
   if (planes > 0) { const r = roomFromPlanes(fr, ref); if (r.walls.length >= 3) R = r; } if (MRS.bounded && MRS.bounded.boundsGeometry) nB = MRS.bounded.boundsGeometry.length; if (!R && nB >= 3) { const r = roomFromBounds(fr, ref, MRS.bounded); if (r && r.walls.length >= 3) R = r; }
   MRS.diag = `room scan: ${planes < 0 ? "not offered" : planes + " planes"}${feats && !feats.includes("plane-detection") ? " (permission not given)" : ""} · Guardian: ${MRS.bounded ? nB + " points" : "not available"}`;
-  if (!R) return false; fitRoom(R.walls, R.ceil, R.src === "bounds" ? "your Guardian boundary" : "your walls (room scan)"); MRS.fitted = true; settle(); return true; }
+  if (!R) return false; fitRoom(R.walls, R.ceil, R.src === "bounds" ? "your Guardian boundary" : "your walls (room scan)"); MRS.fitted = true; MRS.nPlanes = planes; settle(); return true; }
 function placePanel() { const head = camera.getWorldPosition(V3()), f = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(), side = V3(f.z, 0, -f.x); PANEL.m.position.copy(head).addScaledVector(f, 0.75).addScaledVector(side, -0.55).setY(Math.max(1.0, head.y - 0.25)); PANEL.m.lookAt(head.x, PANEL.m.position.y, head.z); }
 let started = false, orbit = { yaw: 0.6, pitch: 0.05, dist: 2.6, ty: 1.4 }, drag = null; const keys = {}, prevB = {};
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); HTMLP.style.display = "block"; BAR.style.display = "flex"; if (!renderer.xr.isPresenting) { placePencil(0.4, -0.3, 3.05); populate(); }
@@ -384,6 +384,8 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); fr
   if (vr) { const headUp = camera.getWorldPosition(V3()).y > 0.5;
     // in mixed reality: keep checking for your room's data (it can come a few seconds late); after 4 s without it, a 4 m room round you
     if (MRS.on && headUp && !MRS.fitted && (MRS.tryNow || frame % 36 === 0)) { MRS.tryNow = false; tryFit(); }
+    // the headset hands over the room scan a bit at a time: if more of it arrives after a fit, fit again
+    if (MRS.on && MRS.fitted && frame % 72 === 0) { const n = renderer.xr.getFrame()?.detectedPlanes?.size ?? -1; if (n > (MRS.nPlanes || 0)) { MRS.fitted = false; MRS.tryNow = true; } }
     if (headUp && !MRS.placed && (!MRS.on || performance.now() - MRS.t0 > 4000)) { const h = camera.getWorldPosition(V3()); setBoxRoom(h.x, h.z, 4, 4); ROOM.H = 3.05; ROOM.src = MRS.on ? "a 4 m room round you (no room data yet)" : "the 4 m room"; settle(); }
     // the sticks don't move you in mixed reality (you walk): left stick ← → halves / doubles the speed; A pauses, B labels
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];

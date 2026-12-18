@@ -510,6 +510,7 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr
     // arrive a while after the session starts, so keep checking (twice a second) until it fits, even after the fixed layout has been put down; the
     // "Fit to my room" button checks again at once
     if (MRL && MRS.on && headUp && !MRS.fitted && (MRS.tryNow || frameN % 36 === 0)) { MRS.tryNow = false; tryFitRoom(); }
+    if (MRL && MRS.on && MRS.fitted && frameN % 72 === 0) { const n = renderer.xr.getFrame()?.detectedPlanes?.size ?? -1; if (n > (MRS.nPlanes || 0)) { MRS.fitted = false; MRS.tryNow = true; } }
     if (!MRS.placed && headUp && (!MRL || !MRS.on || performance.now() - (MRS.t0 || 0) > 5000)) placeHouse(MRL ? 1.2 : 2.6); }
   if (vr) {
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const a = gp.axes, ax = a.length >= 4 ? a[2] : a[0], ay = a.length >= 4 ? a[3] : a[1];
@@ -536,5 +537,5 @@ function tryFitRoom() { const fr = renderer.xr.getFrame(), ref = renderer.xr.get
   if (MRS.bounded && MRS.bounded.boundsGeometry) nB = MRS.bounded.boundsGeometry.length;
   if (!R2 && nB >= 3) R2 = roomFromBounds(fr, ref, MRS.bounded);
   const F = R2 && fitRoom(R2.walls, [hp.x, hp.z], R2.ceil);
-  if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; placeBoard(); log(R2.src === "bounds" ? "laid out inside your Guardian boundary" : "laid out against your walls (room scan)"); }
+  if (F) { applyRoom(F, R2.ceil); MRS.placed = true; MRS.fitted = true; MRS.nPlanes = planes; placeBoard(); log(R2.src === "bounds" ? "laid out inside your Guardian boundary" : "laid out against your walls (room scan)"); }
   MRS.diag = `room scan: ${planes < 0 ? "not offered by this browser" : planes + " planes, " + nWalls + " walls"}${feats ? (feats.includes("plane-detection") ? "" : " (permission not given)") : ""} · Guardian: ${MRS.bounded ? nB + " points" : "not available"} · layout: ${MRS.fitted ? (R2.src === "bounds" ? "your Guardian boundary" : "your walls") : R2 ? "room too small or odd shape for the counter, fixed layout" : "fixed (no room data yet)"}`; }
