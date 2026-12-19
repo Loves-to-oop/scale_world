@@ -465,7 +465,7 @@ const ybm = (x, z) => -1.15 + 0.42 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9))
 const LYMPH = { y: -9.5, r: 0.35 };
 const dBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z);
 const inBoreXZ = (x, z) => dBore(x, z) < BORE.r;
-const BULGE = 0.05;   // how far a cell may push out of the cut face: a fraction of its own width, so it sits embedded in the tissue and never hangs in the open shaft
+const BULGE = 0.0;   // no cell's middle may lie inside the open shaft: each one is held in the tissue and sectioned by the cut face, never hanging in the air
 const inTissue = (x, z) => { const d = dBore(x, z); return d >= BORE.r - BULGE && d <= TIS.outer; };
 const inShell = (x, z) => { const d = dBore(x, z); return d >= BORE.r - 0.02 && d <= TIS.outer; };
 const KERM = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
@@ -669,7 +669,7 @@ const cycleDays = () => 26 * Math.exp(gauss() * 0.45);
 function startTumor() {
   for (const C of TUM.cells) gridDel(C); TUM.cells = []; TUM.grid.clear(); TUM.t = 0; TUM.invaded = false; TUM.depth = 0.95; TUM.lymphIn = 0; TUM.carried = 0; TUM.killed = 0; TUM.tcells = []; TUM.immuno = false; TUM.gone = false; TUM.surgery = null; TUM.Rfar = 0; TUM.tCap = 0; TUM.allow = 0.95; TUM.alive = 1;
   // the first cell: one of the melanocytes nearest the station's middle... here, under it
-  TUM.sx = BORE.x - (BORE.r - 0.16); TUM.sz = BORE.z;                      // in the cut face of the shaft wall, straight ahead of the way into the elevator, with the drive rails moved aside so nothing stands in front of it
+  TUM.sx = BORE.x - BORE.r; TUM.sz = BORE.z;   // exactly on the cut face of the shaft wall: the cell is sectioned by it, half in the tissue, never hanging in the air                      // in the cut face of the shaft wall, straight ahead of the way into the elevator, with the drive rails moved aside so nothing stands in front of it
   const yb = ybm(TUM.sx, TUM.sz); newCell(TUM.sx, yb + 0.07, TUM.sz, 0, 0); TUM.events = [[0, "Day 0: ultraviolet light from a sunburn damages one melanocyte's DNA. A single change in its BRAF gene jams its signal to grow switched on."]];
   TUMC.flash.visible = true; TUMC.flash.position.set(TUM.sx, yb + 0.6, TUM.sz); TUMC.flash.scale.set(1, 1.2, 1); TUMC.flashT = 0;
 }
