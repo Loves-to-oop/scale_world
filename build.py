@@ -1612,3 +1612,24 @@ GI = GI[:i0] + """<div id="intro"><div class="card">
 _cc = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["sandstone", "granite", "marble", "glass_white", "glass_dark", "grass", "concrete"]) + "};\n"
 (HERE / "giants.html").write_text(GI.replace("__THREE__", three).replace("__SCENE__", _cc + (HERE / "giants.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote giants.html")
+
+# Recent news at 10,000,000 times life size: the pole of a living E. coli as atomic force microscopy imaged it for the first time (Nature Communications, Nov 2026)
+PO = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The pole of a bacterium, 10 million times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
+i0, i1 = PO.index('<div id="intro">'), PO.index('<button id="vr">')
+PO = PO[:i0] + """<div id="intro"><div class="card">
+  <h1>The pole of a bacterium, 10 million times life size</h1>
+  <p><b>In the news (November 2026):</b> for the first time, the ends ("poles") of rod-shaped bacteria have been imaged at molecular resolution, by atomic
+  force microscopy on living cells (Scheeder et al., <i>Nature Communications</i>, UCL). A resting E. coli's pole is smooth, covered with its network of porins;
+  a fast-growing one's is irregular and folded, as if it had not finished remodelling since the cell divided. P. aeruginosa has no porin network at all.</p>
+  <p>Here 1 nm is 1 cm. One E. coli is 9 m wide, so its pole rises out of your floor as a low hill filling the room. Its surface is the outer membrane:
+  the real porin OmpF (from the Protein Data Bank), about a thousand trimers 9 cm across in a network 11 cm apart, with bare patches of LPS between.
+  The microscope's tip, 5 cm across at its end, comes down through your ceiling and taps its way across, 100,000 times a second; its image builds on the
+  board, line by line, from the very surface you are looking at. Time starts at 1/8 of real speed (a whole image takes 96 seconds of real time).</p>
+  <p><b>Mixed reality</b> (Quest 3): fitted to your room. Left stick ← →: slower / faster; <b>A</b>: pause; <b>B</b>: labels; trigger: point at anything
+  for what it is, or at the board's buttons (resting / growing cell, E. coli / P. aeruginosa).</p>
+  <p>On a screen: drag to look round, wheel to move in, <kbd>[</kbd><kbd>]</kbd> slower / faster, <kbd>Space</kbd> pause, <kbd>L</kbd> labels, click anything for what it is.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + PO[i1:]
+(HERE / "poles.html").write_text(PO.replace("__THREE__", three).replace("__SCENE__", (HERE / "poles.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote poles.html")
