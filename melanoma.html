@@ -53313,6 +53313,21 @@ CAB.step = function (dt) {
   CAB.g.position.set(BORE.x, CAB.y, BORE.z); drawCabPanel();
 };
 CAB.g.position.set(BORE.x, 0, BORE.z);
+// ---- mixed reality: your room stays your room. The skin outside is drawn only through the hatch, so your real floor and walls are still there;
+// step out through the hatch and the world takes over (as the Burgess base does). The hatch's opening is what writes the mask.
+const PORTAL = { mesh: null, on: false, mats: new Set() };
+{ const g = new THREE.PlaneGeometry(1.0, 2.1).translate(0, 1.05, 0).rotateY(Math.PI / 2);
+  PORTAL.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide,
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+  PORTAL.mesh.position.set(BASE.hatchX, BASE.deckY - 0.3, 0); PORTAL.mesh.renderOrder = -100; PORTAL.mesh.visible = false; WORLD.add(PORTAL.mesh); }
+// gather every material the outside is made of, once it has all been built
+function portalMats() { PORTAL.mats.clear(); WORLD.traverse(o => { if (!o.isMesh || o === PORTAL.mesh) return; const m = o.material; (Array.isArray(m) ? m : [m]).forEach(x => x && PORTAL.mats.add(x)); }); }
+// on: the outside shows only through the hatch. off: it shows everywhere (you are outside, or this is VR / a screen)
+function setPortal(on) {
+  if (PORTAL.on === on && PORTAL.mats.size) return; PORTAL.on = on; if (!PORTAL.mats.size) portalMats();
+  PORTAL.mesh.visible = on;
+  for (const m of PORTAL.mats) { m.stencilWrite = on; m.stencilRef = 1; m.stencilFunc = THREE.EqualStencilFunc; m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.KeepStencilOp; m.needsUpdate = true; }
+}
 // where you are: in the cab, on the walkway or the collar, in the hut, or on the skin
 const onCab = (x, z) => Math.abs(x - BORE.x) < CAB.W / 2 - 0.1 && Math.abs(z - BORE.z) < CAB.W / 2 - 0.1;
 const inBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < BORE.r;
@@ -53345,7 +53360,7 @@ const COLM = new THREE.MeshStandardMaterial({ color: 0xe6d6ba, roughness: 0.72 }
 const VESM = new THREE.MeshStandardMaterial({ color: 0xcf7a74, roughness: 0.45, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
 const LYMM = new THREE.MeshStandardMaterial({ color: 0xc4e4dc, roughness: 0.4, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
 const RBCM = new THREE.MeshStandardMaterial({ color: 0xc0271f, roughness: 0.45 });
-const cellGeo = new THREE.IcosahedronGeometry(1, 0), nucGeo = new THREE.OctahedronGeometry(1, 0);
+const cellGeo = new THREE.SphereGeometry(1, 10, 7);
 function buildTissue() {
   if (TIS.built) return; TIS.built = true;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), rnd2 = (a, b) => hash(a, b, 21);
@@ -53363,11 +53378,10 @@ function buildTissue() {
       K.push([jx, jy, jz, 0.168 - up * 0.02, basal ? 1.35 : 1 - up * 0.45, up]);
     }
   }
-  const kM = new THREE.InstancedMesh(cellGeo, KERM, K.length), nM = new THREE.InstancedMesh(nucGeo, new THREE.MeshStandardMaterial({ color: 0x7a6a9c, roughness: 0.6 }), K.length);
+  const kM = new THREE.InstancedMesh(cellGeo, KERM, K.length);
   K.forEach(([x, y, z, r, flat, up], i) => { m4.compose(V3(x, y, z), q, V3(r, r * flat, r)); kM.setMatrixAt(i, m4);
-    col.setRGB(0.80 - up * 0.06, 0.74 - up * 0.08, 0.68 - up * 0.1).multiplyScalar(0.9 + 0.2 * rnd2(x * 3, z * 3)); kM.setColorAt(i, col);
-    m4.compose(V3(x, y, z), q, V3(r * 0.42, r * 0.42 * flat, r * 0.42)); nM.setMatrixAt(i, m4); });
-  kM.userData.kind = "keratinocyte"; nM.userData.kind = "keratinocyte"; kM.frustumCulled = nM.frustumCulled = false; TIS.g.add(kM, nM);
+    col.setRGB(0.80 - up * 0.06, 0.74 - up * 0.08, 0.68 - up * 0.1).multiplyScalar(0.9 + 0.2 * rnd2(x * 3, z * 3)); kM.setColorAt(i, col); });
+  kM.userData.kind = "keratinocyte"; kM.frustumCulled = false; TIS.g.add(kM);
   // ---- the dead plates on top: flat shingles, the outermost layer of all
   const C = [];
   for (let x = BORE.x - TIS.outer; x <= BORE.x + TIS.outer; x += 0.34) for (let z = BORE.z - TIS.outer; z <= BORE.z + TIS.outer; z += 0.34) {
@@ -53378,11 +53392,11 @@ function buildTissue() {
   C.forEach(([x, y, z], i) => { m4.compose(V3(x, y, z), q, V3(0.19, 0.028, 0.19)); cM.setMatrixAt(i, m4); col.setRGB(0.78, 0.64, 0.55).multiplyScalar(0.86 + 0.26 * rnd2(x * 7, z * 5)); cM.setColorAt(i, col); });
   TIS.g.add(cM);
   // ---- the melanocytes: a body on the membrane, branches reaching up between the cells above
-  const dend = [], bodyM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), MELM, MEL.length); bodyM.frustumCulled = false; bodyM.userData.kind = "melanocyte";
+  const dend = [], bodyM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), MELM, MEL.length); bodyM.frustumCulled = false; bodyM.userData.kind = "melanocyte";
   MEL.forEach(([x, y, z], k) => { m4.compose(V3(x, y, z), q, V3(0.1, 0.11, 0.1)); bodyM.setMatrixAt(k, m4);
     const nd = 3 + Math.floor(rnd2(k, 3) * 3);
     for (let d = 0; d < nd; d++) { const a = rnd2(k, d * 7) * 6.2832, L = 0.3 + rnd2(k, d * 9) * 0.35, up = 0.5 + rnd2(k, d * 11) * 0.8; dend.push([V3(x, y, z), V3(Math.cos(a) * 0.6, up, Math.sin(a) * 0.6).normalize(), L]); } });
-  const dM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.022, 1, 5).translate(0, 0.5, 0), MELM, dend.length); dM.frustumCulled = false; dM.userData.kind = "melanocyte";
+  const dM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.022, 1, 8).translate(0, 0.5, 0), MELM, dend.length); dM.frustumCulled = false; dM.userData.kind = "melanocyte";
   dend.forEach(([p, dir, L], k) => { q.setFromUnitVectors(V3(0, 1, 0), dir); m4.compose(p, q, V3(1, L, 1)); dM.setMatrixAt(k, m4); });
   q.identity(); TIS.g.add(bodyM, dM); TIS.mel = MEL;
   // ---- the basement membrane: a sheet following the ridges, round the bore
@@ -53435,9 +53449,9 @@ function tissueStep(t) { if (!TIS.rbc) return; const m4 = new THREE.Matrix4(), q
 const TUM = { t: 0, cells: [], max: 4200, cap: 6.5, grid: new Map(), gs: 0.13, Rfar: 0, tInv: 520, invaded: false, depth: 0.95, allow: 0.95, alive: 1, alive0: 1, lymphIn: 0, carried: 0, stage: "", events: [], killed: 0, tcells: [], immuno: false, immunoT: 0, surgery: null, gone: false };
 const TUMC = { body: null, nuc: null, flash: null };
 const MELAM = wmat(new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, vertexColors: false }));
-{ const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.16 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); TUMC.geo = g; }
+{ const g = new THREE.SphereGeometry(1, 12, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.16 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); TUMC.geo = g; }
 TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);
-TUMC.nuc = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), wmat(new THREE.MeshStandardMaterial({ color: 0x4a2a6a, roughness: 0.5 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
+TUMC.nuc = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), wmat(new THREE.MeshStandardMaterial({ color: 0x4a2a6a, roughness: 0.5 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
 // the ultraviolet flash at the start, and a ring that marks cells as they divide
 TUMC.flash = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), wmat(new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.8, depthWrite: false }))); TUMC.flash.visible = false; WORLD.add(TUMC.flash);
 // make room in the budget: of a few cells picked at random, the one farthest from the station's middle (not one in the lymph vessel, not one
@@ -53513,7 +53527,7 @@ function tumorStep(dtDays) {
 // immunotherapy: anti-PD-1 (pembrolizumab or nivolumab) takes the brake off T cells that already recognise the melanoma; they come out of the
 // capillaries, crawl to melanoma cells, and kill them (a T cell takes about half an hour per kill, then moves on). About 4 in 10 people respond.
 const TC = { mesh: null };
-TC.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), wmat(new THREE.MeshStandardMaterial({ color: 0x5fd18a, roughness: 0.45, emissive: 0x1a5a30 })), 600); TC.mesh.count = 0; TC.mesh.frustumCulled = false; TC.mesh.userData.kind = "tcell"; WORLD.add(TC.mesh);
+TC.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), wmat(new THREE.MeshStandardMaterial({ color: 0x5fd18a, roughness: 0.45, emissive: 0x1a5a30 })), 600); TC.mesh.count = 0; TC.mesh.frustumCulled = false; TC.mesh.userData.kind = "tcell"; WORLD.add(TC.mesh);
 function startImmuno() { TUM.immuno = true; TUM.immunoT = TUM.t; TUM.alive0 = Math.max(1, TUM.alive || 1); TUM.Rpeak = TUM.Rfar; TUM.deep0 = TUM.deepest || 0; TUM.events.push([TUM.t, "Immunotherapy begins: an antibody (anti-PD-1, pembrolizumab or nivolumab) blocks the 'don't attack me' signal melanoma cells use, and T cells that already recognise them flood in and kill them. About 4 or 5 people in 10 respond like this."]); }
 function immunoStep(dt) {
   // more T cells arrive over the first weeks, out of the capillaries
@@ -53535,10 +53549,10 @@ function tumorDraw() {
     if (C.inLymph) { if (!TIS.lymph) continue; C.u = Math.min(1, C.u + 0.0016); const p = TIS.lymph.getPointAt(C.u); C.x = p.x; C.y = p.y + 0.05 * Math.sin(C.u * 40); C.z = p.z; if (C.u >= 1) { C.dead = true; C.dying = 9; TUM.carried++; } }
     const s = C.dead ? C.size * Math.max(0.05, 1 - C.dying / 1.5) : C.size, div = C.divT ? clampN((now - C.divT) / 500, 0, 1) : 1, sw = div < 1 ? 1 + 0.35 * Math.sin(div * Math.PI) : 1;
     if (inBoreXZ(C.x, C.z)) continue;
-    const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 22) continue;
+    const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13) continue;
     m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
     c.setRGB(0.42 - C.pig * 0.32, 0.27 - C.pig * 0.22, 0.2 - C.pig * 0.16); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
-    if (dc < 3.5) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.48, s * 0.48, s * 0.48)); TUMC.nuc.setMatrixAt(nn++, m4); }
+    if (dc < 2.5) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.48, s * 0.48, s * 0.48)); TUMC.nuc.setMatrixAt(nn++, m4); }
     n++; if (n >= TUM.max) break;
   }
   TUMC.body.count = n; TUMC.nuc.count = nn; TUMC.body.instanceMatrix.needsUpdate = TUMC.nuc.instanceMatrix.needsUpdate = true; if (TUMC.body.instanceColor) TUMC.body.instanceColor.needsUpdate = true;
@@ -53633,11 +53647,11 @@ function liftTo(dir) { let i = 0; CAB.stops.forEach((S, k) => { if (Math.abs(S[1
   if (SURG.phase && SURG.phase !== "healed" && dir > 0) { say("Not during the operation: the cab stays at the surface.", 4); return; }
   CAB.goal = CAB.stops[clampN(i + dir, 0, CAB.stops.length - 1)][1]; }
 const ACTIONS = [
-  ["the cab down", () => liftTo(1)], ["the cab up", () => liftTo(-1)],
+  ["step into the cab", () => goToCab()], ["the cab down", () => liftTo(1)], ["the cab up", () => liftTo(-1)],
   ["slower", () => setSpeed(CLOCK.k - 1)], ["faster", () => setSpeed(CLOCK.k + 1)], ["pause", () => { CLOCK.on = !CLOCK.on; }],
   ["immunotherapy", () => { if (!TUM.immuno && !TUM.gone) startImmuno(); }], ["surgery", () => startSurgery()],
   ["start again from one cell", () => restartAll()], ["labels", () => { VIEW.labels = !VIEW.labels; }], ["Fit to my room", () => { MRS.fitted = false; MRS.tryNow = true; }]];
-const btnLabel = i => i === 4 ? (CLOCK.on ? "pause" : "run") : i === 6 ? (TUM.immuno ? "immunotherapy: on" : "start immunotherapy") : i === 7 ? (SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out") : ACTIONS[i][0];
+const btnLabel = i => i === 5 ? (CLOCK.on ? "pause" : "run") : i === 6 ? (TUM.immuno ? "immunotherapy: on" : "start immunotherapy") : i === 7 ? (SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out") : ACTIONS[i][0];
 for (let i = 0; i < ACTIONS.length - 1; i++) { const b = document.createElement("button"); b.style.cssText = "padding:8px 11px;font:600 12.5px -apple-system,sans-serif;border:1px solid rgba(255,190,150,.5);border-radius:8px;background:rgba(30,18,20,.9);color:#f4ece6;cursor:pointer"; b.onclick = e => { e.stopPropagation(); ACTIONS[i][1](); uiT = 0; }; b.dataset.i = i; BAR.appendChild(b); }
 let SEL = null, uiT = 0;
 const lastEvent = () => TUM.events.length ? TUM.events[TUM.events.length - 1][1] : "";
@@ -53767,8 +53781,8 @@ function placeBase(user, fwd) {
   for (const w of walls) { const mx = (w.a[0] + w.b[0]) / 2, mz = (w.a[1] + w.b[1]) / 2, dx = mx - user.x, dz = mz - user.z, D = Math.hypot(dx, dz) || 1, front = (dx * fwd.x + dz * fwd.z) / D;
     const s = (1.2 + front) * Math.min(3, D); if (s > bs) { bs = s; W = w; } }
   if (!W) { WORLD.position.set(ROOM.cx - BASE.hatchX - 2, 0, ROOM.cz); WORLD.rotation.set(0, 0, 0); return; }
-  // local +x runs from the shaft out to the hatch, so the hatch faces the way the wall faces outward
-  const out = V3(-W.n[0], 0, -W.n[1]), ang = Math.atan2(out.x, out.z);
+  // local +x runs from the hatch into the room, so everything below x = hatchX (the walkway, the shaft) lies outside your walls
+  const out = V3(W.n[0], 0, W.n[1]), ang = Math.atan2(out.x, out.z);
   WORLD.rotation.set(0, ang - Math.PI / 2, 0); WORLD.updateMatrixWorld(true);
   const hx = (W.a[0] + W.b[0]) / 2, hz = (W.a[1] + W.b[1]) / 2;
   const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
@@ -53820,6 +53834,13 @@ function moveMe(dt) {
   if (inBore(nx, nz) && !onCab(nx, nz)) { const a = Math.atan2(nz - BORE.z, nx - BORE.x); nx = BORE.x + Math.cos(a) * (BORE.r + 0.06); nz = BORE.z + Math.sin(a) * (BORE.r + 0.06); }
   ME.x = nx; ME.z = nz; ME.y += (floorAt(ME.x, ME.z) - ME.y) * Math.min(1, dt * 10);
 }
+// step into the cab: it is further off than a room is wide, so this puts you on its floor (you can also simply walk there)
+function goToCab() {
+  CAB.goal = CAB.y; const want = toWorld(V3(BORE.x, CAB.y, BORE.z));
+  if (renderer.xr.isPresenting) { const h = camera.getWorldPosition(V3()); rig.position.x += want.x - h.x; rig.position.z += want.z - h.z; }
+  else { ME.x = BORE.x; ME.z = BORE.z; ME.y = CAB.y; }
+  say("You are in the cab. Send it down with the buttons on its post, the board, or E and Q.", 7);
+}
 // ---------- the headset ----------
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1.6)]), new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.6 })); c.add(ray);
@@ -53858,8 +53879,19 @@ function frameBody() {
     if (MRS.on && MRS.fitted && frame % 72 === 0) { const n = renderer.xr.getFrame()?.detectedPlanes?.size ?? -1; if (n > (MRS.nPlanes || 0)) { MRS.fitted = false; MRS.tryNow = true; } }
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
       if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; }
-      else { if (Math.abs(ax) > 0.6 && !prevB.sp) { setSpeed(CLOCK.k + Math.sign(ax)); prevB.sp = true; } else if (Math.abs(ax) < 0.3) prevB.sp = false; } } }
+      else { const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
+        // left stick: walk where you are looking (a real room is only a few metres across; the shaft is further than that)
+        if (Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(f.z, 0, -f.x);
+          rig.position.addScaledVector(f, -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
+    // right stick left/right: turn in steps of 30° about where you stand (no sweeping camera moves)
+    for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp || src.handedness !== "right") continue;
+      const tx = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
+      if (Math.abs(tx) > 0.7 && !prevB.turn) { prevB.turn = true; const h = camera.getWorldPosition(V3()), a3 = -Math.sign(tx) * Math.PI / 6;
+        rig.position.sub(h); rig.position.applyAxisAngle(V3(0, 1, 0), a3); rig.position.add(h); rig.rotation.y += a3; }
+      else if (Math.abs(tx) < 0.3) prevB.turn = false; } }
   step("walking", () => moveMe(dt));
+  // in mixed reality your room stays your room while you are inside it: the skin shows through the hatch until you step out
+  if (vr && MRS.on && MRS.placed) { const L = toLocal(camera.getWorldPosition(V3())); setPortal(L.x > BASE.hatchX - 0.15); } else if (PORTAL.on) setPortal(false);
   step("the cab", () => CAB.step(dt));
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
   if (vr) rig.position.y += (floorAt(ME.x, ME.z) * (WORLD.scale.y || 1) + WORLD.position.y - rig.position.y) * Math.min(1, dt * 6);
