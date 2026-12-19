@@ -1262,6 +1262,26 @@ PR = PR[:i0] + """<div id="intro"><div class="card">
 (HERE / "proteins.html").write_text(PR.replace("__THREE__", three).replace("__SCENE__", (HERE / "proteins.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote proteins.html")
 
+# "From Magic to Mechanics" in mixed reality: the talk on a giant card on your wall, each network's banner as 3-D blocks along the other walls, and the
+# network on the card working in the middle of the room (content pulled from ~/Desktop/baby_llm/site by /tmp/mx/extract.py)
+MX = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>From Magic to Mechanics, in your room</title>").replace("background:#c8d4d8", "background:#0b0e14")
+i0, i1 = MX.index('<div id="intro">'), MX.index('<button id="vr">')
+MX = MX[:i0] + """<div id="intro"><div class="card">
+  <h1>From Magic to Mechanics, in your room</h1>
+  <p>Demystifying AI on a napkin, as a talk you can stand inside. The talk is a giant card on your wall: the twelve slides, then every page of the
+  site, step by step, each with its worked example (159 cards). Along your other walls, the banner of each network (MLP, CNN, self-attention, RL,
+  and the main path of backward &amp; AdamW, agentic and music) as 3-D blocks with signals flowing through them. In the middle of the room, the network on the card,
+  working, with the site's own numbers: the MLP's neurons and weights running forward and back, the CNN's kernel sliding over its picture, attention's masked score grid,
+  and the other pages' graphs in 3-D. Point at any block or part of a model and the card goes to its step.</p>
+  <p><b>Mixed reality</b> (Quest 3): fitted to the room you are standing in. <b>A</b> or right stick →: next card; <b>B</b> or ←: back; trigger: point at the
+  card's buttons, or at anything for its step (the beam's dot is your laser pointer).</p>
+  <p>On a screen: <kbd>←</kbd><kbd>→</kbd> (or a presentation clicker) move by card, <kbd>1</kbd>–<kbd>8</kbd> jump to a section, <kbd>P</kbd> fills the window with the card for presenting, <kbd>O</kbd> walks round the room again, <kbd>M</kbd> plays the chorale; drag to look round, wheel to move in.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + MX[i1:]
+(HERE / "mechanics.html").write_text(MX.replace("__THREE__", three).replace("__SCENE__", (HERE / "mechanics.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote mechanics.html")
+
 # A crumb of apple at 10,000 times life size on your floor: its cells, browning and drying, and the microbes on it, simulated at real rates (mixed reality)
 AP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A crumb of apple, 10,000 times life size</title>").replace("background:#c8d4d8", "background:#0b0d10")
 i0, i1 = AP.index('<div id="intro">'), AP.index('<button id="vr">')
