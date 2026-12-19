@@ -1,0 +1,28 @@
+  invented a map: 36 ways
+     building     32
+     water        1
+     rail         3
+  buildings with 4+ corners: 8/32
+  JUNCTIONS: 24/62 nodes shared by 2+ ways (38.7%)   real cities run about 22%
+
+   +------------------------------+
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |                              |
+   |               ##  ##         |
+   | ###        ## ###   ###    # |
+   |## ########## ## #++++##++### |
+   +------------------------------+
+   = major road   - street   . path   # building   ~ water   + rail
+
+  wrote world.osm -- standard OSM XML, 12 KB, 36 ways, 108 nodes, 250 m x 250 m
+  open it in JOSM, or extrude it to 3D with osm2world

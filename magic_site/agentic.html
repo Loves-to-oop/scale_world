@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentic coding — the loop around the model</title>
+<style>
+  :root{
+    --bg:#11141b; --panel:#181d27; --ink:#e8ecf4; --dim:#8e9bb3;
+    --line:#38445c; --hi:#ffcf4d;
+    --data:#4a9de0; --param:#c76bd4; --op:#3fb98b;
+    --norm:#7d8cf0; --out:#e8843c; --loss:#e0556b; --back:#c8a028;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --gold:linear-gradient(105deg,#f7e7b0 0%,#ffcf4d 40%,#dfa92e 75%,#f7e7b0 100%);
+  }
+  *{box-sizing:border-box}
+  /* A flex column, NOT height:calc(100vh - 92px). That magic number assumed
+     a one-line header; at 1440px the nav wraps and the header is 110px, so
+     main hung 56px below the window and the tail of a long panel -- the
+     engraved score -- could never be scrolled into view. */
+  body{margin:0;color:var(--ink);overflow:hidden;
+       height:100vh;display:flex;flex-direction:column;
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{flex:0 0 auto;padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         background:rgba(15,18,26,.72);backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10), 0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;letter-spacing:.2px;font-family:var(--serif);
+     font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;background:var(--gold);border-color:#dfa92e;
+           font-weight:700;box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  .legend{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 22px;
+          border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;
+            margin-right:5px}
+  .banner{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+          flex-wrap:wrap;gap:8px;padding:22px 22px 12px;
+          border-bottom:1px solid var(--line);background:rgba(15,18,26,.55)}
+  .banner b{font:600 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+          padding:8px 11px;border-radius:9px;border:1.5px solid;
+          background:#0c0f15;letter-spacing:.3px}
+  .banner span{color:var(--dim);font-family:ui-monospace,Menlo,monospace}
+  .banner span.more{color:var(--hi);font-size:13px}
+  .banner b small{display:block;margin-top:4px;font-weight:400;
+          font-size:11px;color:var(--dim);letter-spacing:0}
+  .banner b.stack{box-shadow:4px -4px 0 -1.5px #0c0f15, 4px -4px 0 0 currentColor,
+          8px -8px 0 -1.5px #0c0f15, 8px -8px 0 0 currentColor;
+          margin:8px 10px 0 0}
+  .banner span em{display:block;font:10.5px/1.2 -apple-system,sans-serif;
+          font-style:normal;color:var(--dim);text-align:center;
+          margin-bottom:2px}
+  .banner .layer{position:relative;display:flex;align-items:center;gap:8px;
+          padding:12px 10px 8px;border:1.5px dashed var(--hi);border-radius:12px}
+  .banner .layer:has(.row){flex-direction:column;align-items:flex-start;gap:14px;
+          padding-top:22px}
+  .banner .row{display:flex;align-items:center;gap:8px}
+  .banner .sub{position:relative;display:flex;align-items:center;gap:8px;
+          padding:14px 8px 6px;border:1px dashed var(--line);border-radius:10px}
+  .banner .sub::before{content:attr(data-l);position:absolute;top:-8px;
+          left:8px;padding:0 5px;background:#141925;color:var(--dim);
+          font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+          line-height:15px}
+  .banner .fork{display:flex;flex-direction:column;gap:8px}
+  .banner .fork>div{display:flex;align-items:center;gap:8px}
+  .banner .layer::before{content:attr(data-l);position:absolute;top:-9px;
+          left:10px;padding:0 6px;background:#141925;color:var(--hi);
+          font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+          line-height:16px}
+  main{flex:1 1 auto;min-height:0;display:flex;align-items:stretch}
+  #graph{flex:1 1 auto;min-width:0;min-height:0;position:relative;
+         background:var(--bg)}
+  svg{width:100%;height:100%;display:block;cursor:grab}
+  svg.drag{cursor:grabbing}
+  #side{flex:0 0 40%;max-width:760px;min-width:430px;min-height:0;
+        border-left:1px solid var(--line);overscroll-behavior:contain;
+        background:linear-gradient(180deg,#1b212d 0%,#151a24 240px,#141924 100%);
+        overflow-y:auto;padding:20px 22px 60px;
+        box-shadow:inset 14px 0 30px -18px rgba(0,0,0,.55)}
+  /* Forcing the webkit scrollbar keeps it VISIBLE on macOS, where the
+     overlay scrollbar hides itself and a full panel looks like a short one.
+     NOTE: the standard scrollbar-width/scrollbar-color properties must NOT
+     also be set -- when they are, Chrome ignores ::-webkit-scrollbar
+     entirely and reverts to the self-hiding overlay, which is the bug. */
+  #side::-webkit-scrollbar{width:12px}
+  #side::-webkit-scrollbar-track{background:#0c0f15}
+  #side::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+        border:2px solid #0c0f15}
+  #side::-webkit-scrollbar-thumb:hover{background:#66748f}
+  /* on a laptop the panel needs a bigger share, or the number tables and
+     the prose both end up unreadable */
+  @media (max-width:1600px){ #side{flex-basis:45%} }
+  .nd{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+      color:var(--dim)}
+  #side h2{margin:6px 0 6px;font-size:27px;font-family:var(--serif);
+     font-weight:600;letter-spacing:.2px}
+  .shape{font-family:ui-monospace,Menlo,monospace;font-size:14px;
+         color:var(--hi);margin-bottom:14px}
+  .what{margin:0 0 18px}
+  pre{background:linear-gradient(180deg,#0b0e15,#0d111a);
+      border:1px solid #2d3850;border-radius:10px;
+      padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.5;
+      font-family:ui-monospace,Menlo,Consolas,monospace;color:#d5deee;
+      white-space:pre;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.035),
+                 0 10px 24px rgba(0,0,0,.35)}
+  .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+       color:#a58a3d;margin:2px 0 8px;display:flex;align-items:center;
+       gap:12px;white-space:nowrap}
+  .lbl::before,.lbl::after{content:"";height:1px;flex:1;
+       background:linear-gradient(90deg,transparent,
+         rgba(200,160,40,.55) 45%, rgba(200,160,40,.55) 55%, transparent)}
+  .hint{color:var(--dim);font-size:13.5px;margin-top:22px;
+        border-top:1px solid var(--line);padding-top:14px;line-height:2}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+  .player{margin:16px 0 10px;border:1px solid var(--line);border-radius:10px;
+          padding:14px 15px;background:#0c0f15}
+  .player .row{display:flex;gap:8px;flex-wrap:wrap}
+  .player button{font:600 13.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+          color:var(--ink);background:#1d2330;border:1px solid var(--line);
+          border-radius:8px;padding:9px 14px;cursor:pointer}
+  .player button:hover{border-color:var(--hi);color:var(--hi)}
+  .player button:disabled{opacity:.4;cursor:default;border-color:var(--line);
+          color:var(--dim)}
+  .player button.on{background:var(--hi);color:#11141b;border-color:var(--hi)}
+  .bar{height:7px;background:#1d2330;border-radius:4px;margin:14px 0 6px;
+       overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--hi)}
+  .time{display:flex;justify-content:space-between;color:var(--dim);
+        font:12.5px/1 ui-monospace,Menlo,monospace}
+  .vx{display:flex;gap:6px;margin-top:12px;font:11.5px/1 ui-monospace,monospace;
+      color:var(--dim);flex-wrap:wrap}
+  .vx span{padding:4px 9px;border:1px solid var(--line);border-radius:12px}
+  .vx span.lit{color:#11141b;background:var(--hi);border-color:var(--hi)}
+  img.score{width:100%;margin-top:14px;border-radius:6px;background:#fdfaf2;
+            padding:14px;cursor:zoom-in;border:1px solid #c8a028;
+            box-shadow:0 0 0 5px #fdfaf2, 0 0 0 6px #3a4661,
+                       0 18px 44px rgba(0,0,0,.55)}
+  #lightbox{position:fixed;inset:0;background:rgba(6,8,12,.94);z-index:50;
+            display:none;overflow:auto;cursor:zoom-out;padding:24px}
+  #lightbox.on{display:block}
+  #lightbox::-webkit-scrollbar{width:12px}
+  #lightbox::-webkit-scrollbar-track{background:#0c0f15}
+  #lightbox::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+        border:2px solid #0c0f15}
+  #lightbox img{display:block;margin:0 auto;background:#fdfaf2;padding:20px;
+                border-radius:6px;min-width:900px;width:96%;
+                border:1px solid #c8a028;
+                box-shadow:0 0 0 8px #fdfaf2, 0 0 0 9px #3a4661,
+                           0 30px 80px rgba(0,0,0,.7)}
+  #lightbox .tip{position:fixed;left:50%;transform:translateX(-50%);
+                 bottom:14px;color:#8e9bb3;font-size:13px}
+  .warn{color:var(--loss);font-size:13.5px}
+
+  .hud{position:absolute;left:14px;bottom:12px;font-size:13.5px;
+       color:var(--dim);background:rgba(15,18,26,.82);padding:4px 6px;
+       border:1px solid var(--line);border-radius:14px;
+       display:flex;align-items:center;gap:8px;
+       backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.40)}
+  .hud button{font:700 17px/1 inherit;color:var(--ink);background:#1d2330;
+       border:1px solid var(--line);border-radius:10px;padding:3px 12px;
+       cursor:pointer}
+  .hud button:hover{border-color:var(--hi);color:var(--hi)}
+  .lay{position:absolute;left:14px;top:12px;font-size:13px;color:var(--dim);
+       background:rgba(15,18,26,.82);padding:6px 12px;
+       border:1px solid var(--line);border-radius:14px;
+       backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.40)}
+  .lay b{color:var(--hi);font-weight:600}
+  circle.n{cursor:pointer}
+  text.t{pointer-events:none;user-select:none;paint-order:stroke;
+         stroke:#11141b;stroke-linejoin:round}
+  text.badge{pointer-events:none;user-select:none;paint-order:stroke;
+             stroke:#11141b;stroke-linejoin:round;fill:#ffcf4d;
+             font-weight:700;letter-spacing:.12em}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agentic coding — the loop around the model</h1>
+  <div class="sub">agent_loop.py · agent_runner.py · the model only ever emits tokens; everything that touches the world is a while-loop</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html" class="on">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<div class="legend"><span><i style="background:var(--data)"></i>a tensor flowing through</span><span><i style="background:var(--param)"></i>learned weights</span><span><i style="background:var(--op)"></i>arithmetic</span><span><i style="background:var(--norm)"></i>normalisation</span><span><i style="background:var(--out)"></i>scores / probabilities</span><span style="color:#c8a028">&#8212; &#8212; &nbsp;dashed = the agentic loop -- the grown conversation goes back through the model</span></div>
+
+<main>
+  <div id="graph">
+    <svg id="svg"></svg>
+    <div class="lay" id="lay"></div>
+    <div class="hud">
+      <button id="hb-p" title="previous step">&lsaquo;</button>
+      <span id="hud-txt"></span>
+      <button id="hb-n" title="next step">&rsaquo;</button>
+    </div>
+  </div>
+  <aside id="side"></aside>
+</main>
+<div id="lightbox"><img alt="the engraved chorale, full size">
+  <div class="tip">scroll for the rest &mdash; click anywhere or press
+  Escape to close</div></div>
+<script>
+"use strict";
+const DATA = {"layouts": {"order": {"w": 1160, "h": 765, "pos": {"ask": [0.0, 1.0], "tools": [0.3333333333333333, 1.0], "conv": [0.6666666666666666, 1.0], "llm": [1.0, 1.0], "blocks": [1.0, 0.5], "framing": [0.6666666666666666, 0.5], "stop": [0.3333333333333333, 0.5], "gate": [0.0, 0.5], "exec": [0.3333333333333333, 0.0], "result": [0.6666666666666666, 0.0], "context": [1.0, 0.0], "reply": [0.0, 0.0]}, "side": {"ask": "a", "tools": "b", "conv": "a", "llm": "b", "blocks": "b", "framing": "a", "stop": "b", "gate": "a", "reply": "a", "exec": "b", "result": "a", "context": "b"}}, "spring": {"w": 1700, "h": 1250, "pos": {"ask": [0.8374780827305462, 1.0], "tools": [1.0, 0.8854573543226941], "conv": [0.8327419962195631, 0.7856894376813014], "llm": [0.6905026323024707, 0.5254485888304067], "blocks": [0.45990989441096886, 0.46097751236508716], "framing": [0.2720567230027884, 0.31124461638579193], "stop": [0.17503232329196675, 0.09253023486254386], "gate": [0.3595698645026957, 0.0024989644402820636], "exec": [0.5642134119923202, 0.06715352524527798], "result": [0.7264619154588098, 0.24697406611377767], "context": [0.8900303299556058, 0.13574914134918725], "reply": [0.0, 0.0]}}, "kamada": {"w": 1700, "h": 1250, "pos": {"ask": [1.0, 0.6667160397724081], "tools": [0.8538611222243029, 1.0], "conv": [0.8149440896499981, 0.7144045382123221], "llm": [0.654913723153594, 0.5422385282438626], "blocks": [0.48347546474811864, 0.6968499969651886], "framing": [0.29512461775900134, 0.6676085970494355], "stop": [0.18221506051666447, 0.4238436839639177], "gate": [0.2695233241355804, 0.15703809910052072], "exec": [0.45510459914271495, 0.09860456788139499], "result": [0.6302595983160879, 0.23418602970956032], "context": [0.7437712431430472, 0.0], "reply": [0.0, 0.4416049580562414]}}, "circular": {"w": 1400, "h": 1250, "pos": {"ask": [1.0, 0.5000000000000001], "tools": [0.9330126941204072, 0.75], "conv": [0.7499999850988388, 0.9330127239227295], "llm": [0.49999997814430586, 1.0], "blocks": [0.2499999701976776, 0.9330126941204072], "framing": [0.06698730587959292, 0.7500000298023224], "stop": [0.0, 0.49999995628861177], "gate": [0.06698727607727055, 0.25000001490116125], "exec": [0.2500000447034836, 0.06698727607727055], "result": [0.5000000059624403, 0.0], "context": [0.7499999552965164, 0.06698727607727055], "reply": [0.9330126643180847, 0.24999991059303286]}}}, "default": "spring", "order": ["ask", "tools", "conv", "llm", "blocks", "framing", "stop", "gate", "reply", "exec", "result", "context"], "adj": {"ask": ["conv"], "tools": ["conv"], "conv": ["ask", "llm", "tools"], "llm": ["blocks", "conv", "result"], "blocks": ["framing", "llm"], "framing": ["blocks", "stop"], "stop": ["framing", "gate", "reply"], "gate": ["exec", "stop"], "exec": ["gate", "result"], "result": ["context", "exec", "llm"], "context": ["result"], "reply": ["stop"]}, "facts": "  file                    agentic.html\n  directed acyclic        yes  (nx.simple_cycles finds none)\n  nodes / edges           12 / 11\n  cycles drawn separately 1  (tool_result, role: user -> the forward pass)\n\n  critical path           10 of 12 nodes   <- highlighted\n  sources (no input)      2\n  sinks (no output)       2   the window fills, end_turn — the answer\n  highest in-degree       the conversation array  (2 inputs)\n  highest out-degree      stop_reason  (2 uses)\n\n  nodes by kind\n      op         5\n      data       4\n      param      1\n      norm       1\n      out        1\n\n  the critical path, in order\n       1. your request\n       2. the conversation array\n       3. the forward pass\n       4. typed content blocks\n       5. framing, not regex\n       6. stop_reason\n       7. the harness gates it\n       8. the tool actually runs\n       9. tool_result, role: user\n      10. the window fills\n\n  A node's OUT-degree is how many later steps reuse it, so a\n  high one means that value is on several routes at once --\n  which is also where the backward pass has to ADD blame\n  arriving from more than one direction.", "crit": ["ask", "conv", "llm", "blocks", "framing", "stop", "gate", "exec", "result", "context"], "entry": "ask", "audio": null, "exits": ["context", "reply"], "nodes": [{"id": "ask", "deg": 1, "depth": 0, "label": "your request", "kind": "data", "shape": "a string", "what": "Where every agentic session starts: a sentence. 'Fix the failing test.' 'Commit and push.' The model never sees your machine -- it sees this string, plus everything below.", "math": "\"Can you fix the SyntaxError in graph_nn.py?\"", "extra": ""}, {"id": "tools", "deg": 1, "depth": 0, "label": "the tool catalogue", "kind": "param", "shape": "JSON schemas", "what": "The harness declares, up front, what it is WILLING to do: each tool is a name, a description, and a JSON schema for its arguments. This is part of the prompt. The model cannot call anything that is not declared here.", "math": "{ \"name\": \"bash\",\n  \"description\": \"Run a shell command and return its output\",\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": { \"command\": { \"type\": \"string\" } },\n    \"required\": [\"command\"] } }\n\nA tool is a PROMISE by the harness, not a capability of\nthe model. Remove it from this list and the ability is gone.", "extra": ""}, {"id": "conv", "deg": 3, "depth": 1, "label": "the conversation array", "kind": "data", "shape": "grows every turn", "what": "The whole state of an agentic session is one list of messages. user, assistant, user, assistant... Tool results enter as USER-role messages, because to the model, the world answering is just another thing said to it.", "math": "messages = [\n  {\"role\": \"user\",      \"content\": \"Can you fix the...\"},\n  {\"role\": \"assistant\", \"content\": [text, tool_use]},\n  {\"role\": \"user\",      \"content\": [tool_result]},\n  ...\n]\n\nThere is no other memory. If it is not in this array\n(or the fixed system prompt), the model does not know it.", "extra": ""}, {"id": "llm", "deg": 2, "depth": 2, "label": "the forward pass", "kind": "op", "shape": "tokens in, tokens out", "what": "The exact machine from the self-attention page -- embedding, blocks, unembed, softmax, sample. Nothing in the weights knows what a file is. 'Deciding to use a tool' is nothing more than these tokens coming out instead of other tokens.", "math": "the same arithmetic as attention.html, end to end.\n\nOne honest framing from this repo's own programs:\nthe MODEL decides to call a tool -- by emitting a\ntool_use block -- and the HARNESS decides only whether\nto honour it. Neither does the other's job.", "extra": ""}, {"id": "blocks", "deg": 2, "depth": 3, "label": "typed content blocks", "kind": "data", "shape": "text | tool_use", "what": "The reply is not a string: it is a LIST of typed blocks. Prose arrives as a text block; a tool call arrives as a tool_use block with a name and parsed-JSON input. The type is part of the wire format.", "math": "\"content\": [\n  {\"type\": \"text\",\n   \"text\": \"That import is wrong -- fixing it now.\"},\n  {\"type\": \"tool_use\", \"id\": \"toolu_01A...\",\n   \"name\": \"bash\",\n   \"input\": {\"command\": \"python3 -c 'import graph_nn'\"}}\n]", "extra": ""}, {"id": "framing", "deg": 2, "depth": 4, "label": "framing, not regex", "kind": "op", "shape": "the parsing that isn't", "what": "The harness never scans prose for something that looks like a command. When streaming, the API sends content_block_start -- carrying the block's type and the tool's name -- BEFORE any of the arguments arrive as input_json_delta events. The boundary is declared, not detected.", "math": "event: content_block_start\n  {\"type\": \"tool_use\", \"name\": \"bash\", \"id\": \"toolu_01A...\"}\nevent: input_json_delta   partial_json: '{\"comm'\nevent: input_json_delta   partial_json: 'and\": \"py'\n  ...\nevent: content_block_stop\n\nSo a model that merely SAYS 'you could run ls' in its\ntext has not called anything. Only the typed block calls.", "extra": ""}, {"id": "stop", "deg": 3, "depth": 5, "label": "stop_reason", "kind": "op", "shape": "the branch", "what": "Every reply ends with one word saying why it stopped. This single field is the entire control flow of an agentic program: tool_use loops, end_turn returns.", "math": "stop_reason == \"tool_use\"   -> execute, append, loop\nstop_reason == \"end_turn\"   -> show the reply, stop\nstop_reason == \"max_tokens\" -> ran out mid-thought\n\nagent_loop.py is literally:\n    while resp.stop_reason == 'tool_use':\n        ...run tools, extend messages...", "extra": ""}, {"id": "gate", "deg": 2, "depth": 6, "label": "the harness gates it", "kind": "op", "shape": "permissions live here", "what": "Between the model asking and anything happening sits ordinary code that can refuse. Sandboxes, allow-lists, 'ask the human first' -- all of it lives in the loop, none of it in the network. Safety here is a property of the WRAPPER.", "math": "if tool.name == 'bash' and not user_approved(cmd):\n    result = 'permission denied'\n\nThe model experiences a refusal as nothing more than a\ntool_result saying no -- data like any other data.", "extra": ""}, {"id": "exec", "deg": 2, "depth": 7, "label": "the tool actually runs", "kind": "op", "shape": "the only real action", "what": "The harness -- plain Python in agent_loop.py, the SDK's tool_runner in agent_runner.py -- executes the command and captures the output. This is the single point where text becomes action on a machine.", "math": "out = subprocess.run(input['command'], shell=True,\n                     capture_output=True, text=True)\n\nEverything else on this page is bookkeeping around\nthese two lines.", "extra": ""}, {"id": "result", "deg": 2, "depth": 8, "label": "tool_result, role: user", "kind": "data", "shape": "back into the array", "what": "The output is appended to the conversation as a user-role message whose content is a tool_result block, tied to the call by id. The model reads the world's answer the same way it reads yours.", "math": "{\"role\": \"user\", \"content\": [\n  {\"type\": \"tool_result\",\n   \"tool_use_id\": \"toolu_01A...\",\n   \"content\": \"Traceback: ... AttributeError: module torch\n     has no attribute 'silu'\"}\n]}\n\nThen the forward pass runs AGAIN on the grown array --\nthat re-entry is the dashed edge on this diagram.", "extra": ""}, {"id": "context", "deg": 1, "depth": 9, "label": "the window fills", "kind": "norm", "shape": "the loop's budget", "what": "Every trip around the loop grows the conversation, and the model reads all of it every time. Long sessions end not because the model tires but because the context window is finite -- which is why harnesses summarise, truncate results, and compact.", "math": "each turn costs:  every prior token, re-read\na 400-line build log pasted whole is 400 lines the model\nre-reads on EVERY subsequent turn of the session.\n\nGood harness manners: truncate tool output, keep the\nconversation lean, summarise when it grows long.", "extra": ""}, {"id": "reply", "deg": 1, "depth": 9, "label": "end_turn — the answer", "kind": "out", "shape": "back to a human", "what": "Eventually a reply arrives with no tool_use blocks in it: stop_reason is end_turn, the loop exits, and the accumulated text is shown. From your side it looks like one answer; underneath it may have been dozens of round trips.", "math": "stop_reason: \"end_turn\"\n\"Fixed -- torch.silu does not exist; graph_nn.py now\n calls torch.nn.functional.silu. The movie renders.\"\n\nThis entire site -- every page, every program, every\ncommit -- was produced through exactly this loop.", "extra": ""}], "edges": [{"a": "ask", "b": "conv", "fb": false}, {"a": "tools", "b": "conv", "fb": false}, {"a": "conv", "b": "llm", "fb": false}, {"a": "llm", "b": "blocks", "fb": false}, {"a": "blocks", "b": "framing", "fb": false}, {"a": "framing", "b": "stop", "fb": false}, {"a": "stop", "b": "gate", "fb": false}, {"a": "stop", "b": "reply", "fb": false}, {"a": "gate", "b": "exec", "fb": false}, {"a": "exec", "b": "result", "fb": false}, {"a": "result", "b": "context", "fb": false}, {"a": "result", "b": "llm", "fb": true}]};
+const Q = new URLSearchParams(location.search);
+
+const KIND = {data:"--data",param:"--param",op:"--op",norm:"--norm",
+              out:"--out",loss:"--loss",back:"--back"};
+const css = k => getComputedStyle(document.documentElement)
+                 .getPropertyValue(KIND[k]||"--op").trim();
+
+const svg=document.getElementById("svg"), side=document.getElementById("side");
+const hud=document.getElementById("hud-txt"),  layEl=document.getElementById("lay");
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a)=>{const e=document.createElementNS(NS,t);
+  for(const k in a) e.setAttribute(k,a[k]); return e;};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",
+  ">":"&gt;"}[c]));
+
+const nodes=DATA.nodes, edges=DATA.edges, byId={};
+nodes.forEach(n=>byId[n.id]=n);
+/* radius from DEGREE -- the standard graph-drawing convention, so a glance
+   tells you which values the rest of the network leans on */
+const maxdeg=Math.max(...nodes.map(n=>n.deg));
+nodes.forEach(n=>n.r = 6 + 13*Math.sqrt(n.deg/maxdeg));
+
+const defs=el("defs");
+for(const k in KIND){
+  const m=el("marker",{id:"a-"+k,viewBox:"0 0 10 10",refX:10,refY:5,
+    markerWidth:6.2,markerHeight:6.2,orient:"auto-start-reverse"});
+  m.appendChild(el("path",{d:"M0,0 L10,5 L0,10 z",fill:css(k)}));
+  defs.appendChild(m);
+}
+const md=el("marker",{id:"a-dim",viewBox:"0 0 10 10",refX:10,refY:5,
+  markerWidth:6.2,markerHeight:6.2,orient:"auto-start-reverse"});
+md.appendChild(el("path",{d:"M0,0 L10,5 L0,10 z",fill:"#55637d"}));
+defs.appendChild(md);
+svg.appendChild(defs);
+
+const root=el("g"); svg.appendChild(root);
+const gE=el("g"), gN=el("g"), gT=el("g");
+root.appendChild(gE); root.appendChild(gN); root.appendChild(gT);
+
+/* build once, position later */
+const paths=[], circles={}, labels={};
+edges.forEach(e=>{
+  const p=el("path",{fill:"none",stroke:"#66748f","stroke-width":1.5,
+    "marker-end":"url(#a-dim)"});
+  if(e.fb) p.setAttribute("stroke-dasharray","5 5");
+  gE.appendChild(p); paths.push({p,...e});
+});
+nodes.forEach(n=>{
+  const c=el("circle",{class:"n",r:n.r,fill:"url(#sph-"+n.kind+")",
+    stroke:"#11141b","stroke-width":2});
+  c.addEventListener("click",ev=>{ev.stopPropagation(); select(n.id);});
+  gN.appendChild(c); circles[n.id]=c;
+  const t=el("text",{class:"t",fill:"#cfd8e8"});
+  t.textContent=n.label; gT.appendChild(t); labels[n.id]=t;
+});
+
+/* step-number badges: the node's position in the walk, visible in EVERY
+   layout, so the pipeline order does not depend on pressing space */
+const badges={};
+nodes.forEach(n=>{
+  const c=el("circle",{fill:"#11141b",stroke:"#38445c"});
+  gN.appendChild(c);
+  const t=el("text",{class:"t","text-anchor":"middle",fill:"#8e9bb3",
+                     "font-weight":600});
+  t.textContent=(DATA.order.indexOf(n.id)+1);
+  gT.appendChild(t);
+  badges[n.id]={c:c,t:t};
+});
+
+/* ---- the entry point: where the data comes in ------------------------ */
+/* Declared per graph in build_site.py and checked there to have in-degree
+   0, rather than guessed from the topological order -- with 15 sources on
+   the attention page (14 parameter tensors plus the text), "first in
+   topological order" is not necessarily where the pipeline begins. */
+const entry = byId[DATA.entry];
+const ering = el("circle",{fill:"none",stroke:"#ffcf4d","stroke-dasharray":"5 4"});
+const ering2 = el("circle",{fill:"none",stroke:"#ffcf4d",opacity:.35});
+const ebadge = el("text",{class:"badge","text-anchor":"middle"});
+ebadge.textContent="START";
+gN.insertBefore(ering2, gN.firstChild);
+gN.insertBefore(ering, gN.firstChild);
+gT.appendChild(ebadge);
+
+/* ---- placement comes entirely from the chosen networkx layout --------- */
+const NAMES=["order","spring","kamada","circular"];
+const PRETTY={order:"reading order — nx.topological_sort, snaked",
+  spring:"spring_layout (force-directed)",
+  kamada:"kamada_kawai_layout", circular:"circular_layout"};
+let cur=null, showFacts=false, layIdx=0, focusLabels=false;
+let view={x:0,y:0,k:1};
+const applyView=()=>root.setAttribute("transform",
+  "translate("+view.x+","+view.y+") scale("+view.k+")");
+
+function place(name){
+  /* labels sit to the right of their circle, so the right margin has to be
+     wide enough for the longest one or the viewBox clips the text */
+  const L=DATA.layouts[name], M=95, MR=260;
+  svg.setAttribute("viewBox","0 0 "+L.w+" "+L.h);
+  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+  nodes.forEach(n=>{
+    const q=L.pos[n.id];
+    n.x=M+q[0]*(L.w-M-MR);
+    n.y=M+(1-q[1])*(L.h-2*M);
+  });
+  placeLabels(L);
+  paths.forEach(o=>{
+    const a=byId[o.a], b=byId[o.b];
+    let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1;
+    /* stop the line on the circle's rim so the arrowhead is visible */
+    const x1=a.x+dx/d*(a.r+1), y1=a.y+dy/d*(a.r+1);
+    const x2=b.x-dx/d*(b.r+4), y2=b.y-dy/d*(b.r+4);
+    /* bow scales with length but is capped, so short hops stay near-straight
+       and long arcs clear the nodes between */
+    const k=o.fb ? Math.min(110, d*0.30) : Math.min(60, d*0.14);
+    const mx=(x1+x2)/2 - dy/d*k, my=(y1+y2)/2 + dx/d*k;
+    o.p.setAttribute("d","M"+x1+","+y1+" Q"+mx+","+my+" "+x2+","+y2);
+  });
+  nodes.forEach(n=>{
+    circles[n.id].setAttribute("cx",n.x);
+    circles[n.id].setAttribute("cy",n.y);
+  });
+  for(const c of [ering, ering2]){
+    c.setAttribute("cx",entry.x); c.setAttribute("cy",entry.y);
+  }
+  sizeText();
+  layEl.innerHTML="layout <b>"+esc(PRETTY[name])+"</b> &nbsp;&middot;&nbsp; "+
+                  "networkx &nbsp;&middot;&nbsp; press L";
+  if(showFacts){ showFacts=false; facts(); } else if(cur) select(cur);
+}
+
+/* -------- label placement ----------------------------------------------
+   Everything here is in SCREEN pixels at fit (k=1), converted back to user
+   units in sizeText -- labels keep a fixed on-screen size, so screen space
+   is the only space where overlap is even defined. */
+function fitAt1(){
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  if(!box.width||!vb[2]) return 1;
+  return Math.min(box.width/vb[2], box.height/vb[3]);
+}
+function placeLabels(L){
+  const s=fitAt1();
+  if(L.side){
+    /* reading order: labels alternate above / below by column, centred, so
+       horizontal neighbours can never collide with each other. The first
+       and last columns anchor INWARD instead -- centred labels there ran
+       off the edge of the viewBox and were clipped mid-word. */
+    const xs=nodes.map(n=>n.x);
+    const minX=Math.min(...xs), maxX=Math.max(...xs);
+    nodes.forEach(n=>{
+      const up = L.side[n.id]==="a";
+      const dy = up? -(n.r*s+9) : (n.r*s+18);
+      if(n.x-minX<1)      n.lab={dx:-(n.r*s+2), dy:dy, a:"start", up:up};
+      else if(maxX-n.x<1) n.lab={dx:(n.r*s+2),  dy:dy, a:"end",   up:up};
+      else                n.lab={dx:0,          dy:dy, a:"middle",up:up};
+    });
+    return;
+  }
+  /* force layouts: greedy collision avoidance. Try right, left, above,
+     below; take the first placement whose rectangle hits neither an
+     already-placed label nor another node. */
+  const placed=[];
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  const vbw=vb[2]*s;
+  const order=[...nodes].sort((a,b)=>a.y-b.y||a.x-b.x);
+  for(const n of order){
+    const nx=n.x*s, ny=n.y*s, r=n.r*s;
+    const w=n.label.length*7.0, h=14;
+    const cand=[
+      {dx:r+6,      dy:4,      a:"start", rx:nx+r+6,     ry:ny-h/2},
+      {dx:-(r+6),   dy:4,      a:"end",   rx:nx-r-6-w,   ry:ny-h/2},
+      {dx:0,        dy:-(r+8), a:"middle",rx:nx-w/2,     ry:ny-r-8-h},
+      {dx:0,        dy:r+17,   a:"middle",rx:nx-w/2,     ry:ny+r+6}
+    ];
+    let pick=cand[0];
+    for(const c of cand){
+      /* off the edge of the viewBox = clipped mid-word, never acceptable */
+      let bad = c.rx < 4 || c.rx + w > vbw - 4;
+      for(const q of placed)
+        if(c.rx<q.rx+q.w && c.rx+w>q.rx && c.ry<q.ry+q.h && c.ry+h>q.ry){
+          bad=true; break; }
+      if(!bad) for(const m of nodes){
+        if(m===n) continue;
+        const mx=m.x*s, my=m.y*s, mr=m.r*s+2;
+        if(mx+mr>c.rx && mx-mr<c.rx+w && my+mr>c.ry && my-mr<c.ry+h){
+          bad=true; break; }
+      }
+      if(!bad){ pick=c; break; }
+    }
+    n.lab={dx:pick.dx, dy:pick.dy, a:pick.a, up:pick.dy<0};
+    placed.push({rx:pick.rx, ry:pick.ry, w:w, h:h});
+  }
+}
+
+/* ---- selection -------------------------------------------------------- */
+const HINT='<div class="hint"><kbd>space</kbd> / <kbd>&larr;</kbd>'+
+  '<kbd>&rarr;</kbd> step &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> scroll '+
+  'this panel &nbsp; <kbd>L</kbd> layout &nbsp; <kbd>g</kbd> graph facts'+
+  '<br><kbd>1</kbd>..<kbd>9</kbd> jump &nbsp; <kbd>Home</kbd> back to START '+
+  '&nbsp; <kbd>T</kbd> fewer labels &nbsp; drag to pan, scroll to zoom, '+
+  '<kbd>0</kbd> re-centre</div>';
+
+/* Labels are given a fixed ON-SCREEN size. The svg is fitted to the panel
+   with preserveAspectRatio, so a constant font-size in user units shrinks
+   with the window: a 1700-wide viewBox in a 890px laptop panel renders 11.5px
+   text at about 6px, which is what made it unreadable. Divide out the fitted
+   scale and the zoom instead, and re-run it whenever either changes. */
+function fitScale(){
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  if(!box.width||!vb[2]) return 1;
+  return Math.min(box.width/vb[2], box.height/vb[3]) * view.k;
+}
+function sizeText(){
+  const inv = 1/(fitScale()||1);
+  nodes.forEach(n=>{
+    const t=labels[n.id];
+    const px = +(t.dataset.px||13);
+    t.setAttribute("font-size", px*inv);
+    t.setAttribute("stroke-width", 3.6*inv);
+    t.setAttribute("text-anchor", n.lab? n.lab.a : "start");
+    t.setAttribute("x", n.x + (n.lab? n.lab.dx : n.r+5)*inv);
+    t.setAttribute("y", n.y + (n.lab? n.lab.dy : 4.6)*inv);
+    /* the step badge goes opposite the label, vertically AND horizontally
+       -- a left-anchored label and a left badge used to sit on each other */
+    const b=badges[n.id];
+    const off=(n.r + 7*inv)*0.78;
+    const by = (n.lab && n.lab.up) ? n.y+off+4*inv : n.y-off-4*inv;
+    const bx = (n.lab && n.lab.a==="end") ? n.x+off+4*inv : n.x-off-4*inv;
+    b.c.setAttribute("cx", bx); b.c.setAttribute("cy", by);
+    b.c.setAttribute("r", 8*inv);
+    b.c.setAttribute("stroke-width", 1.3*inv);
+    b.t.setAttribute("x", bx);  b.t.setAttribute("y", by+3.2*inv);
+    b.t.setAttribute("font-size", 9.5*inv);
+    b.t.setAttribute("stroke-width", 2.6*inv);
+  });
+  ering.setAttribute("r", entry.r + 10*inv);
+  ering.setAttribute("stroke-width", 2.6*inv);
+  ering2.setAttribute("r", entry.r + 18*inv);
+  ering2.setAttribute("stroke-width", 1.6*inv);
+  ebadge.setAttribute("font-size", 12*inv);
+  ebadge.setAttribute("stroke-width", 3.6*inv);
+  ebadge.setAttribute("x", entry.x);
+  /* START sits under the node when its label is above, and vice versa */
+  const eUp = entry.lab && entry.lab.up;
+  ebadge.setAttribute("y", eUp ? entry.y + entry.r + 34*inv
+                               : entry.y - entry.r - 24*inv);
+}
+
+function paint(hiSet, focus){
+  nodes.forEach(n=>{
+    const on = n.id===focus, near = hiSet.has(n.id);
+    const c=circles[n.id];
+    c.setAttribute("r", on ? n.r+4 : n.r);
+    c.setAttribute("stroke", on?"#ffcf4d":"#11141b");
+    c.setAttribute("stroke-width", on?3:2);
+    /* dim floors are high on purpose: at .28/.2 the unselected graph was
+       unreadable -- dots in the dark until you clicked something */
+    c.setAttribute("opacity", (on||near)?1:.55);
+    c.setAttribute("filter", on? "url(#glow)":"none");
+    const t=labels[n.id];
+    const show = on || near || n.id===DATA.entry;
+    t.setAttribute("opacity", focusLabels ? (show?1:0) : (show?1:.62));
+    t.setAttribute("fill", on?"#ffcf4d":"#cfd8e8");
+    t.setAttribute("font-weight", on?"700":"400");
+    t.dataset.px = on ? 15.5 : (show ? 13.5 : 12);
+    const b=badges[n.id];
+    b.c.setAttribute("fill", on ? "#ffcf4d" : "#11141b");
+    b.c.setAttribute("stroke", on ? "#ffcf4d" : (near?"#8e9bb3":"#38445c"));
+    b.c.setAttribute("opacity", (on||near)?1:.75);
+    b.t.setAttribute("fill", on ? "#11141b" : (near?"#e8ecf4":"#8e9bb3"));
+    b.t.setAttribute("opacity", focusLabels ? ((on||near)?1:.35)
+                                            : ((on||near)?1:.8));
+  });
+  /* the START marker stays fully visible even when its node is dimmed */
+  const lit = focus===DATA.entry || hiSet.has(DATA.entry);
+  ering.setAttribute("opacity", lit?1:.75);
+  ering2.setAttribute("opacity", lit?.45:.3);
+  ebadge.setAttribute("opacity", lit?1:.8);
+  paths.forEach(o=>{
+    const live = hiSet.has(o.a) && hiSet.has(o.b);
+    o.p.setAttribute("stroke", live?"#ffcf4d":"#66748f");
+    o.p.setAttribute("stroke-width", live?2.4:1.5);
+    o.p.setAttribute("opacity", live?1:.55);
+    o.p.setAttribute("marker-end", live?"url(#a-"+byId[o.b].kind+")"
+                                       :"url(#a-dim)");
+  });
+  sizeText();
+}
+
+function select(id){
+  if(typeof stopAudio==="function" && cur!==id) stopAudio();
+  cur=id; showFacts=false;
+  const n=byId[id];
+  const near=new Set([id, ...(DATA.adj[id]||[])]);
+  paint(near, id);
+  side.innerHTML='<div class="nd">'+n.kind+'</div><h2>'+esc(n.label)+
+    '</h2><div class="shape">'+esc(n.shape)+'  &middot;  degree '+n.deg+
+    '</div><p class="what">'+esc(n.what)+'</p>'+
+    (n.extra||'')+
+    '<p class="lbl">worked example</p><pre>'+esc(n.math)+'</pre>'+HINT;
+  side.scrollTop=0;
+  if(n.extra){ wirePlayer(); wireScore(); }
+  const i=DATA.order.indexOf(id);
+  hud.textContent="step "+(i+1)+" of "+DATA.order.length+"  —  "+n.label;
+}
+
+function facts(){
+  showFacts=!showFacts;
+  if(!showFacts){ select(cur); return; }
+  paint(new Set(DATA.crit), null);
+  side.innerHTML='<div class="nd">graph theory</div>'+
+    '<h2>the graph itself</h2>'+
+    '<div class="shape">computed by networkx in build_site.py</div>'+
+    '<p class="what">The critical path — the longest chain of steps that '+
+    'must happen in order — is highlighted. Everything off it could in '+
+    'principle be computed in parallel.</p>'+
+    '<pre>'+esc(DATA.facts)+'</pre>'+
+    '<div class="hint"><kbd>g</kbd> back to the components</div>';
+  side.scrollTop=0;
+  hud.textContent="graph facts  \u2014  critical path of "+DATA.crit.length+
+                  " nodes";
+}
+
+
+/* ===================================================================
+   PLAYBACK.  Browsers cannot play MIDI -- there is no <audio src=.mid>,
+   the format needs a synthesiser and a soundfont and nothing ships one.
+   So build_site.py inlined the notes as plain numbers and each one gets
+   an oscillator with a gain envelope here. Self-contained, works from
+   file://, and it is the right notes at the right times.
+
+   pause/resume are AudioContext.suspend()/resume(), which also freezes
+   ctx.currentTime -- so the progress bar needs no bookkeeping of its own.
+   =================================================================== */
+const AUDIO = DATA.audio;
+let ctx=null, t0=0, raf=0, dur=0, playing=false;
+const VOICE = ["soprano","alto","tenor","bass"];
+const PAN   = [-0.35,-0.12,0.12,0.35];
+
+function stopAudio(){
+  if(raf) cancelAnimationFrame(raf), raf=0;
+  if(ctx){ try{ctx.close();}catch(e){} ctx=null; }
+  playing=false;
+}
+
+/* Shared by live playback and the offline self-test, so the thing that is
+   verified is the thing that plays. */
+function schedule(c, master, base){
+  const spq = 60/AUDIO.bpm;                   // seconds per quarter note
+  let last = 0;
+  for(const [pitch,start,len,voice] of AUDIO.notes){
+    const at = base + start*spq, end = at + Math.max(0.12, len*spq*0.94);
+    last = Math.max(last, end - base);
+    const o = c.createOscillator();
+    o.type = voice===3 ? "triangle" : "sawtooth";
+    o.frequency.value = 440*Math.pow(2,(pitch-69)/12);
+    const g = c.createGain();
+    /* a plain ADSR: without the ramps every note starts with a click */
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.9, at+0.02);
+    g.gain.linearRampToValueAtTime(0.55, at+Math.min(0.18,(end-at)*0.4));
+    g.gain.setValueAtTime(0.55, Math.max(at+0.03, end-0.09));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    const pan = c.createStereoPanner();
+    pan.pan.value = PAN[voice]||0;
+    o.connect(g); g.connect(pan); pan.connect(master);
+    o.start(at); o.stop(end+0.02);
+  }
+  return last;
+}
+
+function startAudio(){
+  stopAudio();
+  try{
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    /* autoplay policy: a context created outside a "recent" gesture starts
+       suspended. We ARE in a click handler, but resume() costs nothing and
+       covers the browsers that suspend anyway. */
+    if(ctx.state==="suspended") ctx.resume();
+    const master = ctx.createGain();
+    master.gain.value = 0.16;                 // 4 voices at once, keep headroom
+    /* four raw sawtooths are buzzy; one gentle lowpass makes them read as
+       an organ-ish ensemble instead of an alarm */
+    const lp = ctx.createBiquadFilter();
+    lp.type="lowpass"; lp.frequency.value=2400; lp.Q.value=0.35;
+    master.connect(lp); lp.connect(ctx.destination);
+    t0 = ctx.currentTime + 0.12;
+    dur = schedule(ctx, master, t0);
+    playing=true;
+    setStatus("");
+    tick();
+  }catch(err){
+    stopAudio();
+    setStatus("audio failed: "+err.message);
+  }
+}
+function setStatus(msg){
+  const st=document.getElementById("pl-st");
+  if(!st) return;
+  if(msg){ st.textContent=msg; st.style.color="var(--loss)"; return; }
+  st.style.color="var(--dim)";
+  st.textContent = !ctx ? "stopped"
+    : ctx.state==="suspended" ? "paused"
+    : playing ? "playing \u2014 4 voices" : "stopped";
+}
+
+/* ?selftest=1 renders the same schedule through an OfflineAudioContext and
+   prints the peak and RMS into the DOM. Headless Chrome has no audio device
+   but does have OfflineAudioContext, so this is how "the player actually
+   makes sound" gets checked rather than assumed. */
+async function selftest(){
+  const el=document.createElement("pre");
+  el.id="selftest"; el.textContent="SELFTEST started";
+  document.body.appendChild(el);
+  try{
+  const spq=60/AUDIO.bpm;
+  const len=Math.max(...AUDIO.notes.map(([,s,l])=>s*spq+l*spq))+0.5;
+  const sr=22050;
+  const oc=new OfflineAudioContext(2, Math.ceil(len*sr), sr);
+  const m=oc.createGain(); m.gain.value=0.16;
+  const lp=oc.createBiquadFilter();
+  lp.type="lowpass"; lp.frequency.value=2400; lp.Q.value=0.35;
+  m.connect(lp); lp.connect(oc.destination);
+  schedule(oc, m, 0);
+  const buf=await oc.startRendering();
+  let peak=0, sq=0, n=0, silent=0;
+  for(let ch=0; ch<buf.numberOfChannels; ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<d.length;i+=7){ const v=Math.abs(d[i]);
+      if(v>peak) peak=v; sq+=v*v; n++; if(v<1e-5) silent++; }
+  }
+  el.textContent="SELFTEST notes="+AUDIO.notes.length+
+    " seconds="+len.toFixed(1)+
+    " peak="+peak.toFixed(4)+" rms="+Math.sqrt(sq/n).toFixed(4)+
+    " silentfrac="+(silent/n).toFixed(3)+
+    " verdict="+((peak>0.05 && silent/n<0.5) ? "AUDIBLE" : "FAILED");
+  }catch(err){ el.textContent="SELFTEST threw: "+err; }
+}
+if(new URLSearchParams(location.search).get("selftest")) selftest();
+
+function _dead_startAudio(){
+  const spq = 60/AUDIO.bpm;
+  ctx = null;
+  const master = null;
+  t0 = 0;
+  dur = 0;
+  for(const [pitch,start,len,voice] of []){
+  }
+}
+
+function fmt(t){ t=Math.max(0,t);
+  return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"); }
+
+function tick(){
+  const fill=document.getElementById("pl-fill");
+  const now=document.getElementById("pl-now");
+  const vx=document.getElementById("pl-vx");
+  if(!fill||!ctx){ raf=0; return; }
+  const t = ctx.currentTime - t0;
+  fill.style.width = Math.max(0,Math.min(1,t/dur))*100+"%";
+  if(now) now.textContent = fmt(t);
+  if(vx){                                    /* which voices are sounding */
+    const spq=60/AUDIO.bpm, on=[false,false,false,false];
+    for(const [p,st,ln,v] of AUDIO.notes)
+      if(t>=st*spq && t<(st+ln)*spq) on[v]=true;
+    [...vx.children].forEach((c,i)=>c.classList.toggle("lit",!!on[i]));
+  }
+  if(t>dur+0.3){ stopAudio(); syncButtons(); return; }
+  raf=requestAnimationFrame(tick);
+}
+
+function syncButtons(){
+  setStatus("");
+  const b=id=>document.getElementById(id);
+  if(!b("pl-play")) return;
+  const running = ctx && ctx.state==="running";
+  b("pl-play").classList.toggle("on", !!running);
+  b("pl-play").textContent = running ? "▶  playing" : "▶  play";
+  b("pl-pause").disabled = !ctx;
+  b("pl-pause").textContent = (ctx&&ctx.state==="suspended")
+      ? "▶  resume" : "❙❙  pause";
+  b("pl-stop").disabled = !ctx;
+}
+
+/* click the score to see it at full size -- at panel width 15 bars are
+   legible but small, and a data: URL cannot be opened as a top-level tab
+   in Chrome, so the enlargement has to happen inside the page. */
+function wireScore(){
+  const img = side.querySelector("img.score");
+  const lb = document.getElementById("lightbox");
+  if(!img || !lb) return;
+  img.onclick = ()=>{ lb.querySelector("img").src = img.src; lb.classList.add("on"); };
+  lb.onclick = ()=> lb.classList.remove("on");
+}
+
+function wirePlayer(){
+  const b=id=>document.getElementById(id);
+  if(!b("pl-play")||!AUDIO) return;
+  const vx=b("pl-vx");
+  if(vx && !vx.children.length)
+    vx.innerHTML = VOICE.map(v=>"<span>"+v+"</span>").join("");
+  b("pl-play").onclick = ()=>{
+    if(ctx && ctx.state==="suspended"){ ctx.resume(); tick(); }
+    else if(!ctx || !playing){ startAudio(); }
+    syncButtons();
+  };
+  b("pl-pause").onclick = ()=>{
+    if(!ctx) return;
+    if(ctx.state==="running"){ ctx.suspend(); if(raf) cancelAnimationFrame(raf), raf=0; }
+    else { ctx.resume(); tick(); }
+    syncButtons();
+  };
+  b("pl-stop").onclick = ()=>{
+    stopAudio();
+    const f=b("pl-fill"); if(f) f.style.width="0%";
+    const n=b("pl-now"); if(n) n.textContent="0:00";
+    [...(b("pl-vx")?.children||[])].forEach(c=>c.classList.remove("lit"));
+    syncButtons();
+  };
+  b("pl-again").onclick = ()=>{ startAudio(); syncButtons(); };
+  syncButtons();
+}
+/* stop the sound when you navigate away from the node that owns it */
+const _select = select;
+
+function step(d){
+  const o=DATA.order; let i=o.indexOf(cur);
+  select(o[(i+d+o.length)%o.length]);
+}
+
+/* ---- pan / zoom ------------------------------------------------------- */
+let drag=null;
+svg.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY,
+  vx:view.x,vy:view.y}; svg.classList.add("drag");});
+addEventListener("mousemove",e=>{ if(!drag) return;
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  const sc=vb[2]/box.width;
+  view.x=drag.vx+(e.clientX-drag.x)*sc;
+  view.y=drag.vy+(e.clientY-drag.y)*sc; applyView(); });
+addEventListener("mouseup",()=>{drag=null; svg.classList.remove("drag");});
+svg.addEventListener("wheel",e=>{ e.preventDefault();
+  view.k=Math.max(.3,Math.min(4,view.k*(e.deltaY<0?1.12:1/1.12)));
+  applyView(); sizeText(); },{passive:false});
+addEventListener("resize", ()=>{
+  /* label offsets are chosen in screen pixels, so a resize changes the
+     geometry they were chosen for -- recompute, then re-scale */
+  placeLabels(DATA.layouts[NAMES[layIdx]]);
+  sizeText();
+});
+
+addEventListener("keydown",e=>{
+  /* while the full-screen score is open, keys belong to IT: scroll it,
+     close it -- and never step the graph hiding behind it */
+  const lb=document.getElementById("lightbox");
+  if(lb && lb.classList.contains("on")){
+    if(e.key==="Escape"){ lb.classList.remove("on"); }
+    else if(e.key==="ArrowDown"||e.key===" "||e.key==="PageDown"){
+      e.preventDefault();
+      lb.scrollBy({top: lb.clientHeight*0.6, behavior:"smooth"}); }
+    else if(e.key==="ArrowUp"||e.key==="PageUp"){
+      e.preventDefault();
+      lb.scrollBy({top:-lb.clientHeight*0.6, behavior:"smooth"}); }
+    return;
+  }
+  if(e.key===" "||e.key==="ArrowRight"){ e.preventDefault(); step(1); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); step(-1); }
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    /* the natural scroll keys scroll the PANEL; stepping keeps space and
+       the left/right arrows. Hijacking down to mean "next node" made the
+       panel feel unscrollable. */
+    e.preventDefault();
+    side.scrollBy({top: e.key==="ArrowDown"? 160:-160, behavior:"smooth"}); }
+  else if(e.key==="PageDown"||e.key==="PageUp"){
+    e.preventDefault();
+    side.scrollBy({top:(e.key==="PageDown"?1:-1)*side.clientHeight*0.85,
+                   behavior:"smooth"}); }
+  else if(e.key==="0"){ view={x:0,y:0,k:1}; applyView(); sizeText(); }
+  else if(e.key==="l"||e.key==="L"){ e.preventDefault();
+    layIdx=(layIdx+1)%NAMES.length; place(NAMES[layIdx]); }
+  else if(e.key==="g"||e.key==="G"){ e.preventDefault(); facts(); }
+  else if(e.key==="Escape"){
+    const lb=document.getElementById("lightbox");
+    if(lb) lb.classList.remove("on"); }
+  else if(e.key==="Home"){ e.preventDefault(); select(DATA.entry); }
+  else if(e.key==="t"||e.key==="T"){ e.preventDefault();
+    focusLabels=!focusLabels;
+    if(showFacts){ showFacts=false; facts(); } else select(cur); }
+  else if(/^[1-9]$/.test(e.key)){
+    const i=+e.key-1; if(i<DATA.order.length) select(DATA.order[i]); }
+});
+
+document.getElementById("hb-p").onclick=()=>step(-1);
+document.getElementById("hb-n").onclick=()=>step(1);
+const wantLay=Q.get("layout");
+layIdx=Math.max(0, NAMES.indexOf(wantLay||DATA.default));
+cur=byId[Q.get("n")] ? Q.get("n") : DATA.entry;
+focusLabels = Q.get("labels")==="focus";
+applyView();
+place(NAMES[layIdx]);
+if(Q.get("facts")) facts();
+</script>
+</body>
+</html>

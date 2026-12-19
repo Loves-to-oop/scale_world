@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Movies — watching the training happen</title>
+<style>
+  :root{--bg:#11141b;--panel:#181d27;--ink:#e8ecf4;--dim:#8e9bb3;
+        --line:#38445c;--hi:#ffcf4d;--loss:#e0556b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body::-webkit-scrollbar{width:12px}
+  body::-webkit-scrollbar-track{background:#0c0f15}
+  body::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+       border:2px solid #0c0f15}
+  header{padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         position:sticky;top:0;background:var(--bg);z-index:5}
+  h1{margin:0;font-size:20px}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;background:var(--gold);border-color:#dfa92e;
+           font-weight:700;box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  main{max-width:1020px;margin:0 auto;padding:26px 22px 80px}
+  .lead{color:var(--dim);margin:0 0 30px;max-width:70ch}
+  section{border:1px solid var(--line);border-radius:12px;
+          background:var(--panel);padding:22px;margin:0 0 30px}
+  section h2{margin:0 0 2px;font-size:22px}
+  .arch{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;
+        color:var(--hi);margin:0 0 14px}
+  video{width:100%;border-radius:10px;background:#000;display:block;
+        margin:0 0 10px;border:1px solid #2d3850;
+        box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .fsrow{display:flex;justify-content:flex-end;margin:0 0 14px}
+  .panels{display:grid;gap:12px;margin:0 0 16px;
+        grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .pcard{border:1px solid #2d3850;border-radius:10px;padding:14px 16px;
+        background:linear-gradient(180deg,#171d29,#131822);
+        box-shadow:0 8px 20px rgba(0,0,0,.28)}
+  .pcard .pk{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+        color:#a58a3d;margin:0 0 6px}
+  .pcard .pk::before{content:"\2726\2002";color:var(--hi)}
+  .pcard h4{margin:0 0 8px;font-size:16px;font-family:"Iowan Old Style",
+        "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .pcard p{margin:0;font-size:14px;line-height:1.55;color:#c6cede}
+  .pcard .watch{display:block;margin-top:9px;color:var(--hi);
+        font-size:13px}
+  .pcard .watch::before{content:"watch for: ";color:#a58a3d;
+        font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+  .tline{color:var(--dim);font-size:13.5px;margin:0 0 16px;
+        font-family:ui-monospace,Menlo,monospace}
+  .fsbtn{font:600 13.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+        color:var(--ink);background:#1d2330;border:1px solid var(--line);
+        border-radius:8px;padding:9px 14px;cursor:pointer}
+  .fsbtn:hover{border-color:var(--hi);color:var(--hi);
+        box-shadow:0 2px 12px rgba(255,207,77,.20)}
+  section p{margin:0 0 12px;max-width:75ch}
+  .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+       color:#a58a3d;margin:16px 0 8px;display:flex;align-items:center;
+       gap:12px;white-space:nowrap}
+  .lbl::before,.lbl::after{content:"";height:1px;flex:1;
+       background:linear-gradient(90deg,transparent,
+         rgba(200,160,40,.55) 45%, rgba(200,160,40,.55) 55%, transparent)}
+  pre{background:linear-gradient(180deg,#0b0e15,#0d111a);
+      border:1px solid #2d3850;border-radius:10px;
+      padding:13px 15px;overflow-x:auto;font-size:13px;line-height:1.55;
+      font-family:ui-monospace,Menlo,Consolas,monospace;color:#d5deee;
+      white-space:pre;margin:0;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.035),
+                 0 10px 24px rgba(0,0,0,.35)}
+  .made{color:var(--dim);font-size:13px;margin-top:14px;
+        font-family:ui-monospace,Menlo,monospace}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<header>
+  <h1>Movies — watching the training happen</h1>
+  <div class="sub">four runs, filmed frame by frame while the loss falls</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html" class="on">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<main>
+  <p class="lead">Each movie was written by the Python file named under it,
+  which trains the network and draws every frame. The frames are bunched
+  early, where everything happens. MP4 rather than GIF because it is 5&ndash;10&times;
+  smaller and you can scrub the timeline while talking over it &mdash; the GIF
+  twins live in the repo for dropping into slides, and
+  <code>gif_to_mp4.py</code> converts anything (its ffmpeg comes from the
+  imageio-ffmpeg wheel, inside the venv, nothing system-wide).</p>
+<section>
+  <h2>The inner life of an LLM</h2>
+  <p class="arch">chat_llm.pt: 4 layers, 6 attention heads, width 192, FFN 512, vocabulary 2048 -- one real forward pass</p>
+  <video id="v-llm_life" controls loop preload="metadata" poster="_llm_life.jpg"
+         src="llm_life.mp4"></video>
+  <div class="fsrow"><button class="fsbtn" data-v="v-llm_life">
+    &#x26F6;&nbsp; full screen</button></div>
+  <p class="tline">0:00 the stream forms · 0:04-0:23 layer 1, slowly: attention, then SwiGLU as a surface · 0:23-0:43 layers 2-4 · 0:44 the choice over 2,048 tokens</p>
+  <div class="panels">
+    <div class="pcard"><p class="pk">the columns</p><h4>the residual stream</h4>
+      <p>One column per token, 192 numbers each, warm for positive and cool for negative. The colours shift after every attention step and every FFN: each layer ADDS a correction.</p><span class="watch">the columns changing colour as they leave each layer gate</span></div>
+    <div class="pcard"><p class="pk">above the stream</p><h4>attention matrices and threads</h4>
+      <p>Six 6&times;6 matrices per layer, one per head. Row i, column j is how much token i draws from token j; the upper triangle is dark because tokens only look back. The coloured threads are the same numbers, drawn between the columns.</p><span class="watch">layer 1's diagonal band -- most heads look one piece back</span></div>
+    <div class="pcard"><p class="pk">the tall sheet and the surface</p><h4>the FFN, and SwiGLU</h4>
+      <p>Each token on its own widens from 192 to 512 gated numbers, then narrows back to 192. The surface is the function doing it: height = SiLU(gate) &times; up. Its up = 1 edge is the SiLU curve itself, dip below zero included.</p><span class="watch">where the 3,072 real dots land: mostly the flat middle, where a negative gate shuts the output down</span></div>
+    <div class="pcard"><p class="pk">the wall</p><h4>the choice</h4>
+      <p>All 2,048 tokens the model knows, brightness = probability of coming next.</p><span class="watch">four close contenders, and the winner flying back into the stream</span></div>
+  </div>
+  <p>A trained model at work, filmed the way &ldquo;The Inner Life of the Cell&rdquo; filmed proteins -- except nothing here is illustrative. The model reads &ldquo;Stuttgart is the capital of the&rdquo; and chooses the next word. Each token is a column of 192 glowing numbers (warm positive, cool negative); together they are the residual stream, travelling through four layer gates.</p>
+  <p>At each layer the six attention matrices light up above the stream, one colour per head, row = the token looking, column = the token looked at, the masked triangle dark. Threads carry information between tokens as bright as those matrices say, and the result is added into the stream. Then the FFN widens every token to its 512 gated numbers and narrows it back -- and in layer 1 the camera turns to SwiGLU itself, drawn as the function it is: output = SiLU(gate) &times; up, a smooth curved surface, with all 3,072 of the layer's real (gate, up) pairs landing on it. The matrices stay behind, so the tunnel fills with them. At the end the last token's column is scored against all 2,048 tokens -- a close call -- and the winner joins the stream for the next pass.</p>
+  <p class="lbl">measured, not asserted</p>
+  <pre>hand-recomputed forward pass vs model(idx): equal to 1e-4
+the choice: "State" 14%, "river" 13%, "We" 11%, "Museum" 8%
+layer 1: 5 of 6 heads have the last token look one piece back
+layer 2: the heads spread out across the sentence
+layer 1 SwiGLU: 57% of its 3,072 gate values are negative
+1,536 frames, 51.2 s at 30 fps, every value from chat_llm.pt</pre>
+  <p class="made">llm_life.py  (three.js, rendered frame by frame in headless Chrome)</p>
+</section>
+<section>
+  <h2>The inner life of a transformer layer</h2>
+  <p class="arch">chat_llm.pt, layer 1 of 4 -- every component present, every colour a real number</p>
+  <video id="v-llm_steps" controls loop preload="metadata" poster="_llm_steps.jpg"
+         src="llm_steps.mp4"></video>
+  <div class="fsrow"><button class="fsbtn" data-v="v-llm_steps">
+    &#x26F6;&nbsp; full screen</button></div>
+  <p class="tline">0:00 the river of six cables · 0:05 RMSNorm and the rise into attention · 0:10-0:29 Q, K, V, RoPE, tendrils, the mask, A · 0:29 W_O and the first residual add · 0:34-0:47 RMSNorm and SwiGLU · 0:47 the second residual add</p>
+  <div class="panels">
+    <div class="pcard"><p class="pk">the river</p><h4>the residual stream</h4>
+      <p>Six cables, 192 fibres each, one fibre per number. It flows straight through the whole layer; the blocks only add to it.</p><span class="watch">the fibres changing colour just after each loop falls back in</span></div>
+    <div class="pcard"><p class="pk">above</p><h4>the attention loop</h4>
+      <p>RMSNorm membrane, the W_Q | W_K | W_V crystal, twisting Q and K strands, tendrils as bright as A, red sparks where the causal mask stops a reach ahead, green value packets, the W_O crystal.</p><span class="watch">the six 6&times;6 attention matrices drifting beside the tendrils</span></div>
+    <div class="pcard"><p class="pk">below</p><h4>the SwiGLU loop</h4>
+      <p>A second RMSNorm, W_gate and W_up side by side (each 192 &rarr; 512), a SiLU membrane on the gate stream, the two streams meeting and multiplying, then W_down back to 192.</p><span class="watch">the SiLU(gate) &times; up surface floating by the junction, with the layer's real (gate, up) pairs on it</span></div>
+  </div>
+  <p>The same model and sentence as the film above, but one layer seen whole and alive. The residual stream is a river: six cables, one per token, each made of 192 fibres -- one fibre per number, coloured by its real value. Each block is a side loop that branches off and falls back in, which is exactly what a residual connection is; downstream of each rejoin the fibres change colour.</p>
+  <p>Above the river, the attention loop: an RMSNorm membrane studded with its 192 learned gains, the W_Q | W_K | W_V crystal (the real weights), query, key and value strands with Q and K twisting by position (RoPE), query tendrils reaching back to earlier keys as bright as the softmax weights, the causal mask stopping reaches ahead, value packets carried home, and the W_O crystal. Below it, the SwiGLU loop: a second RMSNorm, W_gate and W_up side by side, a SiLU membrane on the gate, the two streams multiplying, and W_down.</p>
+  <p class="lbl">measured, not asserted</p>
+  <pre>step-by-step forward pass vs model(idx): equal to 1e-4
+RMSNorm recomputed by hand: equal to 1e-5
+6 cables x 192 fibres; the FFN widens each to 512
+1,500 frames, 50 s at 30 fps, every value from chat_llm.pt</pre>
+  <p class="made">llm_steps.py  (three.js, rendered frame by frame in headless Chrome)</p>
+</section>
+<section>
+  <h2>The activation function, caught in the act</h2>
+  <p class="arch">1 input -> 14 ReLU units -> 1 output -- small enough that every piece is on screen</p>
+  <video id="v-hinge_movie" controls loop preload="metadata" poster="_hinge_movie.jpg"
+         src="hinge_movie.mp4"></video>
+  <div class="fsrow"><button class="fsbtn" data-v="v-hinge_movie">
+    &#x26F6;&nbsp; full screen</button></div>
+  <p class="tline">~0:00 chaos at random init · ~0:01-0:03 the corners rush into the window and the fit snaps on · after that, fine polish to MSE 0.003</p>
+  <div class="panels">
+    <div class="pcard"><p class="pk">left panel</p><h4>the function itself</h4>
+      <p>x runs -3 to 3. Black dashed is the target; YELLOW is the net's f(x); grey dots are the 400 noisy training points. Each coloured triangle on the axis marks one unit's corner, at exactly x = -b/g.</p><span class="watch">the triangles sliding sideways -- training moves WHERE each unit bends, not just how much</span></div>
+    <div class="pcard"><p class="pk">middle panel</p><h4>the 14 pieces, drawn apart</h4>
+      <p>Every curve is one unit's contribution w*relu(g*x + b), on its own y-scale because the pieces are far bigger than their sum -- they mostly cancel. The dot on each is its elbow, pinned to y = 0 always: relu of its own corner is zero.</p><span class="watch">steep opposed pairs forming -- two huge hinges whose difference is one small bump in the answer</span></div>
+    <div class="pcard"><p class="pk">right panel</p><h4>added on, one at a time</h4>
+      <p>The running total: it starts at the output bias c (the dotted line -- leave it out and nothing lands right), then adds piece 1, then 2... The final line must land exactly on the yellow curve, and does, to 4.4e-07.</p><span class="watch">early partial sums swinging wildly before the last pieces rein the total in</span></div>
+  </div>
+  <p>The one picture this whole project was chasing: the network's function as a plain curve, with the little activation functions that build it drawn individually. LEFT: the target (black dashed) and what the net computes (yellow); each triangle on the axis is one unit's corner. MIDDLE: the 14 pieces w&middot;relu(g&middot;x+b) drawn apart -- every elbow is pinned to y&nbsp;=&nbsp;0, because relu(g&middot;x+b) is exactly zero at its own corner. RIGHT: the same 14 added on one at a time, starting from the output bias, the running total walking to the answer.</p>
+  <p>Watch the corners migrate. A unit's corner sits at x&nbsp;=&nbsp;&minus;b/g and nowhere else, so the curve is straight pieces joined at 13 points -- a ReLU network computes a polyline, never a curve. The apparent smoothness at the end is 14 line segments cutting corners off a sine.</p>
+  <p class="lbl">measured, not asserted</p>
+  <pre>c + sum of the 14 hinges  vs  PyTorch's own forward:  4.4e-07
+the same sum with the output bias c left out:         0.43
+corners inside the window: 13  ->  14 straight pieces
+a wigglier target, 14 -> 28 units: max error only 0.40 -> 0.34
+                                   (the TARGET sets the floor)</pre>
+  <p class="made">hinge_movie.py</p>
+</section>
+<section>
+  <h2>The boundary that never moves</h2>
+  <p class="arch">2 inputs -> 32 -> ReLU -> 3 scores -- W2's three outputs ARE the answer</p>
+  <video id="v-score_movie" controls loop preload="metadata" poster="_score_movie.jpg"
+         src="score_movie.mp4"></video>
+  <div class="fsrow"><button class="fsbtn" data-v="v-score_movie">
+    &#x26F6;&nbsp; full screen</button></div>
+  <p class="tline">0:00 one blob at the origin, 26% accuracy · ~0:02 three arms formed, 92% · end 99.8%, two ringed stragglers left</p>
+  <div class="panels">
+    <div class="pcard"><p class="pk">left panel</p><h4>the input plane</h4>
+      <p>The three spiral arms, coloured by truth; the background shading is which class the net currently answers at each point. This is the conventional picture -- and the misleading one.</p><span class="watch">83.1% of the plane changing hands while the RIGHT panel's boundary never moves an inch</span></div>
+    <div class="pcard"><p class="pk">right panel</p><h4>score space -- the net's actual output</h4>
+      <p>Each training point drawn AT its own three class scores: axis 1 is 'score for class 1', and so on. The grey surface is where the top two scores tie -- pure argmax, built with NO weights, so it is identical in every frame. Black rings mark points currently on the wrong side. The slow rotation is only the camera.</p><span class="watch">the blob splitting into three arms, each racing out along its own axis -- 'make the right score big' is all training is</span></div>
+  </div>
+  <p>RIGHT: every training point plotted at its own three class scores -- axis 1 is 'score for class 1', and so on. The grey surface is where the top two scores tie. It is built from the rule argmax alone, takes no weights, and is therefore IDENTICAL in every frame: training never moves the decision boundary here. It moves the POINTS, across a boundary that was always there.</p>
+  <p>The cloud starts as one blob at the origin -- every score near zero, nothing decided -- and splits into three arms, each growing out along its own axis. 'Make the right score big' is literally the whole of training. Black rings mark points still on the wrong side; watch the last stragglers cross. LEFT: the same motion seen from the input plane, where the boundary appears to writhe -- which is why the input plane is a misleading place to try to understand learning.</p>
+  <p class="lbl">measured, not asserted</p>
+  <pre>input plane: 83.1% of the picture changed its winner
+score space: the boundary is argmax -- same surface, every frame
+             the points travelled 15.2 on average (box is 49 wide)
+final: 99.8% accuracy, 2 of 900 points on the wrong side</pre>
+  <p class="made">score_movie.py</p>
+</section>
+<section>
+  <h2>Both sides of one ReLU, in 3-D</h2>
+  <p class="arch">2 -> 32 -> ReLU -> 3 -> ReLU -> 6 -- the 3-wide hidden layer is the window</p>
+  <video id="v-relu_movie" controls loop preload="metadata" poster="_relu_movie.jpg"
+         src="relu_movie.mp4"></video>
+  <div class="fsrow"><button class="fsbtn" data-v="v-relu_movie">
+    &#x26F6;&nbsp; full screen</button></div>
+  <p class="tline">0:00 a genuine dot at the origin (the box is fixed, so growth is real, not rescaling) · arms unfold over ~0:03 · end: 99.6%, ReLU clamping 12% of coordinates</p>
+  <div class="panels">
+    <div class="pcard"><p class="pk">left panel</p><h4>the input plane</h4>
+      <p>Six spiral arms -- six on purpose: with two classes this hidden layer collapsed to a line and there was nothing 3-D to film. Shading is the net's current answer.</p><span class="watch">the curvy boundaries here being MADE by the folding in the other two panels -- the last matrix only cuts straight</span></div>
+    <div class="pcard"><p class="pk">middle panel</p><h4>W2's output, before the ReLU</h4>
+      <p>One 3-D point per training example: its three hidden coordinates. The grey planes are where each coordinate equals zero. Points live on BOTH sides of every plane.</p><span class="watch">how the six arms arrange themselves so that flat cuts in this space become spirals in the input plane</span></div>
+    <div class="pcard"><p class="pk">right panel</p><h4>the same points, after the ReLU</h4>
+      <p>Identical box, identical planes, the only change is the ReLU: nothing remains on the negative side of any plane. A point at (-0.4, 1.2, -0.9) is now AT (0, 1.2, 0), lying on the planes it crossed.</p><span class="watch">compare middle to right in a paused frame -- the difference is only 12% of coordinates, and that subtlety is honest</span></div>
+  </div>
+  <p>The 3-wide layer is the only hidden layer narrow enough to plot. MIDDLE: its values BEFORE the ReLU -- points anywhere, negatives allowed. RIGHT: the SAME cloud after, in the identical box, with the three zero-planes drawn through both. Everything on the negative side of a plane has been pressed flat onto it: a point at (-0.4, 1.2, -0.9) is now at (0, 1.2, 0), two of its three dimensions gone.</p>
+  <p>Six classes, not two, and that is a measurement, not taste: with two classes the layer collapsed to a line, because separating two things needs one effective dimension and there was no 3-D structure left to see. Six spiral arms cannot lie on a line. And the curvy boundaries in the left panel are made HERE: the same boundary points measured in both spaces are curved in the input plane but flat to 0.1&ndash;0.3% in this one -- the final matrix only ever makes straight cuts; the folding does the rest.</p>
+  <p class="lbl">measured, not asserted</p>
+  <pre>ReLU zeroes 12% of the 3 coordinates by the end
+boundary flatness, same points, two spaces:
+    in the 2-D input plane   0.33-0.45 of its own size (curved)
+    in the 3-wide space      0.001-0.003          (a flat plane)
+class adjacency: only 6 of 15 pairs ever touch -- a closed ring</pre>
+  <p class="made">relu_movie.py</p>
+</section>
+<section>
+  <h2>One SwiGLU block learning a boundary</h2>
+  <p class="arch">2 inputs -> one SwiGLU block, 32 hidden units -> 2 classes</p>
+  <video id="v-graph_nn" controls loop preload="metadata" poster="_graph_nn.jpg"
+         src="graph_nn.mp4"></video>
+  <div class="fsrow"><button class="fsbtn" data-v="v-graph_nn">
+    &#x26F6;&nbsp; full screen</button></div>
+  <p class="tline">a cliff of learning in the first seconds, then 3,000 epochs of grind -- 600 frames, one every 5 epochs, ~30 seconds</p>
+  <div class="panels">
+    <div class="pcard"><p class="pk">left panel</p><h4>the plane and the boundary</h4>
+      <p>Red and blue points (a 500-point sample of the 3,000), the TRUE three-harmonic boundary as black dashes, and YELLOW as what the network currently believes, with its confidence as the background fill.</p><span class="watch">yellow writhing toward black -- and where it never quite settles, the 2.1% it ends up missing</span></div>
+    <div class="pcard"><p class="pk">right panel</p><h4>the loss, on a log scale</h4>
+      <p>One dot per epoch, log-scaled so the early cliff and the late grind are both visible. The red marker is the frame you are watching on the left.</p><span class="watch">the spikes -- loss does NOT fall monotonically; the optimiser stumbles and recovers, and the yellow boundary twitches when it does</span></div>
+  </div>
+  <p>The long run: 600 frames, one every 5 epochs of 3,000, while a single gated block learns a three-harmonic sine boundary through 3,000 points. Yellow is what the network currently believes; the black dashed line is the truth it never gets to see directly. The right panel is the loss on a log scale, spikes and all.</p>
+  <p>Because the activation is SiLU-gated rather than ReLU, the learned boundary is genuinely curved -- compare the polyline fact in the first movie. Same arithmetic family, one smooth corner swapped in, and the geometry changes kind. Final accuracy 97.9%.</p>
+  <p class="lbl">measured, not asserted</p>
+  <pre>3,000 points, HIDDEN = 32, 600 frames over 3,000 epochs
+final accuracy 97.9%
+10.6 MB as a GIF -> 1.4 MB as this mp4, same frames</pre>
+  <p class="made">graph_nn.py  (converted from its GIF by gif_to_mp4.py)</p>
+</section>
+</main>
+<script>
+"use strict";
+/* the button asks THAT film for fullscreen; native controls keep their own
+   button too, but this one is impossible to miss */
+document.querySelectorAll(".fsbtn").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const v=document.getElementById(b.dataset.v);
+    if(!v) return;
+    const go = v.requestFullscreen || v.webkitRequestFullscreen
+            || v.webkitEnterFullscreen;      /* older Safari video-only API */
+    if(go) go.call(v);
+    if(v.paused) v.play();
+  });
+});
+</script>
+</body>
+</html>

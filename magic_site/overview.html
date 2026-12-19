@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview — slides 2 and 3</title>
+<style>
+  :root{--bg:#11141b;--panel:#181d27;--ink:#e8ecf4;--dim:#8e9bb3;
+        --line:#38445c;--hi:#ffcf4d}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body::-webkit-scrollbar{width:12px}
+  body::-webkit-scrollbar-track{background:#0c0f15}
+  body::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+       border:2px solid #0c0f15}
+  header{padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         position:sticky;top:0;background:rgba(15,18,26,.72);z-index:5;
+         backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10),0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;border-color:#dfa92e;font-weight:700;
+     background:linear-gradient(105deg,#f7e7b0,#ffcf4d 40%,#dfa92e 75%,#f7e7b0);
+     box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  main{max-width:960px;margin:0 auto;padding:28px 22px 90px}
+  .lead{color:var(--dim);margin:0 0 26px;max-width:72ch}
+  h2.sect{font-size:26px;margin:34px 0 14px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  ol.lines{margin:0;padding:0;list-style:none;counter-reset:n var(--start)}
+  ol.lines li{counter-increment:n;position:relative;margin:0 0 14px;
+        padding:14px 20px 14px 62px;border:1px solid #2d3850;border-radius:12px;
+        background:linear-gradient(180deg,#1b212d,#151a24)}
+  ol.lines li::before{content:counter(n);position:absolute;left:16px;top:13px;
+        width:30px;height:30px;border-radius:50%;display:flex;
+        align-items:center;justify-content:center;
+        font:700 14px/1 ui-monospace,monospace;color:#241c04;
+        border:1px solid #dfa92e;
+        background:linear-gradient(105deg,#f7e7b0,#ffcf4d 45%,#dfa92e)}
+  ol.lines .txt{margin:0 0 8px;font-size:16px;color:var(--ink)}
+  ol.lines .links{display:flex;gap:8px;flex-wrap:wrap}
+  ol.lines .links a{color:var(--dim);text-decoration:none;font-size:13px;
+        border:1px solid var(--line);border-radius:12px;padding:3px 11px}
+  ol.lines .links a:hover{color:var(--hi);border-color:var(--hi)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Overview — slides 2 and 3</h1>
+  <div class="sub">the running order, word for word from
+    llm_presentation.pptx (read at build time)</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html" class="on">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<main>
+  <p class="lead">Slides 2 and 3 of the deck, as written. Each line links to
+  the part of this site where it happens.</p>
+
+  <h2 class="sect">Slide 2</h2>
+  <ol class="lines" style="--start:0">
+    <li><p class="txt">Title, website. Using networks to use AI.</p><div class="links"><a href="index.html">the site map &rarr;</a></div></li>
+    <li><p class="txt">Why do a scaled down (not simplified version by hand).</p><div class="links"><a href="handwritten.html">the napkin itself &rarr;</a><a href="slides.html">slides &rarr;</a></div></li>
+    <li><p class="txt">Watching 4k driving and walking tours on Youtube.</p><div class="links"><a href="world.html">walk the generated city &rarr;</a></div></li>
+    <li><p class="txt">Note: origins (matrix multiplication before civil war).</p><div class="links"><a href="slides.html">slides &rarr;</a></div></li>
+    <li><p class="txt">MLP: Simple MLP on paper.  RELU and creating a parametric composite function</p><div class="links"><a href="handwritten.html#h0074">MLP sheets &rarr;</a><a href="mlp.html">MLP room &rarr;</a></div></li>
+    <li><p class="txt">Video in movies node that simulates the graphs of how RELU forms a function. Go through the movies node, include explaining SWIGLU (from sigmoid)</p><div class="links"><a href="movies.html">movies &rarr;</a></div></li>
+    <li><p class="txt">Simple MLP program running (digits_nn.py), MLP in code node.venv/bin/python digits_nn.py &gt; a.txt (with inference matrices predicting 7 correctly)</p><div class="links"><a href="code.html#digits_nn">digits_nn.py &rarr;</a></div></li>
+    <li><p class="txt">Recap: go through MLP node.</p><div class="links"><a href="mlp.html">MLP room &rarr;</a></div></li>
+    <li><p class="txt">CNN:</p><div class="links"><a href="cnn.html">CNN room &rarr;</a></div></li>
+  </ol>
+
+  <h2 class="sect">Slide 3</h2>
+  <ol class="lines" style="--start:9">
+    <li><p class="txt">CNN walkthrough of filters, pooling, etc. Example real filters (actually filters train), in CNN node. Filters train.</p><div class="links"><a href="cnn.html">CNN room &rarr;</a><a href="handwritten.html#h0046">CNN sheets &rarr;</a></div></li>
+    <li><p class="txt">Example program, cats_nn.py</p><div class="links"><a href="code.html#cats_nn">cats_nn.py &rarr;</a></div></li>
+    <li><p class="txt">Self-attention network, self-attention driving all sophisticated modern AI Q dot product Kt causal mask softmax.</p><div class="links"><a href="attention.html">self-attention room &rarr;</a></div></li>
+    <li><p class="txt">Doing on paper.</p><div class="links"><a href="handwritten.html#h0059">LLM forward pass sheets &rarr;</a></div></li>
+    <li><p class="txt">Reward model.</p><div class="links"><a href="rl.html">RL room &rarr;</a><a href="handwritten.html#h0049">reward model sheet &rarr;</a></div></li>
+    <li><p class="txt">Examples, Stuttgart LLM.  Attempt to create world osm files. Bach self-attention.  Look at the Bach self-attention program, music_llm.py for code</p><div class="links"><a href="music.html">music &rarr;</a><a href="world.html">world &rarr;</a><a href="code.html#music_llm">music_llm.py &rarr;</a></div></li>
+    <li><p class="txt">Attempt to write without libraries. my_llm2.py</p><div class="links"><a href="code.html#my_llm2">my_llm2.py &rarr;</a></div></li>
+    <li><p class="txt">Jax for Claude</p><div class="links"></div></li>
+    <li><p class="txt">Agentic program is just a procedural wrapper of an LLM model.</p><div class="links"><a href="agentic.html">agentic room &rarr;</a><a href="code.html#agent_loop">agent_loop.py &rarr;</a></div></li>
+    <li><p class="txt">Different parts of largely Claude Fable written web site.</p><div class="links"><a href="index.html">the site map &rarr;</a></div></li>
+    <li><p class="txt">For code add presentation comments like order of explanation.</p><div class="links"><a href="code.html">code &rarr;</a></div></li>
+  </ol>
+</main>
+</body>
+</html>

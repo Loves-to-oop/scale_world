@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slides — the talk itself</title>
+<style>
+  :root{--bg:#11141b;--panel:#181d27;--ink:#e8ecf4;--dim:#8e9bb3;
+        --line:#38445c;--hi:#ffcf4d}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body::-webkit-scrollbar{width:12px}
+  body::-webkit-scrollbar-track{background:#0c0f15}
+  body::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+       border:2px solid #0c0f15}
+  header{padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         position:sticky;top:0;background:rgba(15,18,26,.72);z-index:5;
+         backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10),0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;border-color:#dfa92e;font-weight:700;
+     background:linear-gradient(105deg,#f7e7b0,#ffcf4d 40%,#dfa92e 75%,#f7e7b0);
+     box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  main{max-width:1060px;margin:0 auto;padding:26px 22px 90px}
+  .lead{color:var(--dim);margin:0 0 28px;max-width:72ch}
+  .slide{border:1px solid #2d3850;border-radius:16px;
+         background:linear-gradient(180deg,#1b212d,#151a24);
+         padding:30px 34px;margin:0 0 26px;scroll-margin-top:76px;
+         box-shadow:0 14px 34px rgba(0,0,0,.38)}
+  .kick{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+        color:#a58a3d;margin:0 0 10px}
+  .kick::before{content:"\2726\2002";color:var(--hi)}
+  .slide h2{margin:0 0 14px;font-size:28px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .slide ul{margin:0;padding-left:22px}
+  .slide li{margin:0 0 10px;max-width:70ch}
+  .slide .why{color:var(--dim);margin:0 0 16px;max-width:70ch}
+  .duo{display:flex;gap:26px;align-items:flex-start}
+  .duo .txt{flex:1 1 auto;min-width:0}
+  .duo img{flex:0 0 300px;width:300px;border-radius:10px;margin-top:4px;
+       border:1px solid #3a4661;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .title-slide{text-align:center;padding:74px 30px}
+  .title-slide h2{font-size:52px;margin:0 0 8px;letter-spacing:.3px;
+     background:linear-gradient(105deg,#f7e7b0 0%,#ffcf4d 38%,#dfa92e 72%,#f7e7b0 100%);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .title-slide .t2{font-size:22px;color:var(--hi);margin:0 0 22px}
+  .title-slide .by{color:var(--dim)}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+  @media (max-width:900px){ .duo{flex-direction:column}
+    .duo img{width:100%;flex-basis:auto} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Slides — the talk itself</h1>
+  <div class="sub">the twelve slides that carry it, out of 151 in the deck
+    &nbsp;&middot;&nbsp; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move by slide</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html" class="on">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<main>
+  <p class="lead">The working deck is 151 slides of raw notes. These are the
+  ones the talk stands on: the plan, the method, and the six-slide summary
+  that walks one whole layer forward and the gradients back — each summary
+  keeping its photograph from the deck. Everything they describe can be
+  clicked through, step by step, on the other pages of this site.</p>
+<section class="slide title-slide"><h2>From Magic to Mechanics</h2><div class="t2">Demystifying AI on a Napkin</div><div class="by">Scott Fraundorf</div></section>
+<section class="slide"><p class="kick">slide 2 of the deck</p><h2>What I want to cover</h2><p class="why">The deck's second slide -- the plan for the whole talk.</p><ul><li>A simple neural net (MLP) on paper, with the backward pass and AdamW</li><li>A convolutional neural network on paper, with a simple filter</li><li>An LLM forward pass, on paper</li><li>Reinforcement learning on paper (a reward-model LLM)</li><li>An LLM built with only math libraries -- numpy, my_llm2.py</li><li>A PyTorch LLM -- chat_llm.py</li><li>An agentic program around an LLM</li><li>How to design a neural net: the input, the output classifier, and what constitutes the loss</li><li>Attention, and many layers, for complexity</li><li>Possible self-attention use cases</li><li>Residual addition and how it creates complex functions</li></ul></section>
+<section class="slide"><p class="kick">slide 137 of the deck</p><h2>Napkin LLM — the method</h2><p class="why">Learn LLMs the way you learn algorithms: by hand, at small scale.</p><ul><li>Like tracing a 5-element merge sort on paper</li><li>Simplified in scale, not in concept</li><li>Simulate the math visually, step by step</li><li>Then connect it to real code (PyTorch, TensorFlow)</li><li>Practical habits: .md notes, iterative experiments</li></ul></section>
+<section class="slide"><p class="kick">slide 77 of the deck</p><h2>The best way I found to learn</h2><ul><li>For the math of an LLM: have the model write instructions down the left side of a spreadsheet, with scaled-down matrices for the step of interest -- then do every cell by hand</li><li>For programming, the same approach: ask for comments in a file that give directions, but do the coding myself</li></ul></section>
+<section class="slide"><p class="kick">slide 138 of the deck</p><h2>Historical automation</h2><p class="why">Are LLMs a new category, or the next step in a long line? Analogy: the combustion engine, not Commander Data.</p><ul><li>Querns and metallurgy</li><li>Writing</li><li>Water-powered mills and aqueducts</li><li>The camshaft revolution</li><li>Combustion engines</li><li>Computers</li><li>Neural nets and LLMs</li></ul></section>
+<section class="slide"><p class="kick">slide 110 of the deck</p><h2>Summary 1 — tokens and their vectors</h2><div class="duo"><div class="txt"><ul><li>The vocabulary is tokens -- which may be words, punctuation, even non-printable characters.</li><li>Each token is represented by a vector. The vectors form a matrix: rows are tokens, columns are features (pedagogically, things like grammar).</li><li>As training goes along the text, a context window moves, holding the vectors of the tokens inside it.</li><li>The first operation in each layer is root-mean-square norm: every token vector is scaled to the same length from the origin. Direction is unchanged.</li><li>The vectors themselves are learned -- back propagation updates them along with everything else.</li></ul></div><img src="_slide_tokens.jpg" alt=""></div></section>
+<section class="slide"><p class="kick">slide 111 of the deck</p><h2>Summary 2 — Q, K, V, heads and RoPE</h2><div class="duo"><div class="txt"><ul><li>After RMSNorm, multiply X by W_Q, W_K and W_V. Each of these reads ALL the features of every token, not a slice of them.</li><li>The W matrices start out random; training modifies them through back propagation.</li><li>The results -- Q, K and V -- are split into n heads by columns. The split happens on the OUTPUT, after the multiply, not on the input before it.</li><li>RoPE is then applied to Q and K, never to V. It rotates each token's vector around the origin, token n by n×theta. RoPE is how word order gets in.</li></ul></div><img src="_slide_qkv.jpg" alt=""></div></section>
+<section class="slide"><p class="kick">slide 112 of the deck</p><h2>Summary 3 — attention</h2><div class="duo"><div class="txt"><ul><li>Rotating by position makes where a token sits matter, and makes the score between two tokens depend on how far apart they are.</li><li>Then Q times the transpose of K: tokens on both sides. For each row, the intersecting column is how much that token pays attention to the other.</li><li>Divide every cell by the square root of the HEAD dimension -- features divided by heads -- not of the full feature count.</li><li>A causal mask blocks each token from seeing tokens after it. This is what lets every position in the window train at the same time.</li><li>Then softmax: probabilities between 0 and 1, with the differences amplified.</li></ul></div><img src="_slide_attention.jpg" alt=""></div></section>
+<section class="slide"><p class="kick">slide 113 of the deck</p><h2>Summary 4 — values, W_O and the residual</h2><div class="duo"><div class="txt"><ul><li>After softmax, multiply by V -- that is the attention result.</li><li>The heads are concatenated, simply put side by side.</li><li>Multiply by W_O.</li><li>Add this layer's INPUT back onto the result: the residual connection.</li><li>RMSNorm again. That is the first half of one layer; the feed-forward is the second half.</li></ul></div><img src="_slide_residual.jpg" alt=""></div></section>
+<section class="slide"><p class="kick">slide 114 of the deck</p><h2>Summary 5 — the feed-forward half</h2><div class="duo"><div class="txt"><ul><li>Multiply by W1 to expand the features.</li><li>The activation. The spreadsheet uses exact GELU; current models use SwiGLU; ReLU is the older choice.</li><li>Multiply by W2 to contract back, and add to pre-W1: another residual. Then RMSNorm.</li><li>Attention plus feed-forward together are ONE layer -- and the whole pattern repeats. Twice in the spreadsheet, 96 times in GPT-3.</li><li>Only AFTER every layer: a final RMSNorm, then W_vocab, whose columns are the whole dictionary. Softmax gives the next-word probabilities.</li></ul></div><img src="_slide_ffn.jpg" alt=""></div></section>
+<section class="slide"><p class="kick">slide 115 of the deck</p><h2>Summary 6 — back propagation</h2><div class="duo"><div class="txt"><ul><li>Derived from the calculus chain rule, but in practice it is just matrix multiplications.</li><li>Start from the loss: take the softmax probabilities, subtract 1 from the correct word's cell in each row, divide by the number of tokens in the window.</li><li>Then at every matrix, working backwards, exactly two multiplications: UPDATE = (what went in)ᵀ × (blame on what came out), and HAND BACK = (blame on what came out) × (the matrix)ᵀ.</li><li>Apply it: new weights = old weights − learning rate × UPDATE.</li><li>Additions pass blame through unchanged; RMSNorm needs its own two-part formula. One pass updates every W matrix and the token vectors too.</li></ul></div><img src="_slide_backprop.jpg" alt=""></div></section>
+<section class="slide"><p class="kick">slide 116 of the deck</p><h2>Tensor parallelization</h2><div class="duo"><div class="txt"><ul><li>Break the problem down by tensors -- all of the math is exactly what was just described.</li><li>You can divide the matrices by columns, do the multiplications separately, then recombine and get the same answers. That is a property of linear algebra, and it is why the whole thing spreads across thousands of chips.</li></ul></div><img src="_slide_parallel.jpg" alt=""></div></section>
+</main>
+<script>
+"use strict";
+const cards=[...document.querySelectorAll(".slide")];
+let at=0;
+addEventListener("keydown",e=>{
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return;
+  e.preventDefault();
+  at=Math.max(0,Math.min(cards.length-1,at+(e.key==="ArrowRight"?1:-1)));
+  cards[at].scrollIntoView({behavior:"smooth",block:"start"});
+});
+</script>
+</body>
+</html>

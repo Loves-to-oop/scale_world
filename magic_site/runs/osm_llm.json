@@ -1,0 +1,1 @@
+{"cmd": ".venv/bin/python osm_llm.py", "stdin": null, "date": "2026-10-02", "seconds": 6.9, "exit": 0, "restored": ["world.osm"], "lines": 28}

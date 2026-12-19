@@ -1,0 +1,1 @@
+{"cmd": ".venv/bin/python my_llm2.py", "stdin": null, "date": "2026-10-02", "seconds": 32.9, "exit": 0, "restored": ["swiglu_trained.png"], "lines": 717006}

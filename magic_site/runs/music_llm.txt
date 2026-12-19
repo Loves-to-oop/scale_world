@@ -1,0 +1,11 @@
+  wrote music_out.mid:  120 chords, 60 quarter-notes long, 4 voices
+    Soprano     C4 to F5   (60 notes, 8 distinct pitches)
+    Alto        G3 to B4   (63 notes, 9 distinct pitches)
+    Tenor       E3 to A4   (64 notes, 10 distinct pitches)
+    Bass        C2 to E4   (76 notes, 18 distinct pitches)
+
+  the first 8 chords (soprano at the top):
+    Soprano      72     H    76     H    74     H    72     H
+    Alto         67     H    67    69    71     H    64     H
+    Tenor        64     H    60     H    59     H    64     H
+    Bass         48     H    52    53    55     H    57     H

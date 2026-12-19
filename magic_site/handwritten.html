@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Handwritten — the napkin itself</title>
+<style>
+  :root{--bg:#11141b;--panel:#181d27;--ink:#e8ecf4;--dim:#8e9bb3;
+        --line:#38445c;--hi:#ffcf4d}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body::-webkit-scrollbar{width:12px}
+  body::-webkit-scrollbar-track{background:#0c0f15}
+  body::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+       border:2px solid #0c0f15}
+  header{padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         position:sticky;top:0;background:rgba(15,18,26,.72);z-index:5;
+         backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10),0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;border-color:#dfa92e;font-weight:700;
+     background:linear-gradient(105deg,#f7e7b0,#ffcf4d 40%,#dfa92e 75%,#f7e7b0);
+     box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  main{max-width:980px;margin:0 auto;padding:26px 22px 90px}
+  .lead{color:var(--dim);margin:0 0 28px;max-width:72ch}
+  section{border:1px solid #2d3850;border-radius:16px;
+          background:linear-gradient(180deg,#1b212d,#151a24);
+          padding:24px 26px;margin:0 0 28px;scroll-margin-top:76px;
+          box-shadow:0 14px 34px rgba(0,0,0,.38)}
+  .kick{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+        color:#a58a3d;margin:0 0 10px}
+  .kick::before{content:"\2726\2002";color:var(--hi)}
+  section h2{margin:0 0 12px;font-size:25px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .duo{display:flex;gap:24px;align-items:flex-start}
+  .duo img{flex:0 0 46%;width:46%;border-radius:10px;cursor:zoom-in;
+       background:#fdfaf2;padding:8px;border:1px solid #c8a028;
+       box-shadow:0 0 0 4px #fdfaf2, 0 0 0 5px #3a4661,
+                  0 16px 38px rgba(0,0,0,.5)}
+  .duo .txt{flex:1 1 auto;min-width:0}
+  .duo p{margin:0 0 14px;max-width:64ch}
+  .hd{display:grid;gap:10px;margin:14px 0 14px;
+      grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+  .hcard{border:1px solid #2d3850;border-radius:10px;padding:12px 14px;
+      background:linear-gradient(180deg,#171d29,#131822);
+      box-shadow:0 8px 20px rgba(0,0,0,.28)}
+  .hcard .hk{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+      color:#a58a3d;margin:0 0 7px}
+  .hcard .hk::before{content:"\2726\2002";color:var(--hi)}
+  .hcard p{margin:0;font-size:13.5px;line-height:1.55;color:#c6cede;
+      max-width:none}
+  .hcard p.mono{font-family:ui-monospace,Menlo,Consolas,monospace;
+      font-size:12.5px;color:#e8dfc0;white-space:pre-wrap}
+  section.intro{border-color:#6b5a26}
+  .steps{margin:0 0 16px;padding-left:22px;max-width:92ch}
+  .steps li{margin:0 0 10px;line-height:1.6}
+  .steps b{color:var(--hi);font-weight:600}
+  .see{display:inline-block;color:var(--dim);text-decoration:none;
+       border:1px solid var(--line);border-radius:12px;padding:4px 12px;
+       font-size:13px}
+  .see:hover{color:var(--hi);border-color:var(--hi)}
+  #lightbox{position:fixed;inset:0;background:rgba(6,8,12,.94);z-index:50;
+            display:none;overflow:auto;cursor:zoom-out;padding:24px}
+  #lightbox.on{display:block}
+  #lightbox::-webkit-scrollbar{width:12px}
+  #lightbox::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px}
+  #lightbox img{display:block;margin:0 auto;background:#fdfaf2;padding:16px;
+                border-radius:6px;max-width:1100px;width:92%;
+                border:1px solid #c8a028;
+                box-shadow:0 0 0 8px #fdfaf2, 0 0 0 9px #3a4661,
+                           0 30px 80px rgba(0,0,0,.7)}
+  .tip{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;
+       color:#8e9bb3;font-size:13px}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+  @media (max-width:900px){ .duo{flex-direction:column}
+    .duo img{width:100%;flex-basis:auto} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Handwritten — the napkin itself</h1>
+  <div class="sub">31 pages of marker and ink, in pipeline order
+    &nbsp;&middot;&nbsp; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move by page
+    &nbsp;&middot;&nbsp; click a page to enlarge</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html" class="on">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<main>
+  <p class="lead">Everything else on this site is computed. This page is the
+  method: the same arithmetic done where it proves you understand it &mdash;
+  on paper, with a marker, no machine checking anything. Each photograph is
+  labelled with the step it simulates and linked to the page where the same
+  numbers run live. The order of these pages lives in one list at the top of
+  <code>handwritten_page.py</code>; move a line and rebuild to reorder.</p>
+<section id="h0074">
+  <p class="kick">page 1 of 31 &middot; IMG_0074</p>
+  <h2>The MLP, forward</h2>
+  <div class="duo">
+    <img src="_hand_0074.jpg" alt="The MLP, forward, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The talk plan's first item, begun: a little data grid, the dot products worked in full -- (1&middot;1)+(2&middot;3)+(3&middot;5)+(4&middot;7) -- W1 producing [50, 60], ReLU cutting it to [0, 60], and an approved/denied framing so the numbers mean something.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">z1 = x @ W1        h = ReLU(z1)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The only place inputs mix, then the nonlinearity -- without ReLU the two matrices collapse into one and the net can only draw straight lines.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>(1*1)+(2*3)+(3*5)+(4*7) = 1+6+15+28 = 50, the sheet&#x27;s own 50.</p></div>
+      </div>
+      <a class="see" href="mlp.html?n=z1">see the same step computed &rarr; mlp</a>
+    </div>
+  </div>
+</section>
+<section id="h0075">
+  <p class="kick">page 2 of 31 &middot; IMG_0075</p>
+  <h2>The MLP read-out: W2, then softmax</h2>
+  <div class="duo">
+    <img src="_hand_0075.jpg" alt="The MLP read-out: W2, then softmax, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The hidden [0, 60] through W2 = [1 2 / 3 4], worked as (0&middot;1)+(60&middot;3) = 180 and (0&middot;2)+(60&middot;4) = 240 -- and then the softmax runs head-first into e^180 and e^240, the same overflow that teaches why you subtract the max.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">z2 = h @ W2        p = softmax(z2)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The read-out: hidden activity becomes one score per class. The sheet collides with e^240 -- which is WHY real softmax subtracts the max first.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>(0*1)+(60*3) = 180 and (0*2)+(60*4) = 240; e^(180-240) = e^-60 ~ 9e-27, so p ~ [0, 1].</p></div>
+      </div>
+      <a class="see" href="mlp.html?n=soft">see the same step computed &rarr; mlp</a>
+    </div>
+  </div>
+</section>
+<section id="h0076">
+  <p class="kick">page 3 of 31 &middot; IMG_0076</p>
+  <h2>Backward: loss &times; W2&#7488;, and the ReLU derivative</h2>
+  <div class="duo">
+    <img src="_hand_0076.jpg" alt="Backward: loss &times; W2&#7488;, and the ReLU derivative, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The loss vector [1, -1] handed back through W2 transposed ([1 3 / 2 4], worked), the hidden-neuron errors appearing, and the ReLU derivative written as a rule -- negative &times; 0, positive &times; 1 -- gating the blame to [0, -1].</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">dh = dloss @ W2^T   gated: dz1 = dh where z1&gt;0, else 0</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Hand-back rule number two, then ReLU&#x27;s derivative acting as a gate -- a unit that was silent forward learns nothing backward.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>(1*1)+(-1*2) = -1 for the first hidden error; the gate turns [-1, -1] into [0, -1].</p></div>
+      </div>
+      <a class="see" href="backward.html?n=matback">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0077">
+  <p class="kick">page 4 of 31 &middot; IMG_0077</p>
+  <h2>The backward recipe, in his own words</h2>
+  <div class="duo">
+    <img src="_hand_0077.jpg" alt="The backward recipe, in his own words, handwritten" loading="lazy">
+    <div class="txt">
+      <p>One page, no numbers, the whole algorithm: LOSS &times; W2&#7488; = hidden unit error; ReLU derivative of that = activated ReLU error; output multiplied by the transpose = W1 adjust. The two rules of the backward page, restated from memory -- which is the test.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">update = in^T x blame     hand back = blame x W^T</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The two rules that cover every matrix in every network on this site, restated from memory -- no numbers, which is the test.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>Say them without looking, then check against the backward page.</p></div>
+      </div>
+      <a class="see" href="backward.html?n=rules">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0078">
+  <p class="kick">page 5 of 31 &middot; IMG_0078</p>
+  <h2>AdamW: the ingredients</h2>
+  <div class="duo">
+    <img src="_hand_0078.jpg" alt="AdamW: the ingredients, handwritten" loading="lazy">
+    <div class="txt">
+      <p>'Set beforehand': learning rate 0.01, beta1 0.9, beta2 0.999, weight decay 0.01 -- then the gradient assembled: hidden unit error, ReLU error, and the loss-vector-times-hidden-activation outer product giving (-50, 60). Everything the optimiser needs, on one sheet.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">dW1 = x^T x blame   (lr=.01, b1=.9, b2=.999, wd=.01 set beforehand)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>AdamW never sees the loss -- only gradients. Everything else it needs is chosen before training starts.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>loss vector times hidden activation gives the sheet&#x27;s (-50, 60) outer product.</p></div>
+      </div>
+      <a class="see" href="mlp.html?n=dW2">see the same step computed &rarr; mlp</a>
+    </div>
+  </div>
+</section>
+<section id="h0079">
+  <p class="kick">page 6 of 31 &middot; IMG_0079</p>
+  <h2>AdamW: momentum and variance, from zero</h2>
+  <div class="duo">
+    <img src="_hand_0079.jpg" alt="AdamW: momentum and variance, from zero, handwritten" loading="lazy">
+    <div class="txt">
+      <p>First step, so momentum = 0 and variance = 0; then momentum_new = 0.9 &times; m_old + 0.1 &times; the raw adjustment, and variance_new = .999 &times; v_old + .001 &times; its square -- 'use this to calculate how to adjust cell'. The two running averages, born.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">momentum        m &lt;- b1*m + (1-b1)*g        (b1 = 0.9)
+variance        v &lt;- b2*v + (1-b2)*g^2      (b2 = 0.999)
+momentum bias   mhat = m / (1 - b1^t)
+variance bias   vhat = v / (1 - b2^t)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Two running averages per weight -- m remembers WHICH WAY the gradients have pointed, v remembers HOW BIG they have been, sign ignored. Both start at zero, so early values are biased small; dividing by (1 - b^t) undoes exactly that, hugely at t=1, not at all by t=1000.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>First step with g=1: m = 0.1 and v = 0.001 -- then mhat = 0.1/(1-0.9) = 1 and vhat = 0.001/(1-0.999) = 1. The corrections rescue the start-at-zero values to full size.</p></div>
+      </div>
+      <a class="see" href="backward.html?n=mv">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0080">
+  <p class="kick">page 7 of 31 &middot; IMG_0080</p>
+  <h2>AdamW: the step itself</h2>
+  <div class="duo">
+    <img src="_hand_0080.jpg" alt="AdamW: the step itself, handwritten" loading="lazy">
+    <div class="txt">
+      <p>W2, its adjustment, and W2_new side by side: m_new = 0.9&middot;0 + 0.1&middot;1 = 0.1, v_new = .999&middot;0 + .001&middot;1 = 0.001, then the update 0.01 &middot; 0.1/&radic;0.001 with the 10&#8315;&#8312; guard and the (1 - lr &times; decay) factor multiplying the old weight. The whole optimiser in one worked cell.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">new weight   w &lt;- w*(1 - lr*wd)
+                  - lr * mhat/(sqrt(vhat) + eps)
+with mhat = m/(1-b1^t),  vhat = v/(1-b2^t),  eps = 1e-8</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The step, complete: decoupled decay shrinks the weight first (the W in AdamW), then the bias-corrected direction over the bias-corrected size moves it. eps guards the divide; lr scales the whole move.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>The sheet uses RAW m and v: 0.1/sqrt(0.001) = 3.162, step 0.032. WITH the corrections, mhat = vhat = 1, so the step is 0.01*1/(1+eps) = 0.010 -- the uncorrected first step is 3.16x too large, which is precisely why bias correction exists.</p></div>
+      </div>
+      <a class="see" href="backward.html?n=step">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0059">
+  <p class="kick">page 8 of 31 &middot; IMG_0059</p>
+  <h2>Tokens, embeddings, and the first RMSNorm</h2>
+  <div class="duo">
+    <img src="_hand_0059.jpg" alt="Tokens, embeddings, and the first RMSNorm, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The napkin begins: 'cat' and 'dog' as embedding rows, plotted as points; the row [5,6] squared and summed (25+30 = 55, over 2, root 27.5) for the norm; and W_Q, W_K, W_V waiting on the right to make Q, K and V. The attention page's first four nodes, in marker.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">x = E[ids]          rms = sqrt(mean(x^2))</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Tokens become vectors by lookup, and RMSNorm rescales each row to unit size before anything else happens -- direction kept, length standardised.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>rms([3,4]) = sqrt((9+16)/2) = sqrt(12.5) = 3.54.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=E">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0060">
+  <p class="kick">page 9 of 31 &middot; IMG_0060</p>
+  <h2>RoPE's frequencies</h2>
+  <div class="duo">
+    <img src="_hand_0060.jpg" alt="RoPE's frequencies, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The rule that gives every feature pair its own rotation speed: theta_i = 1/10000^(2i/d), with d the dimension of the head. Slow dials and fast dials, before any rotating happens.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">theta_i = 1 / 10000^(2i/d)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Each feature pair gets its own rotation speed -- fast dials for local order, slow dials for long range.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>i=0 always gives theta = 1/10000^0 = 1, the fastest dial.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=ropetab">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0064">
+  <p class="kick">page 10 of 31 &middot; IMG_0064</p>
+  <h2>RoPE, applied</h2>
+  <div class="duo">
+    <img src="_hand_0064.jpg" alt="RoPE, applied, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The frequency worked for i=0, d=2 (0.1 per position, and 0.717 makes an appearance), then the rotation itself: cos(1)&middot;6 - sin(1)&middot;3 and sin(1)&middot;6 + cos(1)&middot;3, turning the row [6,3] one radian because it sits at position 1 -- with a note asking why not just write the position in as a number, which is exactly the right question.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">x&#x27; = x cos - y sin      y&#x27; = x sin + y cos</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Position enters by turning each pair through position x theta -- nothing appended, the same numbers rotated.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>cos(1)*6 - sin(1)*3 = 3.242 - 2.524 = 0.717 -- the sheet&#x27;s 0.717.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=ropeq">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0047">
+  <p class="kick">page 11 of 31 &middot; IMG_0047</p>
+  <h2>RoPE, as geometry</h2>
+  <div class="duo">
+    <img src="_hand_0047.jpg" alt="RoPE, as geometry, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The same rotation drawn instead of computed: [3,4] on a unit-circle sketch, positions 0 and 1, and the rotated coordinates cos(1)&middot;3 - sin(1)&middot;4 and sin(1)&middot;3 + cos(1)&middot;4 circled at the bottom. Nothing is appended; the same vector turns.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">same rotation, drawn on the unit circle</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The geometric view of the previous sheet: the vector turns, its length does not change.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>3^2 + 4^2 = 25 before the turn and after -- rotations preserve length.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=ropeq">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0061">
+  <p class="kick">page 12 of 31 &middot; IMG_0061</p>
+  <h2>Heads, Q&middot;K&#7488;, the mask, softmax</h2>
+  <div class="duo">
+    <img src="_hand_0061.jpg" alt="Heads, Q&middot;K&#7488;, the mask, softmax, handwritten" loading="lazy">
+    <div class="txt">
+      <p>Q split into heads for cat and dog, K transposed, the score matrix worked cell by cell -- (17&middot;6)+(3&middot;3) style -- then the causal mask and softmax as e-to-the-scores divided by their sum. The whole middle of attention on one sheet.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">scores = Q @ K^T    then mask, then softmax rows</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Every token&#x27;s question against every token&#x27;s offer -- the one matrix where tokens meet -- then the future blocked and rows made to sum to 1.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>(17*6)+(3*3) = 102+9 = 111, the sheet&#x27;s own top-left cell.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=dot">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0062">
+  <p class="kick">page 13 of 31 &middot; IMG_0062</p>
+  <h2>@V, W_output, and the residual</h2>
+  <div class="duo">
+    <img src="_hand_0062.jpg" alt="@V, W_output, and the residual, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The attention result times the values, then W_output, then the page's quiet star: RESIDUAL ADDITION -- the block's input [3 2 / 2 4] added back on, with the note that the result would otherwise have 'much the matrices should change'. Then RMSNorm again (55/2, root 27.5).</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">x = x + attention_out    (then RMSNorm again)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The residual: the block EDITS the stream instead of replacing it, so gradients always have a clean path back.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>Elementwise add -- [3,2]+[24,36] = [27,38], matching the sheet&#x27;s row.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=res1">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0063">
+  <p class="kick">page 14 of 31 &middot; IMG_0063</p>
+  <h2>SwiGLU: W_gate, W_up, W_down</h2>
+  <div class="duo">
+    <img src="_hand_0063.jpg" alt="SwiGLU: W_gate, W_up, W_down, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The feed-forward half: x [1 2 / 3 4], a W_gate annotated 'between 0 and 1', W_up, and W_down bringing it back to width. The gated multiply that a single matrix cannot do, laid out as three matrices waiting to be used.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">out = ( silu(h@W_gate) * (h@W_up) ) @ W_down</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Three matrices, one elementwise multiply: one side decides how much, the other decides what -- the thing a single matrix cannot do.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>The * is elementwise: two (1,2) vectors give a (1,2) vector, not a matmul.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=W_gate">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0053">
+  <p class="kick">page 15 of 31 &middot; IMG_0053</p>
+  <h2>RMSNorm into a matrix, at 2 wide</h2>
+  <div class="duo">
+    <img src="_hand_0053.jpg" alt="RMSNorm into a matrix, at 2 wide, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The cleanest single walkthrough: x = [4, 2], squares summed to 20, over 2, root 10 = 3.16, x_norm = [1.26, 0.63]; then a [1 2 / 3 4] weight matrix gives [3.15, 5.04], with ReLU noted below. One norm and one matrix, no clutter.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">x_norm = x / sqrt(mean(x^2) + eps)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>RMSNorm at its cleanest: one row, one norm, one matrix. No mean subtraction -- that is the difference from LayerNorm.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>sqrt((16+4)/2) = sqrt(10) = 3.162, and 4/3.162 = 1.26 -- the sheet&#x27;s 1.26.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=rms1">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0065">
+  <p class="kick">page 16 of 31 &middot; IMG_0065</p>
+  <h2>The read-out: RMSNorm, then W_vocab</h2>
+  <div class="duo">
+    <img src="_hand_0065.jpg" alt="The read-out: RMSNorm, then W_vocab, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The end of the forward pass in one line -- 'RMSNorm, softmax, x W_vocab (transpose of embedding)' -- with the rotation matrix [cos sin / -sin cos] noted alongside. The tied unembedding, in pen.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">logits = x_final @ E^T</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The read-out reuses the embedding table transposed -- tied weights, the same numbers in and out.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>E is (vocab, d); E^T is (d, vocab); a d-wide row in, one score per word out.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=unembed">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0069">
+  <p class="kick">page 17 of 31 &middot; IMG_0069</p>
+  <h2>Temperature, dividing the logits</h2>
+  <div class="duo">
+    <img src="_hand_0069.jpg" alt="Temperature, dividing the logits, handwritten" loading="lazy">
+    <div class="txt">
+      <p>Three candidate words -- The, A, It -- score [6, 4, 2], and temperature 3 divides them to [2, 1.3, 0.6] before the softmax: e-squared over e&sup2;+e&sup1;&middot;&sup3;+e&#8310;&#8901;&#8310; worked as 7.38/12.8, 3.69/12.8, 1.8/12.8, landing on roughly [0.57, 0.29, 0.14]. Hotter temperature, flatter dice -- computed, not asserted.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">p = softmax(logits / T)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Temperature divides the logits BEFORE softmax: T&gt;1 flattens the dice, T&lt;1 sharpens them, T-&gt;0 becomes argmax.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>e^2 = 7.389 and 7.389+3.669+1.822 = 12.88 -- the sheet&#x27;s 7.38/12.8.</p></div>
+      </div>
+      <a class="see" href="attention.html?n=pick">see the same step computed &rarr; attention</a>
+    </div>
+  </div>
+</section>
+<section id="h0070">
+  <p class="kick">page 18 of 31 &middot; IMG_0070</p>
+  <h2>Stochastic sampling: the dice roll</h2>
+  <div class="duo">
+    <img src="_hand_0070.jpg" alt="Stochastic sampling: the dice roll, handwritten" loading="lazy">
+    <div class="txt">
+      <p>'Dice roll based on probabilities': four options at [0.25, 0.25, 0.25, 0.25], their cumulative sums lined up as 0, 0.25, 0.50, 0.75 -- roll a number between 0 and 1, and whichever bucket it lands in is the next token. The entire mystery of 'the model chose', in one line of marker.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">roll r in [0,1); pick the bucket cumsum crosses</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Sampling is exactly a dice roll on the cumulative distribution -- the whole mystery of &#x27;the model chose&#x27;.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>cumsum of four 0.25s = 0, .25, .50, .75; a roll of 0.6 lands in bucket 3.</p></div>
+      </div>
+      <a class="see" href="music.html?n=sample">see the same step computed &rarr; music</a>
+    </div>
+  </div>
+</section>
+<section id="h0055">
+  <p class="kick">page 19 of 31 &middot; IMG_0055</p>
+  <h2>Softmax, and p &minus; onehot</h2>
+  <div class="duo">
+    <img src="_hand_0055.jpg" alt="Softmax, and p &minus; onehot, handwritten" loading="lazy">
+    <div class="txt">
+      <p>Scores hit W_vocab and become [18.27, 26.46] -- and the page runs straight into WHY you subtract the max first: 10^7 and 10^11 appear. Then 'cat true', probabilities about [0.001, 0.999], and the error vector [-0.999, 0.99...]: the backward page's p minus onehot, handwritten.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">dlogits = p - onehot</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The start of every backward pass: probabilities minus a 1 in the true slot. Softmax and cross-entropy derived together; the mess cancels.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>p = [0.001, 0.999], truth first: [0.001-1, 0.999] = [-0.999, 0.999].</p></div>
+      </div>
+      <a class="see" href="backward.html?n=dlogits">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0056">
+  <p class="kick">page 20 of 31 &middot; IMG_0056</p>
+  <h2>The blame flows back through W2 and the ReLU</h2>
+  <div class="duo">
+    <img src="_hand_0056.jpg" alt="The blame flows back through W2 and the ReLU, handwritten" loading="lazy">
+    <div class="txt">
+      <p>'Multiply error vector by transpose of W2' -- and it is done: W2, W2 transposed, the W2 error, then the ReLU acting as a gate (one lane zeroed: [0, 0.963]), then W1's error [1.926, 3.852]. The two rules, applied twice.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">dh = e @ W2^T    then the ReLU gate    then dW1 = x^T x dz</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The two rules applied twice in a row, with the gate between them -- one lane zeroed exactly where the forward ReLU was silent.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>0.963 x 2 = 1.926 -- the sheet&#x27;s W1 error, input times blame.</p></div>
+      </div>
+      <a class="see" href="backward.html?n=matback">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0057">
+  <p class="kick">page 21 of 31 &middot; IMG_0057</p>
+  <h2>The update rule, sketched</h2>
+  <div class="duo">
+    <img src="_hand_0057.jpg" alt="The update rule, sketched, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The scaffold of the whole backward pass with placeholder numbers: W1 error, W2 error, ReLU error, and input-transposed-times-blame shapes lined up. The page you write BEFORE the arithmetic, so the arithmetic has somewhere to go.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">the scaffold: every error named before any number exists</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Writing the shapes first is the professional trick: the arithmetic then has somewhere to go, and wrong shapes fail loudly.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>Each update must have the same shape as its matrix -- check every box on the sheet.</p></div>
+      </div>
+      <a class="see" href="backward.html?n=rules">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section id="h0058">
+  <p class="kick">page 22 of 31 &middot; IMG_0058</p>
+  <h2>AdamW: the step, and decoupled decay</h2>
+  <div class="duo">
+    <img src="_hand_0058.jpg" alt="AdamW: the step, and decoupled decay, handwritten" loading="lazy">
+    <div class="txt">
+      <p>New weight = old weight times (1 minus weight decay), minus learning rate times the update -- worked with 0.01 and 0.003-ish numbers, with a crossed-out wrong start left honestly in place. The W in AdamW, by hand.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">w &lt;- w(1 - wd) - lr * update</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Decoupled decay: the shrink toward zero happens OUTSIDE the gradient, so how much a weight decays cannot depend on its gradient&#x27;s size.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>1 x (1-0.01) = 0.99, then minus 0.003ish x 0.1 -- two separate pulls.</p></div>
+      </div>
+      <a class="see" href="backward.html?n=decay">see the same step computed &rarr; backward</a>
+    </div>
+  </div>
+</section>
+<section class="intro" id="intro0049">
+  <p class="kick">overview &middot; pages 23&ndash;28</p>
+  <h2>Reinforcement learning &mdash; what the next six pages were doing</h2>
+  <p class="lead">The goal: take an LLM that already writes, and make the
+  answers people prefer more likely. Two stages. AdamW does the weight
+  changes in both; what differs is which weights change and where the
+  error comes from.</p>
+  <ol class="steps">
+    <li><b>0049 &middot; build the judge.</b> Copy the trained LLM and replace
+    its last matrix (one column per vocabulary token) with a single column,
+    w_reward. Prompt + one answer in, one number out:
+    r = h &middot; w_reward. The sheet: [1,2]&middot;[1,2] = 5.</li>
+    <li><b>0050 &middot; teach the judge from human picks.</b> Two answers, A
+    and B; a person says A is better. The judge's guess is
+    P(A beats B) = sigmoid(r_A &minus; r_B). Untrained, r_A = r_B, so
+    P = 0.5 and the error is 0.5 &minus; 1 = &minus;0.5. Backprop that
+    through the judge; AdamW adjusts the judge's weights. Only the
+    DIFFERENCE of the two scores matters.</li>
+    <li><b>0051 &middot; hook the judge to the LLM.</b> The judge is now
+    frozen. The LLM (the &ldquo;policy&rdquo;) writes answers, the judge
+    scores them, and the scores go to GRPO.</li>
+    <li><b>0066 &middot; GRPO: score a group.</b> Sample 4&ndash;8 answers to
+    the same prompt. Scores [1, 2, 3, 4]: mean 2.5, spread (standard
+    deviation) 1.118. The group is its own baseline, so no second model is
+    needed to say what a normal score is.</li>
+    <li><b>0067 &middot; scores become advantages:</b>
+    (r &minus; mean) / spread. Above average gets pushed up, below average
+    pushed down. <i>Check:</i> with 0066's mean 2.5 and spread 1.118 the
+    advantages are &minus;1.34, &minus;0.45, +0.45, +1.34; the sheet's
+    column uses (r &minus; 1)/2 instead, giving 0, 0.5, 1, 1.5.</li>
+    <li><b>0068 &middot; the update.</b> The 4 prompt + answer texts go back
+    through the LLM; a mask keeps the prompt tokens out of the loss. For
+    each answer token, ratio = e^(log &pi;_new &minus; log &pi;_old) (1 at
+    the first step), times that answer's advantage, averaged. That is the
+    loss: backprop, and AdamW changes the <b>LLM's</b> weights. Real GRPO
+    also clips the ratio to about 0.8&ndash;1.2 and adds a KL term that
+    keeps the LLM close to a frozen copy of the original.</li>
+  </ol>
+  <div class="hd">
+    <div class="hcard"><p class="hk">your reward.txt question</p>
+      <p>Right in outline, with three adjustments. (1) The judge scores one
+      answer at a time; P(A beats B) comes from two of its scores, and the
+      human doesn't predict, they pick, and the pick is the target. (2) In
+      stage 2 the judge is frozen: only the LLM's weights change. (3) A
+      frozen copy of the original LLM is kept too, for the KL leash, so the
+      LLM can't drift into answers that fool the judge (reward
+      hacking).</p></div>
+    <div class="hcard"><p class="hk">how this maps to the RL page</p>
+      <p>The RL page and its banner use advantage = r &minus; baseline. GRPO
+      is that idea with the group's mean as the baseline, divided by the
+      group's spread. The page's DPO box is the shortcut that skips the
+      judge and trains the LLM directly on A-over-B pairs.</p></div>
+  </div>
+  <a class="see" href="rl.html">the same two stages, computed &rarr; rl</a>
+</section>
+<section id="h0049">
+  <p class="kick">page 23 of 31 &middot; IMG_0049</p>
+  <h2>The reward model's one column</h2>
+  <div class="duo">
+    <img src="_hand_0049.jpg" alt="The reward model's one column, handwritten" loading="lazy">
+    <div class="txt">
+      <p>An LLM's final hidden state going into W_reward -- a head of ONE column -- and coming out as a single number per answer: A gets 5. The vocabulary matrix replaced by a scalar judge, exactly as on the RL page.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">r = h . w_reward     (one column, not a vocabulary)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The reward model is an LLM whose read-out shrank to a single column: one number per answer instead of a score per token.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>[1,2].[1,2] = 1+4 = 5 -- the sheet&#x27;s own 5.</p></div>
+      </div>
+      <a class="see" href="rl.html?n=rm">see the same step computed &rarr; rl</a>
+    </div>
+  </div>
+</section>
+<section id="h0050">
+  <p class="kick">page 24 of 31 &middot; IMG_0050</p>
+  <h2>Bradley&ndash;Terry, at zero margin</h2>
+  <div class="duo">
+    <img src="_hand_0050.jpg" alt="Bradley&ndash;Terry, at zero margin, handwritten" loading="lazy">
+    <div class="txt">
+      <p>r_a minus r_b = 0, so sigma(0) = 1/(1+e^0) = 0.5 -- the judge starts undecided -- and 0.5 - 1 = -0.5 is the blame that starts it learning. Three lines, the whole preference loss.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">P(A beats B) = sigmoid(rA - rB);  blame = P - 1</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Bradley-Terry turns one human click into a differentiable loss; only the DIFFERENCE of rewards matters.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>sigmoid(0) = 1/(1+e^0) = 0.5, and 0.5 - 1 = -0.5 -- all three of the sheet&#x27;s lines.</p></div>
+      </div>
+      <a class="see" href="rl.html?n=bt">see the same step computed &rarr; rl</a>
+    </div>
+  </div>
+</section>
+<section id="h0051">
+  <p class="kick">page 25 of 31 &middot; IMG_0051</p>
+  <h2>Reward into GRPO</h2>
+  <div class="duo">
+    <img src="_hand_0051.jpg" alt="Reward into GRPO, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The loop closed: LLM output, into the reward model, out as a 5, down into GRPO -- group-relative policy optimisation, noted as working on the whole input. Where the judged score goes to move the policy.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">LLM out -&gt; reward model -&gt; score -&gt; GRPO</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The plumbing diagram: where the judged number goes next -- into group-relative policy optimisation.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>Follow the arrows; each is a sheet that follows.</p></div>
+      </div>
+      <a class="see" href="rl.html?n=tie">see the same step computed &rarr; rl</a>
+    </div>
+  </div>
+</section>
+<section id="h0066">
+  <p class="kick">page 26 of 31 &middot; IMG_0066</p>
+  <h2>GRPO: the group is the baseline</h2>
+  <div class="duo">
+    <img src="_hand_0066.jpg" alt="GRPO: the group is the baseline, handwritten" loading="lazy">
+    <div class="txt">
+      <p>Four sampled answers score [1, 2, 3, 4]; their mean is worked as (1+2+3+4)/4 = 10/4 = 2.5, and the deviations -1.5, -0.5, +0.5, +1.5 are squared and averaged for the standard deviation -- with the note that 4-8 samples is standard. No value network anywhere: the GROUP provides the baseline and the spread.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">mean = sum/4;   var = mean of squared deviations</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>GRPO&#x27;s trick: no value network -- the GROUP of sampled answers provides its own baseline and spread.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>mean([1,2,3,4]) = 2.5; deviations squared: 2.25+.25+.25+2.25 = 5, over 4 = 1.25, sqrt = 1.118.</p></div>
+      </div>
+      <a class="see" href="rl.html?n=adv">see the same step computed &rarr; rl</a>
+    </div>
+  </div>
+</section>
+<section id="h0067">
+  <p class="kick">page 27 of 31 &middot; IMG_0067</p>
+  <h2>GRPO: rewards become advantages</h2>
+  <div class="duo">
+    <img src="_hand_0067.jpg" alt="GRPO: rewards become advantages, handwritten" loading="lazy">
+    <div class="txt">
+      <p>Each reward minus the group mean, over the group's spread -- the (2-1)/2, (3-1)/2, (4-1)/2 column -- giving the advantage list (0, 0.5, 1, 1.5), and the instruction that closes the loop: 'back propagate'. The judge's numbers turned into push-and-suppress weights.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">advantage_i = (r_i - mean) / spread</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Rewards recentred and rescaled: above-average answers get pushed up, below-average pushed down, in units of the group&#x27;s own spread.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>(1-mean)/spread through (4-mean)/spread gives the sheet&#x27;s ascending column.</p></div>
+      </div>
+      <a class="see" href="rl.html?n=tie">see the same step computed &rarr; rl</a>
+    </div>
+  </div>
+</section>
+<section id="h0068">
+  <p class="kick">page 28 of 31 &middot; IMG_0068</p>
+  <h2>GRPO: the ratio, masked and averaged</h2>
+  <div class="duo">
+    <img src="_hand_0068.jpg" alt="GRPO: the ratio, masked and averaged, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The four prompt-plus-responses go BACK through the LLM, a mask keeps the prompt tokens out of the loss, and each token's e^(log pi_new - log pi_old) ratio is weighted by its completion's advantage and averaged. The PPO-family importance ratio, in marker, with A_1 = 1 through A_4 = 4 lined up beside it.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">ratio = e^(log pi_new - log pi_old), weighted by advantage</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The PPO-family step: re-run the answers under the new policy, mask the prompt out of the loss, weight each token&#x27;s ratio by its completion&#x27;s advantage, average.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>At the first step pi_new = pi_old, so every ratio is e^0 = 1 -- the update starts neutral.</p></div>
+      </div>
+      <a class="see" href="rl.html?n=pgupd">see the same step computed &rarr; rl</a>
+    </div>
+  </div>
+</section>
+<section id="h0046">
+  <p class="kick">page 29 of 31 &middot; IMG_0046</p>
+  <h2>CNN I — convolution by hand</h2>
+  <div class="duo">
+    <img src="_hand_0046.jpg" alt="CNN I — convolution by hand, handwritten" loading="lazy">
+    <div class="txt">
+      <p>A 3x3 image [1..9], a 2x2 kernel [1 0 / 0 1], and the dot products worked: 1&middot;1+2&middot;0+4&middot;0+5&middot;1 = 6, giving the feature map [6 8 / 12 14], flattened to a column -- with the notes that the filters are also trained, and real AI might use lots of them.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">feature[i,j] = sum(window * kernel)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Convolution is a dot product in a sliding window -- one small kernel reused everywhere, so a feature is found wherever it appears.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>(1*1)+(2*0)+(4*0)+(5*1) = 6 -- the sheet&#x27;s first cell.</p></div>
+      </div>
+      <a class="see" href="cnn.html?n=conv">see the same step computed &rarr; cnn</a>
+    </div>
+  </div>
+</section>
+<section id="h0081">
+  <p class="kick">page 30 of 31 &middot; IMG_0081</p>
+  <h2>CNN II — is it a cat? A filter, then ReLU</h2>
+  <div class="duo">
+    <img src="_hand_0081.jpg" alt="CNN II — is it a cat? A filter, then ReLU, handwritten" loading="lazy">
+    <div class="txt">
+      <p>A 4x4 image numbered 1-16, and the [1 0 -1] vertical-edge kernel -- the same one the CNN page uses -- applied window by window: 1+0-3, 5+0-7, the feature map landing as [1 -2 / 3 -4], and ReLU zeroing the anti-matches to [1 0 / 3 0]. The question at the top gives the whole enterprise its name: is it a cat?</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">map = conv(image, [1 0 -1]);  keep = ReLU(map)</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>The same vertical-edge kernel as the CNN page: + where dark-to-light, - where light-to-dark, and ReLU keeps only one direction.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>ReLU([1,-2,3,-4]) = [1,0,3,0] -- the sheet&#x27;s own result.</p></div>
+      </div>
+      <a class="see" href="cnn.html?n=crelu">see the same step computed &rarr; cnn</a>
+    </div>
+  </div>
+</section>
+<section id="h0082">
+  <p class="kick">page 31 of 31 &middot; IMG_0082</p>
+  <h2>CNN III — max pooling, and the whole recipe</h2>
+  <div class="duo">
+    <img src="_hand_0082.jpg" alt="CNN III — max pooling, and the whole recipe, handwritten" loading="lazy">
+    <div class="txt">
+      <p>The 4x4 grid carved into 2x2 windows, each keeping only its champion -- max 6, 7, 8 -- with the note that each deep conv layer uses its own small kernel. Then the entire architecture in one line of arrows: filter -> ReLU -> pooling, repeat, flatten -> FFN, multiple deep layers. The CNN page's whole graph, as a recipe.</p>
+      <div class="hd">
+        <div class="hcard"><p class="hk">the formula</p>
+          <p class="mono">pool[i,j] = max(2x2 window);  repeat; flatten -&gt; FFN</p></div>
+        <div class="hcard"><p class="hk">why this step exists</p>
+          <p>Max pooling keeps each region&#x27;s champion -- caring THAT a feature fired nearby, not exactly where -- then the whole recipe repeats and an ordinary MLP reads it off.</p></div>
+        <div class="hcard"><p class="hk">check it yourself</p>
+          <p>max(1,2,5,6) = 6, max(3,4,7,8) = 8 -- the sheet&#x27;s 6 and 8.</p></div>
+      </div>
+      <a class="see" href="cnn.html?n=pool">see the same step computed &rarr; cnn</a>
+    </div>
+  </div>
+</section>
+</main>
+<div id="lightbox"><img alt="handwritten page, enlarged">
+  <div class="tip">scroll for detail &mdash; click anywhere or press Escape
+  to close</div></div>
+<script>
+"use strict";
+const cards=[...document.querySelectorAll("section")];
+let at=0;
+const lb=document.getElementById("lightbox");
+// the enlarged view is a step in the browser's history, so Back closes it
+// and stays on this page instead of leaving for the page before
+function openLB(src){
+  lb.querySelector("img").src=src; lb.classList.add("on");
+  history.pushState({lightbox:true},"");}
+function closeLB(){
+  if(history.state&&history.state.lightbox) history.back();   // popstate closes it
+  else lb.classList.remove("on");}
+addEventListener("popstate",()=>lb.classList.remove("on"));
+document.querySelectorAll(".duo img").forEach(img=>{
+  img.addEventListener("click",()=>openLB(img.src));
+});
+lb.addEventListener("click",closeLB);
+addEventListener("keydown",e=>{
+  if(lb.classList.contains("on")){
+    if(e.key==="Escape") closeLB();
+    else if(e.key==="ArrowDown"||e.key===" "||e.key==="PageDown"){
+      e.preventDefault(); lb.scrollBy({top:lb.clientHeight*.6,behavior:"smooth"});}
+    else if(e.key==="ArrowUp"||e.key==="PageUp"){
+      e.preventDefault(); lb.scrollBy({top:-lb.clientHeight*.6,behavior:"smooth"});}
+    return;
+  }
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return;
+  e.preventDefault();
+  at=Math.max(0,Math.min(cards.length-1,at+(e.key==="ArrowRight"?1:-1)));
+  cards[at].scrollIntoView({behavior:"smooth",block:"start"});
+});
+</script>
+</body>
+</html>

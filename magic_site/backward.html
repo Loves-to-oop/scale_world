@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backward pass & AdamW — how the weights actually move</title>
+<style>
+  :root{
+    --bg:#11141b; --panel:#181d27; --ink:#e8ecf4; --dim:#8e9bb3;
+    --line:#38445c; --hi:#ffcf4d;
+    --data:#4a9de0; --param:#c76bd4; --op:#3fb98b;
+    --norm:#7d8cf0; --out:#e8843c; --loss:#e0556b; --back:#c8a028;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --gold:linear-gradient(105deg,#f7e7b0 0%,#ffcf4d 40%,#dfa92e 75%,#f7e7b0 100%);
+  }
+  *{box-sizing:border-box}
+  /* A flex column, NOT height:calc(100vh - 92px). That magic number assumed
+     a one-line header; at 1440px the nav wraps and the header is 110px, so
+     main hung 56px below the window and the tail of a long panel -- the
+     engraved score -- could never be scrolled into view. */
+  body{margin:0;color:var(--ink);overflow:hidden;
+       height:100vh;display:flex;flex-direction:column;
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{flex:0 0 auto;padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         background:rgba(15,18,26,.72);backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10), 0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;letter-spacing:.2px;font-family:var(--serif);
+     font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;background:var(--gold);border-color:#dfa92e;
+           font-weight:700;box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  .legend{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 22px;
+          border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;
+            margin-right:5px}
+  .banner{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+          flex-wrap:wrap;gap:8px;padding:22px 22px 12px;
+          border-bottom:1px solid var(--line);background:rgba(15,18,26,.55)}
+  .banner b{font:600 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+          padding:8px 11px;border-radius:9px;border:1.5px solid;
+          background:#0c0f15;letter-spacing:.3px}
+  .banner span{color:var(--dim);font-family:ui-monospace,Menlo,monospace}
+  .banner span.more{color:var(--hi);font-size:13px}
+  .banner b small{display:block;margin-top:4px;font-weight:400;
+          font-size:11px;color:var(--dim);letter-spacing:0}
+  .banner b.stack{box-shadow:4px -4px 0 -1.5px #0c0f15, 4px -4px 0 0 currentColor,
+          8px -8px 0 -1.5px #0c0f15, 8px -8px 0 0 currentColor;
+          margin:8px 10px 0 0}
+  .banner span em{display:block;font:10.5px/1.2 -apple-system,sans-serif;
+          font-style:normal;color:var(--dim);text-align:center;
+          margin-bottom:2px}
+  .banner .layer{position:relative;display:flex;align-items:center;gap:8px;
+          padding:12px 10px 8px;border:1.5px dashed var(--hi);border-radius:12px}
+  .banner .layer:has(.row){flex-direction:column;align-items:flex-start;gap:14px;
+          padding-top:22px}
+  .banner .row{display:flex;align-items:center;gap:8px}
+  .banner .sub{position:relative;display:flex;align-items:center;gap:8px;
+          padding:14px 8px 6px;border:1px dashed var(--line);border-radius:10px}
+  .banner .sub::before{content:attr(data-l);position:absolute;top:-8px;
+          left:8px;padding:0 5px;background:#141925;color:var(--dim);
+          font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+          line-height:15px}
+  .banner .fork{display:flex;flex-direction:column;gap:8px}
+  .banner .fork>div{display:flex;align-items:center;gap:8px}
+  .banner .layer::before{content:attr(data-l);position:absolute;top:-9px;
+          left:10px;padding:0 6px;background:#141925;color:var(--hi);
+          font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+          line-height:16px}
+  main{flex:1 1 auto;min-height:0;display:flex;align-items:stretch}
+  #graph{flex:1 1 auto;min-width:0;min-height:0;position:relative;
+         background:var(--bg)}
+  svg{width:100%;height:100%;display:block;cursor:grab}
+  svg.drag{cursor:grabbing}
+  #side{flex:0 0 40%;max-width:760px;min-width:430px;min-height:0;
+        border-left:1px solid var(--line);overscroll-behavior:contain;
+        background:linear-gradient(180deg,#1b212d 0%,#151a24 240px,#141924 100%);
+        overflow-y:auto;padding:20px 22px 60px;
+        box-shadow:inset 14px 0 30px -18px rgba(0,0,0,.55)}
+  /* Forcing the webkit scrollbar keeps it VISIBLE on macOS, where the
+     overlay scrollbar hides itself and a full panel looks like a short one.
+     NOTE: the standard scrollbar-width/scrollbar-color properties must NOT
+     also be set -- when they are, Chrome ignores ::-webkit-scrollbar
+     entirely and reverts to the self-hiding overlay, which is the bug. */
+  #side::-webkit-scrollbar{width:12px}
+  #side::-webkit-scrollbar-track{background:#0c0f15}
+  #side::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+        border:2px solid #0c0f15}
+  #side::-webkit-scrollbar-thumb:hover{background:#66748f}
+  /* on a laptop the panel needs a bigger share, or the number tables and
+     the prose both end up unreadable */
+  @media (max-width:1600px){ #side{flex-basis:45%} }
+  .nd{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+      color:var(--dim)}
+  #side h2{margin:6px 0 6px;font-size:27px;font-family:var(--serif);
+     font-weight:600;letter-spacing:.2px}
+  .shape{font-family:ui-monospace,Menlo,monospace;font-size:14px;
+         color:var(--hi);margin-bottom:14px}
+  .what{margin:0 0 18px}
+  pre{background:linear-gradient(180deg,#0b0e15,#0d111a);
+      border:1px solid #2d3850;border-radius:10px;
+      padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.5;
+      font-family:ui-monospace,Menlo,Consolas,monospace;color:#d5deee;
+      white-space:pre;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.035),
+                 0 10px 24px rgba(0,0,0,.35)}
+  .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+       color:#a58a3d;margin:2px 0 8px;display:flex;align-items:center;
+       gap:12px;white-space:nowrap}
+  .lbl::before,.lbl::after{content:"";height:1px;flex:1;
+       background:linear-gradient(90deg,transparent,
+         rgba(200,160,40,.55) 45%, rgba(200,160,40,.55) 55%, transparent)}
+  .hint{color:var(--dim);font-size:13.5px;margin-top:22px;
+        border-top:1px solid var(--line);padding-top:14px;line-height:2}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+  .player{margin:16px 0 10px;border:1px solid var(--line);border-radius:10px;
+          padding:14px 15px;background:#0c0f15}
+  .player .row{display:flex;gap:8px;flex-wrap:wrap}
+  .player button{font:600 13.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+          color:var(--ink);background:#1d2330;border:1px solid var(--line);
+          border-radius:8px;padding:9px 14px;cursor:pointer}
+  .player button:hover{border-color:var(--hi);color:var(--hi)}
+  .player button:disabled{opacity:.4;cursor:default;border-color:var(--line);
+          color:var(--dim)}
+  .player button.on{background:var(--hi);color:#11141b;border-color:var(--hi)}
+  .bar{height:7px;background:#1d2330;border-radius:4px;margin:14px 0 6px;
+       overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--hi)}
+  .time{display:flex;justify-content:space-between;color:var(--dim);
+        font:12.5px/1 ui-monospace,Menlo,monospace}
+  .vx{display:flex;gap:6px;margin-top:12px;font:11.5px/1 ui-monospace,monospace;
+      color:var(--dim);flex-wrap:wrap}
+  .vx span{padding:4px 9px;border:1px solid var(--line);border-radius:12px}
+  .vx span.lit{color:#11141b;background:var(--hi);border-color:var(--hi)}
+  img.score{width:100%;margin-top:14px;border-radius:6px;background:#fdfaf2;
+            padding:14px;cursor:zoom-in;border:1px solid #c8a028;
+            box-shadow:0 0 0 5px #fdfaf2, 0 0 0 6px #3a4661,
+                       0 18px 44px rgba(0,0,0,.55)}
+  #lightbox{position:fixed;inset:0;background:rgba(6,8,12,.94);z-index:50;
+            display:none;overflow:auto;cursor:zoom-out;padding:24px}
+  #lightbox.on{display:block}
+  #lightbox::-webkit-scrollbar{width:12px}
+  #lightbox::-webkit-scrollbar-track{background:#0c0f15}
+  #lightbox::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+        border:2px solid #0c0f15}
+  #lightbox img{display:block;margin:0 auto;background:#fdfaf2;padding:20px;
+                border-radius:6px;min-width:900px;width:96%;
+                border:1px solid #c8a028;
+                box-shadow:0 0 0 8px #fdfaf2, 0 0 0 9px #3a4661,
+                           0 30px 80px rgba(0,0,0,.7)}
+  #lightbox .tip{position:fixed;left:50%;transform:translateX(-50%);
+                 bottom:14px;color:#8e9bb3;font-size:13px}
+  .warn{color:var(--loss);font-size:13.5px}
+
+  .hud{position:absolute;left:14px;bottom:12px;font-size:13.5px;
+       color:var(--dim);background:rgba(15,18,26,.82);padding:4px 6px;
+       border:1px solid var(--line);border-radius:14px;
+       display:flex;align-items:center;gap:8px;
+       backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.40)}
+  .hud button{font:700 17px/1 inherit;color:var(--ink);background:#1d2330;
+       border:1px solid var(--line);border-radius:10px;padding:3px 12px;
+       cursor:pointer}
+  .hud button:hover{border-color:var(--hi);color:var(--hi)}
+  .lay{position:absolute;left:14px;top:12px;font-size:13px;color:var(--dim);
+       background:rgba(15,18,26,.82);padding:6px 12px;
+       border:1px solid var(--line);border-radius:14px;
+       backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.40)}
+  .lay b{color:var(--hi);font-weight:600}
+  circle.n{cursor:pointer}
+  text.t{pointer-events:none;user-select:none;paint-order:stroke;
+         stroke:#11141b;stroke-linejoin:round}
+  text.badge{pointer-events:none;user-select:none;paint-order:stroke;
+             stroke:#11141b;stroke-linejoin:round;fill:#ffcf4d;
+             font-weight:700;letter-spacing:.12em}
+</style>
+</head>
+<body>
+<header>
+  <h1>Backward pass & AdamW — how the weights actually move</h1>
+  <div class="sub">my_llm2.py · napkin_llm.csv · every formula here is checked against finite differences, and the check is on the page</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html" class="on">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<div class="legend"><span><i style="background:var(--param)"></i>learned weights</span><span><i style="background:var(--op)"></i>arithmetic</span><span><i style="background:var(--norm)"></i>normalisation</span><span><i style="background:var(--loss)"></i>the objective</span><span><i style="background:var(--back)"></i>the backward pass</span><span style="color:#c8a028">&#8212; &#8212; &nbsp;dashed = the next training step starting over</span></div>
+
+<main>
+  <div id="graph">
+    <svg id="svg"></svg>
+    <div class="lay" id="lay"></div>
+    <div class="hud">
+      <button id="hb-p" title="previous step">&lsaquo;</button>
+      <span id="hud-txt"></span>
+      <button id="hb-n" title="next step">&rsaquo;</button>
+    </div>
+  </div>
+  <aside id="side"></aside>
+</main>
+<div id="lightbox"><img alt="the engraved chorale, full size">
+  <div class="tip">scroll for the rest &mdash; click anywhere or press
+  Escape to close</div></div>
+<script>
+"use strict";
+const DATA = {"layouts": {"order": {"w": 1350, "h": 940, "pos": {"loss": [0.0, 1.0], "dlogits": [0.5, 1.0], "smjac": [1.0, 1.0], "rules": [0.75, 1.0], "matback": [1.0, 0.6666666666666666], "reluback": [0.75, 0.6666666666666666], "rmsback": [0.5, 0.6666666666666666], "resback": [0.25, 0.6666666666666666], "accum": [0.0, 0.6666666666666666], "fd": [0.0, 0.3333333333333333], "clip": [0.25, 0.3333333333333333], "mv": [0.5, 0.3333333333333333], "bias": [0.75, 0.3333333333333333], "step": [1.0, 0.3333333333333333], "decay": [1.0, 0.0], "sched": [0.25, 1.0], "loop": [0.75, 0.0]}, "side": {"loss": "a", "sched": "b", "dlogits": "a", "rules": "b", "smjac": "a", "matback": "a", "reluback": "b", "rmsback": "a", "resback": "b", "accum": "a", "fd": "a", "clip": "b", "mv": "a", "bias": "b", "step": "a", "decay": "a", "loop": "b"}}, "spring": {"w": 1700, "h": 1250, "pos": {"loss": [0.5016008765196049, 0.9620729552520737], "dlogits": [0.30765840802252853, 0.9563704645175575], "smjac": [0.22345631141404743, 0.8528507744398591], "rules": [0.11254952436887579, 0.8538512515664128], "matback": [0.008497986415397679, 0.8764389984598073], "reluback": [0.04528157923426954, 0.5775905917858045], "rmsback": [0.0, 0.7160672669973065], "resback": [0.0703960324844525, 1.0], "accum": [0.11799253197252946, 0.676460611209708], "fd": [0.255259501690922, 0.32882680764428945], "clip": [0.41290504865839533, 0.09665408199623436], "mv": [0.5830648347729844, 0.0], "bias": [0.7456616111877996, 0.06230896286508832], "step": [0.868827058701888, 0.28112201365298306], "decay": [0.803829388278727, 0.6069796979057044], "sched": [1.0, 0.20284997429225562], "loop": [0.6732605904568751, 0.8445774439085006]}}, "kamada": {"w": 1700, "h": 1250, "pos": {"loss": [0.9309221368891052, 0.6458007084450657], "dlogits": [0.7204112049946225, 0.7840175691633446], "smjac": [0.4889658561170125, 0.7206256904749608], "rules": [0.42404177620339445, 0.885107666455004], "matback": [0.5297010882707232, 0.9707147433951339], "reluback": [0.2963548221562659, 1.0], "rmsback": [0.13136901775900814, 0.9486565609479344], "resback": [0.05296074725027873, 0.8517510643700245], "accum": [0.2503280704061774, 0.8091302654396979], "fd": [0.04563761076330744, 0.6449087226262175], "clip": [0.0, 0.464737888452768], "mv": [0.11651804206873029, 0.29532536359106215], "bias": [0.3640504483165886, 0.1827935478560917], "step": [0.684474614374644, 0.16304701750580985], "decay": [0.9145701475327987, 0.2928927423252451], "sched": [0.7811160416579892, 0.0], "loop": [1.0, 0.46765401023996783]}}, "circular": {"w": 1400, "h": 1250, "pos": {"loss": [1.0, 0.5000000149649991], "dlogits": [0.9659461991499054, 0.6813946451342278], "smjac": [0.8683839449660414, 0.8382909132974343], "rules": [0.7204895744861968, 0.9494991439272258], "matback": [0.5422370427122519, 1.0], "reluback": [0.3577003512724006, 0.9829731233105452], "rmsback": [0.19180211302083683, 0.9007180056923864], "resback": [0.0669479555119083, 0.7643437346561993], "accum": [0.0, 0.5922683781038718], "fd": [0.0, 0.4077316817561247], "clip": [0.06694792545368673, 0.2356563252037971], "mv": [0.19180208296261525, 0.09928205416761006], "bias": [0.35770036630151136, 0.017026906619453067], "step": [0.5422369525375872, 0.0], "decay": [0.7204895895153075, 0.05050088600277241], "sched": [0.8683838547913766, 0.16170902684256924], "loop": [0.9659461991499054, 0.3186053698307713]}}}, "default": "spring", "order": ["loss", "sched", "dlogits", "rules", "smjac", "matback", "reluback", "rmsback", "resback", "accum", "fd", "clip", "mv", "bias", "step", "decay", "loop"], "adj": {"loss": ["dlogits", "loop"], "dlogits": ["loss", "rules", "smjac"], "smjac": ["accum", "dlogits"], "rules": ["dlogits", "matback", "reluback", "resback", "rmsback"], "matback": ["accum", "rules"], "reluback": ["accum", "rules"], "rmsback": ["accum", "rules"], "resback": ["accum", "rules"], "accum": ["fd", "matback", "reluback", "resback", "rmsback", "smjac"], "fd": ["accum", "clip"], "clip": ["fd", "mv"], "mv": ["bias", "clip"], "bias": ["mv", "step"], "step": ["bias", "decay", "sched"], "decay": ["loop", "step"], "sched": ["step"], "loop": ["decay", "loss"]}, "facts": "  file                    backward.html\n  directed acyclic        yes  (nx.simple_cycles finds none)\n  nodes / edges           17 / 20\n  cycles drawn separately 1  (the loop, mechanically -> the loss)\n\n  critical path           12 of 17 nodes   <- highlighted\n  sources (no input)      2\n  sinks (no output)       1   the loop, mechanically\n  highest in-degree       blame ADDS up  (5 inputs)\n  highest out-degree      the only two rules  (4 uses)\n\n  nodes by kind\n      back      10\n      op         3\n      param      2\n      loss       1\n      norm       1\n\n  the critical path, in order\n       1. the loss\n       2. p − onehot\n       3. the only two rules\n       4. through a matmul\n       5. blame ADDS up\n       6. finite differences\n       7. clip by global norm\n       8. m and v\n       9. bias correction\n      10. the AdamW step\n      11. decoupled weight decay\n      12. the loop, mechanically\n\n  A node's OUT-degree is how many later steps reuse it, so a\n  high one means that value is on several routes at once --\n  which is also where the backward pass has to ADD blame\n  arriving from more than one direction.", "crit": ["loss", "dlogits", "rules", "matback", "accum", "fd", "clip", "mv", "bias", "step", "decay", "loop"], "entry": "loss", "audio": null, "exits": ["loop"], "nodes": [{"id": "loss", "deg": 1, "depth": 0, "label": "the loss", "kind": "loss", "shape": "scalar", "what": "One number. The backward pass exists to answer a single question about it: if I nudge this one weight, does this number go up or down, and by how much. That is all a gradient is.", "math": "loss = -log p[correct] = 1.3538\n\nEverything downstream is the chain rule applied\nmechanically. There is no cleverness in it.", "extra": ""}, {"id": "dlogits", "deg": 3, "depth": 1, "label": "p − onehot", "kind": "back", "shape": "(2,)", "what": "The start of the whole backward pass, and it is almost insultingly simple: the predicted probabilities, minus a 1 in the correct slot. Softmax and cross-entropy are derived TOGETHER, and their messy parts cancel exactly.", "math": "p       = [   0.7417    0.2583 ]\nonehot  = [   0.0000    1.0000 ]\ndlogits = [   0.7417   -0.7417 ]\n\nRead it as: the slot you wanted is pushed UP by how much\nprobability it was missing; every other slot is pushed\nDOWN by however much it wrongly claimed.", "extra": ""}, {"id": "smjac", "deg": 2, "depth": 3, "label": "softmax on its own", "kind": "back", "shape": "(4,)", "what": "If softmax is NOT the last thing — attention rows, for instance — you need its real derivative. Still one line, because the Jacobian's structure collapses into a row dot product.", "math": "A       = softmax(z) = [   0.4535    0.0916    0.3040    0.1510 ]\nblame on A          = [     0.30     -0.70      0.20      0.50 ]\n\n    rowdot = sum(A * blame)\n    dz     = A * (blame - rowdot)\n\nrowdot  = 0.2082\ndz      = [  0.04162  -0.08316  -0.00250   0.04404 ]\nfinite diff         = [  0.04162  -0.08316  -0.00250   0.04404 ]\nworst disagreement  = 2.69e-11", "extra": ""}, {"id": "rules", "deg": 5, "depth": 2, "label": "the only two rules", "kind": "back", "shape": "—", "what": "Every matrix in every network in this project is handled by these two lines. Learn them once and backprop stops being a topic.", "math": "    update    =  (what went IN)^T   x   (blame on what came OUT)\n    hand back =  (blame on output)  x   (the matrix)^T\n\nShapes force themselves: if the update is not the same\nshape as the matrix, you have the multiplication the\nwrong way round.", "extra": ""}, {"id": "matback", "deg": 2, "depth": 3, "label": "through a matmul", "kind": "back", "shape": "(3,2), (2,3)", "what": "Apply the two rules. Nothing else is needed for a linear layer — and the bias update is just the blame itself, summed over the batch.", "math": "dW2 = h^T x dlogits =\n                 cls A     cls B\n        u1      0.2077   -0.2077\n        u2      0.0000   -0.0000\n        u3      0.7937   -0.7937\n\nhand back:  dh = dlogits x W2^T = [   1.0384   -0.8159    0.6676 ]\ndb2 = dlogits, summed over the batch", "extra": ""}, {"id": "reluback", "deg": 2, "depth": 3, "label": "through ReLU", "kind": "back", "shape": "(3,)", "what": "A gate, not a multiplication. Where the input was positive the blame passes through untouched; where it was zero or negative, the blame is destroyed. A unit that was silent learns nothing this step.", "math": "dh  = [   1.0384   -0.8159    0.6676 ]\ndz1 = dh * (z1 > 0)\n    = [   1.0384   -0.0000    0.6676 ]\n\nThe 0.0000 in the middle is a unit that was clamped off\non the forward pass. Its weights get no gradient at all\nfrom this example -- that is how units die.", "extra": ""}, {"id": "rmsback", "deg": 2, "depth": 3, "label": "through RMSNorm", "kind": "norm", "shape": "(4,)", "what": "The hard one, and the reason it is hard: every output in the row depends on EVERY input, through the shared rms. So the answer has two terms — a straight-through part, and a correction proportional to one row sum shared by the whole row.", "math": "forward:  y = x / rms * g,   rms = sqrt(mean(x^2) + eps)\nx    = [     0.80     -1.30      0.50      2.10 ]\ng    = [     1.10      0.90      1.00      1.20 ]\nrms  = 1.3219\nblame on y        = [     0.40      0.25     -0.60      0.15 ]\n\n    S    = sum( blame * g * x )          <- ONE shared sum\n    dx_j = (blame_j * g_j)/rms  -  x_j * S / (n * rms^3)\n    dg_j = blame_j * x_j / rms\n\nS    = 0.1375\ndx   = [  0.32094   0.18955  -0.46132   0.10492 ]\nfd   = [  0.32094   0.18955  -0.46132   0.10492 ]\ndg   = [  0.24207  -0.24585  -0.22694   0.23829 ]\n\nworst disagreement vs finite differences: 2.26e-11", "extra": ""}, {"id": "resback", "deg": 2, "depth": 3, "label": "through a residual add", "kind": "back", "shape": "—", "what": "The easiest node in the network and the most important. Addition sends the same blame down BOTH branches, unchanged. That is why a 100-layer residual stack still trains: there is always a clean path straight back to the start.", "math": "forward:   x_out = x + f(x)\nbackward:  blame goes to x AND to f(x), both untouched\n\nNo shrinking, no scaling. Whatever else the block does\nto the gradient, this route around it is lossless --\nwhich is the whole reason the residual stream exists.", "extra": ""}, {"id": "accum", "deg": 6, "depth": 4, "label": "blame ADDS up", "kind": "back", "shape": "—", "what": "If a tensor is used in two places, its blame is the SUM of what comes back from both. This is why PyTorch accumulates into .grad instead of overwriting it — and why forgetting zero_grad() silently trains on stale gradients.", "math": "a used twice, blame 0.60 from one path and -0.25 from the other:\n    total blame on a = 0.60 + (-0.25) = 0.35\n\nMeasured in PyTorch: calling backward() twice without\nzeroing leaves .grad at 3.0 then 6.0. It accumulates.\nTied weights (the embedding used as the unembedding)\nrely on exactly this.", "extra": ""}, {"id": "fd", "deg": 2, "depth": 5, "label": "finite differences", "kind": "back", "shape": "—", "what": "The only honest way to know a hand-derived gradient is right. Nudge one number up and down by a hair, watch the loss, compare. Slow, so you do it once at napkin scale — never in training.", "math": "    ( loss(w + 1e-6) - loss(w - 1e-6) ) / 2e-6\n\nMLP, all 17 parameters      worst 2.05e-10\nsoftmax Jacobian            worst 2.69e-11\nRMSNorm, both dx and dg     worst 2.26e-11\n\nAll float noise. If one of these had read 1e-2 the\nformula above it would be wrong, and this is the only\nway you would find out.", "extra": ""}, {"id": "clip", "deg": 2, "depth": 6, "label": "clip by global norm", "kind": "back", "shape": "—", "what": "Measure the length of ALL gradients as one long vector; if it is over the limit, scale every one of them down by the same factor. One bad batch then cannot blow the model up.", "math": "grads      [    3.0    -4.0 ]\n           [   12.0     0.0     5.0 ]\n\nglobal norm   = sqrt(sum of every square) = 13.9284\nmax_norm      = 1.0,  so scale = 0.07180\n\nafter      [  0.21539  -0.28718 ]\n           [  0.86155   0.00000   0.35898 ]\nnew norm      = 1.0000\n\nThe DIRECTION is untouched -- only the length changes.\nClipping each tensor separately would bend it instead.", "extra": ""}, {"id": "mv", "deg": 2, "depth": 7, "label": "m and v", "kind": "param", "shape": "2 per weight", "what": "AdamW keeps two running averages per weight: m, the average gradient (which way), and v, the average squared gradient (how big, regardless of sign). That is why an Adam checkpoint is three times the size of the model.", "math": "THE WHOLE OPTIMISER, five equations:\n  momentum        m <- b1*m + (1-b1)*g      which way, smoothed\n  variance        v <- b2*v + (1-b2)*g^2    how big, sign ignored\n  momentum bias   mhat = m / (1 - b1^t)     undo the start-at-zero\n  variance bias   vhat = v / (1 - b2^t)     same, for v\n  new weight      w <- w*(1 - lr*wd)\n                       - lr * mhat/(sqrt(vhat) + eps)\n  with b1 = 0.9, b2 = 0.999, and per-weight state m, v\n\n     t      grad          m          v         mhat       vhat       step\n    1     +0.50   +0.05000  +0.000250   +0.50000  +0.250000  +0.010000\n    2     +0.50   +0.09500  +0.000500   +0.50000  +0.250000  +0.010000\n    3     -0.20   +0.06550  +0.000539   +0.24170  +0.179930  +0.005698\n    4     +0.90   +0.14895  +0.001349   +0.43312  +0.337684  +0.007453\n    5     +0.10   +0.14405  +0.001357   +0.35177  +0.272016  +0.006745\n\nWatch step 3: the gradient flips to -0.20 but m is still\npositive, so the step keeps going the old way. That is\nmomentum -- it rolls through small reversals.", "extra": ""}, {"id": "bias", "deg": 2, "depth": 8, "label": "bias correction", "kind": "op", "shape": "—", "what": "m and v both start at zero, so early on they are biased toward zero. Dividing by (1 − beta^t) undoes exactly that. It matters enormously for the first few steps and vanishes later.", "math": "mhat = m / (1 - 0.9^t)      vhat = v / (1 - 0.999^t)\n\nat t = 1, without correction:  m/sqrt(v) = 3.1623\nat t = 1, with correction:                1.0000\n\nThe uncorrected first step is 3.162x too LARGE.\nBy t = 1000, 1 - 0.9^t is 1.0 to 40 decimal places and\nthe correction does nothing at all.", "extra": ""}, {"id": "step", "deg": 3, "depth": 9, "label": "the AdamW step", "kind": "back", "shape": "—", "what": "Divide the smoothed direction by the smoothed magnitude. The gradient's SIZE cancels and only its DIRECTION survives — so every weight moves at roughly the learning rate, whatever scale its gradients happen to be on.", "math": "    w  <-  w*(1 - lr*wd)  -  lr * mhat / (sqrt(vhat) + eps)\n\n    mhat = m/(1-b1^t)   the bias-corrected momentum\n    vhat = v/(1-b2^t)   the bias-corrected variance\n    eps  = 1e-8         so a zero-variance weight cannot divide by 0\n    wd   = weight decay, applied to w DIRECTLY -- the W in AdamW\n\nMeasured -- 50 steps at lr 0.01, constant gradient:\n\n    gradient  0.5   ->  weight moved -0.50000\n    gradient 50.0   ->  weight moved -0.50000\n\nA 100x difference in gradient, an IDENTICAL step. Plain\nSGD would have moved 100x further in the second case.\nThis is why Adam needs so little tuning -- and why the\nlearning rate means 'how far', not 'how sensitive'.", "extra": ""}, {"id": "decay", "deg": 2, "depth": 10, "label": "decoupled weight decay", "kind": "param", "shape": "—", "what": "The W in AdamW. Pull every weight slightly toward zero as a SEPARATE step, rather than adding it into the gradient. If you add it in, Adam's own division rescales your decay by the gradient size, which was never the intention.", "math": "AdamW:  w <- w - lr * ( mhat/(sqrt(vhat)+eps) + 0.1 * w )\nAdam+L2: fold 0.1*w into g FIRST, then divide by sqrt(v)\n\nw = 0.80, a small gradient 0.02:\n    decoupled (AdamW)   -> 0.78920\n    folded in (Adam+L2) -> 0.79000\n\nSame intent, different answer. With folding, how much a\nweight decays depends on how big its gradient is.", "extra": ""}, {"id": "sched", "deg": 1, "depth": 8, "label": "warmup + cosine", "kind": "op", "shape": "—", "what": "The learning rate is not a constant. Ramp it up from nothing (Adam's v estimate is garbage on step 1), then coast it down to nearly zero so the model settles instead of rattling.", "math": "warmup 80 steps to 0.0025, then cosine to 0:\n\n    step    1   lr = 0.000031\n    step   20   lr = 0.000625\n    step   80   lr = 0.002500\n    step  300   lr = 0.002164\n    step  600   lr = 0.000996\n    step  999   lr = 0.000000\n\nSkipping warmup is a classic way to make a transformer\ndiverge in the first fifty steps and look broken.", "extra": ""}, {"id": "loop", "deg": 1, "depth": 11, "label": "the loop, mechanically", "kind": "op", "shape": "—", "what": "Four lines, in this order, every step. Each has a trap, and all four traps were checked in PyTorch rather than remembered.", "math": "    opt.zero_grad()      # .grad ACCUMULATES; skip this and\n                         # you train on the sum of all history\n    loss.backward()      # returns None -- never 'grads = ...'\n                         # and it FREES the graph, so a second\n                         # backward() raises unless retain_graph\n    clip_grad_norm_()    # after backward, before step\n    opt.step()           # does NOT clear .grad -- measured\n\nOne more, for language models: F.cross_entropy will not\ntake (batch, time, vocab) logits. Flatten to\n(batch*time, vocab) and (batch*time,) first -- otherwise\nit reads your time axis as the class axis and raises.", "extra": ""}], "edges": [{"a": "loss", "b": "dlogits", "fb": false}, {"a": "dlogits", "b": "rules", "fb": false}, {"a": "dlogits", "b": "smjac", "fb": false}, {"a": "smjac", "b": "accum", "fb": false}, {"a": "rules", "b": "matback", "fb": false}, {"a": "rules", "b": "reluback", "fb": false}, {"a": "rules", "b": "rmsback", "fb": false}, {"a": "rules", "b": "resback", "fb": false}, {"a": "matback", "b": "accum", "fb": false}, {"a": "reluback", "b": "accum", "fb": false}, {"a": "rmsback", "b": "accum", "fb": false}, {"a": "resback", "b": "accum", "fb": false}, {"a": "accum", "b": "fd", "fb": false}, {"a": "fd", "b": "clip", "fb": false}, {"a": "clip", "b": "mv", "fb": false}, {"a": "mv", "b": "bias", "fb": false}, {"a": "bias", "b": "step", "fb": false}, {"a": "step", "b": "decay", "fb": false}, {"a": "decay", "b": "loop", "fb": false}, {"a": "sched", "b": "step", "fb": false}, {"a": "loop", "b": "loss", "fb": true}]};
+const Q = new URLSearchParams(location.search);
+
+const KIND = {data:"--data",param:"--param",op:"--op",norm:"--norm",
+              out:"--out",loss:"--loss",back:"--back"};
+const css = k => getComputedStyle(document.documentElement)
+                 .getPropertyValue(KIND[k]||"--op").trim();
+
+const svg=document.getElementById("svg"), side=document.getElementById("side");
+const hud=document.getElementById("hud-txt"),  layEl=document.getElementById("lay");
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a)=>{const e=document.createElementNS(NS,t);
+  for(const k in a) e.setAttribute(k,a[k]); return e;};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",
+  ">":"&gt;"}[c]));
+
+const nodes=DATA.nodes, edges=DATA.edges, byId={};
+nodes.forEach(n=>byId[n.id]=n);
+/* radius from DEGREE -- the standard graph-drawing convention, so a glance
+   tells you which values the rest of the network leans on */
+const maxdeg=Math.max(...nodes.map(n=>n.deg));
+nodes.forEach(n=>n.r = 6 + 13*Math.sqrt(n.deg/maxdeg));
+
+const defs=el("defs");
+for(const k in KIND){
+  const m=el("marker",{id:"a-"+k,viewBox:"0 0 10 10",refX:10,refY:5,
+    markerWidth:6.2,markerHeight:6.2,orient:"auto-start-reverse"});
+  m.appendChild(el("path",{d:"M0,0 L10,5 L0,10 z",fill:css(k)}));
+  defs.appendChild(m);
+}
+const md=el("marker",{id:"a-dim",viewBox:"0 0 10 10",refX:10,refY:5,
+  markerWidth:6.2,markerHeight:6.2,orient:"auto-start-reverse"});
+md.appendChild(el("path",{d:"M0,0 L10,5 L0,10 z",fill:"#55637d"}));
+defs.appendChild(md);
+svg.appendChild(defs);
+
+const root=el("g"); svg.appendChild(root);
+const gE=el("g"), gN=el("g"), gT=el("g");
+root.appendChild(gE); root.appendChild(gN); root.appendChild(gT);
+
+/* build once, position later */
+const paths=[], circles={}, labels={};
+edges.forEach(e=>{
+  const p=el("path",{fill:"none",stroke:"#66748f","stroke-width":1.5,
+    "marker-end":"url(#a-dim)"});
+  if(e.fb) p.setAttribute("stroke-dasharray","5 5");
+  gE.appendChild(p); paths.push({p,...e});
+});
+nodes.forEach(n=>{
+  const c=el("circle",{class:"n",r:n.r,fill:"url(#sph-"+n.kind+")",
+    stroke:"#11141b","stroke-width":2});
+  c.addEventListener("click",ev=>{ev.stopPropagation(); select(n.id);});
+  gN.appendChild(c); circles[n.id]=c;
+  const t=el("text",{class:"t",fill:"#cfd8e8"});
+  t.textContent=n.label; gT.appendChild(t); labels[n.id]=t;
+});
+
+/* step-number badges: the node's position in the walk, visible in EVERY
+   layout, so the pipeline order does not depend on pressing space */
+const badges={};
+nodes.forEach(n=>{
+  const c=el("circle",{fill:"#11141b",stroke:"#38445c"});
+  gN.appendChild(c);
+  const t=el("text",{class:"t","text-anchor":"middle",fill:"#8e9bb3",
+                     "font-weight":600});
+  t.textContent=(DATA.order.indexOf(n.id)+1);
+  gT.appendChild(t);
+  badges[n.id]={c:c,t:t};
+});
+
+/* ---- the entry point: where the data comes in ------------------------ */
+/* Declared per graph in build_site.py and checked there to have in-degree
+   0, rather than guessed from the topological order -- with 15 sources on
+   the attention page (14 parameter tensors plus the text), "first in
+   topological order" is not necessarily where the pipeline begins. */
+const entry = byId[DATA.entry];
+const ering = el("circle",{fill:"none",stroke:"#ffcf4d","stroke-dasharray":"5 4"});
+const ering2 = el("circle",{fill:"none",stroke:"#ffcf4d",opacity:.35});
+const ebadge = el("text",{class:"badge","text-anchor":"middle"});
+ebadge.textContent="START";
+gN.insertBefore(ering2, gN.firstChild);
+gN.insertBefore(ering, gN.firstChild);
+gT.appendChild(ebadge);
+
+/* ---- placement comes entirely from the chosen networkx layout --------- */
+const NAMES=["order","spring","kamada","circular"];
+const PRETTY={order:"reading order — nx.topological_sort, snaked",
+  spring:"spring_layout (force-directed)",
+  kamada:"kamada_kawai_layout", circular:"circular_layout"};
+let cur=null, showFacts=false, layIdx=0, focusLabels=false;
+let view={x:0,y:0,k:1};
+const applyView=()=>root.setAttribute("transform",
+  "translate("+view.x+","+view.y+") scale("+view.k+")");
+
+function place(name){
+  /* labels sit to the right of their circle, so the right margin has to be
+     wide enough for the longest one or the viewBox clips the text */
+  const L=DATA.layouts[name], M=95, MR=260;
+  svg.setAttribute("viewBox","0 0 "+L.w+" "+L.h);
+  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+  nodes.forEach(n=>{
+    const q=L.pos[n.id];
+    n.x=M+q[0]*(L.w-M-MR);
+    n.y=M+(1-q[1])*(L.h-2*M);
+  });
+  placeLabels(L);
+  paths.forEach(o=>{
+    const a=byId[o.a], b=byId[o.b];
+    let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1;
+    /* stop the line on the circle's rim so the arrowhead is visible */
+    const x1=a.x+dx/d*(a.r+1), y1=a.y+dy/d*(a.r+1);
+    const x2=b.x-dx/d*(b.r+4), y2=b.y-dy/d*(b.r+4);
+    /* bow scales with length but is capped, so short hops stay near-straight
+       and long arcs clear the nodes between */
+    const k=o.fb ? Math.min(110, d*0.30) : Math.min(60, d*0.14);
+    const mx=(x1+x2)/2 - dy/d*k, my=(y1+y2)/2 + dx/d*k;
+    o.p.setAttribute("d","M"+x1+","+y1+" Q"+mx+","+my+" "+x2+","+y2);
+  });
+  nodes.forEach(n=>{
+    circles[n.id].setAttribute("cx",n.x);
+    circles[n.id].setAttribute("cy",n.y);
+  });
+  for(const c of [ering, ering2]){
+    c.setAttribute("cx",entry.x); c.setAttribute("cy",entry.y);
+  }
+  sizeText();
+  layEl.innerHTML="layout <b>"+esc(PRETTY[name])+"</b> &nbsp;&middot;&nbsp; "+
+                  "networkx &nbsp;&middot;&nbsp; press L";
+  if(showFacts){ showFacts=false; facts(); } else if(cur) select(cur);
+}
+
+/* -------- label placement ----------------------------------------------
+   Everything here is in SCREEN pixels at fit (k=1), converted back to user
+   units in sizeText -- labels keep a fixed on-screen size, so screen space
+   is the only space where overlap is even defined. */
+function fitAt1(){
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  if(!box.width||!vb[2]) return 1;
+  return Math.min(box.width/vb[2], box.height/vb[3]);
+}
+function placeLabels(L){
+  const s=fitAt1();
+  if(L.side){
+    /* reading order: labels alternate above / below by column, centred, so
+       horizontal neighbours can never collide with each other. The first
+       and last columns anchor INWARD instead -- centred labels there ran
+       off the edge of the viewBox and were clipped mid-word. */
+    const xs=nodes.map(n=>n.x);
+    const minX=Math.min(...xs), maxX=Math.max(...xs);
+    nodes.forEach(n=>{
+      const up = L.side[n.id]==="a";
+      const dy = up? -(n.r*s+9) : (n.r*s+18);
+      if(n.x-minX<1)      n.lab={dx:-(n.r*s+2), dy:dy, a:"start", up:up};
+      else if(maxX-n.x<1) n.lab={dx:(n.r*s+2),  dy:dy, a:"end",   up:up};
+      else                n.lab={dx:0,          dy:dy, a:"middle",up:up};
+    });
+    return;
+  }
+  /* force layouts: greedy collision avoidance. Try right, left, above,
+     below; take the first placement whose rectangle hits neither an
+     already-placed label nor another node. */
+  const placed=[];
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  const vbw=vb[2]*s;
+  const order=[...nodes].sort((a,b)=>a.y-b.y||a.x-b.x);
+  for(const n of order){
+    const nx=n.x*s, ny=n.y*s, r=n.r*s;
+    const w=n.label.length*7.0, h=14;
+    const cand=[
+      {dx:r+6,      dy:4,      a:"start", rx:nx+r+6,     ry:ny-h/2},
+      {dx:-(r+6),   dy:4,      a:"end",   rx:nx-r-6-w,   ry:ny-h/2},
+      {dx:0,        dy:-(r+8), a:"middle",rx:nx-w/2,     ry:ny-r-8-h},
+      {dx:0,        dy:r+17,   a:"middle",rx:nx-w/2,     ry:ny+r+6}
+    ];
+    let pick=cand[0];
+    for(const c of cand){
+      /* off the edge of the viewBox = clipped mid-word, never acceptable */
+      let bad = c.rx < 4 || c.rx + w > vbw - 4;
+      for(const q of placed)
+        if(c.rx<q.rx+q.w && c.rx+w>q.rx && c.ry<q.ry+q.h && c.ry+h>q.ry){
+          bad=true; break; }
+      if(!bad) for(const m of nodes){
+        if(m===n) continue;
+        const mx=m.x*s, my=m.y*s, mr=m.r*s+2;
+        if(mx+mr>c.rx && mx-mr<c.rx+w && my+mr>c.ry && my-mr<c.ry+h){
+          bad=true; break; }
+      }
+      if(!bad){ pick=c; break; }
+    }
+    n.lab={dx:pick.dx, dy:pick.dy, a:pick.a, up:pick.dy<0};
+    placed.push({rx:pick.rx, ry:pick.ry, w:w, h:h});
+  }
+}
+
+/* ---- selection -------------------------------------------------------- */
+const HINT='<div class="hint"><kbd>space</kbd> / <kbd>&larr;</kbd>'+
+  '<kbd>&rarr;</kbd> step &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> scroll '+
+  'this panel &nbsp; <kbd>L</kbd> layout &nbsp; <kbd>g</kbd> graph facts'+
+  '<br><kbd>1</kbd>..<kbd>9</kbd> jump &nbsp; <kbd>Home</kbd> back to START '+
+  '&nbsp; <kbd>T</kbd> fewer labels &nbsp; drag to pan, scroll to zoom, '+
+  '<kbd>0</kbd> re-centre</div>';
+
+/* Labels are given a fixed ON-SCREEN size. The svg is fitted to the panel
+   with preserveAspectRatio, so a constant font-size in user units shrinks
+   with the window: a 1700-wide viewBox in a 890px laptop panel renders 11.5px
+   text at about 6px, which is what made it unreadable. Divide out the fitted
+   scale and the zoom instead, and re-run it whenever either changes. */
+function fitScale(){
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  if(!box.width||!vb[2]) return 1;
+  return Math.min(box.width/vb[2], box.height/vb[3]) * view.k;
+}
+function sizeText(){
+  const inv = 1/(fitScale()||1);
+  nodes.forEach(n=>{
+    const t=labels[n.id];
+    const px = +(t.dataset.px||13);
+    t.setAttribute("font-size", px*inv);
+    t.setAttribute("stroke-width", 3.6*inv);
+    t.setAttribute("text-anchor", n.lab? n.lab.a : "start");
+    t.setAttribute("x", n.x + (n.lab? n.lab.dx : n.r+5)*inv);
+    t.setAttribute("y", n.y + (n.lab? n.lab.dy : 4.6)*inv);
+    /* the step badge goes opposite the label, vertically AND horizontally
+       -- a left-anchored label and a left badge used to sit on each other */
+    const b=badges[n.id];
+    const off=(n.r + 7*inv)*0.78;
+    const by = (n.lab && n.lab.up) ? n.y+off+4*inv : n.y-off-4*inv;
+    const bx = (n.lab && n.lab.a==="end") ? n.x+off+4*inv : n.x-off-4*inv;
+    b.c.setAttribute("cx", bx); b.c.setAttribute("cy", by);
+    b.c.setAttribute("r", 8*inv);
+    b.c.setAttribute("stroke-width", 1.3*inv);
+    b.t.setAttribute("x", bx);  b.t.setAttribute("y", by+3.2*inv);
+    b.t.setAttribute("font-size", 9.5*inv);
+    b.t.setAttribute("stroke-width", 2.6*inv);
+  });
+  ering.setAttribute("r", entry.r + 10*inv);
+  ering.setAttribute("stroke-width", 2.6*inv);
+  ering2.setAttribute("r", entry.r + 18*inv);
+  ering2.setAttribute("stroke-width", 1.6*inv);
+  ebadge.setAttribute("font-size", 12*inv);
+  ebadge.setAttribute("stroke-width", 3.6*inv);
+  ebadge.setAttribute("x", entry.x);
+  /* START sits under the node when its label is above, and vice versa */
+  const eUp = entry.lab && entry.lab.up;
+  ebadge.setAttribute("y", eUp ? entry.y + entry.r + 34*inv
+                               : entry.y - entry.r - 24*inv);
+}
+
+function paint(hiSet, focus){
+  nodes.forEach(n=>{
+    const on = n.id===focus, near = hiSet.has(n.id);
+    const c=circles[n.id];
+    c.setAttribute("r", on ? n.r+4 : n.r);
+    c.setAttribute("stroke", on?"#ffcf4d":"#11141b");
+    c.setAttribute("stroke-width", on?3:2);
+    /* dim floors are high on purpose: at .28/.2 the unselected graph was
+       unreadable -- dots in the dark until you clicked something */
+    c.setAttribute("opacity", (on||near)?1:.55);
+    c.setAttribute("filter", on? "url(#glow)":"none");
+    const t=labels[n.id];
+    const show = on || near || n.id===DATA.entry;
+    t.setAttribute("opacity", focusLabels ? (show?1:0) : (show?1:.62));
+    t.setAttribute("fill", on?"#ffcf4d":"#cfd8e8");
+    t.setAttribute("font-weight", on?"700":"400");
+    t.dataset.px = on ? 15.5 : (show ? 13.5 : 12);
+    const b=badges[n.id];
+    b.c.setAttribute("fill", on ? "#ffcf4d" : "#11141b");
+    b.c.setAttribute("stroke", on ? "#ffcf4d" : (near?"#8e9bb3":"#38445c"));
+    b.c.setAttribute("opacity", (on||near)?1:.75);
+    b.t.setAttribute("fill", on ? "#11141b" : (near?"#e8ecf4":"#8e9bb3"));
+    b.t.setAttribute("opacity", focusLabels ? ((on||near)?1:.35)
+                                            : ((on||near)?1:.8));
+  });
+  /* the START marker stays fully visible even when its node is dimmed */
+  const lit = focus===DATA.entry || hiSet.has(DATA.entry);
+  ering.setAttribute("opacity", lit?1:.75);
+  ering2.setAttribute("opacity", lit?.45:.3);
+  ebadge.setAttribute("opacity", lit?1:.8);
+  paths.forEach(o=>{
+    const live = hiSet.has(o.a) && hiSet.has(o.b);
+    o.p.setAttribute("stroke", live?"#ffcf4d":"#66748f");
+    o.p.setAttribute("stroke-width", live?2.4:1.5);
+    o.p.setAttribute("opacity", live?1:.55);
+    o.p.setAttribute("marker-end", live?"url(#a-"+byId[o.b].kind+")"
+                                       :"url(#a-dim)");
+  });
+  sizeText();
+}
+
+function select(id){
+  if(typeof stopAudio==="function" && cur!==id) stopAudio();
+  cur=id; showFacts=false;
+  const n=byId[id];
+  const near=new Set([id, ...(DATA.adj[id]||[])]);
+  paint(near, id);
+  side.innerHTML='<div class="nd">'+n.kind+'</div><h2>'+esc(n.label)+
+    '</h2><div class="shape">'+esc(n.shape)+'  &middot;  degree '+n.deg+
+    '</div><p class="what">'+esc(n.what)+'</p>'+
+    (n.extra||'')+
+    '<p class="lbl">worked example</p><pre>'+esc(n.math)+'</pre>'+HINT;
+  side.scrollTop=0;
+  if(n.extra){ wirePlayer(); wireScore(); }
+  const i=DATA.order.indexOf(id);
+  hud.textContent="step "+(i+1)+" of "+DATA.order.length+"  —  "+n.label;
+}
+
+function facts(){
+  showFacts=!showFacts;
+  if(!showFacts){ select(cur); return; }
+  paint(new Set(DATA.crit), null);
+  side.innerHTML='<div class="nd">graph theory</div>'+
+    '<h2>the graph itself</h2>'+
+    '<div class="shape">computed by networkx in build_site.py</div>'+
+    '<p class="what">The critical path — the longest chain of steps that '+
+    'must happen in order — is highlighted. Everything off it could in '+
+    'principle be computed in parallel.</p>'+
+    '<pre>'+esc(DATA.facts)+'</pre>'+
+    '<div class="hint"><kbd>g</kbd> back to the components</div>';
+  side.scrollTop=0;
+  hud.textContent="graph facts  \u2014  critical path of "+DATA.crit.length+
+                  " nodes";
+}
+
+
+/* ===================================================================
+   PLAYBACK.  Browsers cannot play MIDI -- there is no <audio src=.mid>,
+   the format needs a synthesiser and a soundfont and nothing ships one.
+   So build_site.py inlined the notes as plain numbers and each one gets
+   an oscillator with a gain envelope here. Self-contained, works from
+   file://, and it is the right notes at the right times.
+
+   pause/resume are AudioContext.suspend()/resume(), which also freezes
+   ctx.currentTime -- so the progress bar needs no bookkeeping of its own.
+   =================================================================== */
+const AUDIO = DATA.audio;
+let ctx=null, t0=0, raf=0, dur=0, playing=false;
+const VOICE = ["soprano","alto","tenor","bass"];
+const PAN   = [-0.35,-0.12,0.12,0.35];
+
+function stopAudio(){
+  if(raf) cancelAnimationFrame(raf), raf=0;
+  if(ctx){ try{ctx.close();}catch(e){} ctx=null; }
+  playing=false;
+}
+
+/* Shared by live playback and the offline self-test, so the thing that is
+   verified is the thing that plays. */
+function schedule(c, master, base){
+  const spq = 60/AUDIO.bpm;                   // seconds per quarter note
+  let last = 0;
+  for(const [pitch,start,len,voice] of AUDIO.notes){
+    const at = base + start*spq, end = at + Math.max(0.12, len*spq*0.94);
+    last = Math.max(last, end - base);
+    const o = c.createOscillator();
+    o.type = voice===3 ? "triangle" : "sawtooth";
+    o.frequency.value = 440*Math.pow(2,(pitch-69)/12);
+    const g = c.createGain();
+    /* a plain ADSR: without the ramps every note starts with a click */
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.9, at+0.02);
+    g.gain.linearRampToValueAtTime(0.55, at+Math.min(0.18,(end-at)*0.4));
+    g.gain.setValueAtTime(0.55, Math.max(at+0.03, end-0.09));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    const pan = c.createStereoPanner();
+    pan.pan.value = PAN[voice]||0;
+    o.connect(g); g.connect(pan); pan.connect(master);
+    o.start(at); o.stop(end+0.02);
+  }
+  return last;
+}
+
+function startAudio(){
+  stopAudio();
+  try{
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    /* autoplay policy: a context created outside a "recent" gesture starts
+       suspended. We ARE in a click handler, but resume() costs nothing and
+       covers the browsers that suspend anyway. */
+    if(ctx.state==="suspended") ctx.resume();
+    const master = ctx.createGain();
+    master.gain.value = 0.16;                 // 4 voices at once, keep headroom
+    /* four raw sawtooths are buzzy; one gentle lowpass makes them read as
+       an organ-ish ensemble instead of an alarm */
+    const lp = ctx.createBiquadFilter();
+    lp.type="lowpass"; lp.frequency.value=2400; lp.Q.value=0.35;
+    master.connect(lp); lp.connect(ctx.destination);
+    t0 = ctx.currentTime + 0.12;
+    dur = schedule(ctx, master, t0);
+    playing=true;
+    setStatus("");
+    tick();
+  }catch(err){
+    stopAudio();
+    setStatus("audio failed: "+err.message);
+  }
+}
+function setStatus(msg){
+  const st=document.getElementById("pl-st");
+  if(!st) return;
+  if(msg){ st.textContent=msg; st.style.color="var(--loss)"; return; }
+  st.style.color="var(--dim)";
+  st.textContent = !ctx ? "stopped"
+    : ctx.state==="suspended" ? "paused"
+    : playing ? "playing \u2014 4 voices" : "stopped";
+}
+
+/* ?selftest=1 renders the same schedule through an OfflineAudioContext and
+   prints the peak and RMS into the DOM. Headless Chrome has no audio device
+   but does have OfflineAudioContext, so this is how "the player actually
+   makes sound" gets checked rather than assumed. */
+async function selftest(){
+  const el=document.createElement("pre");
+  el.id="selftest"; el.textContent="SELFTEST started";
+  document.body.appendChild(el);
+  try{
+  const spq=60/AUDIO.bpm;
+  const len=Math.max(...AUDIO.notes.map(([,s,l])=>s*spq+l*spq))+0.5;
+  const sr=22050;
+  const oc=new OfflineAudioContext(2, Math.ceil(len*sr), sr);
+  const m=oc.createGain(); m.gain.value=0.16;
+  const lp=oc.createBiquadFilter();
+  lp.type="lowpass"; lp.frequency.value=2400; lp.Q.value=0.35;
+  m.connect(lp); lp.connect(oc.destination);
+  schedule(oc, m, 0);
+  const buf=await oc.startRendering();
+  let peak=0, sq=0, n=0, silent=0;
+  for(let ch=0; ch<buf.numberOfChannels; ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<d.length;i+=7){ const v=Math.abs(d[i]);
+      if(v>peak) peak=v; sq+=v*v; n++; if(v<1e-5) silent++; }
+  }
+  el.textContent="SELFTEST notes="+AUDIO.notes.length+
+    " seconds="+len.toFixed(1)+
+    " peak="+peak.toFixed(4)+" rms="+Math.sqrt(sq/n).toFixed(4)+
+    " silentfrac="+(silent/n).toFixed(3)+
+    " verdict="+((peak>0.05 && silent/n<0.5) ? "AUDIBLE" : "FAILED");
+  }catch(err){ el.textContent="SELFTEST threw: "+err; }
+}
+if(new URLSearchParams(location.search).get("selftest")) selftest();
+
+function _dead_startAudio(){
+  const spq = 60/AUDIO.bpm;
+  ctx = null;
+  const master = null;
+  t0 = 0;
+  dur = 0;
+  for(const [pitch,start,len,voice] of []){
+  }
+}
+
+function fmt(t){ t=Math.max(0,t);
+  return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"); }
+
+function tick(){
+  const fill=document.getElementById("pl-fill");
+  const now=document.getElementById("pl-now");
+  const vx=document.getElementById("pl-vx");
+  if(!fill||!ctx){ raf=0; return; }
+  const t = ctx.currentTime - t0;
+  fill.style.width = Math.max(0,Math.min(1,t/dur))*100+"%";
+  if(now) now.textContent = fmt(t);
+  if(vx){                                    /* which voices are sounding */
+    const spq=60/AUDIO.bpm, on=[false,false,false,false];
+    for(const [p,st,ln,v] of AUDIO.notes)
+      if(t>=st*spq && t<(st+ln)*spq) on[v]=true;
+    [...vx.children].forEach((c,i)=>c.classList.toggle("lit",!!on[i]));
+  }
+  if(t>dur+0.3){ stopAudio(); syncButtons(); return; }
+  raf=requestAnimationFrame(tick);
+}
+
+function syncButtons(){
+  setStatus("");
+  const b=id=>document.getElementById(id);
+  if(!b("pl-play")) return;
+  const running = ctx && ctx.state==="running";
+  b("pl-play").classList.toggle("on", !!running);
+  b("pl-play").textContent = running ? "▶  playing" : "▶  play";
+  b("pl-pause").disabled = !ctx;
+  b("pl-pause").textContent = (ctx&&ctx.state==="suspended")
+      ? "▶  resume" : "❙❙  pause";
+  b("pl-stop").disabled = !ctx;
+}
+
+/* click the score to see it at full size -- at panel width 15 bars are
+   legible but small, and a data: URL cannot be opened as a top-level tab
+   in Chrome, so the enlargement has to happen inside the page. */
+function wireScore(){
+  const img = side.querySelector("img.score");
+  const lb = document.getElementById("lightbox");
+  if(!img || !lb) return;
+  img.onclick = ()=>{ lb.querySelector("img").src = img.src; lb.classList.add("on"); };
+  lb.onclick = ()=> lb.classList.remove("on");
+}
+
+function wirePlayer(){
+  const b=id=>document.getElementById(id);
+  if(!b("pl-play")||!AUDIO) return;
+  const vx=b("pl-vx");
+  if(vx && !vx.children.length)
+    vx.innerHTML = VOICE.map(v=>"<span>"+v+"</span>").join("");
+  b("pl-play").onclick = ()=>{
+    if(ctx && ctx.state==="suspended"){ ctx.resume(); tick(); }
+    else if(!ctx || !playing){ startAudio(); }
+    syncButtons();
+  };
+  b("pl-pause").onclick = ()=>{
+    if(!ctx) return;
+    if(ctx.state==="running"){ ctx.suspend(); if(raf) cancelAnimationFrame(raf), raf=0; }
+    else { ctx.resume(); tick(); }
+    syncButtons();
+  };
+  b("pl-stop").onclick = ()=>{
+    stopAudio();
+    const f=b("pl-fill"); if(f) f.style.width="0%";
+    const n=b("pl-now"); if(n) n.textContent="0:00";
+    [...(b("pl-vx")?.children||[])].forEach(c=>c.classList.remove("lit"));
+    syncButtons();
+  };
+  b("pl-again").onclick = ()=>{ startAudio(); syncButtons(); };
+  syncButtons();
+}
+/* stop the sound when you navigate away from the node that owns it */
+const _select = select;
+
+function step(d){
+  const o=DATA.order; let i=o.indexOf(cur);
+  select(o[(i+d+o.length)%o.length]);
+}
+
+/* ---- pan / zoom ------------------------------------------------------- */
+let drag=null;
+svg.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY,
+  vx:view.x,vy:view.y}; svg.classList.add("drag");});
+addEventListener("mousemove",e=>{ if(!drag) return;
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  const sc=vb[2]/box.width;
+  view.x=drag.vx+(e.clientX-drag.x)*sc;
+  view.y=drag.vy+(e.clientY-drag.y)*sc; applyView(); });
+addEventListener("mouseup",()=>{drag=null; svg.classList.remove("drag");});
+svg.addEventListener("wheel",e=>{ e.preventDefault();
+  view.k=Math.max(.3,Math.min(4,view.k*(e.deltaY<0?1.12:1/1.12)));
+  applyView(); sizeText(); },{passive:false});
+addEventListener("resize", ()=>{
+  /* label offsets are chosen in screen pixels, so a resize changes the
+     geometry they were chosen for -- recompute, then re-scale */
+  placeLabels(DATA.layouts[NAMES[layIdx]]);
+  sizeText();
+});
+
+addEventListener("keydown",e=>{
+  /* while the full-screen score is open, keys belong to IT: scroll it,
+     close it -- and never step the graph hiding behind it */
+  const lb=document.getElementById("lightbox");
+  if(lb && lb.classList.contains("on")){
+    if(e.key==="Escape"){ lb.classList.remove("on"); }
+    else if(e.key==="ArrowDown"||e.key===" "||e.key==="PageDown"){
+      e.preventDefault();
+      lb.scrollBy({top: lb.clientHeight*0.6, behavior:"smooth"}); }
+    else if(e.key==="ArrowUp"||e.key==="PageUp"){
+      e.preventDefault();
+      lb.scrollBy({top:-lb.clientHeight*0.6, behavior:"smooth"}); }
+    return;
+  }
+  if(e.key===" "||e.key==="ArrowRight"){ e.preventDefault(); step(1); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); step(-1); }
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    /* the natural scroll keys scroll the PANEL; stepping keeps space and
+       the left/right arrows. Hijacking down to mean "next node" made the
+       panel feel unscrollable. */
+    e.preventDefault();
+    side.scrollBy({top: e.key==="ArrowDown"? 160:-160, behavior:"smooth"}); }
+  else if(e.key==="PageDown"||e.key==="PageUp"){
+    e.preventDefault();
+    side.scrollBy({top:(e.key==="PageDown"?1:-1)*side.clientHeight*0.85,
+                   behavior:"smooth"}); }
+  else if(e.key==="0"){ view={x:0,y:0,k:1}; applyView(); sizeText(); }
+  else if(e.key==="l"||e.key==="L"){ e.preventDefault();
+    layIdx=(layIdx+1)%NAMES.length; place(NAMES[layIdx]); }
+  else if(e.key==="g"||e.key==="G"){ e.preventDefault(); facts(); }
+  else if(e.key==="Escape"){
+    const lb=document.getElementById("lightbox");
+    if(lb) lb.classList.remove("on"); }
+  else if(e.key==="Home"){ e.preventDefault(); select(DATA.entry); }
+  else if(e.key==="t"||e.key==="T"){ e.preventDefault();
+    focusLabels=!focusLabels;
+    if(showFacts){ showFacts=false; facts(); } else select(cur); }
+  else if(/^[1-9]$/.test(e.key)){
+    const i=+e.key-1; if(i<DATA.order.length) select(DATA.order[i]); }
+});
+
+document.getElementById("hb-p").onclick=()=>step(-1);
+document.getElementById("hb-n").onclick=()=>step(1);
+const wantLay=Q.get("layout");
+layIdx=Math.max(0, NAMES.indexOf(wantLay||DATA.default));
+cur=byId[Q.get("n")] ? Q.get("n") : DATA.entry;
+focusLabels = Q.get("labels")==="focus";
+applyView();
+place(NAMES[layIdx]);
+if(Q.get("facts")) facts();
+</script>
+</body>
+</html>

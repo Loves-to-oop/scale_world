@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Self-attention LLM — every step</title>
+<style>
+  :root{
+    --bg:#11141b; --panel:#181d27; --ink:#e8ecf4; --dim:#8e9bb3;
+    --line:#38445c; --hi:#ffcf4d;
+    --data:#4a9de0; --param:#c76bd4; --op:#3fb98b;
+    --norm:#7d8cf0; --out:#e8843c; --loss:#e0556b; --back:#c8a028;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --gold:linear-gradient(105deg,#f7e7b0 0%,#ffcf4d 40%,#dfa92e 75%,#f7e7b0 100%);
+  }
+  *{box-sizing:border-box}
+  /* A flex column, NOT height:calc(100vh - 92px). That magic number assumed
+     a one-line header; at 1440px the nav wraps and the header is 110px, so
+     main hung 56px below the window and the tail of a long panel -- the
+     engraved score -- could never be scrolled into view. */
+  body{margin:0;color:var(--ink);overflow:hidden;
+       height:100vh;display:flex;flex-direction:column;
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{flex:0 0 auto;padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         background:rgba(15,18,26,.72);backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10), 0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;letter-spacing:.2px;font-family:var(--serif);
+     font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;background:var(--gold);border-color:#dfa92e;
+           font-weight:700;box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  .legend{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 22px;
+          border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;
+            margin-right:5px}
+  .banner{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+          flex-wrap:wrap;gap:8px;padding:22px 22px 12px;
+          border-bottom:1px solid var(--line);background:rgba(15,18,26,.55)}
+  .banner b{font:600 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+          padding:8px 11px;border-radius:9px;border:1.5px solid;
+          background:#0c0f15;letter-spacing:.3px}
+  .banner span{color:var(--dim);font-family:ui-monospace,Menlo,monospace}
+  .banner span.more{color:var(--hi);font-size:13px}
+  .banner b small{display:block;margin-top:4px;font-weight:400;
+          font-size:11px;color:var(--dim);letter-spacing:0}
+  .banner b.stack{box-shadow:4px -4px 0 -1.5px #0c0f15, 4px -4px 0 0 currentColor,
+          8px -8px 0 -1.5px #0c0f15, 8px -8px 0 0 currentColor;
+          margin:8px 10px 0 0}
+  .banner span em{display:block;font:10.5px/1.2 -apple-system,sans-serif;
+          font-style:normal;color:var(--dim);text-align:center;
+          margin-bottom:2px}
+  .banner .layer{position:relative;display:flex;align-items:center;gap:8px;
+          padding:12px 10px 8px;border:1.5px dashed var(--hi);border-radius:12px}
+  .banner .layer:has(.row){flex-direction:column;align-items:flex-start;gap:14px;
+          padding-top:22px}
+  .banner .row{display:flex;align-items:center;gap:8px}
+  .banner .sub{position:relative;display:flex;align-items:center;gap:8px;
+          padding:14px 8px 6px;border:1px dashed var(--line);border-radius:10px}
+  .banner .sub::before{content:attr(data-l);position:absolute;top:-8px;
+          left:8px;padding:0 5px;background:#141925;color:var(--dim);
+          font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+          line-height:15px}
+  .banner .fork{display:flex;flex-direction:column;gap:8px}
+  .banner .fork>div{display:flex;align-items:center;gap:8px}
+  .banner .layer::before{content:attr(data-l);position:absolute;top:-9px;
+          left:10px;padding:0 6px;background:#141925;color:var(--hi);
+          font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+          line-height:16px}
+  main{flex:1 1 auto;min-height:0;display:flex;align-items:stretch}
+  #graph{flex:1 1 auto;min-width:0;min-height:0;position:relative;
+         background:var(--bg)}
+  svg{width:100%;height:100%;display:block;cursor:grab}
+  svg.drag{cursor:grabbing}
+  #side{flex:0 0 40%;max-width:760px;min-width:430px;min-height:0;
+        border-left:1px solid var(--line);overscroll-behavior:contain;
+        background:linear-gradient(180deg,#1b212d 0%,#151a24 240px,#141924 100%);
+        overflow-y:auto;padding:20px 22px 60px;
+        box-shadow:inset 14px 0 30px -18px rgba(0,0,0,.55)}
+  /* Forcing the webkit scrollbar keeps it VISIBLE on macOS, where the
+     overlay scrollbar hides itself and a full panel looks like a short one.
+     NOTE: the standard scrollbar-width/scrollbar-color properties must NOT
+     also be set -- when they are, Chrome ignores ::-webkit-scrollbar
+     entirely and reverts to the self-hiding overlay, which is the bug. */
+  #side::-webkit-scrollbar{width:12px}
+  #side::-webkit-scrollbar-track{background:#0c0f15}
+  #side::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+        border:2px solid #0c0f15}
+  #side::-webkit-scrollbar-thumb:hover{background:#66748f}
+  /* on a laptop the panel needs a bigger share, or the number tables and
+     the prose both end up unreadable */
+  @media (max-width:1600px){ #side{flex-basis:45%} }
+  .nd{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+      color:var(--dim)}
+  #side h2{margin:6px 0 6px;font-size:27px;font-family:var(--serif);
+     font-weight:600;letter-spacing:.2px}
+  .shape{font-family:ui-monospace,Menlo,monospace;font-size:14px;
+         color:var(--hi);margin-bottom:14px}
+  .what{margin:0 0 18px}
+  pre{background:linear-gradient(180deg,#0b0e15,#0d111a);
+      border:1px solid #2d3850;border-radius:10px;
+      padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.5;
+      font-family:ui-monospace,Menlo,Consolas,monospace;color:#d5deee;
+      white-space:pre;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.035),
+                 0 10px 24px rgba(0,0,0,.35)}
+  .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+       color:#a58a3d;margin:2px 0 8px;display:flex;align-items:center;
+       gap:12px;white-space:nowrap}
+  .lbl::before,.lbl::after{content:"";height:1px;flex:1;
+       background:linear-gradient(90deg,transparent,
+         rgba(200,160,40,.55) 45%, rgba(200,160,40,.55) 55%, transparent)}
+  .hint{color:var(--dim);font-size:13.5px;margin-top:22px;
+        border-top:1px solid var(--line);padding-top:14px;line-height:2}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+  .player{margin:16px 0 10px;border:1px solid var(--line);border-radius:10px;
+          padding:14px 15px;background:#0c0f15}
+  .player .row{display:flex;gap:8px;flex-wrap:wrap}
+  .player button{font:600 13.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+          color:var(--ink);background:#1d2330;border:1px solid var(--line);
+          border-radius:8px;padding:9px 14px;cursor:pointer}
+  .player button:hover{border-color:var(--hi);color:var(--hi)}
+  .player button:disabled{opacity:.4;cursor:default;border-color:var(--line);
+          color:var(--dim)}
+  .player button.on{background:var(--hi);color:#11141b;border-color:var(--hi)}
+  .bar{height:7px;background:#1d2330;border-radius:4px;margin:14px 0 6px;
+       overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--hi)}
+  .time{display:flex;justify-content:space-between;color:var(--dim);
+        font:12.5px/1 ui-monospace,Menlo,monospace}
+  .vx{display:flex;gap:6px;margin-top:12px;font:11.5px/1 ui-monospace,monospace;
+      color:var(--dim);flex-wrap:wrap}
+  .vx span{padding:4px 9px;border:1px solid var(--line);border-radius:12px}
+  .vx span.lit{color:#11141b;background:var(--hi);border-color:var(--hi)}
+  img.score{width:100%;margin-top:14px;border-radius:6px;background:#fdfaf2;
+            padding:14px;cursor:zoom-in;border:1px solid #c8a028;
+            box-shadow:0 0 0 5px #fdfaf2, 0 0 0 6px #3a4661,
+                       0 18px 44px rgba(0,0,0,.55)}
+  #lightbox{position:fixed;inset:0;background:rgba(6,8,12,.94);z-index:50;
+            display:none;overflow:auto;cursor:zoom-out;padding:24px}
+  #lightbox.on{display:block}
+  #lightbox::-webkit-scrollbar{width:12px}
+  #lightbox::-webkit-scrollbar-track{background:#0c0f15}
+  #lightbox::-webkit-scrollbar-thumb{background:#4a5878;border-radius:6px;
+        border:2px solid #0c0f15}
+  #lightbox img{display:block;margin:0 auto;background:#fdfaf2;padding:20px;
+                border-radius:6px;min-width:900px;width:96%;
+                border:1px solid #c8a028;
+                box-shadow:0 0 0 8px #fdfaf2, 0 0 0 9px #3a4661,
+                           0 30px 80px rgba(0,0,0,.7)}
+  #lightbox .tip{position:fixed;left:50%;transform:translateX(-50%);
+                 bottom:14px;color:#8e9bb3;font-size:13px}
+  .warn{color:var(--loss);font-size:13.5px}
+
+  .hud{position:absolute;left:14px;bottom:12px;font-size:13.5px;
+       color:var(--dim);background:rgba(15,18,26,.82);padding:4px 6px;
+       border:1px solid var(--line);border-radius:14px;
+       display:flex;align-items:center;gap:8px;
+       backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.40)}
+  .hud button{font:700 17px/1 inherit;color:var(--ink);background:#1d2330;
+       border:1px solid var(--line);border-radius:10px;padding:3px 12px;
+       cursor:pointer}
+  .hud button:hover{border-color:var(--hi);color:var(--hi)}
+  .lay{position:absolute;left:14px;top:12px;font-size:13px;color:var(--dim);
+       background:rgba(15,18,26,.82);padding:6px 12px;
+       border:1px solid var(--line);border-radius:14px;
+       backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.40)}
+  .lay b{color:var(--hi);font-weight:600}
+  circle.n{cursor:pointer}
+  text.t{pointer-events:none;user-select:none;paint-order:stroke;
+         stroke:#11141b;stroke-linejoin:round}
+  text.badge{pointer-events:none;user-select:none;paint-order:stroke;
+             stroke:#11141b;stroke-linejoin:round;fill:#ffcf4d;
+             font-weight:700;letter-spacing:.12em}
+</style>
+</head>
+<body>
+<header>
+  <h1>Self-attention LLM — every step</h1>
+  <div class="sub">minimal_llm.py, shape for shape: D_MODEL 8, N_HEADS 2, N_KV_HEADS 1, HEAD_DIM 4. One node per parameter and per line of arithmetic.</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html" class="on">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<div class="legend"><span><i style="background:var(--data)"></i>a tensor flowing through</span><span><i style="background:var(--param)"></i>learned weights</span><span><i style="background:var(--op)"></i>arithmetic</span><span><i style="background:var(--norm)"></i>normalisation</span><span><i style="background:var(--out)"></i>scores / probabilities</span><span style="color:#c8a028">&#8212; &#8212; &nbsp;dashed = the layer stack -- block N+1 runs the same arithmetic on block N's output</span></div>
+<div class="banner"><b class="" style="color:var(--param);border-color:var(--param)">Embed<small>4 tokens &rarr; rows of E</small></b><span><em>X: 4&times;8</em>&#9472;&#9472;&#9658;</span><div class="layer" data-l="transformer layer &middot; repeats"><div class="row"><div class="sub" data-l="attention"><b class="stack" style="color:var(--op);border-color:var(--op)">Q, K, V &times;2 heads<small>the 2 heads share 1 K, V</small></b><span><em>4&times;4 per head</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">Scores<small>Q @ K&#7488;</small></b><span><em>4&times;4 per head</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">Mask + softmax<small>no peeking ahead</small></b><span><em>4&times;4 per head</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">A @ V<small>mix the value rows</small></b><span><em>4&times;4 per head</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">Merge @ W_O<small>join the heads</small></b></div><span><em>4&times;8, + X</em>&#8628;</span></div><div class="row"><span>&#8627;</span><div class="sub" data-l="FFN &middot; SwiGLU, each row on its own"><div class="fork"><div><b class="" style="color:var(--op);border-color:var(--op)">@ W_gate<small>8&times;8</small></b><span><em>a: 4&times;8</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">SiLU<small>a&middot;sigmoid(a)</small></b></div><div><b class="" style="color:var(--op);border-color:var(--op)">@ W_up<small>8&times;8</small></b><span><em>b: 4&times;8</em>&#9472;&#9472;&#9658;</span></div></div><span><em>4&times;8, twice</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">SiLU(a) &#8857; b<small>position by position</small></b><span><em>4&times;8</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--op);border-color:var(--op)">@ W_down<small>8&times;8, back to width 8</small></b></div></div></div><span><em>4&times;8, + X</em>&#9472;&#9472;&#9658;</span><b class="" style="color:var(--out);border-color:var(--out)">Logits &rarr; softmax<small>X @ E&#7488; = 4&times;6 &rarr; next token</small></b></div>
+<main>
+  <div id="graph">
+    <svg id="svg"></svg>
+    <div class="lay" id="lay"></div>
+    <div class="hud">
+      <button id="hb-p" title="previous step">&lsaquo;</button>
+      <span id="hud-txt"></span>
+      <button id="hb-n" title="next step">&rsaquo;</button>
+    </div>
+  </div>
+  <aside id="side"></aside>
+</main>
+<div id="lightbox"><img alt="the engraved chorale, full size">
+  <div class="tip">scroll for the rest &mdash; click anywhere or press
+  Escape to close</div></div>
+<script>
+"use strict";
+const DATA = {"layouts": {"order": {"w": 1920, "h": 1465, "pos": {"text": [0.0, 1.0], "bpe": [0.0, 0.8333333333333334], "ids": [0.0, 0.6666666666666666], "E": [0.14285714285714285, 1.0], "lookup": [0.14285714285714285, 0.6666666666666666], "g1": [0.2857142857142857, 1.0], "rms1": [0.2857142857142857, 0.6666666666666666], "norm1": [0.42857142857142855, 0.6666666666666666], "W_Q": [0.42857142857142855, 1.0], "W_K": [0.5714285714285714, 1.0], "W_V": [0.7142857142857143, 1.0], "proj_q": [0.5714285714285714, 0.6666666666666666], "proj_k": [0.7142857142857143, 0.6666666666666666], "proj_v": [0.8571428571428571, 0.6666666666666666], "split": [1.0, 0.6666666666666666], "splitkv": [1.0, 0.5], "gq": [0.8571428571428571, 1.0], "gk": [1.0, 1.0], "qknorm": [0.8571428571428571, 0.5], "ropetab": [1.0, 0.8333333333333334], "ropeq": [0.7142857142857143, 0.5], "ropek": [0.5714285714285714, 0.5], "dot": [0.42857142857142855, 0.5], "scale": [0.2857142857142857, 0.5], "mask": [0.14285714285714285, 0.5], "rowmax": [0.0, 0.5], "exp": [0.0, 0.3333333333333333], "norm_rows": [0.14285714285714285, 0.3333333333333333], "mix": [0.2857142857142857, 0.3333333333333333], "merge": [0.42857142857142855, 0.3333333333333333], "W_O": [0.8571428571428571, 0.8333333333333334], "proj_o": [0.5714285714285714, 0.3333333333333333], "res1": [0.7142857142857143, 0.3333333333333333], "g2": [0.7142857142857143, 0.8333333333333334], "norm2": [0.8571428571428571, 0.3333333333333333], "W_gate": [0.5714285714285714, 0.8333333333333334], "W_up": [0.42857142857142855, 0.8333333333333334], "W_down": [0.2857142857142857, 0.8333333333333334], "mm_gate": [1.0, 0.3333333333333333], "silu": [0.8571428571428571, 0.16666666666666666], "mm_up": [1.0, 0.16666666666666666], "gateprod": [0.7142857142857143, 0.16666666666666666], "mm_down": [0.5714285714285714, 0.16666666666666666], "res2": [0.42857142857142855, 0.16666666666666666], "stack": [0.2857142857142857, 0.16666666666666666], "g_f": [0.14285714285714285, 0.8333333333333334], "normf": [0.14285714285714285, 0.16666666666666666], "unembed": [0.0, 0.16666666666666666], "probs": [0.0, 0.0], "pick": [0.14285714285714285, 0.0]}, "side": {"text": "a", "E": "b", "g1": "a", "W_Q": "b", "W_K": "a", "W_V": "b", "gq": "a", "gk": "b", "ropetab": "b", "W_O": "a", "g2": "b", "W_gate": "a", "W_up": "b", "W_down": "a", "g_f": "b", "bpe": "a", "ids": "a", "lookup": "b", "rms1": "a", "norm1": "b", "proj_q": "a", "proj_k": "b", "proj_v": "a", "split": "b", "splitkv": "b", "qknorm": "a", "ropeq": "b", "ropek": "a", "dot": "b", "scale": "a", "mask": "b", "rowmax": "a", "exp": "a", "norm_rows": "b", "mix": "a", "merge": "b", "proj_o": "a", "res1": "b", "norm2": "a", "mm_gate": "b", "mm_up": "b", "silu": "a", "gateprod": "b", "mm_down": "a", "res2": "b", "stack": "a", "normf": "b", "unembed": "a", "probs": "a", "pick": "b"}}, "spring": {"w": 1700, "h": 1250, "pos": {"text": [0.32929733906406433, 1.0], "bpe": [0.3325758077022438, 0.8980215222265543], "ids": [0.3348076934467529, 0.761495788068717], "E": [0.26863726992678627, 0.7057095298918844], "lookup": [0.3320564478058518, 0.6015929053592213], "g1": [0.5906209646607726, 0.6358426478489239], "rms1": [0.4340632478742358, 0.5662762569098317], "norm1": [0.5940966103269762, 0.5465973712785248], "W_Q": [0.7505217812796595, 0.6537075040851871], "W_K": [0.6824182026947085, 0.6018774373053516], "W_V": [0.6630998287834597, 0.37974756381816505], "proj_q": [0.7115588739393719, 0.56604097607516], "proj_k": [0.6746403687180067, 0.5066704538172998], "proj_v": [0.6603309676347041, 0.4498384877192367], "split": [0.7993167053411779, 0.4973535924916026], "splitkv": [0.7334097309790204, 0.3906842547010404], "gq": [0.9096470020211183, 0.47492571283335555], "gk": [0.9251949061317075, 0.4259109568618691], "qknorm": [0.865949068740855, 0.39917930613033575], "ropetab": [1.0, 0.32709949294146623], "ropeq": [0.943036835041806, 0.3122936691740195], "ropek": [0.9535218099567871, 0.33731396922806106], "dot": [0.9840825916250586, 0.23277938544722135], "scale": [0.9993006671713784, 0.11097247002318937], "mask": [0.9643237327906004, 0.018998815739583376], "rowmax": [0.8933815085427907, 0.0], "exp": [0.8145752736611717, 0.04527482076762461], "norm_rows": [0.7367464209740143, 0.13431456589571014], "mix": [0.661450564007561, 0.2554520374993489], "merge": [0.5336234052019089, 0.2729362435863452], "W_O": [0.4022593820333437, 0.22862388952119725], "proj_o": [0.40767035400435536, 0.31668463648473855], "res1": [0.28862981551141387, 0.41088610894227406], "g2": [0.0979120417720245, 0.3803821303561938], "norm2": [0.15117570575654615, 0.3377467940454906], "W_gate": [0.005557942693159778, 0.17756773544861942], "W_up": [0.0, 0.3027749439189254], "W_down": [0.1784559075999558, 0.19239244707237388], "mm_gate": [0.06917435728395639, 0.23696367293287335], "silu": [0.06569850951388312, 0.16976806375617287], "mm_up": [0.07143644469798563, 0.3015052300528599], "gateprod": [0.10997420370047281, 0.23587493545077165], "mm_down": [0.18409277378181427, 0.28916025429128567], "res2": [0.24723758689427502, 0.41673643220619605], "stack": [0.3094778086539177, 0.549853303596861], "g_f": [0.17363797199969597, 0.6991477588080308], "normf": [0.23240796296403124, 0.664747594756451], "unembed": [0.20318334797978616, 0.7780260166616673], "probs": [0.14397210722114306, 0.8843776804607691], "pick": [0.10034636342454804, 0.9620197580217814]}}, "kamada": {"w": 1700, "h": 1250, "pos": {"text": [0.8767177616242982, 0.6937346864451286], "bpe": [0.7914575959664798, 0.6339143541122065], "ids": [0.6987286542916041, 0.5650564255362921], "E": [0.7120235395757974, 0.4695059677262358], "lookup": [0.6087292868765247, 0.4782911714310779], "g1": [0.6185482330010112, 0.7463702756939317], "rms1": [0.5844803420811289, 0.5637869186404463], "norm1": [0.5382660553568996, 0.6798160548852823], "W_Q": [0.5894326068953638, 0.9188942205949201], "W_K": [0.4606112956259551, 0.8040543166790421], "W_V": [0.5019009268293368, 0.8666165459264039], "proj_q": [0.5291541308189058, 0.8114594348810902], "proj_k": [0.43825559683095244, 0.6852489517852217], "proj_v": [0.45592827178005163, 0.7318068941956682], "split": [0.4185030561010941, 0.8680280689733917], "splitkv": [0.3514849775815745, 0.7247077314660795], "gq": [0.3542393018696707, 0.9808329212700831], "gk": [0.3107325046752614, 0.9673535052127391], "qknorm": [0.3193784188662279, 0.8530107971127441], "ropetab": [0.19491193859579486, 1.0], "ropeq": [0.2317804255712496, 0.9075316903015387], "ropek": [0.2217805414871817, 0.8671496459695887], "dot": [0.1346544054264773, 0.8857366661006278], "scale": [0.043761496310214185, 0.8514574928083468], "mask": [0.0, 0.7417601121706485], "rowmax": [0.0312036089481701, 0.6250058905914772], "exp": [0.11457916717446603, 0.5653097034622075], "norm_rows": [0.21117624341200772, 0.5720498932601948], "mix": [0.3078852121421318, 0.6039685020767025], "merge": [0.35843998681670974, 0.493743981593606], "W_O": [0.3577912683710878, 0.33961264547509923], "proj_o": [0.4346468960613079, 0.4102519320153392], "res1": [0.532145200340324, 0.3703332923734522], "g2": [0.41485697384007236, 0.2011142772607631], "norm2": [0.502246768374565, 0.24033063161836976], "W_gate": [0.405945590453331, 0.03141762109919676], "W_up": [0.5109619438823723, 0.0], "W_down": [0.7289658040792811, 0.14183770556014744], "mm_gate": [0.47560977734093646, 0.11980112711889591], "silu": [0.5601958739537939, 0.032389754173239416], "mm_up": [0.5414417939625567, 0.13407449974206362], "gateprod": [0.6201384200962985, 0.10389952378756416], "mm_down": [0.649914350026305, 0.2166716191288481], "res2": [0.6085278118706183, 0.33415348025943625], "stack": [0.6478517018840492, 0.44683468209056104], "g_f": [0.8272390050104245, 0.3350851467863114], "normf": [0.7514009420136671, 0.40940406192875894], "unembed": [0.8144165280068849, 0.45842568611345547], "probs": [0.9107903563861038, 0.44786227108015864], "pick": [1.0, 0.4323654128379598]}}, "circular": {"w": 1400, "h": 1250, "pos": {"text": [1.0, 0.5], "bpe": [0.9960573613643646, 0.5627905200694454], "ids": [0.9842915832996368, 0.6245908038707343], "E": [0.9648882448673248, 0.6844261952411922], "lookup": [0.9381533265113831, 0.7413531086453684], "g1": [0.904508501291275, 0.7944736985124918], "rms1": [0.8644843101501465, 0.8429502971492662], "norm1": [0.8187119960784912, 0.8860183371943925], "W_Q": [0.7679133713245392, 0.922998684313469], "W_K": [0.7128896564245225, 0.9533080289128535], "W_V": [0.6545084863901138, 0.976468471599864], "proj_q": [0.5936906710267067, 0.9921146898819942], "proj_k": [0.531395249068737, 1.0], "proj_v": [0.46860476583242416, 1.0], "split": [0.4063093438744545, 0.9921146898819942], "splitkv": [0.3454914838075638, 0.9764684417386172], "gq": [0.2871103137731552, 0.9533079990516068], "gk": [0.23208662867546082, 0.922998684313469], "qknorm": [0.18128800392150882, 0.8860183371943925], "ropetab": [0.13551568984985352, 0.8429502971492662], "ropeq": [0.095491498708725, 0.7944736985124918], "ropek": [0.061846703290939366, 0.7413531534372385], "dot": [0.03511178493499759, 0.684426225102439], "scale": [0.015708416700363183, 0.6245908038707343], "mask": [0.003942638635635385, 0.5627904976735102], "rowmax": [0.0, 0.49999995620218673], "exp": [0.003942638635635385, 0.43720953218773645], "norm_rows": [0.015708416700363183, 0.37540922599051246], "mix": [0.0351117551326752, 0.3155738047588077], "merge": [0.06184667348861697, 0.2586468913546316], "W_O": [0.09549152851104739, 0.2055262716262614], "proj_o": [0.13551566004753113, 0.15704976257322723], "res1": [0.18128809332847595, 0.11398160308311399], "g2": [0.2320865094661713, 0.07700140527027113], "norm2": [0.28711026906967163, 0.04669200094839318], "W_gate": [0.34549143910408026, 0.023531558261382635], "W_up": [0.4063093140721321, 0.007885310118005662], "W_down": [0.4686047360301018, 0.0], "mm_gate": [0.5313952788710594, 0.0], "silu": [0.5936907008290291, 0.007885310118005662], "mm_up": [0.6545085608959199, 0.023531558261382635], "gateprod": [0.7128897309303284, 0.04669200094839318], "mm_down": [0.767913281917572, 0.07700128582528425], "res2": [0.8187119066715242, 0.11398160308311399], "stack": [0.8644842505455017, 0.15704967298948708], "g_f": [0.9045084714889526, 0.2055262716262614], "normf": [0.9381533265113831, 0.2586468913546316], "unembed": [0.9648882448673248, 0.31557381968943105], "probs": [0.9842915832996368, 0.37540924092113587], "pick": [0.9960573613643646, 0.4372095471183598]}}}, "default": "spring", "order": ["text", "E", "g1", "W_Q", "W_K", "W_V", "gq", "gk", "ropetab", "W_O", "g2", "W_gate", "W_up", "W_down", "g_f", "bpe", "ids", "lookup", "rms1", "norm1", "proj_q", "proj_k", "proj_v", "split", "splitkv", "qknorm", "ropeq", "ropek", "dot", "scale", "mask", "rowmax", "exp", "norm_rows", "mix", "merge", "proj_o", "res1", "norm2", "mm_gate", "mm_up", "silu", "gateprod", "mm_down", "res2", "stack", "normf", "unembed", "probs", "pick"], "adj": {"text": ["bpe"], "bpe": ["ids", "text"], "ids": ["bpe", "lookup"], "E": ["lookup", "unembed"], "lookup": ["E", "ids", "res1", "rms1"], "g1": ["norm1"], "rms1": ["lookup", "norm1", "stack"], "norm1": ["g1", "proj_k", "proj_q", "proj_v", "rms1"], "W_Q": ["proj_q"], "W_K": ["proj_k"], "W_V": ["proj_v"], "proj_q": ["W_Q", "norm1", "split"], "proj_k": ["W_K", "norm1", "splitkv"], "proj_v": ["W_V", "norm1", "splitkv"], "split": ["proj_q", "qknorm"], "splitkv": ["mix", "proj_k", "proj_v", "qknorm"], "gq": ["qknorm"], "gk": ["qknorm"], "qknorm": ["gk", "gq", "ropek", "ropeq", "split", "splitkv"], "ropetab": ["ropek", "ropeq"], "ropeq": ["dot", "qknorm", "ropetab"], "ropek": ["dot", "qknorm", "ropetab"], "dot": ["ropek", "ropeq", "scale"], "scale": ["dot", "mask"], "mask": ["rowmax", "scale"], "rowmax": ["exp", "mask"], "exp": ["norm_rows", "rowmax"], "norm_rows": ["exp", "mix"], "mix": ["merge", "norm_rows", "splitkv"], "merge": ["mix", "proj_o"], "W_O": ["proj_o"], "proj_o": ["W_O", "merge", "res1"], "res1": ["lookup", "norm2", "proj_o", "res2"], "g2": ["norm2"], "norm2": ["g2", "mm_gate", "mm_up", "res1"], "W_gate": ["mm_gate"], "W_up": ["mm_up"], "W_down": ["mm_down"], "mm_gate": ["W_gate", "norm2", "silu"], "silu": ["gateprod", "mm_gate"], "mm_up": ["W_up", "gateprod", "norm2"], "gateprod": ["mm_down", "mm_up", "silu"], "mm_down": ["W_down", "gateprod", "res2"], "res2": ["mm_down", "res1", "stack"], "stack": ["normf", "res2", "rms1"], "g_f": ["normf"], "normf": ["g_f", "stack", "unembed"], "unembed": ["E", "normf", "probs"], "probs": ["pick", "unembed"], "pick": ["probs"]}, "facts": "  file                    attention.html\n  directed acyclic        yes  (nx.simple_cycles finds none)\n  nodes / edges           50 / 58\n  cycles drawn separately 1  (repeat the block -> rms = sqrt(mean(x²)+eps))\n\n  critical path           31 of 50 nodes   <- highlighted\n  sources (no input)      15\n  sinks (no output)       1   choose the next token\n  highest in-degree       RMSNorm Q and K per head  (4 inputs)\n  highest out-degree      h = x / rms * g1  (3 uses)\n\n  nodes by kind\n      op        25\n      param     14\n      norm       5\n      data       3\n      out        3\n\n  the critical path, in order\n       1. the text\n       2. the BPE merge list\n       3. token ids\n       4. x = E[ids]\n       5. rms = sqrt(mean(x²)+eps)\n       6. h = x / rms * g1\n       7. q = h @ W_Q\n       8. split into heads\n       9. RMSNorm Q and K per head\n      10. rotate Q pairs\n      11. scores = Q @ Kᵀ\n      12. ÷ sqrt(head_dim)\n      13. causal mask\n      14. subtract the row max\n      15. exp of each score\n      16. ÷ row sum → A\n      17. out = A @ V\n      18. concat the heads\n      19. attn_out = merged @ W_O\n      20. x = x + attn_out\n      21. h2 = x / rms * g2\n      22. a = h2 @ W_gate\n      23. silu(a) = a·sigmoid(a)\n      24. silu(a) × b\n      25. ffn_out = (…) @ W_down\n      26. x = x + ffn_out\n      27. repeat the block\n      28. final RMSNorm\n      29. logits = xf @ Eᵀ\n      30. softmax → probabilities\n      31. choose the next token\n\n  A node's OUT-degree is how many later steps reuse it, so a\n  high one means that value is on several routes at once --\n  which is also where the backward pass has to ADD blame\n  arriving from more than one direction.", "crit": ["text", "bpe", "ids", "lookup", "rms1", "norm1", "proj_q", "split", "qknorm", "ropeq", "dot", "scale", "mask", "rowmax", "exp", "norm_rows", "mix", "merge", "proj_o", "res1", "norm2", "mm_gate", "silu", "gateprod", "mm_down", "res2", "stack", "normf", "unembed", "probs", "pick"], "entry": "text", "audio": null, "exits": ["pick"], "nodes": [{"id": "text", "deg": 1, "depth": 0, "label": "the text", "kind": "data", "shape": "a string", "what": "Where everything starts. A transformer never sees letters. The text is chopped into tokens by a tokeniser that was built once, before training, and then frozen forever.", "math": "\"four, score, and, seven\"", "extra": ""}, {"id": "bpe", "deg": 2, "depth": 1, "label": "the BPE merge list", "kind": "param", "shape": "learned once", "what": "Byte-pair encoding: count every adjacent pair in the corpus, merge the commonest, repeat. Common words end up one token; rare ones get spelled out of pieces. Frozen before training starts — the vocabulary never grows while the model runs.", "math": "merges learned, in order:\n    _n   _ne   _new   es   est   _l   _lo   _low\n\n    \"_newest\"  ->  _new + est      (2 tokens)\n    \"_lowest\"  ->  _low + est      (2 tokens)\n\nSee bpe_instructions.csv to do this by hand in a\nspreadsheet. minimal_llm.py trains vocab_size=128 on\nthe Gettysburg Address.", "extra": ""}, {"id": "ids", "deg": 2, "depth": 2, "label": "token ids", "kind": "data", "shape": "(4,)", "what": "Each token becomes a row number into the vocabulary. The integer carries no meaning whatsoever — token 5031 is not 'more than' token 12, it is just an address.", "math": "tokens   four, score, and, seven\nids      [1, 2, 0, 3]\n\nvocabulary here, shrunk to 6 words so it prints:\n    and, four, score, seven, years, ago\n\nminimal_llm.py uses 128; chat_llm.py 2048.", "extra": ""}, {"id": "E", "deg": 2, "depth": 2, "label": "E — embedding table", "kind": "param", "shape": "(6, 8)", "what": "One learned row per vocabulary entry. This is the only place a token's meaning lives. Note the shape: nn.Embedding stores (rows, width) and is NOT transposed, unlike nn.Linear — which is exactly why tying it to the output at the end needs no transpose.", "math": "E =\n       and      0.02    0.68    0.61   -0.26   -0.15   -0.26    0.28   -0.03\n      four      0.37   -0.92    0.78   -0.05    0.34   -0.07   -0.19    0.23\n     score      0.41   -0.10   -0.08    0.34   -0.44   -0.76    0.20   -0.34\n     seven     -0.96   -0.41   -0.23   -0.60   -0.75    0.02    0.45   -0.12\n     years     -0.37    0.19    0.36   -0.15    0.27    0.52   -0.10   -0.41\n       ago      0.17    0.12    0.55   -0.64   -0.33   -0.42   -0.87    0.06", "extra": ""}, {"id": "lookup", "deg": 4, "depth": 3, "label": "x = E[ids]", "kind": "op", "shape": "(4, 8)", "what": "Plain integer indexing. Pick out the rows named by the ids and stack them. No multiplication happens here at all — this is what nn.Embedding does, and nothing more.", "math": "x = E[[1, 2, 0, 3]] =\n      four      0.37   -0.92    0.78   -0.05    0.34   -0.07   -0.19    0.23\n     score      0.41   -0.10   -0.08    0.34   -0.44   -0.76    0.20   -0.34\n       and      0.02    0.68    0.61   -0.26   -0.15   -0.26    0.28   -0.03\n     seven     -0.96   -0.41   -0.23   -0.60   -0.75    0.02    0.45   -0.12\n\nOne row per token, which is the shape everything\ndownstream works in.", "extra": ""}, {"id": "g1", "deg": 1, "depth": 4, "label": "g1 — norm gain", "kind": "param", "shape": "(8,)", "what": "A learned multiplier, one per feature, applied after normalising. It lets the model put some features back up in scale if it wants them loud.", "math": "g1 = [   1.06    0.91    1.17    1.10    1.08    1.05    1.11    0.84 ]", "extra": ""}, {"id": "rms1", "deg": 2, "depth": 4, "label": "rms = sqrt(mean(x²)+eps)", "kind": "norm", "shape": "(4,)", "what": "One number per token row: the root-mean-square of its own features. Note what is NOT here — no mean subtraction. That is the whole difference between RMSNorm and LayerNorm.", "math": "per row, sqrt of the mean of the squares:\nrms = [  0.4748   0.3916   0.3660   0.5341 ]\n\neps = 1e-6, so a row of all zeros cannot divide by 0.", "extra": ""}, {"id": "norm1", "deg": 5, "depth": 5, "label": "h = x / rms * g1", "kind": "norm", "shape": "(4, 8)", "what": "Divide each row by its own rms, then scale by the gain. Every row now has roughly unit size, whatever it arrived as — which is what stops a deep stack from exploding.", "math": "h =\n      four      0.83   -1.76    1.92   -0.12    0.77   -0.15   -0.44    0.41\n     score      1.11   -0.23   -0.24    0.96   -1.21   -2.04    0.57   -0.73\n       and      0.06    1.69    1.95   -0.78   -0.44   -0.75    0.85   -0.07\n     seven     -1.91   -0.70   -0.50   -1.24   -1.52    0.04    0.94   -0.19\n\nF.rms_norm(x, (D_MODEL,), weight=g1) is bit-identical\nto nn.RMSNorm. This is PRE-norm: it feeds the block,\nand the unnormalised x is kept for the residual.", "extra": ""}, {"id": "W_Q", "deg": 1, "depth": 5, "label": "W_Q", "kind": "param", "shape": "(8, 8)", "what": "The 'what am I looking for' matrix. Output width is n_heads × head_dim, because all query heads are computed in one multiply and split apart afterwards.", "math": "W_Q =\n        0.31    0.30   -0.88    0.17   -0.13    0.39   -0.22   -0.01\n        0.17   -0.44    0.30   -0.05    0.25   -0.26    0.54    0.30\n       -0.09    0.32    0.63    0.90   -0.79    0.44    0.23   -0.05\n       -0.50    0.63   -0.63    0.28    0.65   -0.80   -0.15   -0.65\n        0.12    0.76    1.01   -0.89   -0.29    0.35    0.79    0.21\n       -0.37    0.15   -0.01   -0.10   -0.37    0.19    0.15   -0.05\n       -0.11   -0.64   -0.24    0.60   -0.10   -0.72    0.67    0.27\n        1.05    0.03   -0.23   -0.72    0.66    1.28   -0.41   -0.32\n\nminimal_llm.py stores these (in, out) so the forward\npass reads q = h @ W_Q with nothing secretly transposed.", "extra": ""}, {"id": "W_K", "deg": 1, "depth": 5, "label": "W_K", "kind": "param", "shape": "(8, 4)", "what": "The 'what do I offer' matrix — and it is NARROWER than W_Q. That asymmetry is GQA: fewer key/value heads than query heads, so the cache you must keep at inference time is smaller.", "math": "W_K =\n        0.30   -0.42   -0.14   -0.17\n        0.10    0.55    0.01    0.46\n       -0.21    0.16   -1.07   -0.72\n        0.40   -0.30    0.29    0.27\n        0.66    0.41    0.51   -0.06\n       -0.35   -0.37   -0.24   -0.56\n       -0.27   -0.05    0.13   -0.17\n       -0.96   -0.04    0.11    0.54\n\n2 query heads, 1 key head. Width 4, not 8.", "extra": ""}, {"id": "W_V", "deg": 1, "depth": 5, "label": "W_V", "kind": "param", "shape": "(8, 4)", "what": "The 'what do I actually hand over' matrix. Same narrow GQA width as W_K, and the two always come in a pair — it is the K/V cache that costs memory at inference.", "math": "W_V =\n        0.29   -0.32   -0.36    1.01\n        0.38    0.92    1.06   -0.41\n        0.19    0.23    0.28    0.27\n        0.10    0.09   -0.75   -0.08\n       -0.37    0.06   -0.23    0.31\n        0.41    0.15    0.16    0.05\n       -0.22   -0.08   -0.25    0.19\n        0.01    0.29   -0.66    0.44", "extra": ""}, {"id": "proj_q", "deg": 3, "depth": 6, "label": "q = h @ W_Q", "kind": "op", "shape": "(4, 8)", "what": "A matrix multiply, one row at a time, every row independently. No token has met any other token yet.", "math": "q =\n      four      0.47    2.43    0.82    0.69   -2.00    2.80   -0.55   -0.64\n     score     -0.37   -0.65   -2.97    2.40    1.18   -2.53   -1.15   -0.46\n       and      0.58   -1.59    1.55    2.49   -1.36    0.07    1.60    1.11\n     seven     -0.54   -2.95    0.21    0.95   -0.12   -1.23   -0.38    0.63", "extra": ""}, {"id": "proj_k", "deg": 3, "depth": 6, "label": "k = h @ W_K", "kind": "op", "shape": "(4, 4)", "what": "Same multiply, narrower output. These are the rows that get cached and reused for every future token during generation.", "math": "k =\n      four     -0.08   -0.59   -1.80   -2.03\n     score      1.20   -0.66    0.24    0.86\n       and     -0.73    1.51   -2.25   -0.58\n     seven     -2.12    0.03   -0.24   -0.16", "extra": ""}, {"id": "proj_v", "deg": 3, "depth": 6, "label": "v = h @ W_V", "kind": "op", "shape": "(4, 4)", "what": "The values — the payload that actually gets averaged together further down. Q and K only decide the weights; V is the content.", "math": "v =\n      four     -0.32   -1.28   -1.90    2.41\n     score     -0.23   -1.17   -1.14    0.38\n       and      0.62    1.69    2.72   -0.09\n     seven     -0.67   -0.47    0.98   -2.05", "extra": ""}, {"id": "split", "deg": 2, "depth": 7, "label": "split into heads", "kind": "op", "shape": "(4,8) → (2,4,4)", "what": "Reinterpret the same numbers as several narrow heads and swap the axes so the head axis leads. .view() is free — no number moves, only the stride bookkeeping changes. The .transpose() is free too, but leaves the tensor non-contiguous, which is why undoing it later needs .reshape() and not .view().", "math": "q: (4, 8)  ->  (4, 2, 4)  ->  (2, 4, 4)\n\nhead 0 of q:\n      four      0.47    2.43    0.82    0.69\n     score     -0.37   -0.65   -2.97    2.40\n       and      0.58   -1.59    1.55    2.49\n     seven     -0.54   -2.95    0.21    0.95\n\nhead 1 of q:\n      four     -2.00    2.80   -0.55   -0.64\n     score      1.18   -2.53   -1.15   -0.46\n       and     -1.36    0.07    1.60    1.11\n     seven     -0.12   -1.23   -0.38    0.63\n\nSame 8 numbers per row as before, cut in 2.", "extra": ""}, {"id": "splitkv", "deg": 4, "depth": 7, "label": "split K and V into heads", "kind": "op", "shape": "(1,4,4)", "what": "The same reshape, but into fewer heads — so this is where GQA becomes visible: one key head will have to serve every query head.", "math": "the single k head:\n      four     -0.08   -0.59   -1.80   -2.03\n     score      1.20   -0.66    0.24    0.86\n       and     -0.73    1.51   -2.25   -0.58\n     seven     -2.12    0.03   -0.24   -0.16\n\nthe single v head:\n      four     -0.32   -1.28   -1.90    2.41\n     score     -0.23   -1.17   -1.14    0.38\n       and      0.62    1.69    2.72   -0.09\n     seven     -0.67   -0.47    0.98   -2.05", "extra": ""}, {"id": "gq", "deg": 1, "depth": 7, "label": "gq — query norm gain", "kind": "param", "shape": "(4,)", "what": "A second, smaller set of gains, normalising each head separately. QK-norm is a recent addition and it is there purely to stop attention logits from growing until softmax saturates.", "math": "gq = [   0.92    0.93    0.98    0.94 ]", "extra": ""}, {"id": "gk", "deg": 1, "depth": 7, "label": "gk — key norm gain", "kind": "param", "shape": "(4,)", "what": "The same for the keys. Q and K get normalised; V does NOT — it is the payload, not part of the comparison.", "math": "gk = [   1.03    0.94    0.89    0.92 ]", "extra": ""}, {"id": "qknorm", "deg": 6, "depth": 8, "label": "RMSNorm Q and K per head", "kind": "norm", "shape": "(2,4,4)", "what": "RMSNorm again, but over head_dim inside each head rather than over the whole row. Without it, q·k can drift large during training, softmax goes to a hard one-hot, and the gradient dies.", "math": "q head 0, after normalising:\n      four     0.319   1.674   0.599   0.484\n     score    -0.175  -0.312  -1.496   1.159\n       and     0.314  -0.873   0.897   1.383\n     seven    -0.317  -1.739   0.133   0.568\n\nk head 0, after normalising:\n      four    -0.063  -0.401  -1.155  -1.343\n     score     1.513  -0.760   0.260   0.966\n       and    -0.525   0.989  -1.398  -0.376\n     seven    -2.041   0.027  -0.201  -0.138\n\nThis is the 4th and 5th RMSNorm in the block. The old\nversion of this page drew one.", "extra": ""}, {"id": "ropetab", "deg": 2, "depth": 8, "label": "cos / sin tables", "kind": "data", "shape": "(4, 2)", "what": "Computed once from the position number and never trained. Each feature PAIR gets its own frequency: the first pair turns fast, later pairs turn slower and slower, so together they encode position at several scales at once.", "math": "inv_freq = 1 / 10000^(i/head_dim) = [   1.0000    0.0100 ]\n\ncos(position x inv_freq):\n      four     1.0000   1.0000\n     score     0.5403   1.0000\n       and    -0.4161   0.9998\n     seven    -0.9900   0.9996\n\nsin:\n      four     0.0000   0.0000\n     score     0.8415   0.0100\n       and     0.9093   0.0200\n     seven     0.1411   0.0300\n\nRow 'four' is position 0, so cos=1 and sin=0 -- the first\ntoken is not rotated at all.", "extra": ""}, {"id": "ropeq", "deg": 3, "depth": 9, "label": "rotate Q pairs", "kind": "op", "shape": "(2,4,4)", "what": "Take features two at a time and turn each pair like a point on a dial. Nothing is appended and nothing is added — the SAME numbers come out, rotated. Two tokens' dot product then depends on how far apart they are.", "math": "    a, b  = q[..., 0::2], q[..., 1::2]\n    a'    = a*cos - b*sin\n    b'    = a*sin + b*cos\n    interleave a' and b' back together\n\nq head 0, rotated:\n      four     0.319   1.674   0.599   0.484\n     score     0.167  -0.316  -1.507   1.144\n       and     0.663   0.649   0.870   1.400\n     seven     0.559   1.677   0.116   0.572\n\nAsserted in attention_page.py: a'^2 + b'^2 == a^2 + b^2\nfor every pair. It is a rotation, so lengths survive.\n\nTRAP: 'interleaved pairs' (0,1)(2,3)... and 'half-split'\n(0,d/2)(1,d/2+1)... are BOTH called RoPE and are not\ninterchangeable. minimal_llm.py uses interleaved.", "extra": ""}, {"id": "ropek", "deg": 3, "depth": 9, "label": "rotate K pairs", "kind": "op", "shape": "(1,4,4)", "what": "The identical rotation on the keys. It has to be both: the position information lives in the DIFFERENCE between a query's angle and a key's angle, so rotating only one would be meaningless.", "math": "k head 0, rotated:\n      four    -0.063  -0.401  -1.155  -1.343\n     score     1.458   0.863   0.250   0.968\n       and    -0.681  -0.889  -1.390  -0.403\n     seven     2.017  -0.315  -0.197  -0.144\n\nV is never rotated. Position belongs to the comparison,\nnot to the payload.", "extra": ""}, {"id": "dot", "deg": 3, "depth": 10, "label": "scores = Q @ Kᵀ", "kind": "op", "shape": "(2,4,4)", "what": "Every token's question dotted against every token's offer. One number per PAIR of tokens. This is the first moment in the entire network that two different positions touch.", "math": "head 0, raw scores:\n                four   score     and   seven\n      four     -2.03    2.53   -2.73   -0.07\n     score      0.32    0.70    1.80    0.57\n       and     -3.19    3.10   -2.80    0.76\n     seven     -1.61    2.84   -2.26    0.49\n\nRows are the token doing the looking; columns are the\ntoken being looked at. NOT interchangeable -- this matrix\nis not symmetric.\n\nWith GQA, both query heads dot against the SAME single\nkey head.", "extra": ""}, {"id": "scale", "deg": 2, "depth": 11, "label": "÷ sqrt(head_dim)", "kind": "op", "shape": "(2,4,4)", "what": "Divide by the square root of the head width. A dot product of d random numbers grows like sqrt(d), so without this the scores would get bigger simply because the model got wider, and softmax would saturate.", "math": "sqrt(4) = 2.0000\n\n                four   score     and   seven\n      four     -1.02    1.26   -1.37   -0.04\n     score      0.16    0.35    0.90    0.28\n       and     -1.59    1.55   -1.40    0.38\n     seven     -0.81    1.42   -1.13    0.25", "extra": ""}, {"id": "mask", "deg": 2, "depth": 12, "label": "causal mask", "kind": "op", "shape": "(4,4)", "what": "Set everything above the diagonal to minus infinity, so no token can see a token that comes after it. This single line is what makes the thing a next-word predictor rather than a cheat.", "math": "                  four     score       and     seven\n      four        -1.0-9000000000.0-9000000000.0-9000000000.0\n     score         0.2       0.4-9000000000.0-9000000000.0\n       and        -1.6       1.5      -1.4-9000000000.0\n     seven        -0.8       1.4      -1.1       0.2\n\n-9e9 shown for -inf. Note this is a triangle of\nBOOLEANS -- F.scaled_dot_product_attention(is_causal=True)\nnever builds the matrix at all, which is the whole point\nof flash attention.", "extra": ""}, {"id": "rowmax", "deg": 2, "depth": 13, "label": "subtract the row max", "kind": "op", "shape": "(4,1)", "what": "Pure numerical hygiene, and the reason a hand-written softmax blows up. exp(800) is infinity in float32; subtracting the row's largest value first makes the biggest exponent exp(0)=1. The answer is unchanged — the constant cancels top and bottom.", "math": "row maxima: [  -1.017    0.351    1.550    1.422 ]\n\nEvery masked -inf stays -inf, and exp(-inf) = 0 exactly,\nwhich is how the mask turns into zero attention.", "extra": ""}, {"id": "exp", "deg": 2, "depth": 14, "label": "exp of each score", "kind": "op", "shape": "(2,4,4)", "what": "Exponentiate. This is what forces everything positive and what makes big scores dominate small ones far more than their difference suggests.", "math": "head 0:\n                four   score     and   seven\n      four     1.000   0.000   0.000   0.000\n     score     0.826   1.000   0.000   0.000\n       and     0.043   1.000   0.052   0.000\n     seven     0.108   1.000   0.078   0.309\n\nThe upper triangle is EXACTLY 0, not nearly 0.", "extra": ""}, {"id": "norm_rows", "deg": 2, "depth": 15, "label": "÷ row sum → A", "kind": "op", "shape": "(2,4,4)", "what": "Divide each row by its own total, so each token's attention over the tokens it may see adds to exactly 1. Now it is a set of mixing weights.", "math": "row sums before dividing: [   1.000    1.826    1.095    1.494 ]\n\nA, head 0:\n                four   score     and   seven\n      four     1.000   0.000   0.000   0.000\n     score     0.452   0.548   0.000   0.000\n       and     0.039   0.913   0.048   0.000\n     seven     0.072   0.669   0.052   0.207\n\nA, head 1:\n                four   score     and   seven\n      four     1.000   0.000   0.000   0.000\n     score     0.431   0.569   0.000   0.000\n       and     0.131   0.675   0.194   0.000\n     seven     0.098   0.612   0.093   0.197\n\nRow 'four' is 1.000 and nothing else -- the first token\ncan only attend to itself, so it is forced. Asserted:\nevery row sums to 1, upper triangle exactly 0.\n\nThe two heads DISAGREE, and that is the point of heads.", "extra": ""}, {"id": "mix", "deg": 3, "depth": 16, "label": "out = A @ V", "kind": "op", "shape": "(2,4,4)", "what": "Each token's new value is a weighted average of the V rows it is allowed to see. This is the one and only place in the whole network where information moves between positions.", "math": "head 0:\n      four     -0.32   -1.28   -1.90    2.41\n     score     -0.28   -1.22   -1.48    1.30\n       and     -0.20   -1.04   -0.98    0.44\n     seven     -0.29   -0.89   -0.55    0.00\n\nEverything else in a transformer -- every norm, every\nmatmul, the entire FFN -- treats each row on its own.", "extra": ""}, {"id": "merge", "deg": 2, "depth": 17, "label": "concat the heads", "kind": "op", "shape": "(4, 8)", "what": "Swap the axes back and lay the heads out side by side. .reshape() here, not .view(): the earlier transpose left the tensor non-contiguous and .view() would raise.", "math": "(2,4,4)  ->  (4,2,4)  ->  (4,8)\n\n      four     -0.32   -1.28   -1.90    2.41   -0.32   -1.28   -1.90    2.41\n     score     -0.28   -1.22   -1.48    1.30   -0.27   -1.22   -1.47    1.26\n       and     -0.20   -1.04   -0.98    0.44   -0.08   -0.63   -0.49    0.56\n     seven     -0.29   -0.89   -0.55    0.00   -0.25   -0.78   -0.44    0.06\n\nHead 0's 4 numbers then head 1's 4 numbers, per row.", "extra": ""}, {"id": "W_O", "deg": 1, "depth": 17, "label": "W_O — output projection", "kind": "param", "shape": "(8, 8)", "what": "Mixes the heads back together into one d_model-wide row. This matrix was MISSING from the earlier version of this page — a real parameter tensor with no node, which is exactly the kind of thing per-step granularity catches.", "math": "W_O =\n        0.66    0.02   -0.58    0.00   -0.78    0.89   -0.76    0.24\n        0.27   -0.73    0.15    0.50    0.23    0.13    0.47    0.08\n        0.17   -0.06    0.32   -0.47    0.40   -0.25   -0.55    0.18\n        0.85    0.48   -0.26    0.35   -0.23   -0.06    0.04   -1.16\n        0.10   -0.51   -0.35   -0.74   -0.76   -0.47    0.41    0.83\n       -0.01    0.55   -0.13   -0.96    0.07    0.22   -0.21    0.15\n        0.29   -0.43   -0.74   -0.11   -0.11   -0.18    0.49    0.86\n       -0.21    0.35    0.47    0.36    0.52   -0.19    0.37    1.01\n\nInitialised smaller than the others in minimal_llm.py\n(depth-scaled init): it writes into the residual stream,\nso with N layers all adding, each should add less.", "extra": ""}, {"id": "proj_o", "deg": 3, "depth": 18, "label": "attn_out = merged @ W_O", "kind": "op", "shape": "(4, 8)", "what": "Back to the width of the residual stream, which is the only width that can be added back onto x.", "math": "      four      0.09    3.32    1.58    3.64    0.26   -0.37    0.88   -2.98\n     score     -0.36    2.14    1.10    2.53   -0.02   -0.23    0.39   -2.34\n       and     -0.46    1.13    0.26    1.02   -0.22   -0.21    0.29   -0.84\n     seven     -0.68    0.58    0.40    0.82    0.01   -0.22   -0.02   -0.88", "extra": ""}, {"id": "res1", "deg": 4, "depth": 19, "label": "x = x + attn_out", "kind": "op", "shape": "(4, 8)", "what": "Add the block's output onto its INPUT — and onto the unnormalised x, not the normalised h. So the block is an EDIT to a running total, and the gradient has a clean path straight back to the embedding.", "math": "x + attn_out =\n      four      0.46    2.40    2.36    3.59    0.60   -0.44    0.69   -2.75\n     score      0.05    2.04    1.02    2.87   -0.46   -0.99    0.59   -2.68\n       and     -0.44    1.81    0.87    0.76   -0.37   -0.47    0.57   -0.87\n     seven     -1.64    0.17    0.17    0.22   -0.74   -0.20    0.43   -1.00\n\nx = x + attn(norm(x)),  never  norm(x) + attn(norm(x)).\nThe residual stream carries the raw sum.", "extra": ""}, {"id": "g2", "deg": 1, "depth": 19, "label": "g2 — norm gain", "kind": "param", "shape": "(8,)", "what": "A second, separate set of gains. The block normalises twice with two independent parameter sets — g1 before attention, g2 before the feed-forward.", "math": "g2 = [   1.10    0.93    1.07    1.15    1.04    0.93    1.19    0.85 ]", "extra": ""}, {"id": "norm2", "deg": 4, "depth": 20, "label": "h2 = x / rms * g2", "kind": "norm", "shape": "(4, 8)", "what": "Identical arithmetic to the first norm, on the updated stream. This is the 3rd RMSNorm in the block.", "math": "rms = [  2.0335   1.6635   0.8820   0.7545 ]\nh2 =\n      four      0.25    1.10    1.24    2.03    0.31   -0.20    0.41   -1.15\n     score      0.03    1.14    0.65    1.98   -0.29   -0.55    0.42   -1.37\n       and     -0.55    1.90    1.06    0.99   -0.43   -0.50    0.76   -0.84\n     seven     -2.39    0.22    0.24    0.34   -1.02   -0.25    0.67   -1.13", "extra": ""}, {"id": "W_gate", "deg": 1, "depth": 20, "label": "W_gate", "kind": "param", "shape": "(8, 8)", "what": "Widens the row. Its output goes through silu and becomes the GATE — the 'how much' half of SwiGLU.", "math": "W_gate =\n        0.25   -0.01   -0.60    0.61    0.17   -0.58    0.30   -0.22\n       -0.95   -0.34    0.13    0.32    0.08    0.02    0.23   -0.11\n        0.59    0.07    0.15    0.27   -0.53   -0.35    0.76    0.17\n       -0.14    0.17   -0.24    0.14   -0.33    0.14   -0.79    0.67\n       -0.26   -0.79   -0.11   -0.19    0.08   -0.57    0.20    1.81\n       -0.64    0.17   -0.16    0.10   -0.91   -0.58    0.23   -0.02\n        0.82   -0.35    0.09    1.46   -0.38   -0.45   -0.02   -0.02\n        0.42    0.06   -0.38    0.11    1.32    0.64   -1.39   -0.07\n\nD_FF shown as 8 so it prints; minimal_llm.py uses 16.", "extra": ""}, {"id": "W_up", "deg": 1, "depth": 21, "label": "W_up", "kind": "param", "shape": "(8, 8)", "what": "Widens the same row a second time, independently. Its output is the 'what' half — it never touches an activation function.", "math": "W_up =\n       -0.44    0.31   -0.09    0.97    0.47    0.45    0.09   -0.02\n        0.17    0.65    0.27   -0.18    0.64    0.10   -0.04   -0.40\n       -0.28   -0.32   -1.40    0.51    0.28   -0.11    0.52    0.22\n        0.19   -1.24   -0.12    0.27    0.80    0.92    0.71   -0.58\n       -1.10    0.29    0.01    0.48   -0.06    0.11   -0.75    0.22\n       -0.22    0.17    0.23   -0.06    0.16   -0.01    0.38    0.25\n       -0.27   -0.29    0.87   -0.05    0.50    0.20   -0.28   -0.37\n        0.06    0.13    0.31   -0.63   -0.30   -0.05    0.80   -1.18\n\nTwo matrices doing the widening is what makes this a\nGATED unit. A plain MLP has only one.", "extra": ""}, {"id": "W_down", "deg": 1, "depth": 23, "label": "W_down", "kind": "param", "shape": "(8, 8)", "what": "Narrows back to d_model so the result can be added onto the residual stream. In a real model these three matrices hold most of the parameters in the whole network.", "math": "W_down =\n        0.22   -0.27    0.22   -0.25    0.18    0.78    0.18    0.22\n        0.19   -0.38    0.27   -0.10   -0.41   -0.02   -0.11    0.38\n       -0.02   -0.26    0.73    0.49    0.63    0.30   -0.05   -0.21\n       -0.14    0.47    0.06   -0.74   -0.02   -0.71    0.08   -0.60\n       -0.63    0.06   -0.04   -0.83    0.37    1.08   -0.74    0.91\n       -0.34   -0.25   -0.09   -0.72    0.65    0.25   -0.38   -0.14\n       -0.76   -0.17    0.47   -0.86   -0.22    0.07    0.52    0.67\n       -0.23   -0.37    0.23   -0.18   -0.16    0.54    0.84    0.13", "extra": ""}, {"id": "mm_gate", "deg": 3, "depth": 21, "label": "a = h2 @ W_gate", "kind": "op", "shape": "(4, 8)", "what": "The first widening multiply.", "math": "a =\n      four     -0.63   -0.43    0.16    1.51   -2.66   -1.25    1.27    2.03\n     score     -0.77   -0.10    0.43    1.31   -2.39   -0.53    0.91    0.89\n       and     -0.75   -0.46    1.02    1.75   -1.80   -0.22    1.24    0.02\n     seven     -0.21    0.48    2.05   -0.25   -2.23    1.05    0.54   -1.01", "extra": ""}, {"id": "silu", "deg": 2, "depth": 22, "label": "silu(a) = a·sigmoid(a)", "kind": "op", "shape": "(4, 8)", "what": "Smooth, and unlike ReLU it goes slightly NEGATIVE for small negative inputs before flattening out. No corner anywhere, so the function this builds is genuinely curved rather than a polyline.", "math": "silu(a) =\n      four     -0.22   -0.17    0.09    1.24   -0.17   -0.28    0.99    1.80\n     score     -0.24   -0.05    0.26    1.03   -0.20   -0.20    0.65    0.63\n       and     -0.24   -0.18    0.75    1.49   -0.25   -0.10    0.96    0.01\n     seven     -0.09    0.30    1.82   -0.11   -0.22    0.78    0.34   -0.27\n\n16 of 32 values are negative -- ReLU would have made\nthose exactly 0 and put a corner there. Compare\nhinge_movie.py, which uses plain ReLU on purpose.", "extra": ""}, {"id": "mm_up", "deg": 3, "depth": 22, "label": "b = h2 @ W_up", "kind": "op", "shape": "(4, 8)", "what": "The second widening multiply, from the same input h2. Nothing non-linear touches this one.", "math": "b =\n      four     -0.36   -2.34   -1.76    2.09    3.29    2.13    0.73   -0.13\n     score      0.61   -2.40   -1.03    1.43    3.07    2.01    0.50   -0.21\n       and      0.79   -1.04   -0.75    0.24    2.62    0.88    0.38   -0.61\n     seven      2.01   -1.77    0.07   -1.94    0.05   -0.69   -0.28    0.61", "extra": ""}, {"id": "gateprod", "deg": 3, "depth": 23, "label": "silu(a) × b", "kind": "op", "shape": "(4, 8)", "what": "ELEMENTWISE multiply, not a matmul — and this one multiply is the whole of 'gated'. One side decides how much gets through, the other decides what. Two learned things multiplying each other is something a single matrix cannot do.", "math": "silu(a) * b =\n      four      0.08    0.40   -0.16    2.59   -0.57   -0.59    0.72   -0.23\n     score     -0.15    0.12   -0.27    1.47   -0.61   -0.39    0.32   -0.13\n       and     -0.19    0.18   -0.56    0.35   -0.67   -0.09    0.37   -0.01\n     seven     -0.19   -0.53    0.13    0.21   -0.01   -0.54   -0.10   -0.17\n\nBoth tensors are the same shape and they are multiplied\nposition by position. Get this wrong as a matmul and\nthe shapes will not even line up.", "extra": ""}, {"id": "mm_down", "deg": 3, "depth": 24, "label": "ffn_out = (…) @ W_down", "kind": "op", "shape": "(4, 8)", "what": "Narrow back down to the residual width.", "math": "      four     -0.20    1.16    0.53   -1.73   -1.02   -2.67    1.02   -1.33\n     score      0.09    0.81    0.07   -0.66   -0.81   -2.05    0.76   -1.12\n       and      0.13    0.21   -0.17   -0.20   -0.85   -1.29    0.71   -0.42\n     seven      0.12    0.53   -0.11    0.51   -0.04   -0.49    0.06   -0.42", "extra": ""}, {"id": "res2", "deg": 3, "depth": 25, "label": "x = x + ffn_out", "kind": "op", "shape": "(4, 8)", "what": "The second residual add. Attention moved information between tokens; the feed-forward thought about each token on its own. Both are edits to the same running stream.", "math": "      four      0.26    3.56    2.89    1.86   -0.41   -3.11    1.71   -4.09\n     score      0.14    2.85    1.09    2.21   -1.27   -3.04    1.35   -3.80\n       and     -0.32    2.02    0.70    0.55   -1.22   -1.76    1.28   -1.28\n     seven     -1.51    0.71    0.05    0.73   -0.78   -0.69    0.48   -1.42\n\nThat is ONE complete block.", "extra": ""}, {"id": "stack", "deg": 2, "depth": 26, "label": "repeat the block", "kind": "op", "shape": "× n_layers", "what": "Do all of the above again, with a completely new set of parameters. Nothing in the arithmetic changes — only how many times it happens. This is the dashed edge on the diagram, and it is a genuine cycle, which is why it is not one of the DAG's edges.", "math": "minimal_llm.py    2 layers\nchat_llm.py       4 layers\na frontier model  80-120 layers\n\nEvery layer has its own g1, W_Q, W_K, W_V, gq, gk, W_O,\ng2, W_gate, W_up, W_down. Nothing is shared between\nlayers -- the only tied weights in the whole model are\nE and the unembedding.", "extra": ""}, {"id": "g_f", "deg": 1, "depth": 26, "label": "g_f — final norm gain", "kind": "param", "shape": "(8,)", "what": "One last set of gains, after the final block and before reading anything out.", "math": "g_f = [   0.98    1.06    0.81    1.00    0.89    1.24    1.07    1.01 ]", "extra": ""}, {"id": "normf", "deg": 3, "depth": 27, "label": "final RMSNorm", "kind": "norm", "shape": "(4, 8)", "what": "The stream has had a block's worth of edits added to it N times, so its scale is anybody's guess. Normalise once more before turning it into word scores.", "math": "rms = [  2.5989   2.2728   1.2680   0.9126 ]\n      four      0.10    1.45    0.90    0.72   -0.14   -1.48    0.71   -1.59\n     score      0.06    1.33    0.39    0.97   -0.50   -1.66    0.64   -1.69\n       and     -0.24    1.69    0.45    0.44   -0.86   -1.72    1.08   -1.02\n     seven     -1.62    0.82    0.05    0.80   -0.76   -0.94    0.57   -1.57", "extra": ""}, {"id": "unembed", "deg": 3, "depth": 28, "label": "logits = xf @ Eᵀ", "kind": "out", "shape": "(4, 6)", "what": "Turn each row back into one score per vocabulary entry, by reusing the embedding table TRANSPOSED. Tied weights: the same numbers do duty going in and coming out, which is also why no transpose was needed at the input.", "math": "logits =\n                 and    four   score   seven   years     ago\n      four      2.00   -1.08    1.94   -0.74    0.23    0.19\n     score      1.62   -1.51    2.37   -0.45   -0.14   -0.03\n       and      2.21   -1.93    2.09    0.40   -0.31    0.13\n     seven      0.91   -2.02    1.22    1.73    0.55   -0.61\n\nWhen generating, only the LAST row matters. The others\nare the model's predictions for positions whose answers\nyou already know -- during TRAINING every row counts,\nwhich is why one sentence gives you T lessons at once.", "extra": ""}, {"id": "probs", "deg": 2, "depth": 29, "label": "softmax → probabilities", "kind": "out", "shape": "(4, 6)", "what": "The same softmax as in attention, now over the vocabulary instead of over positions. Every row sums to 1.", "math": "                 and    four   score   seven   years     ago\n      four     0.421   0.019   0.393   0.027   0.071   0.068\n     score     0.274   0.012   0.580   0.035   0.047   0.052\n       and     0.440   0.007   0.391   0.072   0.035   0.055\n     seven     0.179   0.010   0.243   0.405   0.124   0.039\n\nAsserted: every row sums to 1.", "extra": ""}, {"id": "pick", "deg": 1, "depth": 30, "label": "choose the next token", "kind": "out", "shape": "1 token", "what": "Take the last row and sample from it. Append the chosen token, then run the entire network again. That loop, and nothing more, is text generation.", "math": "the last row, sorted:\n    seven    0.4048   -log p = 0.904\n    score    0.2434   -log p = 1.413\n    and      0.1786   -log p = 1.722\n    years    0.1243   -log p = 2.085\n    ago      0.0392   -log p = 3.238\n    four     0.0095   -log p = 4.652\n\nbest guess: seven\n\nA model that knew nothing would pay log(6) = 1.792\nper token. This untrained one paid 0.904 for its top pick.\nThat gap is the only thing training ever buys.\n\nTemperature divides the logits before this softmax;\ntop-k and top-p delete the tail first. Both act HERE,\nafter the model has finished thinking.", "extra": ""}], "edges": [{"a": "text", "b": "bpe", "fb": false}, {"a": "bpe", "b": "ids", "fb": false}, {"a": "ids", "b": "lookup", "fb": false}, {"a": "E", "b": "lookup", "fb": false}, {"a": "E", "b": "unembed", "fb": false}, {"a": "lookup", "b": "rms1", "fb": false}, {"a": "lookup", "b": "res1", "fb": false}, {"a": "g1", "b": "norm1", "fb": false}, {"a": "rms1", "b": "norm1", "fb": false}, {"a": "norm1", "b": "proj_q", "fb": false}, {"a": "norm1", "b": "proj_k", "fb": false}, {"a": "norm1", "b": "proj_v", "fb": false}, {"a": "W_Q", "b": "proj_q", "fb": false}, {"a": "W_K", "b": "proj_k", "fb": false}, {"a": "W_V", "b": "proj_v", "fb": false}, {"a": "proj_q", "b": "split", "fb": false}, {"a": "proj_k", "b": "splitkv", "fb": false}, {"a": "proj_v", "b": "splitkv", "fb": false}, {"a": "split", "b": "qknorm", "fb": false}, {"a": "splitkv", "b": "qknorm", "fb": false}, {"a": "splitkv", "b": "mix", "fb": false}, {"a": "gq", "b": "qknorm", "fb": false}, {"a": "gk", "b": "qknorm", "fb": false}, {"a": "qknorm", "b": "ropeq", "fb": false}, {"a": "qknorm", "b": "ropek", "fb": false}, {"a": "ropetab", "b": "ropeq", "fb": false}, {"a": "ropetab", "b": "ropek", "fb": false}, {"a": "ropeq", "b": "dot", "fb": false}, {"a": "ropek", "b": "dot", "fb": false}, {"a": "dot", "b": "scale", "fb": false}, {"a": "scale", "b": "mask", "fb": false}, {"a": "mask", "b": "rowmax", "fb": false}, {"a": "rowmax", "b": "exp", "fb": false}, {"a": "exp", "b": "norm_rows", "fb": false}, {"a": "norm_rows", "b": "mix", "fb": false}, {"a": "mix", "b": "merge", "fb": false}, {"a": "merge", "b": "proj_o", "fb": false}, {"a": "W_O", "b": "proj_o", "fb": false}, {"a": "proj_o", "b": "res1", "fb": false}, {"a": "res1", "b": "norm2", "fb": false}, {"a": "res1", "b": "res2", "fb": false}, {"a": "g2", "b": "norm2", "fb": false}, {"a": "norm2", "b": "mm_gate", "fb": false}, {"a": "norm2", "b": "mm_up", "fb": false}, {"a": "W_gate", "b": "mm_gate", "fb": false}, {"a": "W_up", "b": "mm_up", "fb": false}, {"a": "W_down", "b": "mm_down", "fb": false}, {"a": "mm_gate", "b": "silu", "fb": false}, {"a": "silu", "b": "gateprod", "fb": false}, {"a": "mm_up", "b": "gateprod", "fb": false}, {"a": "gateprod", "b": "mm_down", "fb": false}, {"a": "mm_down", "b": "res2", "fb": false}, {"a": "res2", "b": "stack", "fb": false}, {"a": "stack", "b": "normf", "fb": false}, {"a": "g_f", "b": "normf", "fb": false}, {"a": "normf", "b": "unembed", "fb": false}, {"a": "unembed", "b": "probs", "fb": false}, {"a": "probs", "b": "pick", "fb": false}, {"a": "stack", "b": "rms1", "fb": true}]};
+const Q = new URLSearchParams(location.search);
+
+const KIND = {data:"--data",param:"--param",op:"--op",norm:"--norm",
+              out:"--out",loss:"--loss",back:"--back"};
+const css = k => getComputedStyle(document.documentElement)
+                 .getPropertyValue(KIND[k]||"--op").trim();
+
+const svg=document.getElementById("svg"), side=document.getElementById("side");
+const hud=document.getElementById("hud-txt"),  layEl=document.getElementById("lay");
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a)=>{const e=document.createElementNS(NS,t);
+  for(const k in a) e.setAttribute(k,a[k]); return e;};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",
+  ">":"&gt;"}[c]));
+
+const nodes=DATA.nodes, edges=DATA.edges, byId={};
+nodes.forEach(n=>byId[n.id]=n);
+/* radius from DEGREE -- the standard graph-drawing convention, so a glance
+   tells you which values the rest of the network leans on */
+const maxdeg=Math.max(...nodes.map(n=>n.deg));
+nodes.forEach(n=>n.r = 6 + 13*Math.sqrt(n.deg/maxdeg));
+
+const defs=el("defs");
+for(const k in KIND){
+  const m=el("marker",{id:"a-"+k,viewBox:"0 0 10 10",refX:10,refY:5,
+    markerWidth:6.2,markerHeight:6.2,orient:"auto-start-reverse"});
+  m.appendChild(el("path",{d:"M0,0 L10,5 L0,10 z",fill:css(k)}));
+  defs.appendChild(m);
+}
+const md=el("marker",{id:"a-dim",viewBox:"0 0 10 10",refX:10,refY:5,
+  markerWidth:6.2,markerHeight:6.2,orient:"auto-start-reverse"});
+md.appendChild(el("path",{d:"M0,0 L10,5 L0,10 z",fill:"#55637d"}));
+defs.appendChild(md);
+svg.appendChild(defs);
+
+const root=el("g"); svg.appendChild(root);
+const gE=el("g"), gN=el("g"), gT=el("g");
+root.appendChild(gE); root.appendChild(gN); root.appendChild(gT);
+
+/* build once, position later */
+const paths=[], circles={}, labels={};
+edges.forEach(e=>{
+  const p=el("path",{fill:"none",stroke:"#66748f","stroke-width":1.5,
+    "marker-end":"url(#a-dim)"});
+  if(e.fb) p.setAttribute("stroke-dasharray","5 5");
+  gE.appendChild(p); paths.push({p,...e});
+});
+nodes.forEach(n=>{
+  const c=el("circle",{class:"n",r:n.r,fill:"url(#sph-"+n.kind+")",
+    stroke:"#11141b","stroke-width":2});
+  c.addEventListener("click",ev=>{ev.stopPropagation(); select(n.id);});
+  gN.appendChild(c); circles[n.id]=c;
+  const t=el("text",{class:"t",fill:"#cfd8e8"});
+  t.textContent=n.label; gT.appendChild(t); labels[n.id]=t;
+});
+
+/* step-number badges: the node's position in the walk, visible in EVERY
+   layout, so the pipeline order does not depend on pressing space */
+const badges={};
+nodes.forEach(n=>{
+  const c=el("circle",{fill:"#11141b",stroke:"#38445c"});
+  gN.appendChild(c);
+  const t=el("text",{class:"t","text-anchor":"middle",fill:"#8e9bb3",
+                     "font-weight":600});
+  t.textContent=(DATA.order.indexOf(n.id)+1);
+  gT.appendChild(t);
+  badges[n.id]={c:c,t:t};
+});
+
+/* ---- the entry point: where the data comes in ------------------------ */
+/* Declared per graph in build_site.py and checked there to have in-degree
+   0, rather than guessed from the topological order -- with 15 sources on
+   the attention page (14 parameter tensors plus the text), "first in
+   topological order" is not necessarily where the pipeline begins. */
+const entry = byId[DATA.entry];
+const ering = el("circle",{fill:"none",stroke:"#ffcf4d","stroke-dasharray":"5 4"});
+const ering2 = el("circle",{fill:"none",stroke:"#ffcf4d",opacity:.35});
+const ebadge = el("text",{class:"badge","text-anchor":"middle"});
+ebadge.textContent="START";
+gN.insertBefore(ering2, gN.firstChild);
+gN.insertBefore(ering, gN.firstChild);
+gT.appendChild(ebadge);
+
+/* ---- placement comes entirely from the chosen networkx layout --------- */
+const NAMES=["order","spring","kamada","circular"];
+const PRETTY={order:"reading order — nx.topological_sort, snaked",
+  spring:"spring_layout (force-directed)",
+  kamada:"kamada_kawai_layout", circular:"circular_layout"};
+let cur=null, showFacts=false, layIdx=0, focusLabels=false;
+let view={x:0,y:0,k:1};
+const applyView=()=>root.setAttribute("transform",
+  "translate("+view.x+","+view.y+") scale("+view.k+")");
+
+function place(name){
+  /* labels sit to the right of their circle, so the right margin has to be
+     wide enough for the longest one or the viewBox clips the text */
+  const L=DATA.layouts[name], M=95, MR=260;
+  svg.setAttribute("viewBox","0 0 "+L.w+" "+L.h);
+  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+  nodes.forEach(n=>{
+    const q=L.pos[n.id];
+    n.x=M+q[0]*(L.w-M-MR);
+    n.y=M+(1-q[1])*(L.h-2*M);
+  });
+  placeLabels(L);
+  paths.forEach(o=>{
+    const a=byId[o.a], b=byId[o.b];
+    let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1;
+    /* stop the line on the circle's rim so the arrowhead is visible */
+    const x1=a.x+dx/d*(a.r+1), y1=a.y+dy/d*(a.r+1);
+    const x2=b.x-dx/d*(b.r+4), y2=b.y-dy/d*(b.r+4);
+    /* bow scales with length but is capped, so short hops stay near-straight
+       and long arcs clear the nodes between */
+    const k=o.fb ? Math.min(110, d*0.30) : Math.min(60, d*0.14);
+    const mx=(x1+x2)/2 - dy/d*k, my=(y1+y2)/2 + dx/d*k;
+    o.p.setAttribute("d","M"+x1+","+y1+" Q"+mx+","+my+" "+x2+","+y2);
+  });
+  nodes.forEach(n=>{
+    circles[n.id].setAttribute("cx",n.x);
+    circles[n.id].setAttribute("cy",n.y);
+  });
+  for(const c of [ering, ering2]){
+    c.setAttribute("cx",entry.x); c.setAttribute("cy",entry.y);
+  }
+  sizeText();
+  layEl.innerHTML="layout <b>"+esc(PRETTY[name])+"</b> &nbsp;&middot;&nbsp; "+
+                  "networkx &nbsp;&middot;&nbsp; press L";
+  if(showFacts){ showFacts=false; facts(); } else if(cur) select(cur);
+}
+
+/* -------- label placement ----------------------------------------------
+   Everything here is in SCREEN pixels at fit (k=1), converted back to user
+   units in sizeText -- labels keep a fixed on-screen size, so screen space
+   is the only space where overlap is even defined. */
+function fitAt1(){
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  if(!box.width||!vb[2]) return 1;
+  return Math.min(box.width/vb[2], box.height/vb[3]);
+}
+function placeLabels(L){
+  const s=fitAt1();
+  if(L.side){
+    /* reading order: labels alternate above / below by column, centred, so
+       horizontal neighbours can never collide with each other. The first
+       and last columns anchor INWARD instead -- centred labels there ran
+       off the edge of the viewBox and were clipped mid-word. */
+    const xs=nodes.map(n=>n.x);
+    const minX=Math.min(...xs), maxX=Math.max(...xs);
+    nodes.forEach(n=>{
+      const up = L.side[n.id]==="a";
+      const dy = up? -(n.r*s+9) : (n.r*s+18);
+      if(n.x-minX<1)      n.lab={dx:-(n.r*s+2), dy:dy, a:"start", up:up};
+      else if(maxX-n.x<1) n.lab={dx:(n.r*s+2),  dy:dy, a:"end",   up:up};
+      else                n.lab={dx:0,          dy:dy, a:"middle",up:up};
+    });
+    return;
+  }
+  /* force layouts: greedy collision avoidance. Try right, left, above,
+     below; take the first placement whose rectangle hits neither an
+     already-placed label nor another node. */
+  const placed=[];
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  const vbw=vb[2]*s;
+  const order=[...nodes].sort((a,b)=>a.y-b.y||a.x-b.x);
+  for(const n of order){
+    const nx=n.x*s, ny=n.y*s, r=n.r*s;
+    const w=n.label.length*7.0, h=14;
+    const cand=[
+      {dx:r+6,      dy:4,      a:"start", rx:nx+r+6,     ry:ny-h/2},
+      {dx:-(r+6),   dy:4,      a:"end",   rx:nx-r-6-w,   ry:ny-h/2},
+      {dx:0,        dy:-(r+8), a:"middle",rx:nx-w/2,     ry:ny-r-8-h},
+      {dx:0,        dy:r+17,   a:"middle",rx:nx-w/2,     ry:ny+r+6}
+    ];
+    let pick=cand[0];
+    for(const c of cand){
+      /* off the edge of the viewBox = clipped mid-word, never acceptable */
+      let bad = c.rx < 4 || c.rx + w > vbw - 4;
+      for(const q of placed)
+        if(c.rx<q.rx+q.w && c.rx+w>q.rx && c.ry<q.ry+q.h && c.ry+h>q.ry){
+          bad=true; break; }
+      if(!bad) for(const m of nodes){
+        if(m===n) continue;
+        const mx=m.x*s, my=m.y*s, mr=m.r*s+2;
+        if(mx+mr>c.rx && mx-mr<c.rx+w && my+mr>c.ry && my-mr<c.ry+h){
+          bad=true; break; }
+      }
+      if(!bad){ pick=c; break; }
+    }
+    n.lab={dx:pick.dx, dy:pick.dy, a:pick.a, up:pick.dy<0};
+    placed.push({rx:pick.rx, ry:pick.ry, w:w, h:h});
+  }
+}
+
+/* ---- selection -------------------------------------------------------- */
+const HINT='<div class="hint"><kbd>space</kbd> / <kbd>&larr;</kbd>'+
+  '<kbd>&rarr;</kbd> step &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> scroll '+
+  'this panel &nbsp; <kbd>L</kbd> layout &nbsp; <kbd>g</kbd> graph facts'+
+  '<br><kbd>1</kbd>..<kbd>9</kbd> jump &nbsp; <kbd>Home</kbd> back to START '+
+  '&nbsp; <kbd>T</kbd> fewer labels &nbsp; drag to pan, scroll to zoom, '+
+  '<kbd>0</kbd> re-centre</div>';
+
+/* Labels are given a fixed ON-SCREEN size. The svg is fitted to the panel
+   with preserveAspectRatio, so a constant font-size in user units shrinks
+   with the window: a 1700-wide viewBox in a 890px laptop panel renders 11.5px
+   text at about 6px, which is what made it unreadable. Divide out the fitted
+   scale and the zoom instead, and re-run it whenever either changes. */
+function fitScale(){
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  if(!box.width||!vb[2]) return 1;
+  return Math.min(box.width/vb[2], box.height/vb[3]) * view.k;
+}
+function sizeText(){
+  const inv = 1/(fitScale()||1);
+  nodes.forEach(n=>{
+    const t=labels[n.id];
+    const px = +(t.dataset.px||13);
+    t.setAttribute("font-size", px*inv);
+    t.setAttribute("stroke-width", 3.6*inv);
+    t.setAttribute("text-anchor", n.lab? n.lab.a : "start");
+    t.setAttribute("x", n.x + (n.lab? n.lab.dx : n.r+5)*inv);
+    t.setAttribute("y", n.y + (n.lab? n.lab.dy : 4.6)*inv);
+    /* the step badge goes opposite the label, vertically AND horizontally
+       -- a left-anchored label and a left badge used to sit on each other */
+    const b=badges[n.id];
+    const off=(n.r + 7*inv)*0.78;
+    const by = (n.lab && n.lab.up) ? n.y+off+4*inv : n.y-off-4*inv;
+    const bx = (n.lab && n.lab.a==="end") ? n.x+off+4*inv : n.x-off-4*inv;
+    b.c.setAttribute("cx", bx); b.c.setAttribute("cy", by);
+    b.c.setAttribute("r", 8*inv);
+    b.c.setAttribute("stroke-width", 1.3*inv);
+    b.t.setAttribute("x", bx);  b.t.setAttribute("y", by+3.2*inv);
+    b.t.setAttribute("font-size", 9.5*inv);
+    b.t.setAttribute("stroke-width", 2.6*inv);
+  });
+  ering.setAttribute("r", entry.r + 10*inv);
+  ering.setAttribute("stroke-width", 2.6*inv);
+  ering2.setAttribute("r", entry.r + 18*inv);
+  ering2.setAttribute("stroke-width", 1.6*inv);
+  ebadge.setAttribute("font-size", 12*inv);
+  ebadge.setAttribute("stroke-width", 3.6*inv);
+  ebadge.setAttribute("x", entry.x);
+  /* START sits under the node when its label is above, and vice versa */
+  const eUp = entry.lab && entry.lab.up;
+  ebadge.setAttribute("y", eUp ? entry.y + entry.r + 34*inv
+                               : entry.y - entry.r - 24*inv);
+}
+
+function paint(hiSet, focus){
+  nodes.forEach(n=>{
+    const on = n.id===focus, near = hiSet.has(n.id);
+    const c=circles[n.id];
+    c.setAttribute("r", on ? n.r+4 : n.r);
+    c.setAttribute("stroke", on?"#ffcf4d":"#11141b");
+    c.setAttribute("stroke-width", on?3:2);
+    /* dim floors are high on purpose: at .28/.2 the unselected graph was
+       unreadable -- dots in the dark until you clicked something */
+    c.setAttribute("opacity", (on||near)?1:.55);
+    c.setAttribute("filter", on? "url(#glow)":"none");
+    const t=labels[n.id];
+    const show = on || near || n.id===DATA.entry;
+    t.setAttribute("opacity", focusLabels ? (show?1:0) : (show?1:.62));
+    t.setAttribute("fill", on?"#ffcf4d":"#cfd8e8");
+    t.setAttribute("font-weight", on?"700":"400");
+    t.dataset.px = on ? 15.5 : (show ? 13.5 : 12);
+    const b=badges[n.id];
+    b.c.setAttribute("fill", on ? "#ffcf4d" : "#11141b");
+    b.c.setAttribute("stroke", on ? "#ffcf4d" : (near?"#8e9bb3":"#38445c"));
+    b.c.setAttribute("opacity", (on||near)?1:.75);
+    b.t.setAttribute("fill", on ? "#11141b" : (near?"#e8ecf4":"#8e9bb3"));
+    b.t.setAttribute("opacity", focusLabels ? ((on||near)?1:.35)
+                                            : ((on||near)?1:.8));
+  });
+  /* the START marker stays fully visible even when its node is dimmed */
+  const lit = focus===DATA.entry || hiSet.has(DATA.entry);
+  ering.setAttribute("opacity", lit?1:.75);
+  ering2.setAttribute("opacity", lit?.45:.3);
+  ebadge.setAttribute("opacity", lit?1:.8);
+  paths.forEach(o=>{
+    const live = hiSet.has(o.a) && hiSet.has(o.b);
+    o.p.setAttribute("stroke", live?"#ffcf4d":"#66748f");
+    o.p.setAttribute("stroke-width", live?2.4:1.5);
+    o.p.setAttribute("opacity", live?1:.55);
+    o.p.setAttribute("marker-end", live?"url(#a-"+byId[o.b].kind+")"
+                                       :"url(#a-dim)");
+  });
+  sizeText();
+}
+
+function select(id){
+  if(typeof stopAudio==="function" && cur!==id) stopAudio();
+  cur=id; showFacts=false;
+  const n=byId[id];
+  const near=new Set([id, ...(DATA.adj[id]||[])]);
+  paint(near, id);
+  side.innerHTML='<div class="nd">'+n.kind+'</div><h2>'+esc(n.label)+
+    '</h2><div class="shape">'+esc(n.shape)+'  &middot;  degree '+n.deg+
+    '</div><p class="what">'+esc(n.what)+'</p>'+
+    (n.extra||'')+
+    '<p class="lbl">worked example</p><pre>'+esc(n.math)+'</pre>'+HINT;
+  side.scrollTop=0;
+  if(n.extra){ wirePlayer(); wireScore(); }
+  const i=DATA.order.indexOf(id);
+  hud.textContent="step "+(i+1)+" of "+DATA.order.length+"  —  "+n.label;
+}
+
+function facts(){
+  showFacts=!showFacts;
+  if(!showFacts){ select(cur); return; }
+  paint(new Set(DATA.crit), null);
+  side.innerHTML='<div class="nd">graph theory</div>'+
+    '<h2>the graph itself</h2>'+
+    '<div class="shape">computed by networkx in build_site.py</div>'+
+    '<p class="what">The critical path — the longest chain of steps that '+
+    'must happen in order — is highlighted. Everything off it could in '+
+    'principle be computed in parallel.</p>'+
+    '<pre>'+esc(DATA.facts)+'</pre>'+
+    '<div class="hint"><kbd>g</kbd> back to the components</div>';
+  side.scrollTop=0;
+  hud.textContent="graph facts  \u2014  critical path of "+DATA.crit.length+
+                  " nodes";
+}
+
+
+/* ===================================================================
+   PLAYBACK.  Browsers cannot play MIDI -- there is no <audio src=.mid>,
+   the format needs a synthesiser and a soundfont and nothing ships one.
+   So build_site.py inlined the notes as plain numbers and each one gets
+   an oscillator with a gain envelope here. Self-contained, works from
+   file://, and it is the right notes at the right times.
+
+   pause/resume are AudioContext.suspend()/resume(), which also freezes
+   ctx.currentTime -- so the progress bar needs no bookkeeping of its own.
+   =================================================================== */
+const AUDIO = DATA.audio;
+let ctx=null, t0=0, raf=0, dur=0, playing=false;
+const VOICE = ["soprano","alto","tenor","bass"];
+const PAN   = [-0.35,-0.12,0.12,0.35];
+
+function stopAudio(){
+  if(raf) cancelAnimationFrame(raf), raf=0;
+  if(ctx){ try{ctx.close();}catch(e){} ctx=null; }
+  playing=false;
+}
+
+/* Shared by live playback and the offline self-test, so the thing that is
+   verified is the thing that plays. */
+function schedule(c, master, base){
+  const spq = 60/AUDIO.bpm;                   // seconds per quarter note
+  let last = 0;
+  for(const [pitch,start,len,voice] of AUDIO.notes){
+    const at = base + start*spq, end = at + Math.max(0.12, len*spq*0.94);
+    last = Math.max(last, end - base);
+    const o = c.createOscillator();
+    o.type = voice===3 ? "triangle" : "sawtooth";
+    o.frequency.value = 440*Math.pow(2,(pitch-69)/12);
+    const g = c.createGain();
+    /* a plain ADSR: without the ramps every note starts with a click */
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.9, at+0.02);
+    g.gain.linearRampToValueAtTime(0.55, at+Math.min(0.18,(end-at)*0.4));
+    g.gain.setValueAtTime(0.55, Math.max(at+0.03, end-0.09));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    const pan = c.createStereoPanner();
+    pan.pan.value = PAN[voice]||0;
+    o.connect(g); g.connect(pan); pan.connect(master);
+    o.start(at); o.stop(end+0.02);
+  }
+  return last;
+}
+
+function startAudio(){
+  stopAudio();
+  try{
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    /* autoplay policy: a context created outside a "recent" gesture starts
+       suspended. We ARE in a click handler, but resume() costs nothing and
+       covers the browsers that suspend anyway. */
+    if(ctx.state==="suspended") ctx.resume();
+    const master = ctx.createGain();
+    master.gain.value = 0.16;                 // 4 voices at once, keep headroom
+    /* four raw sawtooths are buzzy; one gentle lowpass makes them read as
+       an organ-ish ensemble instead of an alarm */
+    const lp = ctx.createBiquadFilter();
+    lp.type="lowpass"; lp.frequency.value=2400; lp.Q.value=0.35;
+    master.connect(lp); lp.connect(ctx.destination);
+    t0 = ctx.currentTime + 0.12;
+    dur = schedule(ctx, master, t0);
+    playing=true;
+    setStatus("");
+    tick();
+  }catch(err){
+    stopAudio();
+    setStatus("audio failed: "+err.message);
+  }
+}
+function setStatus(msg){
+  const st=document.getElementById("pl-st");
+  if(!st) return;
+  if(msg){ st.textContent=msg; st.style.color="var(--loss)"; return; }
+  st.style.color="var(--dim)";
+  st.textContent = !ctx ? "stopped"
+    : ctx.state==="suspended" ? "paused"
+    : playing ? "playing \u2014 4 voices" : "stopped";
+}
+
+/* ?selftest=1 renders the same schedule through an OfflineAudioContext and
+   prints the peak and RMS into the DOM. Headless Chrome has no audio device
+   but does have OfflineAudioContext, so this is how "the player actually
+   makes sound" gets checked rather than assumed. */
+async function selftest(){
+  const el=document.createElement("pre");
+  el.id="selftest"; el.textContent="SELFTEST started";
+  document.body.appendChild(el);
+  try{
+  const spq=60/AUDIO.bpm;
+  const len=Math.max(...AUDIO.notes.map(([,s,l])=>s*spq+l*spq))+0.5;
+  const sr=22050;
+  const oc=new OfflineAudioContext(2, Math.ceil(len*sr), sr);
+  const m=oc.createGain(); m.gain.value=0.16;
+  const lp=oc.createBiquadFilter();
+  lp.type="lowpass"; lp.frequency.value=2400; lp.Q.value=0.35;
+  m.connect(lp); lp.connect(oc.destination);
+  schedule(oc, m, 0);
+  const buf=await oc.startRendering();
+  let peak=0, sq=0, n=0, silent=0;
+  for(let ch=0; ch<buf.numberOfChannels; ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<d.length;i+=7){ const v=Math.abs(d[i]);
+      if(v>peak) peak=v; sq+=v*v; n++; if(v<1e-5) silent++; }
+  }
+  el.textContent="SELFTEST notes="+AUDIO.notes.length+
+    " seconds="+len.toFixed(1)+
+    " peak="+peak.toFixed(4)+" rms="+Math.sqrt(sq/n).toFixed(4)+
+    " silentfrac="+(silent/n).toFixed(3)+
+    " verdict="+((peak>0.05 && silent/n<0.5) ? "AUDIBLE" : "FAILED");
+  }catch(err){ el.textContent="SELFTEST threw: "+err; }
+}
+if(new URLSearchParams(location.search).get("selftest")) selftest();
+
+function _dead_startAudio(){
+  const spq = 60/AUDIO.bpm;
+  ctx = null;
+  const master = null;
+  t0 = 0;
+  dur = 0;
+  for(const [pitch,start,len,voice] of []){
+  }
+}
+
+function fmt(t){ t=Math.max(0,t);
+  return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"); }
+
+function tick(){
+  const fill=document.getElementById("pl-fill");
+  const now=document.getElementById("pl-now");
+  const vx=document.getElementById("pl-vx");
+  if(!fill||!ctx){ raf=0; return; }
+  const t = ctx.currentTime - t0;
+  fill.style.width = Math.max(0,Math.min(1,t/dur))*100+"%";
+  if(now) now.textContent = fmt(t);
+  if(vx){                                    /* which voices are sounding */
+    const spq=60/AUDIO.bpm, on=[false,false,false,false];
+    for(const [p,st,ln,v] of AUDIO.notes)
+      if(t>=st*spq && t<(st+ln)*spq) on[v]=true;
+    [...vx.children].forEach((c,i)=>c.classList.toggle("lit",!!on[i]));
+  }
+  if(t>dur+0.3){ stopAudio(); syncButtons(); return; }
+  raf=requestAnimationFrame(tick);
+}
+
+function syncButtons(){
+  setStatus("");
+  const b=id=>document.getElementById(id);
+  if(!b("pl-play")) return;
+  const running = ctx && ctx.state==="running";
+  b("pl-play").classList.toggle("on", !!running);
+  b("pl-play").textContent = running ? "▶  playing" : "▶  play";
+  b("pl-pause").disabled = !ctx;
+  b("pl-pause").textContent = (ctx&&ctx.state==="suspended")
+      ? "▶  resume" : "❙❙  pause";
+  b("pl-stop").disabled = !ctx;
+}
+
+/* click the score to see it at full size -- at panel width 15 bars are
+   legible but small, and a data: URL cannot be opened as a top-level tab
+   in Chrome, so the enlargement has to happen inside the page. */
+function wireScore(){
+  const img = side.querySelector("img.score");
+  const lb = document.getElementById("lightbox");
+  if(!img || !lb) return;
+  img.onclick = ()=>{ lb.querySelector("img").src = img.src; lb.classList.add("on"); };
+  lb.onclick = ()=> lb.classList.remove("on");
+}
+
+function wirePlayer(){
+  const b=id=>document.getElementById(id);
+  if(!b("pl-play")||!AUDIO) return;
+  const vx=b("pl-vx");
+  if(vx && !vx.children.length)
+    vx.innerHTML = VOICE.map(v=>"<span>"+v+"</span>").join("");
+  b("pl-play").onclick = ()=>{
+    if(ctx && ctx.state==="suspended"){ ctx.resume(); tick(); }
+    else if(!ctx || !playing){ startAudio(); }
+    syncButtons();
+  };
+  b("pl-pause").onclick = ()=>{
+    if(!ctx) return;
+    if(ctx.state==="running"){ ctx.suspend(); if(raf) cancelAnimationFrame(raf), raf=0; }
+    else { ctx.resume(); tick(); }
+    syncButtons();
+  };
+  b("pl-stop").onclick = ()=>{
+    stopAudio();
+    const f=b("pl-fill"); if(f) f.style.width="0%";
+    const n=b("pl-now"); if(n) n.textContent="0:00";
+    [...(b("pl-vx")?.children||[])].forEach(c=>c.classList.remove("lit"));
+    syncButtons();
+  };
+  b("pl-again").onclick = ()=>{ startAudio(); syncButtons(); };
+  syncButtons();
+}
+/* stop the sound when you navigate away from the node that owns it */
+const _select = select;
+
+function step(d){
+  const o=DATA.order; let i=o.indexOf(cur);
+  select(o[(i+d+o.length)%o.length]);
+}
+
+/* ---- pan / zoom ------------------------------------------------------- */
+let drag=null;
+svg.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY,
+  vx:view.x,vy:view.y}; svg.classList.add("drag");});
+addEventListener("mousemove",e=>{ if(!drag) return;
+  const box=svg.getBoundingClientRect();
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number);
+  const sc=vb[2]/box.width;
+  view.x=drag.vx+(e.clientX-drag.x)*sc;
+  view.y=drag.vy+(e.clientY-drag.y)*sc; applyView(); });
+addEventListener("mouseup",()=>{drag=null; svg.classList.remove("drag");});
+svg.addEventListener("wheel",e=>{ e.preventDefault();
+  view.k=Math.max(.3,Math.min(4,view.k*(e.deltaY<0?1.12:1/1.12)));
+  applyView(); sizeText(); },{passive:false});
+addEventListener("resize", ()=>{
+  /* label offsets are chosen in screen pixels, so a resize changes the
+     geometry they were chosen for -- recompute, then re-scale */
+  placeLabels(DATA.layouts[NAMES[layIdx]]);
+  sizeText();
+});
+
+addEventListener("keydown",e=>{
+  /* while the full-screen score is open, keys belong to IT: scroll it,
+     close it -- and never step the graph hiding behind it */
+  const lb=document.getElementById("lightbox");
+  if(lb && lb.classList.contains("on")){
+    if(e.key==="Escape"){ lb.classList.remove("on"); }
+    else if(e.key==="ArrowDown"||e.key===" "||e.key==="PageDown"){
+      e.preventDefault();
+      lb.scrollBy({top: lb.clientHeight*0.6, behavior:"smooth"}); }
+    else if(e.key==="ArrowUp"||e.key==="PageUp"){
+      e.preventDefault();
+      lb.scrollBy({top:-lb.clientHeight*0.6, behavior:"smooth"}); }
+    return;
+  }
+  if(e.key===" "||e.key==="ArrowRight"){ e.preventDefault(); step(1); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); step(-1); }
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    /* the natural scroll keys scroll the PANEL; stepping keeps space and
+       the left/right arrows. Hijacking down to mean "next node" made the
+       panel feel unscrollable. */
+    e.preventDefault();
+    side.scrollBy({top: e.key==="ArrowDown"? 160:-160, behavior:"smooth"}); }
+  else if(e.key==="PageDown"||e.key==="PageUp"){
+    e.preventDefault();
+    side.scrollBy({top:(e.key==="PageDown"?1:-1)*side.clientHeight*0.85,
+                   behavior:"smooth"}); }
+  else if(e.key==="0"){ view={x:0,y:0,k:1}; applyView(); sizeText(); }
+  else if(e.key==="l"||e.key==="L"){ e.preventDefault();
+    layIdx=(layIdx+1)%NAMES.length; place(NAMES[layIdx]); }
+  else if(e.key==="g"||e.key==="G"){ e.preventDefault(); facts(); }
+  else if(e.key==="Escape"){
+    const lb=document.getElementById("lightbox");
+    if(lb) lb.classList.remove("on"); }
+  else if(e.key==="Home"){ e.preventDefault(); select(DATA.entry); }
+  else if(e.key==="t"||e.key==="T"){ e.preventDefault();
+    focusLabels=!focusLabels;
+    if(showFacts){ showFacts=false; facts(); } else select(cur); }
+  else if(/^[1-9]$/.test(e.key)){
+    const i=+e.key-1; if(i<DATA.order.length) select(DATA.order[i]); }
+});
+
+document.getElementById("hb-p").onclick=()=>step(-1);
+document.getElementById("hb-n").onclick=()=>step(1);
+const wantLay=Q.get("layout");
+layIdx=Math.max(0, NAMES.indexOf(wantLay||DATA.default));
+cur=byId[Q.get("n")] ? Q.get("n") : DATA.entry;
+focusLabels = Q.get("labels")==="focus";
+applyView();
+place(NAMES[layIdx]);
+if(Q.get("facts")) facts();
+</script>
+</body>
+</html>

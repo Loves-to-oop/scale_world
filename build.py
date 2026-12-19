@@ -1268,14 +1268,16 @@ MX = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>From 
 i0, i1 = MX.index('<div id="intro">'), MX.index('<button id="vr">')
 MX = MX[:i0] + """<div id="intro"><div class="card">
   <h1>From Magic to Mechanics, in your room</h1>
-  <p>Demystifying AI on a napkin, as a talk you can stand inside. The talk is a giant card on your wall: the twelve slides, then every page of the
-  site, step by step, each with its worked example (159 cards). Along your other walls, the banner of each network (MLP, CNN, self-attention, RL,
-  and the main path of backward &amp; AdamW, agentic and music) as 3-D blocks with signals flowing through them. In the middle of the room, the network on the card,
-  working, with the site's own numbers: the MLP's neurons and weights running forward and back, the CNN's kernel sliding over its picture, attention's masked score grid,
-  and the other pages' graphs in 3-D. Point at any block or part of a model and the card goes to its step.</p>
-  <p><b>Mixed reality</b> (Quest 3): fitted to the room you are standing in. <b>A</b> or right stick →: next card; <b>B</b> or ←: back; trigger: point at the
-  card's buttons, or at anything for its step (the beam's dot is your laser pointer).</p>
-  <p>On a screen: <kbd>←</kbd><kbd>→</kbd> (or a presentation clicker) move by card, <kbd>1</kbd>–<kbd>8</kbd> jump to a section, <kbd>P</kbd> fills the window with the card for presenting, <kbd>O</kbd> walks round the room again, <kbd>M</kbd> plays the chorale; drag to look round, wheel to move in.</p>
+  <p>Demystifying AI on a napkin, as a talk you can stand inside. The giant card on your wall is the site itself, live: every page, the napkin's
+  handwritten sheets and their neat rewrites, the slides, every step of every walkthrough, clickable and scrollable as on a screen.
+  Along your other walls, each network's banner as 3-D blocks with signals flowing through them. Round the middle of the room, climbing, the
+  self-attention page's transformer block done as what it is: matrix multiplications, each a box with A on its side, B on its top and C on its front,
+  the products of every row and column meeting inside it and adding up into C, with the site's own numbers (the MLP page's example, forward and
+  back, the same way; the CNN's kernel sliding over its picture). The step open on the site lights up and runs; point at a block or a box to open its step.</p>
+  <p><b>Mixed reality</b> (Quest 3): fitted to the room you are standing in. Trigger: click on the site, or on a block or box for its step; the beam hovers;
+  stick ↑ ↓ scrolls the page; <b>A</b> / <b>B</b>: the site's → / ← (next and previous step); <b>X</b>: back. Under the card: back, home, scroll, step buttons.</p>
+  <p>On a screen: click the card to use the site, the wheel over it scrolls, <kbd>←</kbd><kbd>→</kbd> are the site's step keys, <kbd>P</kbd> shows the site
+  full-window for presenting; drag to look round, wheel to move in.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + MX[i1:]

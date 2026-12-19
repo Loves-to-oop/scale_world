@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World — walk the city an LLM generated</title>
+<style>
+  :root{--bg:#11141b;--panel:#181d27;--ink:#e8ecf4;--dim:#8e9bb3;
+        --line:#38445c;--hi:#ffcf4d}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);
+       background:#0d1017 radial-gradient(1200px 800px at 18% -10%,
+         #1f2a40 0%, #141a26 45%, #0d1017 100%) no-repeat fixed;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{padding:13px 22px;border-bottom:1px solid var(--line);
+         display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+         position:sticky;top:0;background:rgba(15,18,26,.72);z-index:5;
+         backdrop-filter:blur(9px);
+         box-shadow:0 1px 0 rgba(255,207,77,.10),0 10px 26px rgba(0,0,0,.30)}
+  h1{margin:0;font-size:21px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  .sub{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--dim);text-decoration:none;padding:5px 11px;
+        border:1px solid var(--line);border-radius:14px;font-size:13px}
+  nav a:hover{color:var(--ink);border-color:var(--hi)}
+  nav a.on{color:#241c04;border-color:#dfa92e;font-weight:700;
+     background:linear-gradient(105deg,#f7e7b0,#ffcf4d 40%,#dfa92e 75%,#f7e7b0);
+     box-shadow:0 2px 10px rgba(255,207,77,.28)}
+  main{max-width:960px;margin:0 auto;padding:34px 22px 90px}
+  .hero{border:1px solid #2d3850;border-radius:16px;text-align:center;
+        background:linear-gradient(180deg,#1b212d,#141a26);
+        padding:58px 34px 46px;margin:0 0 28px;
+        box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  .hero h2{margin:0 0 10px;font-size:44px;letter-spacing:.3px;
+     font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+     background:linear-gradient(105deg,#f7e7b0 0%,#ffcf4d 38%,#dfa92e 72%,#f7e7b0 100%);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--dim);max-width:62ch;margin:0 auto 30px}
+  a.enter{display:inline-block;font-size:19px;font-weight:700;
+     color:#241c04;text-decoration:none;padding:15px 34px;border-radius:12px;
+     border:1px solid #dfa92e;
+     background:linear-gradient(105deg,#f7e7b0,#ffcf4d 40%,#dfa92e 78%,#f7e7b0);
+     box-shadow:0 6px 26px rgba(255,207,77,.35)}
+  a.enter:hover{filter:brightness(1.07)}
+  .keys{margin:22px 0 0;color:var(--dim);font-size:14px}
+  kbd{background:#0c0f15;border:1px solid var(--line);border-radius:4px;
+      padding:1px 7px;font-size:12.5px;font-family:ui-monospace,monospace}
+  section{border:1px solid #2d3850;border-radius:14px;
+          background:linear-gradient(180deg,#1b212d,#151a24);
+          padding:22px 26px;margin:0 0 26px;
+          box-shadow:0 14px 34px rgba(0,0,0,.38)}
+  section h3{margin:0 0 10px;font-size:21px;font-family:"Iowan Old Style",
+     "Palatino Linotype",Palatino,Georgia,serif;font-weight:600}
+  section p{margin:0 0 12px;max-width:74ch}
+  .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+       color:#a58a3d;margin:14px 0 8px;display:flex;align-items:center;
+       gap:12px;white-space:nowrap}
+  .lbl::before,.lbl::after{content:"";height:1px;flex:1;
+       background:linear-gradient(90deg,transparent,
+         rgba(200,160,40,.55) 45%, rgba(200,160,40,.55) 55%, transparent)}
+  pre{background:linear-gradient(180deg,#0b0e15,#0d111a);
+      border:1px solid #2d3850;border-radius:10px;padding:13px 15px;
+      overflow-x:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;
+      color:#d5deee;white-space:pre;margin:0;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+  code{font-family:ui-monospace,Menlo,monospace;color:#d5deee}
+</style>
+</head>
+<body>
+<header>
+  <h1>World — walk the city an LLM generated</h1>
+  <div class="sub">osm_llm.py dreamed the map; osm_to_world.py made it walkable</div>
+  <nav><a href="index.html">home</a><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward &amp; AdamW</a><a href="music.html">music</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html" class="on">world</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="overview.html">overview</a><a href="formulas.html">formulas</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <h2>The Generated City</h2>
+    <p>A transformer trained on real OpenStreetMap tiles wrote its own city
+       as a valid .osm file &mdash; roads, buildings, junctions and all &mdash;
+       and a separate, entirely un-clever converter raised it into a
+       first-person world. Everything you are about to walk through was
+       predicted one token at a time.</p>
+    <a class="enter" href="world_3d.html">&#10148;&nbsp; walk into the city</a>
+    <p class="keys"><kbd>&uarr;</kbd><kbd>W</kbd> forward &nbsp;&middot;&nbsp;
+      <kbd>&larr;</kbd><kbd>&rarr;</kbd> turn &nbsp;&middot;&nbsp;
+      <kbd>A</kbd><kbd>D</kbd> sidestep &nbsp;&middot;&nbsp;
+      <kbd>shift</kbd> run &nbsp;&middot;&nbsp; <kbd>space</kbd> jump
+      &nbsp;&middot;&nbsp; drag to look &mdash; the cursor is never
+      captured</p>
+  </div>
+
+  <section>
+    <h3>How a language model writes a map</h3>
+    <p>The training data is real OpenStreetMap -- Manhattan among others --
+       cut into tiles on a 64&times;64 grid, each way reduced to a kind
+       (road, building, water, rail) and a run of grid points. The trap is
+       connectivity: in OSM two roads are joined only if they share a NODE
+       ID, not because their lines happen to cross. Throw the ids away and
+       the model generates plausible-looking streets to nowhere.</p>
+    <p>So the vocabulary carries pointers: tokens <code>n0..n63</code> that
+       mean "the same node as one I said earlier". A junction is emitted
+       once as coordinates and thereafter as a back-reference -- one token
+       instead of two, and identity instead of coincidence. A greedy
+       ordering pass keeps each junction within the reference window of the
+       ways that share it.</p>
+    <pre>vocabulary 201 tokens   =  grid coords + kinds + n0..n63 pointers
+model      1,613,184 parameters -- D_MODEL 192, 6 heads (2 KV), 4 layers
+context    256 tokens, best held-out loss 2.5971
+the test that matters, real map -> tokens -> map again:
+    4,230 junctions in the source  ->  4,230 preserved exactly</pre>
+  </section>
+
+  <section>
+    <h3>From .osm to a place you can stand in</h3>
+    <p>The converter is not machine learning. It reads the generated .osm
+       exactly as it would read a real one, extrudes buildings and puts AC
+       units and water tanks on the taller roofs, lays roads with kerbs and
+       pavements, parks instanced cars along the streets, plants trees and
+       lamps, caps overpasses, and
+       writes a single self-contained HTML file with three.js inlined --
+       inlined because Chrome refuses ES-module imports from
+       <code>file://</code>, and this site insists on running without a
+       server.</p>
+    <p class="lbl">honest imperfections, measured</p>
+    <pre>rail is over-generated: 21% of generated ways vs 0.85% in training
+no rivers: water was only 0.23% of the training tokens
+tiles do not join at the seams -- 256 tokens of context holds one
+tile, so the city quilts</pre>
+    <p>The imperfections are the pedagogy: every one of them is a data
+       problem you can point at, not a mystery.</p>
+  </section>
+</main>
+</body>
+</html>

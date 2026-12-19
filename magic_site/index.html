@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>From Magic to Mechanics</title>
+<style>
+  :root{--bg:#11141b;--panel:#181d27;--ink:#e8ecf4;--dim:#8e9bb3;
+        --line:#38445c;--hi:#ffcf4d}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);height:100vh;
+       display:flex;flex-direction:column;overflow:hidden;
+       background:#0b0e14 radial-gradient(1300px 900px at 24% -12%,
+         #202b42 0%, #131a28 46%, #0b0e14 100%) no-repeat fixed;
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{padding:20px 28px 6px;flex:0 0 auto}
+  h1{margin:0;font-size:38px;letter-spacing:.2px;
+     font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+     font-weight:600;
+     background:linear-gradient(105deg,#f7e7b0 0%,#ffcf4d 38%,#dfa92e 72%,#f7e7b0 100%);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--dim);margin:3px 0 0;font-size:15px}
+  #info{color:var(--hi);font-size:13.5px;min-height:20px;margin-top:6px;
+        font-family:ui-monospace,Menlo,monospace}
+  #wrap{flex:1 1 auto;min-height:0}
+  svg{width:100%;height:100%;display:block}
+  footer{flex:0 0 auto;padding:10px 28px 14px;border-top:1px solid #232b3b;
+         display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;
+         background:rgba(13,16,23,.65);backdrop-filter:blur(8px);
+         box-shadow:0 -1px 0 rgba(255,207,77,.08)}
+  .links{display:flex;gap:6px;flex-wrap:wrap}
+  .links a{color:var(--dim);text-decoration:none;padding:4px 10px;
+           border:1px solid var(--line);border-radius:13px;font-size:12.5px}
+  .links a:hover{color:var(--ink);border-color:var(--hi)}
+  .note{color:#5c6a84;font-size:12px;max-width:72ch;margin:0}
+  code{font-family:ui-monospace,Menlo,monospace;color:#8e9bb3}
+  g.n{cursor:pointer}
+  text{user-select:none;pointer-events:none;paint-order:stroke;
+       stroke:#0d1017;stroke-width:4.2px;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<header>
+  <h1>From Magic to Mechanics</h1>
+  <p class="tag">Demystifying AI on a napkin — every component clickable,
+     every number worked at a scale you can check by hand.</p>
+  <div id="info">hover a node · click to travel · the small nodes jump
+     straight to that step</div>
+</header>
+<div id="wrap"><svg id="svg"></svg></div>
+<footer>
+  <div class="links"><a href="mlp.html">MLP</a><a href="cnn.html">CNN</a><a href="attention.html">self-attention</a><a href="backward.html">backward & AdamW</a><a href="music.html">music</a><a href="movies.html">movies</a><a href="slides.html">slides</a><a href="agentic.html">agentic</a><a href="rl.html">RL</a><a href="overview.html">overview</a><a href="handwritten.html">handwritten</a><a href="neat.html">neat notes</a><a href="formulas.html">formulas</a><a href="code.html">code</a><a href="runs.html">runs</a><a href="world.html">world</a></div>
+  <p class="note">Runs straight off the filesystem &mdash; no server, no internet. Built and checked by <code>networkx</code> in <code>build_site.py</code>; this map is nx.spring_layout with the hub pinned. Checked against finite differences: the MLP's gradients to 2.05e-10, the softmax Jacobian to 2.69e-11, RMSNorm to 2.26e-11.</p>
+</footer>
+<script>
+"use strict";
+const DATA = {"w": 1560, "h": 920, "nodes": [{"id": "hub", "label": "the napkin", "cls": "hub", "col": "#ffcf4d", "r": 33, "hx": 759.3, "hy": 434.0, "anchor": "middle", "href": null, "desc": "From Magic to Mechanics -- seven rooms off this one. Click any node."}, {"id": "mlp", "label": "MLP", "cls": "page", "col": "#3fb98b", "r": 23, "hx": 677.4, "hy": 697.9, "anchor": "end", "href": "mlp.html", "desc": "a plain neural network -- 15 components, gradients checked against finite differences to 2.05e-10"}, {"id": "cnn", "label": "CNN", "cls": "page", "col": "#4a9de0", "r": 23, "hx": 471.2, "hy": 329.2, "anchor": "end", "href": "cnn.html", "desc": "a network that looks at pictures -- 12 components, one 3x3 kernel worked cell by cell"}, {"id": "attention", "label": "self-attention", "cls": "page", "col": "#c76bd4", "r": 23, "hx": 978.5, "hy": 431.3, "anchor": "start", "href": "attention.html", "desc": "one transformer block at every step -- 50 nodes, critical path 31"}, {"id": "backward", "label": "backward & AdamW", "cls": "page", "col": "#c8a028", "r": 23, "hx": 780.0, "hy": 258.8, "anchor": "start", "href": "backward.html", "desc": "how the weights actually move -- the two rules, and AdamW's scale-invariance measured"}, {"id": "music", "label": "music", "cls": "page", "col": "#e8843c", "r": 23, "hx": 976.8, "hy": 562.1, "anchor": "start", "href": "music.html", "desc": "the pipeline that wrote the chorale -- and plays it, with the engraved score"}, {"id": "movies", "label": "movies", "cls": "page", "col": "#e0556b", "r": 23, "hx": 805.0, "hy": 670.5, "anchor": "start", "href": "movies.html", "desc": "6 training runs, filmed -- scrub the timeline while you talk"}, {"id": "slides", "label": "slides", "cls": "page", "col": "#7d8cf0", "r": 23, "hx": 748.4, "hy": 521.3, "anchor": "end", "href": "slides.html", "desc": "the 12 slides the talk stands on, out of 151 in the deck"}, {"id": "agentic", "label": "agentic", "cls": "page", "col": "#e39bd6", "r": 23, "hx": 1100.7, "hy": 334.2, "anchor": "start", "href": "agentic.html", "desc": "the loop around the model -- the model only emits tokens; a while-loop does everything real"}, {"id": "rl", "label": "RL", "cls": "page", "col": "#bf5b78", "r": 23, "hx": 604.9, "hy": 217.5, "anchor": "end", "href": "rl.html", "desc": "reinforcement learning at 2x2 -- reward model, Bradley-Terry, (pi - onehot) x advantage, DPO"}, {"id": "overview", "label": "overview", "cls": "page", "col": "#cfd8e8", "r": 23, "hx": 629.0, "hy": 542.8, "anchor": "end", "href": "overview.html", "desc": "the running order -- slides 2 and 3 word for word from the deck, every line linked to its room"}, {"id": "handwritten", "label": "handwritten", "cls": "page", "col": "#d8b27a", "r": 23, "hx": 545.9, "hy": 521.5, "anchor": "end", "href": "handwritten.html", "desc": "the napkin itself -- the same arithmetic in marker and ink, photographed and labelled step by step"}, {"id": "neat", "label": "neat notes", "cls": "page", "col": "#9fc3e8", "r": 23, "hx": 537.9, "hy": 434.6, "anchor": "end", "href": "neat.html", "desc": "the napkin, rewritten -- the same sheets in neat handwriting, every number rechecked, each linked back to its photograph"}, {"id": "formulas", "label": "formulas", "cls": "page", "col": "#f0d27a", "r": 23, "hx": 442.6, "hy": 480.5, "anchor": "end", "href": "formulas.html", "desc": "the reference card -- RoPE's theta and rotation, AdamW's momentum, variance, bias corrections and the new weight for one cell"}, {"id": "code", "label": "code", "cls": "page", "col": "#5fb4c9", "r": 23, "hx": 966.3, "hy": 283.4, "anchor": "start", "href": "code.html", "desc": "the programs themselves -- highlighted at build time"}, {"id": "runs", "label": "runs", "cls": "page", "col": "#7fd6a8", "r": 23, "hx": 846.2, "hy": 300.0, "anchor": "start", "href": "runs.html", "desc": "the programs run -- everything each one printed, kept whole, so nothing has to run in the browser"}, {"id": "world", "label": "world", "cls": "page", "col": "#8ab84f", "r": 23, "hx": 1029.7, "hy": 362.5, "anchor": "start", "href": "world.html", "desc": "walk the city a 1.6M-parameter model generated as a valid .osm file"}, {"id": "s0", "label": "ReLU", "cls": "sat", "col": "#3fb98b", "r": 11, "hx": 610.7, "hy": 838.3, "anchor": "end", "href": "mlp.html?n=relu", "desc": "ReLU -- jumps straight to that step on the mlp page"}, {"id": "s1", "label": "cross-entropy", "cls": "sat", "col": "#3fb98b", "r": 11, "hx": 682.2, "hy": 882.0, "anchor": "end", "href": "mlp.html?n=loss", "desc": "cross-entropy -- jumps straight to that step on the mlp page"}, {"id": "s2", "label": "finite differences", "cls": "sat", "col": "#3fb98b", "r": 11, "hx": 550.4, "hy": 809.3, "anchor": "end", "href": "mlp.html?n=fd", "desc": "finite differences -- jumps straight to that step on the mlp page"}, {"id": "s3", "label": "the kernel", "cls": "sat", "col": "#4a9de0", "r": 11, "hx": 275.2, "hy": 293.3, "anchor": "end", "href": "cnn.html?n=kern", "desc": "the kernel -- jumps straight to that step on the cnn page"}, {"id": "s4", "label": "max pool", "cls": "sat", "col": "#4a9de0", "r": 11, "hx": 311.9, "hy": 245.3, "anchor": "end", "href": "cnn.html?n=pool", "desc": "max pool -- jumps straight to that step on the cnn page"}, {"id": "s5", "label": "RoPE", "cls": "sat", "col": "#c76bd4", "r": 11, "hx": 1191.9, "hy": 472.5, "anchor": "start", "href": "attention.html?n=ropeq", "desc": "RoPE -- jumps straight to that step on the attention page"}, {"id": "s6", "label": "causal mask", "cls": "sat", "col": "#c76bd4", "r": 11, "hx": 1073.6, "hy": 533.9, "anchor": "start", "href": "attention.html?n=mask", "desc": "causal mask -- jumps straight to that step on the attention page"}, {"id": "s7", "label": "softmax rows", "cls": "sat", "col": "#c76bd4", "r": 11, "hx": 1155.1, "hy": 501.20000000000005, "anchor": "start", "href": "attention.html?n=norm_rows", "desc": "softmax rows -- jumps straight to that step on the attention page"}, {"id": "s8", "label": "the residual stream", "cls": "sat", "col": "#c76bd4", "r": 11, "hx": 1150.0, "hy": 425.8, "anchor": "start", "href": "attention.html?n=res1", "desc": "the residual stream -- jumps straight to that step on the attention page"}, {"id": "s9", "label": "BPE", "cls": "sat", "col": "#c76bd4", "r": 11, "hx": 1101.4, "hy": 477.8, "anchor": "start", "href": "attention.html?n=bpe", "desc": "BPE -- jumps straight to that step on the attention page"}, {"id": "s10", "label": "the only two rules", "cls": "sat", "col": "#c8a028", "r": 11, "hx": 814.6, "hy": 116.1, "anchor": "start", "href": "backward.html?n=rules", "desc": "the only two rules -- jumps straight to that step on the backward page"}, {"id": "s11", "label": "the AdamW step", "cls": "sat", "col": "#c8a028", "r": 11, "hx": 745.7, "hy": 113.4, "anchor": "end", "href": "backward.html?n=step", "desc": "the AdamW step -- jumps straight to that step on the backward page"}, {"id": "s12", "label": "warmup + cosine", "cls": "sat", "col": "#c8a028", "r": 11, "hx": 696.6, "hy": 150.2, "anchor": "end", "href": "backward.html?n=sched", "desc": "warmup + cosine -- jumps straight to that step on the backward page"}, {"id": "s13", "label": "the HOLD token", "cls": "sat", "col": "#e8843c", "r": 11, "hx": 1071.9, "hy": 686.8, "anchor": "start", "href": "music.html?n=hold", "desc": "the HOLD token -- jumps straight to that step on the music page"}, {"id": "s14", "label": "press play", "cls": "sat", "col": "#e8843c", "r": 11, "hx": 1138.0, "hy": 637.3, "anchor": "start", "href": "music.html?n=score", "desc": "press play -- jumps straight to that step on the music page"}, {"id": "s15", "label": "the polyline fact", "cls": "sat", "col": "#e0556b", "r": 11, "hx": 899.7, "hy": 796.6, "anchor": "start", "href": "movies.html", "desc": "the polyline fact -- on the movies page"}, {"id": "s16", "label": "the boundary that never moves", "cls": "sat", "col": "#e0556b", "r": 11, "hx": 826.0, "hy": 831.6, "anchor": "start", "href": "movies.html", "desc": "the boundary that never moves -- on the movies page"}, {"id": "s17", "label": "what I want to cover", "cls": "sat", "col": "#7d8cf0", "r": 11, "hx": 786.0, "hy": 612.4, "anchor": "start", "href": "slides.html", "desc": "what I want to cover -- on the slides page"}, {"id": "s18", "label": "one layer, forward and back", "cls": "sat", "col": "#7d8cf0", "r": 11, "hx": 678.6, "hy": 618.9, "anchor": "end", "href": "slides.html", "desc": "one layer, forward and back -- on the slides page"}, {"id": "s19", "label": "minimal_llm.py", "cls": "sat", "col": "#5fb4c9", "r": 11, "hx": 1105.0, "hy": 188.8, "anchor": "start", "href": "code.html#minimal_llm", "desc": "minimal_llm.py -- on the code page"}, {"id": "s20", "label": "my_llm2.py — backprop by hand", "cls": "sat", "col": "#5fb4c9", "r": 11, "hx": 1071.5, "hy": 147.6, "anchor": "start", "href": "code.html#my_llm2", "desc": "my_llm2.py — backprop by hand -- on the code page"}, {"id": "s21", "label": "osm_llm.py", "cls": "sat", "col": "#5fb4c9", "r": 11, "hx": 1003.9, "hy": 105.30000000000001, "anchor": "start", "href": "code.html#osm_llm", "desc": "osm_llm.py -- on the code page"}, {"id": "s22", "label": "walk into the city", "cls": "sat", "col": "#8ab84f", "r": 11, "hx": 1240.3, "hy": 373.4, "anchor": "start", "href": "world_3d.html", "desc": "walk into the city -- on the world page"}, {"id": "s23", "label": "pointer tokens n0…n63", "cls": "sat", "col": "#8ab84f", "r": 11, "hx": 1207.2, "hy": 318.5, "anchor": "start", "href": "world.html", "desc": "pointer tokens n0…n63 -- on the world page"}, {"id": "s24", "label": "framing, not regex", "cls": "sat", "col": "#e39bd6", "r": 11, "hx": 1300.1, "hy": 262.0, "anchor": "start", "href": "agentic.html?n=framing", "desc": "framing, not regex -- jumps straight to that step on the agentic page"}, {"id": "s25", "label": "stop_reason", "cls": "sat", "col": "#e39bd6", "r": 11, "hx": 1249.9, "hy": 225.3, "anchor": "start", "href": "agentic.html?n=stop", "desc": "stop_reason -- jumps straight to that step on the agentic page"}, {"id": "s26", "label": "agent_loop.py", "cls": "sat", "col": "#e39bd6", "r": 11, "hx": 1325.0, "hy": 293.7, "anchor": "start", "href": "code.html#agent_loop", "desc": "agent_loop.py -- on the agentic page"}, {"id": "s27", "label": "(π − onehot), again", "cls": "sat", "col": "#bf5b78", "r": 11, "hx": 551.5, "hy": 78.0, "anchor": "end", "href": "rl.html?n=tie", "desc": "(π − onehot), again -- jumps straight to that step on the rl page"}, {"id": "s28", "label": "the running order", "cls": "sat", "col": "#cfd8e8", "r": 11, "hx": 508.8, "hy": 665.9, "anchor": "end", "href": "overview.html", "desc": "the running order -- on the overview page"}, {"id": "s29", "label": "theta_i = 1/10000^(2i/d)", "cls": "sat", "col": "#f0d27a", "r": 11, "hx": 242.2, "hy": 528.5, "anchor": "end", "href": "formulas.html#rope", "desc": "theta_i = 1/10000^(2i/d) -- jumps straight to that step on the formulas page"}, {"id": "s30", "label": "the new weight, one cell", "cls": "sat", "col": "#f0d27a", "r": 11, "hx": 235.0, "hy": 472.2, "anchor": "end", "href": "formulas.html#adam", "desc": "the new weight, one cell -- jumps straight to that step on the formulas page"}, {"id": "s31", "label": "RoPE, in pen", "cls": "sat", "col": "#d8b27a", "r": 11, "hx": 363.2, "hy": 570.2, "anchor": "end", "href": "handwritten.html#h0060", "desc": "RoPE, in pen -- on the handwritten page"}, {"id": "s32", "label": "p − onehot, in pen", "cls": "sat", "col": "#d8b27a", "r": 11, "hx": 392.8, "hy": 618.7, "anchor": "end", "href": "handwritten.html#h0055", "desc": "p − onehot, in pen -- on the handwritten page"}, {"id": "s33", "label": "the backward recipe, neatly", "cls": "sat", "col": "#9fc3e8", "r": 11, "hx": 355.6, "hy": 407.7, "anchor": "end", "href": "neat.html#n0077", "desc": "the backward recipe, neatly -- on the neat page"}, {"id": "s34", "label": "digits_nn.py, every number", "cls": "sat", "col": "#7fd6a8", "r": 11, "hx": 875.9, "hy": 182.3, "anchor": "start", "href": "runs.html#digits_nn", "desc": "digits_nn.py, every number -- on the runs page"}, {"id": "s35", "label": "one column, not a vocabulary", "cls": "sat", "col": "#bf5b78", "r": 11, "hx": 485.2, "hy": 116.3, "anchor": "end", "href": "rl.html?n=rm", "desc": "one column, not a vocabulary -- jumps straight to that step on the rl page"}, {"id": "s36", "label": "DPO", "cls": "sat", "col": "#bf5b78", "r": 11, "hx": 445.9, "hy": 158.0, "anchor": "end", "href": "rl.html?n=dpo", "desc": "DPO -- jumps straight to that step on the rl page"}], "edges": [{"a": "hub", "b": "mlp", "kind": "hub", "cross": false}, {"a": "hub", "b": "cnn", "kind": "hub", "cross": false}, {"a": "hub", "b": "attention", "kind": "hub", "cross": false}, {"a": "hub", "b": "backward", "kind": "hub", "cross": false}, {"a": "hub", "b": "music", "kind": "hub", "cross": false}, {"a": "hub", "b": "movies", "kind": "hub", "cross": false}, {"a": "hub", "b": "slides", "kind": "hub", "cross": false}, {"a": "hub", "b": "agentic", "kind": "hub", "cross": false}, {"a": "hub", "b": "rl", "kind": "hub", "cross": false}, {"a": "hub", "b": "overview", "kind": "hub", "cross": false}, {"a": "hub", "b": "handwritten", "kind": "hub", "cross": false}, {"a": "hub", "b": "neat", "kind": "hub", "cross": false}, {"a": "hub", "b": "formulas", "kind": "hub", "cross": false}, {"a": "hub", "b": "code", "kind": "hub", "cross": false}, {"a": "hub", "b": "runs", "kind": "hub", "cross": false}, {"a": "hub", "b": "world", "kind": "hub", "cross": false}, {"a": "mlp", "b": "s0", "kind": "sat", "cross": false}, {"a": "mlp", "b": "s1", "kind": "sat", "cross": false}, {"a": "mlp", "b": "s2", "kind": "sat", "cross": false}, {"a": "cnn", "b": "s3", "kind": "sat", "cross": false}, {"a": "cnn", "b": "s4", "kind": "sat", "cross": false}, {"a": "attention", "b": "s5", "kind": "sat", "cross": false}, {"a": "attention", "b": "s6", "kind": "sat", "cross": false}, {"a": "attention", "b": "s7", "kind": "sat", "cross": false}, {"a": "attention", "b": "s8", "kind": "sat", "cross": false}, {"a": "attention", "b": "s9", "kind": "sat", "cross": false}, {"a": "backward", "b": "s10", "kind": "sat", "cross": false}, {"a": "backward", "b": "s11", "kind": "sat", "cross": false}, {"a": "backward", "b": "s12", "kind": "sat", "cross": false}, {"a": "music", "b": "s13", "kind": "sat", "cross": false}, {"a": "music", "b": "s14", "kind": "sat", "cross": false}, {"a": "movies", "b": "s15", "kind": "sat", "cross": false}, {"a": "movies", "b": "s16", "kind": "sat", "cross": false}, {"a": "slides", "b": "s17", "kind": "sat", "cross": false}, {"a": "slides", "b": "s18", "kind": "sat", "cross": false}, {"a": "code", "b": "s19", "kind": "sat", "cross": false}, {"a": "code", "b": "s20", "kind": "sat", "cross": false}, {"a": "code", "b": "s21", "kind": "sat", "cross": false}, {"a": "world", "b": "s22", "kind": "sat", "cross": false}, {"a": "world", "b": "s23", "kind": "sat", "cross": false}, {"a": "agentic", "b": "s24", "kind": "sat", "cross": false}, {"a": "agentic", "b": "s25", "kind": "sat", "cross": false}, {"a": "agentic", "b": "s26", "kind": "sat", "cross": false}, {"a": "rl", "b": "s27", "kind": "sat", "cross": false}, {"a": "overview", "b": "s28", "kind": "sat", "cross": false}, {"a": "formulas", "b": "s29", "kind": "sat", "cross": false}, {"a": "formulas", "b": "s30", "kind": "sat", "cross": false}, {"a": "handwritten", "b": "s31", "kind": "sat", "cross": false}, {"a": "handwritten", "b": "s32", "kind": "sat", "cross": false}, {"a": "neat", "b": "s33", "kind": "sat", "cross": false}, {"a": "runs", "b": "s34", "kind": "sat", "cross": false}, {"a": "rl", "b": "s35", "kind": "sat", "cross": false}, {"a": "rl", "b": "s36", "kind": "sat", "cross": false}, {"a": "attention", "b": "music", "kind": "cross", "cross": true}, {"a": "attention", "b": "backward", "kind": "cross", "cross": true}, {"a": "mlp", "b": "movies", "kind": "cross", "cross": true}, {"a": "attention", "b": "slides", "kind": "cross", "cross": true}, {"a": "code", "b": "attention", "kind": "cross", "cross": true}, {"a": "world", "b": "code", "kind": "cross", "cross": true}, {"a": "rl", "b": "backward", "kind": "cross", "cross": true}, {"a": "agentic", "b": "attention", "kind": "cross", "cross": true}, {"a": "handwritten", "b": "slides", "kind": "cross", "cross": true}, {"a": "overview", "b": "slides", "kind": "cross", "cross": true}, {"a": "overview", "b": "handwritten", "kind": "cross", "cross": true}, {"a": "formulas", "b": "handwritten", "kind": "cross", "cross": true}, {"a": "neat", "b": "handwritten", "kind": "cross", "cross": true}, {"a": "runs", "b": "code", "kind": "cross", "cross": true}]};
+const svg=document.getElementById("svg"), info=document.getElementById("info");
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a)=>{const e=document.createElementNS(NS,t);
+  for(const k in a) e.setAttribute(k,a[k]); return e;};
+svg.setAttribute("viewBox","0 0 "+DATA.w+" "+DATA.h);
+svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+const byId={}; DATA.nodes.forEach(n=>byId[n.id]=n);
+/* spheres and a soft glow, so the map has light in it */
+const defs=el("defs");
+function shade(hex,f){
+  const v=parseInt(hex.slice(1),16), r=(v>>16)&255, g=(v>>8)&255, b=v&255;
+  const m=x=>Math.round(f>0 ? x+(255-x)*f : x*(1+f));
+  return "rgb("+m(r)+","+m(g)+","+m(b)+")";
+}
+DATA.nodes.forEach(n=>{
+  const rg=el("radialGradient",{id:"sph-"+n.id,cx:"32%",cy:"28%",r:"78%"});
+  rg.appendChild(el("stop",{offset:"0%","stop-color":shade(n.col,.5)}));
+  rg.appendChild(el("stop",{offset:"55%","stop-color":n.col}));
+  rg.appendChild(el("stop",{offset:"100%","stop-color":shade(n.col,-.32)}));
+  defs.appendChild(rg);
+});
+const fl=el("filter",{id:"glow",x:"-70%",y:"-70%",width:"240%",height:"240%"});
+fl.appendChild(el("feGaussianBlur",{stdDeviation:5,result:"b"}));
+const fm=el("feMerge");
+fm.appendChild(el("feMergeNode",{in:"b"}));
+fm.appendChild(el("feMergeNode",{in:"SourceGraphic"}));
+fl.appendChild(fm); defs.appendChild(fl);
+svg.appendChild(defs);
+const gE=el("g"), gN=el("g");
+svg.appendChild(gE); svg.appendChild(gN);
+
+/* edges first, so nodes sit on top */
+const paths=DATA.edges.map(e=>{
+  const p=el("path",{fill:"none",
+    stroke:e.cross?"#4a5875":"#5d6d90",
+    "stroke-width":e.kind==="hub"?3.4:2.6, opacity:.85});
+  if(e.cross) p.setAttribute("stroke-dasharray","5 5");
+  gE.appendChild(p);
+  return Object.assign({p:p}, e);
+});
+
+/* nodes: a hit halo, the circle, the label */
+DATA.nodes.forEach(n=>{
+  const g=el("g",{class:"n"});
+  const halo=el("circle",{r:n.r+12,fill:"transparent"});
+  const c=el("circle",{r:n.r,fill:"url(#sph-"+n.id+")",
+    stroke:"#0d1017","stroke-width":2.5});
+  if(n.cls==="hub") c.setAttribute("filter","url(#glow)");
+  if(n.cls==="hub"){
+    g.appendChild(el("circle",{r:n.r+9,fill:"none",stroke:n.col,
+      "stroke-width":1.4,opacity:.5,"stroke-dasharray":"4 5","class":"ring"}));
+  }
+  const t=el("text",{fill:n.cls==="sat"?"#b9c4d8":"#eef2f8",
+    "font-size":n.cls==="hub"?22:(n.cls==="page"?20:15.5),
+    "font-weight":n.cls==="sat"?500:700,
+    "text-anchor":n.anchor,x:0,y:0});
+  t.textContent=n.label;
+  g.appendChild(halo); g.appendChild(c); g.appendChild(t);
+  n.g=g; n.c=c; n.t=t;
+  g.addEventListener("mouseenter",()=>light(n.id));
+  g.addEventListener("mouseleave",()=>light(null));
+  g.addEventListener("click",()=>{ if(n.href) location.href=n.href; });
+  gN.appendChild(g);
+});
+
+function light(id){
+  const keep = id? new Set([id]) : null;
+  if(id){
+    paths.forEach(e=>{ if(e.a===id||e.b===id){keep.add(e.a);keep.add(e.b);} });
+    const n=byId[id];
+    info.textContent = n.desc;
+  } else {
+    info.textContent = "hover a node · click to travel · the small nodes "+
+                       "jump straight to that step";
+  }
+  DATA.nodes.forEach(n=>{
+    const on = !keep || keep.has(n.id);
+    n.g.setAttribute("opacity", on?1:.3);
+    n.c.setAttribute("stroke", keep&&n.id===id? "#ffcf4d":"#0d1017");
+    n.c.setAttribute("stroke-width", keep&&n.id===id? 3:2.5);
+  });
+  paths.forEach(e=>{
+    const on = keep && (e.a===id||e.b===id);
+    e.p.setAttribute("stroke", on?"#ffcf4d":(e.cross?"#4a5875":"#5d6d90"));
+    e.p.setAttribute("opacity", keep? (on?1:.15) : .85);
+    e.p.setAttribute("stroke-width", on?4:(e.kind==="hub"?3.4:2.6));
+  });
+}
+
+/* the graph breathes: every node drifts gently about its home position.
+   Amplitude grows outward -- the hub barely moves, satellites float. */
+function tick(ms){
+  const t=ms/1000;
+  DATA.nodes.forEach((n,i)=>{
+    const A = n.cls==="hub"?2.5 : n.cls==="page"?5.5 : 9;
+    n.x = n.hx + A*Math.sin(t*(0.25+((i*7)%10)/40) + i*1.7);
+    n.y = n.hy + A*Math.cos(t*(0.21+((i*5)%10)/45) + i*2.3);
+    n.g.setAttribute("transform","translate("+n.x+","+n.y+")");
+    const dx = n.anchor==="start"? n.r+9 : (n.anchor==="end"? -(n.r+9) : 0);
+    n.t.setAttribute("x",dx);
+    n.t.setAttribute("y",n.anchor==="middle"? -(n.r+12) : 6);
+  });
+  paths.forEach(e=>{
+    const a=byId[e.a], b=byId[e.b];
+    const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1;
+    const x1=a.x+dx/d*(a.r+2), y1=a.y+dy/d*(a.r+2);
+    const x2=b.x-dx/d*(b.r+2), y2=b.y-dy/d*(b.r+2);
+    const k=Math.min(34, d*0.11);
+    e.p.setAttribute("d","M"+x1+","+y1+" Q"+((x1+x2)/2-dy/d*k)+","+
+                     ((y1+y2)/2+dx/d*k)+" "+x2+","+y2);
+  });
+  requestAnimationFrame(tick);
+}
+DATA.nodes.forEach(n=>{n.x=n.hx; n.y=n.hy;});
+requestAnimationFrame(tick);
+
+const focus=new URLSearchParams(location.search).get("focus");
+if(focus && byId[focus]) light(focus);
+</script>
+</body>
+</html>
