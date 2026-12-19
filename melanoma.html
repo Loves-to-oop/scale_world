@@ -53147,6 +53147,8 @@ const LBL = (() => { const G = new THREE.Group(); scene.add(G); const pool = [],
 // thick rise out of it. The melanoma grows at the origin; the base and the shaft stand beside it. Depths, real (here ×10,000): the dead layer
 // 15 µm (15 cm), the living epidermis to 0.1 mm (1 m), where the melanocytes sit on the basement membrane; the dermis 1-2 mm (10-20 m).
 const WORLD = new THREE.Group(); scene.add(WORLD);
+// there is no stand-in room in this one: you are outdoors on the skin, so the plain dark box from the shared frame is dropped
+LAB.visible = false; LAB.parent && LAB.parent.remove(LAB);
 // (the outside is simply the world now: nothing is masked, so this just passes a material through)
 const wmat = m => m;
 const SUNDIR = V3(0.45, 0.8, 0.35).normalize();
