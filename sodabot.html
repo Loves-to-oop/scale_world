@@ -53519,17 +53519,29 @@ function applyRoom(F, ceil) { HOUSE.position.set(F.O[0], 0, F.O[1]); HOUSE.rotat
   if (ceil && ceil > TRACK_Y + 0.15) MR_CEIL = ceil; for (let i = 0; i < 3; i++) ROUTE[i].set(F.route[i][0], 0, F.route[i][1]);
   OUTLET_SIDE = F.route[0][0] > F.route[3][0] ? 1 : -1; FITTED = true; moveTable(F.route[0][0], F.route[0][1]); buildTrack(); buildPartition(F.part.z, F.part.x0, F.part.x1, F.part.xd); }
 // read the room scan: walls (vertical planes labelled wall) as floor segments, and the ceiling height
-function roomFromPlanes(frame, ref) { const L = []; let ceil = null;
+function roomFromPlanes(frame, ref, head) { const L = []; let ceil = null; const hx = head ? head.x : 0, hz = head ? head.z : 0;
   frame.detectedPlanes.forEach(P => { const pose = frame.getPose(P.planeSpace, ref); if (!pose) return; L.push({ label: P.semanticLabel || "", polygon: P.polygon, m: new THREE.Matrix4().fromArray(pose.transform.matrix) }); });
-  // as burgess.html does it (which worked on your Quest): walls are the planes labelled wall (not wall art); their normals are turned to face the middle of
-  // the room, whichever way the headset reports them; with no walls labelled, the floor's outline stands in for them
-  const wallsA = L.filter(p => /wall/i.test(p.label) && !/art/i.test(p.label)), cg = L.find(p => /ceiling/i.test(p.label)); if (cg) ceil = V3().setFromMatrixPosition(cg.m).y;
-  if (!wallsA.length) { const fl = L.find(p => /floor/i.test(p.label)); return { walls: fl ? boundsToWalls(fl.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(fl.m))) : [], ceil, src: "planes" }; }
-  const ctr = V3(); wallsA.forEach(p => ctr.add(V3().setFromMatrixPosition(p.m))); ctr.multiplyScalar(1 / wallsA.length);
-  const walls = wallsA.map(p => { const pos = V3().setFromMatrixPosition(p.m), xa = V3(1, 0, 0).transformDirection(p.m), za = V3(0, 0, 1).transformDirection(p.m), useX = Math.abs(xa.y) < Math.abs(za.y), t = (useX ? xa : za).clone().setY(0).normalize();
-    const hv = p.polygon.map(q => useX ? q.x : q.z), lo = Math.min(...hv), hi = Math.max(...hv), mid = (lo + hi) / 2, c = pos.clone().addScaledVector(t, mid), W = hi - lo;
-    let n = V3(0, 1, 0).transformDirection(p.m).setY(0).normalize(); if (n.dot(ctr.clone().sub(pos).setY(0)) < 0) n.negate();
-    return { a: [c.x - t.x * W / 2, c.z - t.z * W / 2], b: [c.x + t.x * W / 2, c.z + t.z * W / 2], n: [n.x, n.z] }; });
+  // a room scan can hold several rooms (Space Setup keeps them all, and the headset reports them all at once): only the room you are standing in is
+  // used. Its floor is the floor outline round your feet; its walls are the walls along that outline, or, with no such floor, the walls you can see
+  // from where you stand (nothing between you and their middles); its ceiling is the one over your head
+  const flat = (p, y) => p.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(p.m)), inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].z > z) !== (P[j].z > z) && x < (P[j].x - P[i].x) * (z - P[i].z) / (P[j].z - P[i].z) + P[i].x) c = !c; return c; };
+  const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-9))); return Math.hypot(x - ax - t * dx, z - az - t * dz); };
+  const cross = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+  const floors = L.filter(p => /floor/i.test(p.label)).map(flat), myFloor = floors.find(P => inside(P, hx, hz)) || null;
+  const ceils = L.filter(p => /ceiling/i.test(p.label)), myCeil = ceils.find(p => inside(flat(p), hx, hz)) || ceils.sort((a, b) => V3().setFromMatrixPosition(a.m).setY(0).distanceTo(V3(hx, 0, hz)) - V3().setFromMatrixPosition(b.m).setY(0).distanceTo(V3(hx, 0, hz)))[0];
+  if (myCeil) ceil = V3().setFromMatrixPosition(myCeil.m).y;
+  // every wall as a floor segment (the burgess.html method), its normal turned toward you
+  const all = L.filter(p => /wall/i.test(p.label) && !/art/i.test(p.label)).map(p => { const pos = V3().setFromMatrixPosition(p.m), xa = V3(1, 0, 0).transformDirection(p.m), za = V3(0, 0, 1).transformDirection(p.m), useX = Math.abs(xa.y) < Math.abs(za.y), t = (useX ? xa : za).clone().setY(0).normalize();
+    const hv = p.polygon.map(q => useX ? q.x : q.z), lo = Math.min(...hv), hi = Math.max(...hv), c = pos.clone().addScaledVector(t, (lo + hi) / 2), W = hi - lo;
+    return { a: [c.x - t.x * W / 2, c.z - t.z * W / 2], b: [c.x + t.x * W / 2, c.z + t.z * W / 2], m: [c.x, c.z] }; });
+  let mine;
+  // along each edge of your floor, the nearest wall (the far face of a wall shared with the next room is a few cm farther out, and is left out)
+  if (myFloor) { all.forEach(w => { w.d = 1e9; for (let i = 0, j = myFloor.length - 1; i < myFloor.length; j = i++) { const d = segD(w.m[0], w.m[1], myFloor[i].x, myFloor[i].z, myFloor[j].x, myFloor[j].z); if (d < w.d) { w.d = d; w.e = i; } } });
+    const par = (u, v) => Math.abs((u.b[0] - u.a[0]) * (v.b[0] - v.a[0]) + (u.b[1] - u.a[1]) * (v.b[1] - v.a[1])) / (Math.hypot(u.b[0] - u.a[0], u.b[1] - u.a[1]) * Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]) || 1) > 0.9;
+    mine = all.filter(w => w.d < 0.4 && !all.some(o => o !== w && o.e === w.e && o.d < w.d && par(o, w))); }
+  else mine = all.filter(w => all.every(o => o === w || !cross([hx, hz], w.m, o.a, o.b)));
+  if (mine.length < 3 && myFloor) return { walls: boundsToWalls(myFloor), ceil, src: "planes" };
+  const walls = mine.map(w => { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], l = Math.hypot(dx, dz) || 1; let nx = -dz / l, nz = dx / l; if (nx * (hx - w.m[0]) + nz * (hz - w.m[1]) < 0) { nx = -nx; nz = -nz; } return { a: w.a, b: w.b, n: [nx, nz] }; });
   return { walls, ceil, src: "planes" }; }
 // the Guardian boundary (bounded-floor space): its outline's edges stand in for walls, each with its normal pointing into the boundary. Nearly straight
 // runs of a hand-drawn outline are merged into long edges
@@ -53609,7 +53621,7 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), vr
 let frameN = 0;
 function tryFitRoom() { const fr = renderer.xr.getFrame(), ref = renderer.xr.getReferenceSpace(), ses = renderer.xr.getSession(); if (!fr || !ref) return;
   const feats = ses && ses.enabledFeatures ? ses.enabledFeatures : null, planes = fr.detectedPlanes ? fr.detectedPlanes.size : -1, hp = camera.getWorldPosition(V3()); let R2 = null, nWalls = 0, nB = 0;
-  if (planes > 0) { const r = roomFromPlanes(fr, ref); nWalls = r.walls.length; if (nWalls) R2 = r; }
+  if (planes > 0) { const r = roomFromPlanes(fr, ref, camera.getWorldPosition(V3())); nWalls = r.walls.length; if (nWalls) R2 = r; }
   if (MRS.bounded && MRS.bounded.boundsGeometry) nB = MRS.bounded.boundsGeometry.length;
   if (!R2 && nB >= 3) R2 = roomFromBounds(fr, ref, MRS.bounded);
   const F = R2 && fitRoom(R2.walls, [hp.x, hp.z], R2.ceil);
