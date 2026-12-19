@@ -53178,6 +53178,17 @@ SKINM.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, LES.u);
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uR, uCut, uCutA, uCutB, uGone, uScar, uHole;\nvarying vec3 vWP;\n" + SKIN_GLSL)
+    .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
+      { vec2 P2 = vWP.xz; float e = 0.06;
+        // the height of the plate pattern, sampled around this point, gives the slope of the surface
+        vec2 w0 = P2 + 0.1 * vec2(vn(P2 * 1.7), vn(P2 * 1.7 + 9.0)); vec2 i0; vec3 c0 = vor(w0 / 0.35, i0);
+        vec2 wx = (P2 + vec2(e, 0.0)); wx += 0.1 * vec2(vn(wx * 1.7), vn(wx * 1.7 + 9.0)); vec2 ix; vec3 cx = vor(wx / 0.35, ix);
+        vec2 wz = (P2 + vec2(0.0, e)); wz += 0.1 * vec2(vn(wz * 1.7), vn(wz * 1.7 + 9.0)); vec2 iz; vec3 cz = vor(wz / 0.35, iz);
+        float H0 = smoothstep(0.0, 0.07, c0.y - c0.x) * (0.5 + 0.5 * h21(i0));
+        float Hx = smoothstep(0.0, 0.07, cx.y - cx.x) * (0.5 + 0.5 * h21(ix));
+        float Hz = smoothstep(0.0, 0.07, cz.y - cz.x) * (0.5 + 0.5 * h21(iz));
+        vec3 bump = normalize(vec3(-(Hx - H0) / e * 0.09, 1.0, -(Hz - H0) / e * 0.09));
+        normal = normalize(normal + bump - vec3(0.0, 1.0, 0.0)); }`)
     .replace("#include <color_fragment>", `#include <color_fragment>
       { vec2 P = vWP.xz;
         if (uHole > 0.5 && length(vec2(P.x / uCutA, P.y / uCutB)) < 1.0) discard;
@@ -53219,13 +53230,13 @@ function mergeGeos(list) { let nv = 0, ni = 0; for (const g of list) { nv += g.a
 // vellus hairs: 30-40 µm thick (30-40 cm), a couple of centimetres long (200-300 m), arching over, each out of a follicle
 const HAIRM = new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.5 });
 { const geos = [];
-  for (let k = 0; k < 80; k++) {
+  for (let k = 0; k < 820; k++) {
     const a = hash(k, 1, 5) * 6.2832, r = 7 + Math.sqrt(hash(k, 2, 5)) * 290, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.hypot(x - BORE.x, z - BORE.z) < BORE.r + 2.5) continue;
-    const h = 70 + hash(k, 3, 5) * 150, lean = hash(k, 4, 5) * 6.2832, th = 0.16 + hash(k, 5, 5) * 0.05, y0 = skinY(x, z);
-    const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, bend = t * t * h * 0.5; pts.push(V3(x + Math.cos(lean) * bend, y0 - 0.3 + t * h, z + Math.sin(lean) * bend)); }
-    geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, th, 6));
-    geos.push(new THREE.CylinderGeometry(th * 2.6, th * 3.6, 0.24, 10).translate(x, y0 - 0.05, z));
+    const h = (hash(k, 6, 5) < 0.55 ? 12 + hash(k, 3, 5) * 55 : 70 + hash(k, 3, 5) * 160), lean = hash(k, 4, 5) * 6.2832, th = 0.16 + hash(k, 5, 5) * 0.05, y0 = skinY(x, z);
+    const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, bend = t * t * h * 0.5; pts.push(V3(x + Math.cos(lean) * bend, y0 - 0.3 + t * h, z + Math.sin(lean) * bend)); }
+    geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, th, 5));
+    geos.push(new THREE.CylinderGeometry(th * 2.6, th * 3.6, 0.24, 7).translate(x, y0 - 0.05, z));
   }
   const m = new THREE.Mesh(mergeGeos(geos), HAIRM); m.userData.kind = "hair"; WORLD.add(m); }
 // ---------- the base, and the hoist down the shaft (built like the Burgess base: your room is its module) ----------
@@ -53456,13 +53467,13 @@ function buildLock(C, n, t2) {
     g2.fillStyle = "#e8b818"; g2.font = "600 26px -apple-system"; g2.textAlign = "center"; g2.fillText("LIGHT LOCK", 128, 41);
     const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false }));
-    sg.position.copy(at(0, R + 0.03, H - 0.16)); sg.rotation.y = rt + Math.PI / 2; LOCK.g.add(sg); }
+    sg.position.copy(at(0, -R - 0.03, H - 0.16)); sg.rotation.y = rt + Math.PI / 2; LOCK.g.add(sg); }
   LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
-  LOCK.light.position.copy(at(DW / 2 + 0.12, R + 0.03, 1.72)); LOCK.light.rotation.y = rt + Math.PI / 2; LOCK.g.add(LOCK.light);
+  LOCK.light.position.copy(at(DW / 2 + 0.12, -R - 0.03, 1.72)); LOCK.light.rotation.y = rt + Math.PI / 2; LOCK.g.add(LOCK.light);
   // the opening into the base: what the skin is seen through while you are in your room
   const pg = new THREE.PlaneGeometry(DW, DH).translate(0, DH / 2, 0);
   LOCK.portal = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
-  LOCK.portal.position.copy(at(0, -R - 0.02, 0)); LOCK.portal.rotation.y = rt + Math.PI / 2; LOCK.portal.renderOrder = -100; scene.add(LOCK.portal);
+  LOCK.portal.position.copy(at(0, R + 0.02, 0)); LOCK.portal.rotation.y = rt + Math.PI / 2;   // the opening is the door that faces the base LOCK.portal.renderOrder = -100; scene.add(LOCK.portal);
   LOCK.DW = DW; LOCK.DH = DH; LOCK.rt = rt;
 }
 function lockStep(dt) {
@@ -53470,7 +53481,7 @@ function lockStep(dt) {
   const R = LOCK.R, DW = LOCK.DW, rt = LOCK.rt, at = (u, v, y) => LOCK.C.clone().addScaledVector(LOCK.t2, u).addScaledVector(LOCK.n, v).setY(y);
   LOCK.inOpen += ((LOCK.state === "in" ? 1 : 0) - LOCK.inOpen) * Math.min(1, dt * 3);
   LOCK.outOpen += ((LOCK.state === "out" ? 1 : 0) - LOCK.outOpen) * Math.min(1, dt * 3);
-  LOCK.doors.forEach((D, k) => { const open = k === 0 ? LOCK.inOpen : LOCK.outOpen;
+  LOCK.doors.forEach((D, k) => { const open = D.side > 0 ? LOCK.outOpen : LOCK.inOpen;   // side +1 faces the base, -1 faces your room
     D.g.position.copy(at(open * (DW + 0.06), D.v + D.side * 0.035, 0)); D.g.rotation.y = rt; });
   LOCK.light.material.color.set(LOCK.state === "in" ? 0x40e060 : LOCK.state === "out" ? 0x3a8ae0 : 0xe8b818);
   LOCK.portal.visible = LOCK.outOpen > 0.02;
@@ -53495,7 +53506,7 @@ function floorAt(x, z) {
 // lymph vessel. Only a shell about 2 m deep round the bore is built: that is as far as you can see into tissue anyway.
 const TIS = { g: new THREE.Group(), built: false, outer: BORE.r + 0.78 };
 WORLD.add(TIS.g);
-const ybm = (x, z) => -1.0 + 0.17 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9)) * Math.sin(z * 1.4 + 1.1 * Math.sin(x * 0.8));
+const ybm = (x, z) => -1.15 + 0.42 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9)) * Math.sin(z * 1.4 + 1.1 * Math.sin(x * 0.8));
 const LYMPH = { y: -9.5, r: 0.35 };
 const dBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z);
 const inBoreXZ = (x, z) => dBore(x, z) < BORE.r;
@@ -53606,7 +53617,7 @@ vec4 cells(vec2 q, float squash, float nuc) {
   float n = 1.0 - smoothstep(nuc * 0.55, nuc, length(cp));
   return vec4(border, n, h2(id), h2(id + 5.0));
 }
-float ybmF(vec3 p) { return -1.0 + 0.17 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9)) * sin(p.z * 1.4 + 1.1 * sin(p.x * 0.8)); }`)
+float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9)) * sin(p.z * 1.4 + 1.1 * sin(p.x * 0.8)); }`)
         .replace("#include <color_fragment>", `#include <color_fragment>
 { float y = vWP.y, yb = ybmF(vWP);
   float a2 = atan(vWP.z - ${BORE.z.toFixed(2)}, vWP.x - ${BORE.x.toFixed(2)}), u = a2 * ${(BORE.r + 0.8).toFixed(2)};
@@ -53937,7 +53948,9 @@ function placeWorldFromLock(C, inward) {
   const ang = Math.atan2(inward.x, inward.z);
   WORLD.rotation.set(0, ang - Math.PI / 2, 0); WORLD.updateMatrixWorld(true);
   const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
-  WORLD.position.set(C.x - local.x, 0, C.z - local.z); WORLD.updateMatrixWorld(true);
+  // the hall meets the lock's outer face, not its middle, or it runs through the lock
+  const face = C.clone().addScaledVector(inward, -(LOCK.R + 0.04));
+  WORLD.position.set(face.x - local.x, 0, face.z - local.z); WORLD.updateMatrixWorld(true);
   BASE.placed = true;
 }
 // ---------- the clock, what is happening, the station's controls, the labels ----------
