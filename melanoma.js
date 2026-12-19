@@ -216,35 +216,72 @@ const HUT = new THREE.Group(); BASE.g.add(HUT);
     box(HUT, STEEL, 2.1, 0.07, 0.06, cx, y + 1.95, s * (D / 2 - 0.02)); box(HUT, STEEL, 2.1, 0.07, 0.06, cx, y + 1.05, s * (D / 2 - 0.02)); }
   const lamp = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6f2e8 })); lamp.position.set(cx, y + H - 0.06, 0); HUT.add(lamp);
 }
-// ---- the hoist: a glazed cab on the bore's guide rails ----
-const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, W: 2.5, stops: [] };
+// ---- the hoist: a rack-and-pinion platform, as in hole.html: a round checker-plate deck on two toothed rails down the bore wall, with a
+// railing and a gap where you step on, a kickplate, a safety bar, a yellow drive housing and a control box with its buttons ----
+const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, R: 1.5, stops: [], btns: [] };
 WORLD.add(CAB.g);
 CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts", -2.6], ["the papillary dermis", -6.0], ["the lymph vessel", -9.5], ["the deep dermis (2 mm down)", -20]];
-{ const G = CAB.g, W = CAB.W, H = 2.4;
-  const fl = box(G, GRATE, W, 0.1, W, 0, -0.05, 0); fl.userData.kind = "cab";
-  box(G, STEEL, W, 0.08, W, 0, H, 0);
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(G, STEEL, 0.09, H, 0.09, dx * (W / 2 - 0.05), H / 2, dz * (W / 2 - 0.05));
-  // glass on all four sides, with a gap you step through toward the walkway (+x)
-  for (const [nx, nz] of [[0, -1], [0, 1], [-1, 0]]) { const g2 = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.1, H - 0.1), CABGLASS); g2.position.set(nx * W / 2, H / 2, nz * W / 2); g2.rotation.y = nx ? Math.PI / 2 : 0; G.add(g2);
-    for (const yy of [0.5, 1.2, 1.9]) { const b = new THREE.Mesh(new THREE.BoxGeometry(nx ? 0.05 : W - 0.1, 0.05, nx ? W - 0.1 : 0.05), STEEL); b.position.set(nx * W / 2, yy, nz * W / 2); G.add(b); } }
-  for (const s of [-1, 1]) box(G, YELL, 0.06, H, 0.1, W / 2, H / 2, s * (W / 2 - 0.1));
-  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4e2 })); lamp.position.set(0, H - 0.07, 0); G.add(lamp);
-  // the control post: a yellow stand with up and down buttons you point at
-  const post = box(G, YELL, 0.16, 1.1, 0.16, -W / 2 + 0.35, 0.55, W / 2 - 0.35); post.userData.kind = "controls";
-  CAB.panel = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 320; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.42), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.position.set(-W / 2 + 0.35, 1.25, W / 2 - 0.36); m.rotation.y = Math.PI * 0.15; m.userData.kind = "controls"; G.add(m);
+const GAP_A = 0, GAP_H = 0.62;   // the way on faces the walkway (+x)
+function cellTexPlate() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+  g.fillStyle = "#8e9094"; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 16) for (let x = (y / 16) % 2 * 8; x < 128; x += 16) { g.save(); g.translate(x, y); g.rotate(((x + y) / 16) % 2 ? 0.8 : -0.8); g.fillStyle = "#b4b6ba"; g.fillRect(-5, -1.5, 10, 3); g.fillStyle = "#5e6064"; g.fillRect(-5, 1.5, 10, 1); g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; }
+{ const G = CAB.g, R = CAB.R, plate = cellTexPlate();
+  const deckM = new THREE.MeshStandardMaterial({ map: plate, color: 0xc8ccd0, metalness: 0.55, roughness: 0.5 });
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.08, 56), [new THREE.MeshStandardMaterial({ color: 0x6a6c70, metalness: 0.6, roughness: 0.5 }), deckM, new THREE.MeshStandardMaterial({ color: 0x4a4c50, metalness: 0.5 })]);
+  deck.position.y = -0.04; deck.userData.kind = "cab"; G.add(deck);
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.02, R - 0.18, 0.3, 40, 1, true), STEEL); skirt.position.y = -0.23; G.add(skirt);
+  // the drive: a yellow housing on the bore side, its pinions on the two racks
+  const drive = box(G, YELL, 0.42, 0.62, 0.9, -R + 0.1, 0.28, 0); drive.userData.kind = "cab";
+  for (const z of [-0.3, 0.3]) { box(G, STEEL, 0.26, 0.3, 0.2, -R - 0.08, 0.3, z); box(G, STEEL, 0.1, 0.14, 0.12, -R - 0.2, 0.6, z); }
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 14).rotateZ(Math.PI / 2), STEEL); motor.position.set(-R + 0.42, 0.52, 0); G.add(motor);
+  // the railing: two rails with a gap you step through, uprights, a kickplate
+  const arc = Math.PI * 2 - GAP_H * 2, start = GAP_A + GAP_H;
+  for (const [rr, yy, tube] of [[R - 0.04, 1.08, 0.026], [R - 0.04, 0.56, 0.02]]) { const m = new THREE.Mesh(new THREE.TorusGeometry(rr, tube, 8, 72, arc).rotateX(Math.PI / 2), YELL); m.position.y = yy; m.rotation.y = -start; G.add(m); }
+  for (let k = 0; k <= 11; k++) { const a = start + arc * k / 11; box(G, YELL, 0.04, 1.08, 0.04, Math.cos(a) * (R - 0.04), 0.54, Math.sin(a) * (R - 0.04)); }
+  const kick = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.12, 64, 1, true, Math.PI / 2 - start - arc, arc), new THREE.MeshStandardMaterial({ color: 0xe8b818, roughness: 0.6, side: THREE.DoubleSide })); kick.position.y = 0.06; G.add(kick);
+  // the safety bar across the way on, and the roof with its light
+  CAB.bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2 * (R - 0.04) * Math.sin(GAP_H), 8), new THREE.MeshStandardMaterial({ color: 0xe8d020, emissive: 0x302800 }));
+  CAB.bar.position.set(Math.cos(GAP_A) * (R - 0.04) * Math.cos(GAP_H), 0.98, Math.sin(GAP_A) * (R - 0.04) * Math.cos(GAP_H));
+  CAB.bar.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(-Math.sin(GAP_A), 0, Math.cos(GAP_A))); G.add(CAB.bar);
+  for (let k = 0; k < 4; k++) { const a = start + arc * (k + 0.5) / 4; box(G, STEEL, 0.05, 2.1, 0.05, Math.cos(a) * (R - 0.1), 1.05, Math.sin(a) * (R - 0.1)); }
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.07, 48), STEEL); roof.position.y = 2.12; G.add(roof);
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4e2 })); lamp.position.y = 2.07; G.add(lamp);
+  // the control box on the railing beside the way on
+  const ca = GAP_A - GAP_H - 0.34, cpos = V3(Math.cos(ca) * (R - 0.22), 1.0, Math.sin(ca) * (R - 0.22));
+  const bx = box(G, YELL, 0.3, 0.44, 0.22, cpos.x, cpos.y, cpos.z); bx.lookAt(0, cpos.y, 0); bx.userData.kind = "controls";
+  CAB.panel = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 384; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.39), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+    m.position.copy(cpos).add(V3(0, 0, 0)); m.lookAt(0, cpos.y, 0); m.translateZ(0.12); m.userData.kind = "controls"; G.add(m);
     return { c, t, m, g: c.getContext("2d") }; })();
+  const pole = box(G, YELL, 0.05, 1.0, 0.05, cpos.x, 0.5, cpos.z);
 }
-function drawCabPanel() { const g = CAB.panel.g; g.clearRect(0, 0, 256, 320); g.fillStyle = "#15181d"; g.fillRect(0, 0, 256, 320); g.strokeStyle = "#e8b818"; g.lineWidth = 4; g.strokeRect(2, 2, 252, 316);
-  g.fillStyle = "#e8b818"; g.font = "600 19px -apple-system, Helvetica"; g.fillText("SHAFT", 14, 28);
-  CAB.stops.forEach(([name, y], i) => { const on = Math.abs(CAB.goal - y) < 0.05, here = Math.abs(CAB.y - y) < 0.15, yy = 48 + i * 52;
-    g.fillStyle = here ? "#e8b818" : on ? "#6a5a18" : "#262b33"; g.beginPath(); g.roundRect(12, yy, 232, 44, 8); g.fill();
-    g.fillStyle = here ? "#15181d" : "#dfe6ee"; g.font = "600 15px -apple-system, Helvetica";
-    const words = name.length > 22 ? name.slice(0, 21) + "…" : name; g.fillText(words, 22, yy + 20); g.font = "13px Menlo, monospace"; g.fillStyle = here ? "#15181d" : "#8d97a4"; g.fillText(`${(y / 10).toFixed(2)} mm`, 22, yy + 37); });
+{ const c = document.createElement("canvas"); c.width = 32; c.height = 64; const g = c.getContext("2d");
+  g.fillStyle = "#7a7c78"; g.fillRect(0, 0, 32, 64); for (let y = 0; y < 64; y += 16) { g.fillStyle = "#a8aaa6"; g.fillRect(0, y, 32, 8); g.fillStyle = "#4a4c48"; g.fillRect(0, y + 8, 32, 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, (-BORE.bottom + 2) / 0.22); t.colorSpace = THREE.SRGBColorSpace;
+  const rm = new THREE.MeshStandardMaterial({ map: t, metalness: 0.6, roughness: 0.42 }), H = -BORE.bottom + 2;
+  for (const z of [-0.3, 0.3]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.1, H, 0.14), rm); r.position.set(BORE.x - BORE.r + 0.06, -H / 2 + 1, BORE.z + z); BASE.g.add(r); }
+  const m2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, H, 10), STEEL); m2.position.set(BORE.x - BORE.r + 0.2, -H / 2 + 1, BORE.z); BASE.g.add(m2); }
+function drawCabPanel() { const g = CAB.panel.g; g.clearRect(0, 0, 256, 384); g.fillStyle = "#1a1d22"; g.fillRect(0, 0, 256, 384);
+  g.strokeStyle = "#e8b818"; g.lineWidth = 5; g.strokeRect(3, 3, 250, 378);
+  g.fillStyle = "#e8b818"; g.font = "600 17px -apple-system"; g.fillText("HOIST", 12, 26);
+  CAB.btns = [];
+  // up, stop, down
+  const mk = (y, label, col, act) => { CAB.btns.push({ y0: y, y1: y + 54, act }); g.fillStyle = col; g.beginPath(); g.roundRect(14, y, 104, 54, 10); g.fill();
+    g.fillStyle = "#1a1d22"; g.font = "600 26px -apple-system"; g.textAlign = "center"; g.fillText(label, 66, y + 36); g.textAlign = "left"; };
+  mk(36, "\u25b2", "#5fd18a", () => { const i2 = CAB.stops.findIndex(S => S[1] > CAB.goal + 0.05); CAB.goal = i2 >= 0 ? CAB.stops[i2][1] : 0; });
+  mk(98, "\u25a0", "#e05a4a", () => { CAB.goal = CAB.y; });
+  mk(160, "\u25bc", "#5fa8e0", () => { let best = null; for (const S of CAB.stops) if (S[1] < CAB.goal - 0.05 && (!best || S[1] > best)) best = S[1]; if (best !== null) CAB.goal = best; });
+  // where it is, and the stops
+  g.fillStyle = "#dfe6ee"; g.font = "13px Menlo, monospace"; g.fillText(`${(-CAB.y / 10).toFixed(2)} mm down`, 128, 60);
+  g.font = "11px Menlo, monospace";
+  CAB.stops.forEach(([name, y], i2) => { const here = Math.abs(CAB.y - y) < 0.15, going = Math.abs(CAB.goal - y) < 0.05, yy = 232 + i2 * 28;
+    g.fillStyle = here ? "#e8b818" : going ? "#5a5020" : "#272c33"; g.beginPath(); g.roundRect(12, yy, 232, 24, 6); g.fill();
+    g.fillStyle = here ? "#1a1d22" : "#9aa5b2"; g.fillText(name.length > 28 ? name.slice(0, 27) + "\u2026" : name, 20, yy + 16); });
   CAB.panel.t.needsUpdate = true; }
-CAB.hit = function (p) { // a point on the panel, in the panel's own frame: which stop was pressed
-  const u = (p.x + 0.17) / 0.34, v = (0.21 - p.y) / 0.42; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
-  const i = Math.floor((v * 320 - 48) / 52); if (i >= 0 && i < CAB.stops.length) { CAB.goal = CAB.stops[i][1]; return true; } return false; };
+CAB.hit = function (p) { // a point on the control box, in its own frame: which button was pressed
+  const u = (p.x + 0.13) / 0.26, v = (0.195 - p.y) / 0.39; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+  const py = v * 384; for (const b of CAB.btns) if (py >= b.y0 && py <= b.y1) { b.act(); return true; } return false; };
 CAB.step = function (dt) {
   const d = CAB.goal - CAB.y, want = Math.sign(d) * Math.min(1.1, Math.abs(d) * 1.4 + 0.08);
   CAB.v += clampN(want - CAB.v, -1.6 * dt, 1.6 * dt); if (Math.abs(d) < 0.02) { CAB.v = 0; CAB.y = CAB.goal; } else CAB.y += CAB.v * dt;
@@ -268,7 +305,7 @@ function setPortal(on) {
 }
 // ---- the airlock: a booth that stands in your room, against a wall and clear of your furniture. You walk in, its inner door closes, the outer
 // one opens, and you step out into the hall. It is the only way between your room and the base: the sticks do nothing while you are in your room.
-const LOCK = { g: new THREE.Group(), R: 0.85, H: 2.2, inOpen: 1, outOpen: 0, state: "in", t: 0, C: V3(), n: V3(1, 0, 0), t2: V3(0, 0, 1), built: false, portal: null };
+const LOCK = { g: new THREE.Group(), R: 0.62, H: 2.2, inOpen: 1, outOpen: 0, state: "in", t: 0, C: V3(), n: V3(1, 0, 0), t2: V3(0, 0, 1), built: false, portal: null };
 scene.add(LOCK.g);
 // the airlock stands in your room, not out in the world, so it gets its own copies of the materials: masking the world outside must never
 // hide the airlock itself (that left only its ceiling lamp and its sign showing)
@@ -307,7 +344,7 @@ function lockStep(dt) {
 }
 const inLock = p => LOCK.built && Math.hypot(p.x - LOCK.C.x, p.z - LOCK.C.z) < LOCK.R - 0.12;
 // where you are: in the cab, on the walkway or the collar, in the hut, or on the skin
-const onCab = (x, z) => Math.abs(x - BORE.x) < CAB.W / 2 - 0.1 && Math.abs(z - BORE.z) < CAB.W / 2 - 0.1;
+const onCab = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < CAB.R - 0.12;
 const inBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < BORE.r;
 function floorAt(x, z) {
   if (onCab(x, z)) return CAB.y;
@@ -609,6 +646,89 @@ function addSutures() {
     const cu = new THREE.CatmullRomCurve3([V3(-half - 8, -6, z), V3(-half - 6, 2, z), V3(0, 5, z), V3(half + 6, 2, z), V3(half + 8, -6, z)]);
     const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TubeGeometry(cu, 30, 0.75, 8), SUTM); m.userData.kind = "suture"; g.add(m); WORLD.add(g); SURG.sutures.push(g); }
 }
+// ---------- fitting your room out as the base's module (ported from burgess.js's mrBuild) ----------
+// The headset's Space Setup gives the room's planes. Your real windows become openings onto the skin, framed in steel like portholes; the light
+// lock is stood against a wall, chosen to face your largest window, clear of your furniture, your windows and your real door; if no wall is free it
+// stands on open floor as near a wall as fits. Everything beyond is the base, placed so the lock's outer door opens into its hall.
+const MRFIT = new THREE.Group(); scene.add(MRFIT);
+const WINPORTAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+const FRAMEM2 = new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: 0.7, roughness: 0.4 });
+const alongR = t => Math.atan2(-t.z, t.x);
+// a plane as the base needs it: where it is, which way it faces (toward the middle of the room), its width and height
+function mrPlane(p, ctr) {
+  const mm = p.matrix, pos = V3(0, 0, 0).applyMatrix4(mm), xa = V3(1, 0, 0).transformDirection(mm), za = V3(0, 0, 1).transformDirection(mm);
+  const useX = Math.abs(xa.y) < Math.abs(za.y), t = (useX ? xa : za).clone().setY(0).normalize();
+  const hv = p.polygon.map(q => useX ? q.x : q.z), vv = p.polygon.map(q => useX ? q.z : q.x);
+  const W = Math.max(...hv) - Math.min(...hv), H = Math.max(...vv) - Math.min(...vv);
+  let n = V3(0, 1, 0).transformDirection(mm).setY(0).normalize(); if (ctr && n.dot(ctr.clone().sub(pos).setY(0)) < 0) n.negate();
+  return { pos, n, t, W, H };
+}
+const inPoly = (q, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.z > q.z) !== (b.z > q.z) && q.x < (b.x - a.x) * (q.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+// everything the headset knows about your room, kept whole (labels, polygons, poses)
+function collectPlanes(frame, ref) {
+  const P = []; if (!frame.detectedPlanes) return P;
+  frame.detectedPlanes.forEach(pl => { const pose = frame.getPose(pl.planeSpace, ref); if (!pose) return;
+    P.push({ label: pl.semanticLabel || "", polygon: pl.polygon, matrix: new THREE.Matrix4().fromArray(pose.transform.matrix) }); });
+  return P;
+}
+// fit the room out and stand the lock; returns true if it had enough to work with
+function mrFit(P) {
+  for (const c of [...MRFIT.children]) { MRFIT.remove(c); c.traverse(o => o.geometry?.dispose()); }
+  const wallsA = P.filter(p => /wall/i.test(p.label) && !/art/i.test(p.label)), ctr = V3();
+  let walls = [];
+  if (wallsA.length) { wallsA.forEach(p => ctr.add(V3(0, 0, 0).applyMatrix4(p.matrix))); ctr.multiplyScalar(1 / wallsA.length); walls = wallsA.map(p => mrPlane(p, ctr)); }
+  else { const fl = P.find(p => /floor/i.test(p.label)); if (fl) { const pts = fl.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(fl.matrix)); pts.forEach(q => ctr.add(q)); ctr.multiplyScalar(1 / pts.length); } }
+  const wins = P.filter(p => /window/i.test(p.label)).map(p => mrPlane(p, ctr));
+  const furn = P.filter(p => /table|desk|couch|sofa|bed|storage|cabinet|shelf|screen|lamp|plant/i.test(p.label)).map(p => p.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(p.matrix).setY(0)));
+  const door = P.find(p => /door/i.test(p.label)), dp = door ? mrPlane(door, ctr).pos.clone().setY(0) : null;
+  const hitsFurn = (C, t, n, hw, hd) => furn.some(pts => { for (let a = -1; a <= 1; a += 0.25) for (let b = -1; b <= 1; b += 0.25) if (inPoly(C.clone().addScaledVector(t, a * hw).addScaledVector(n, b * hd), pts)) return true;
+    return pts.some(q => { const d = q.clone().sub(C); return Math.abs(d.dot(t)) < hw && Math.abs(d.dot(n)) < hd; }); });
+  // your real windows become openings onto the skin, framed in steel
+  for (const w of wins) { const rt = alongR(w.t), c = w.pos.clone().addScaledVector(w.n, 0.01);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w.W, w.H), WINPORTAL); pane.position.copy(c); pane.rotation.y = rt; pane.renderOrder = -50; MRFIT.add(pane);
+    for (const [dx, dy, ww, hh] of [[0, w.H / 2 + 0.05, w.W + 0.2, 0.1], [0, -w.H / 2 - 0.05, w.W + 0.2, 0.1], [-w.W / 2 - 0.05, 0, 0.1, w.H], [w.W / 2 + 0.05, 0, 0.1, w.H]]) {
+      const q = c.clone().addScaledVector(w.t, dx).addScaledVector(w.n, 0.03); q.y += dy;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, 0.06), FRAMEM2); m.position.copy(q); m.rotation.y = rt; MRFIT.add(m); }
+    for (let k = 0; k < 10; k++) { const u = (k / 9 - 0.5) * w.W, q = c.clone().addScaledVector(w.t, u).addScaledVector(w.n, 0.035); q.y += w.H / 2 + 0.05;
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 6).rotateX(Math.PI / 2), FRAMEM2); b.position.copy(q); b.rotation.y = rt; MRFIT.add(b); } }
+  MRFIT.userData.wins = wins.length;
+  // the lock: on the wall facing your largest window, clear of furniture, windows and your door
+  const big = wins.slice().sort((a, b) => b.W * b.H - a.W * a.H)[0], BW = 2 * LOCK.R + 0.2, BD = 2 * LOCK.R + 0.2;
+  const order = walls.slice().sort((a, b) => (big ? a.n.dot(big.n) - b.n.dot(big.n) : 0) * 10 + (b.W - a.W));
+  let B = null;
+  for (const w of order) { if (w.W < BW + 0.2) continue;
+    for (let k = 0; k <= 20 && !B; k++) { const u = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.2; if (Math.abs(u) > w.W / 2 - BW / 2 - 0.1) continue;
+      const C = w.pos.clone().setY(0).addScaledVector(w.t, u).addScaledVector(w.n, BD / 2 + 0.01);
+      if (hitsFurn(C, w.t, w.n, BW / 2 + 0.25, BD / 2 + 0.4)) continue;
+      if (dp && dp.distanceTo(C) < 1.4) continue;
+      if (wins.some(q => { for (let a = -0.5; a <= 0.5; a += 0.1) for (const d of [0.2, 0.6]) { const r = q.pos.clone().setY(0).addScaledVector(q.t, a * q.W).addScaledVector(q.n, d).sub(C);
+        if (Math.abs(r.dot(w.t)) < BW / 2 + 0.1 && Math.abs(r.dot(w.n)) < BD / 2 + 0.1) return true; } return false; })) continue;
+      B = { C, n: w.n.clone(), t: w.t.clone() }; } if (B) break; }
+  // no wall free: stand it on open floor, as near a wall as fits, its outer door facing that wall
+  if (!B && walls.length) { let best = 1e9; const c0 = ctr.clone().setY(0);
+    for (let gx = -4; gx <= 4; gx += 0.2) for (let gz = -4; gz <= 4; gz += 0.2) { const C = c0.clone().add(V3(gx, 0, gz));
+      let near = null, nd = 1e9; for (const w of walls) { const d = C.clone().sub(w.pos.clone().setY(0)).dot(w.n); if (d < nd) { nd = d; near = w; } }
+      if (!near || nd < BD / 2 + 0.1 || nd > best) continue;
+      if (hitsFurn(C, near.t, near.n, BW / 2 + 0.25, BD / 2 + 0.25) || (dp && dp.distanceTo(C) < 1.4)) continue;
+      best = nd; B = { C, n: near.n.clone(), t: near.t.clone() }; } }
+  // if it is standing free, slide it back toward its wall as far as your furniture and door allow, so it stands flush
+  if (B) { for (let sl = 0.05; sl < 1.6; sl += 0.05) { const C2 = B.C.clone().addScaledVector(B.n, -sl);
+      let near = 1e9; for (const w of walls) near = Math.min(near, C2.clone().sub(w.pos.clone().setY(0)).dot(w.n));
+      if (near < BD / 2 + 0.02) break;
+      if (hitsFurn(C2, B.t, B.n, BW / 2 + 0.25, BD / 2 + 0.25) || (dp && dp.distanceTo(C2) < 1.3)) break; B.C = C2; } }
+  if (!B) return false;
+  buildLock(B.C, B.n.clone().negate(), B.t);   // its outer door faces the wall; local +x (into the room) is B.n
+  placeWorldFromLock(B.C, B.n);
+  return true;
+}
+// put the whole base beyond the lock: the hall just outside its outer door, then the walkway and the shaft
+function placeWorldFromLock(C, inward) {
+  const ang = Math.atan2(inward.x, inward.z);
+  WORLD.rotation.set(0, ang - Math.PI / 2, 0); WORLD.updateMatrixWorld(true);
+  const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
+  WORLD.position.set(C.x - local.x, 0, C.z - local.z); WORLD.updateMatrixWorld(true);
+  BASE.placed = true;
+}
 // ---------- the clock, what is happening, the station's controls, the labels ----------
 // Time is counted in days; each second here runs 2^k days (from about a minute a second up to four months a second). It starts at about three days
 // a second: a melanoma's first year in two minutes.
@@ -775,15 +895,19 @@ function settle() {
   const user = camera.getWorldPosition(V3()), f = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0);
   if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
   buildTissue(); placeBase(user, f); HUT.visible = !MRS.on; MRS.placed = true; placePanel();
-  if (MRS.on) { // the airlock stands just inside the wall, where the hatch is
-    const C = toWorld(V3(BASE.hatchX + LOCK.R + 0.12, 0, 0)).setY(0), n = toWorld(V3(0, 0, 0)).sub(toWorld(V3(1, 0, 0))).setY(0).normalize(), t2 = V3(-n.z, 0, n.x);
-    buildLock(C, n, t2); MRS.mode = "inside"; LOCK.state = "in"; }
+  if (MRS.on && !MRS.fitted) { // nothing shared about your room yet: stand the lock a step in front of you, facing away
+    const fwd = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const C = user.clone().setY(0).addScaledVector(fwd, 1.7), inward = fwd.clone().negate();
+    buildLock(C, fwd, V3(-fwd.z, 0, fwd.x)); placeWorldFromLock(C, inward); MRS.mode = "inside"; LOCK.state = "in"; }
   const L = toLocal(user); ME.x = L.x; ME.z = L.z; ME.y = floorAt(ME.x, ME.z);
 }
 function tryFit() {
   const fr = renderer.xr.getFrame(), ref = renderer.xr.getReferenceSpace(), ses = renderer.xr.getSession(); if (!fr || !ref) return false;
   const feats = ses && ses.enabledFeatures, planes = fr.detectedPlanes ? fr.detectedPlanes.size : -1; let R = null, nB = 0;
-  if (planes > 0) { const r = roomFromPlanes(fr, ref, camera.getWorldPosition(V3())); if (r.walls.length >= 3) R = r; }
+  if (planes > 0) { const r = roomFromPlanes(fr, ref, camera.getWorldPosition(V3())); if (r.walls.length >= 3) R = r;
+    // your room fitted out as the module: your own windows become openings onto the skin, and the lock stands against a wall
+    const PL = collectPlanes(fr, ref); if (PL.length && mrFit(PL)) { MRS.fitted = true; MRS.nPlanes = planes; MRS.mode = "inside"; LOCK.state = "in"; buildTissue(); HUT.visible = false; MRS.placed = true; placePanel();
+      if (R) fitRoom(R.walls, R.ceil, "your walls (room setup)"); MRS.diag = `room setup: ${planes} planes, ${MRFIT.userData.wins || 0} windows`; return true; } }
   if (MRS.bounded && MRS.bounded.boundsGeometry) nB = MRS.bounded.boundsGeometry.length;
   if (!R && nB >= 3) { const r = roomFromBounds(fr, ref, MRS.bounded); if (r && r.walls.length >= 3) R = r; }
   MRS.diag = `room scan: ${planes < 0 ? "not offered" : planes + " planes"}${feats && !feats.includes("plane-detection") ? " (permission not given)" : ""} · Guardian: ${MRS.bounded ? nB + " points" : "not available"}`;
@@ -864,7 +988,7 @@ function frameBody() {
       if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; }
       else { const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
         // left stick: walk where you are looking (a real room is only a few metres across; the shaft is further than that)
-        if (canStick() && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(f.z, 0, -f.x);
+        if (canStick() && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(-f.z, 0, f.x);
           rig.position.addScaledVector(f, -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
     // right stick left/right: turn in steps of 30° about where you stand (no sweeping camera moves)
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp || src.handedness !== "right") continue;
