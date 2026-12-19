@@ -53144,7 +53144,9 @@ const SITE = (() => {
   const C = canvasTex(W * RES, H * RES); S.tex = C.t; S.canvas = C.c; C.g.fillStyle = "#0b0e14"; C.g.fillRect(0, 0, W * RES, H * RES); C.t.anisotropy = renderer.capabilities.getMaxAnisotropy(); C.t.minFilter = THREE.LinearMipmapLinearFilter;
   const imgCache = new Map(), BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   let obs = null;
-  S.go = url => { fr.src = S.base + url; };
+  // go to a page: through the frame's own address bar, so it works whichever page you have clicked through to (setting the frame's src to what it
+  // already says does nothing)
+  S.go = url => { const u = new URL(S.base + url, location.href).href; try { if (fr.getAttribute("src") && fr.contentWindow) { fr.contentWindow.location.assign(u); return; } } catch (e) { } fr.src = u; };
   fr.addEventListener("load", () => {
     const d = fr.contentDocument; if (!d) return;
     S.page = (fr.contentWindow.location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
@@ -53205,7 +53207,7 @@ const SITE = (() => {
         try { C.g.drawImage(el, sx, sy, sw, sh, dx * RES, dy * RES, dw * RES, dh * RES); } catch (e) { }
         C.g.restore();
       }
-      S.tex.needsUpdate = true;
+      S.tex.needsUpdate = true; S.layerDirty = true;
       const hud = d.getElementById("hud-txt"); S.hud = hud ? hud.textContent : "";
       S.lastT = performance.now(); if (S.onDraw) S.onDraw();
     } catch (e) { console.warn("site render", e); S.err = e; }
@@ -53245,7 +53247,7 @@ const CARD3 = (() => {
     C.btns = []; let x = 14; g.font = "600 34px -apple-system, Helvetica, Arial, sans-serif"; g.textBaseline = "middle";
     acts.forEach(([label, act], k) => { const w = k < 4 ? 190 : 190; C.btns.push({ x, w, act }); g.fillStyle = "rgba(24,29,39,1)"; g.strokeStyle = "#38445c"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, 12, w, BH - 24, 30); g.fill(); g.stroke(); g.fillStyle = "#e8ecf4"; g.textAlign = "center"; g.fillText(label, x + w / 2, BH / 2 + 1); x += w + 12; });
     g.textAlign = "left"; g.fillStyle = "#ffcf4d"; g.font = "600 32px Georgia, serif"; const t = SITE.title || "From Magic to Mechanics"; g.fillText(t.length > 48 ? t.slice(0, 46) + "…" : t, x + 20, BH / 2 - 14);
-    g.fillStyle = "#a9b4c8"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText(SITE.hud || "the site, live: point and pull the trigger to click", x + 20, BH / 2 + 22, BW - x - 40);
+    g.fillStyle = "#a9b4c8"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText((SITE.hud || "the site, live: point and pull the trigger to click") + (renderer.xr.isPresenting ? (typeof CARDL !== "undefined" && CARDL.on ? "  ·  sharp layer" : "  ·  texture" + (typeof CARDL !== "undefined" && CARDL.err ? " (" + CARDL.err + ")" : "")) : ""), x + 20, BH / 2 + 22, BW - x - 40);
     T.t.needsUpdate = true;
   };
   C.hitBar = function (uv) { const x = uv.x * BW; for (const b of C.btns) if (x >= b.x && x <= b.x + b.w) { b.act(); return true; } return false; };
@@ -53424,143 +53426,236 @@ function buildCNN() {
 // ---------- the forward pass as matrix multiplications, in 3-D, rising round the room ----------
 // Every multiplication C = A @ B is a box: A stands on its left side (its rows level with C's rows, its columns running back into the box), B lies on
 // its top (its columns above C's columns, its rows running back), C is its front. To fill C[i][j], A's row i and B's column j light up; their pairs
-// meet inside the box, at the depth k where A[i][k] and B[k][j] cross, each a small cube the size of its product A[i][k]·B[k][j] (green positive, red
-// negative); then they slide forward and add up into C[i][j]. That is all a matrix multiply is. The steps that are not multiplies (RMSNorm, RoPE,
-// the mask and softmax, the residual add, SiLU) are a matrix going in and one coming out. The numbers are the site's own (the self-attention
-// page's minimal_llm.py run, and the MLP page's example). A forward pass runs round the spiral; the step open on the site is lit and runs on its own.
+// meet inside the box, at the depth k where A[i][k] and B[k][j] cross, each a small cube the size of its product A[i][k]·B[k][j]; the products fly
+// forward one by one and add up into C[i][j]. Under the box, the same arithmetic written out: which row and which column, every product, the running
+// sum, and the page's own value to check it against. The steps that are not multiplies (RMSNorm, RoPE, the mask and softmax, the residual add, SwiGLU)
+// are a matrix going in and one coming out, with one cell worked the same way. Values: amber positive, blue negative, the brighter the larger;
+// learned weights are framed purple and everything flowing through framed light, as on the site. The numbers are the site's own (the self-attention
+// page's minimal_llm.py run, and the MLP page's example). A forward pass runs round the spiral; the step open on the site runs slowly enough to read.
 const MM = {};
-// a matrix's face: one picture with its cells (coloured by value) and their numbers
+const VPOS = new THREE.Color(0xf2a541), VNEG = new THREE.Color(0x4f9fe0), ROLE = { data: "#e8ecf4", param: "#c76bd4" };
+const INK = "#e8ecf4", DIM = "#7d8aa3", GOLDS = "#ffcf4d", PURP = "#d9a8e2";
+const fmt = (v, d = 2) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d), par = (v, d = 2) => v < 0 ? `(${fmt(v, d)})` : fmt(v, d);
+// a matrix's face: its cells (coloured by value) and their numbers, framed in the colour of its role
 function matFace(M, o = {}) {
-  const R = M.length, Cn = M[0].length, px = o.px || (Cn > 12 ? 52 : 64), T = canvasTex(Cn * px, R * px), g = T.g;
-  const mx = o.max || Math.max(1e-9, ...M.flat().filter(v => isFinite(v) && Math.abs(v) < 1e8).map(Math.abs)), pos = new THREE.Color(TALK.col.op), neg = new THREE.Color(TALK.col.loss), base = new THREE.Color(0x161b24), tmp = new THREE.Color();
-  g.font = `600 ${Math.round(px * 0.34)}px Menlo, monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  const R = M.length, Cn = M[0].length, px = o.px || (Cn > 12 ? 52 : 64), bd = 6, T = canvasTex(Cn * px + 2 * bd, R * px + 2 * bd), g = T.g;
+  const mx = o.max || Math.max(1e-9, ...M.flat().filter(v => isFinite(v) && Math.abs(v) < 1e8).map(Math.abs)), base = new THREE.Color(0x141922), tmp = new THREE.Color();
+  g.fillStyle = o.role === "param" ? ROLE.param : "#aeb8c8"; g.fillRect(0, 0, T.c.width, T.c.height);
+  // the numbers as large as fits in a cell: the widest one sets the size
+  const widest = M.flat().reduce((a, v) => Math.max(a, (!isFinite(v) || v < -1e8 ? (o.maskText || "−∞") : fmt(v, o.dec || 2)).length), 1), fpx = Math.min(px * 0.36, (px * 0.88) / (widest * 0.62));
+  g.font = `600 ${Math.round(fpx)}px Menlo, monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
   for (let i = 0; i < R; i++) for (let j = 0; j < Cn; j++) {
-    const v = M[i][j], masked = !isFinite(v) || v < -1e8 || (o.mask && o.mask(i, j));
-    tmp.copy(base); if (!masked) tmp.lerp(v >= 0 ? pos : neg, Math.min(1, Math.abs(v) / mx) * 0.85 + 0.08);
-    g.fillStyle = masked ? "#07090d" : "#" + tmp.getHexString(); g.fillRect(j * px + 1, i * px + 1, px - 2, px - 2);
-    if (o.groups) for (const G of o.groups) if (j === G.from && j) { g.fillStyle = "#ffcf4d"; g.fillRect(j * px - 2, i * px, 4, px); }
-    const s = masked ? (o.maskText || "−∞") : (o.dec === 3 ? f3(v) : o.dec === 1 ? (v < 0 ? "−" : "") + Math.abs(v).toFixed(1) : f2(v));
-    g.strokeStyle = "rgba(5,7,10,.9)"; g.lineWidth = 4; g.strokeText(s, j * px + px / 2, i * px + px / 2 + 1); g.fillStyle = masked ? "#5c6a84" : "#f2f5fa"; g.fillText(s, j * px + px / 2, i * px + px / 2 + 1);
+    const v = M[i][j], masked = !isFinite(v) || v < -1e8 || (o.mask && o.mask(i, j)), x = bd + j * px, y = bd + i * px;
+    tmp.copy(base); if (!masked) tmp.lerp(v >= 0 ? VPOS : VNEG, Math.pow(Math.min(1, Math.abs(v) / mx), 0.7) * 0.78 + 0.06);
+    g.fillStyle = masked ? "#07090d" : "#" + tmp.getHexString(); g.fillRect(x + 1.5, y + 1.5, px - 3, px - 3);
+    if (o.groups) for (const G of o.groups) if (j === G.from && j) { g.fillStyle = GOLDS; g.fillRect(x - 2, y, 4, px); }
+    const s = masked ? (o.maskText || "−∞") : fmt(v, o.dec || 2);
+    g.strokeStyle = "rgba(5,7,10,.85)"; g.lineWidth = 5; g.strokeText(s, x + px / 2, y + px / 2 + 1); g.fillStyle = masked ? "#5c6a84" : "#fbfcfe"; g.fillText(s, x + px / 2, y + px / 2 + 1);
   }
-  if (o.hlCells) { g.strokeStyle = "#ffcf4d"; g.lineWidth = 5; for (const [i, j] of o.hlCells) g.strokeRect(j * px + 3, i * px + 3, px - 6, px - 6); }
-  return new THREE.MeshBasicMaterial({ map: T.t, toneMapped: false });
+  const m = new THREE.MeshBasicMaterial({ map: T.t, toneMapped: false }); m.userData.bd = bd / px; return m;
 }
-const faceBackMat = new THREE.MeshBasicMaterial({ color: 0x161b24, side: THREE.BackSide });
-const withBack = m => { const b = new THREE.Mesh(m.geometry, faceBackMat); m.add(b); return m; };
-const hlMat = new THREE.MeshBasicMaterial({ color: 0xffcf4d, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false });
-const coverMat = new THREE.MeshBasicMaterial({ color: 0x0b0e14, transparent: true, opacity: 0.92 });
+const faceBackMat = new THREE.MeshBasicMaterial({ color: 0x141922, side: THREE.BackSide });
+const withBack = m => { m.add(new THREE.Mesh(m.geometry, faceBackMat)); return m; };
+// a face of R×C cells of size c: the plane is a frame wider than the cells, so the cells line up with the box
+function faceMesh(M, c, o) { const R = M.length, Cn = M[0].length, mat = matFace(M, o), b = mat.userData.bd * c; return withBack(new THREE.Mesh(new THREE.PlaneGeometry(Cn * c + 2 * b, R * c + 2 * b), mat)); }
+// text in several colours on one plane
+function richPlane(parts, h, opts = {}) {
+  const fs = 64, font = `${opts.bold === false ? "" : "600 "}${fs}px ${opts.mono ? "Menlo, monospace" : "-apple-system, Helvetica, Arial, sans-serif"}`;
+  const m = document.createElement("canvas").getContext("2d"); m.font = font; const w = Math.ceil(parts.reduce((s, [t]) => s + m.measureText(t).width, 0)) + 24;
+  const T = canvasTex(w, 88); T.g.font = font; T.g.textBaseline = "middle"; T.g.lineJoin = "round"; let x = 12;
+  for (const [t, col] of parts) { T.g.strokeStyle = "rgba(11,14,20,.9)"; T.g.lineWidth = 10; T.g.strokeText(t, x, 46); T.g.fillStyle = col; T.g.fillText(t, x, 46); x += T.g.measureText(t).width; }
+  const mesh = withBack(new THREE.Mesh(new THREE.PlaneGeometry(h * w / 88, h), new THREE.MeshBasicMaterial({ map: T.t, transparent: true, toneMapped: false, depthWrite: false })));
+  mesh.userData.w = h * w / 88; return mesh;
+}
+// the panel under a station where the arithmetic is written out; lines are lists of [text, colour, bold?]
+function eqPanel(width) {
+  const PW = 1600, PH = 330, T = canvasTex(PW, PH), g = T.g, mesh = withBack(new THREE.Mesh(new THREE.PlaneGeometry(width, width * PH / PW), new THREE.MeshBasicMaterial({ map: T.t, transparent: true, toneMapped: false })));
+  let last = "";
+  mesh.userData.draw = function (lines) {
+    const key = JSON.stringify(lines); if (key === last) return; last = key;
+    g.clearRect(0, 0, PW, PH); g.fillStyle = "rgba(13,16,23,.88)"; g.beginPath(); g.roundRect(0, 0, PW, PH, 26); g.fill(); g.strokeStyle = "#38445c"; g.lineWidth = 3; g.stroke();
+    const n = Math.max(1, lines.length), fs = Math.min(54, (PH - 40) / n / 1.22); g.textBaseline = "middle";
+    lines.forEach((parts, k) => {
+      let tw = 0; for (const [t, , b] of parts) { g.font = `${b ? "700" : "500"} ${fs}px Menlo, monospace`; tw += g.measureText(t).width; }
+      const sc = Math.min(1, (PW - 60) / tw); let x = 30; const y = 20 + fs * 0.62 + k * fs * 1.22;
+      for (const [t, col, b] of parts) { g.font = `${b ? "700" : "500"} ${fs * sc}px Menlo, monospace`; g.fillStyle = col; g.fillText(t, x, y); x += g.measureText(t).width; }
+    });
+    T.t.needsUpdate = true;
+  };
+  return mesh;
+}
+const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false });
+const coverMat = new THREE.MeshBasicMaterial({ color: 0x0b0e14, transparent: true, opacity: 0.93 });
 const prodGeo = new THREE.BoxGeometry(1, 1, 1);
-function namesAbove(G, names, x0, c, y, z, color = "#cfe4fa") { names.forEach((n, j) => { const l = makeLabel(n, color, 0.026); l.position.set(x0 + (j + 0.5) * c, y, z); G.add(l); }); }
-// a multiplication station. A: m×K, B: K×n, C: m×n (C as the site shows it)
+const frameBox = (w, h) => { const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, 0.004)), new THREE.LineBasicMaterial({ color: 0xffffff, toneMapped: false })); return m; };
+// a multiplication station. A: m×K, B: K×n, C: m×n (C as the site shows it, to check against)
 function mmStation(def) {
-  const { A, B, C } = def, m = A.length, K = B.length, n = B[0].length, c = def.c, g = 0.025, z0 = -(K * c + g);
+  const { A, B, C } = def, m = A.length, K = B.length, n = B[0].length, c = def.c, g = 0.03, z0 = -(K * c + g), d = def.dec || 2;
   const G = new THREE.Group(), St = { def, G, kind: "mm", w: n * c, h: m * c, cells: m * n, nodes: def.nodes || [] };
-  const face = (mat, w, h) => withBack(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat));
-  const Cf = face(matFace(C, { groups: def.groups, dec: def.dec, mask: def.maskC }), n * c, m * c); Cf.position.set(n * c / 2, -m * c / 2, 0); G.add(Cf);
-  const Af = face(matFace(A, { dec: def.dec, mask: def.maskA }), K * c, m * c); Af.rotation.y = -Math.PI / 2; Af.position.set(-g, -m * c / 2, z0 + K * c / 2); G.add(Af);
-  const Bf = face(matFace(B, { groups: def.groups, dec: def.dec }), n * c, K * c); Bf.rotation.x = -Math.PI / 2; Bf.position.set(n * c / 2, g, z0 + K * c / 2); G.add(Bf);
-  // the box's edges, faintly
-  const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(n * c + g, m * c + g, K * c + g)), new THREE.LineBasicMaterial({ color: 0x38445c, transparent: true, opacity: 0.6 })); box.position.set(n * c / 2 - g / 2, -m * c / 2 + g / 2, z0 + K * c / 2); G.add(box);
+  const groups = def.groups || [{ from: 0, c: def.cn, b: def.bn }], grp = j => { let G2 = groups[0]; for (const q of groups) if (j >= q.from) G2 = q; return G2; };
+  const rowN = i => def.rowNames ? def.rowNames[i] : String(i), colN = j => String(j - grp(j).from);
+  const Cf = faceMesh(C, c, { groups: def.groups, dec: d }); Cf.position.set(n * c / 2, -m * c / 2, 0); G.add(Cf);
+  const Af = faceMesh(A, c, { dec: d, mask: def.maskA, role: def.aRole }); Af.rotation.y = -Math.PI / 2; Af.position.set(-g, -m * c / 2, z0 + K * c / 2); G.add(Af);
+  const Bf = faceMesh(B, c, { groups: def.groups, dec: d, role: def.bRole || "param" }); Bf.rotation.x = -Math.PI / 2; Bf.position.set(n * c / 2, g, z0 + K * c / 2); G.add(Bf);
+  const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(n * c + g, m * c + g, K * c + g)), new THREE.LineBasicMaterial({ color: 0x4a566e, transparent: true, opacity: 0.7 })); box.position.set(n * c / 2 - g / 2, -m * c / 2 + g / 2, z0 + K * c / 2); G.add(box);
+  // each face's name and shape, on its edge
+  const shp = (M) => `(${M.length}×${M[0].length})`;
+  const la = richPlane([[def.an + " ", INK], [shp(A), DIM]], 0.034); la.rotation.y = -Math.PI / 2; la.position.set(-g - 0.002, -m * c - 0.04, z0 + K * c / 2); G.add(la);
+  const lb = richPlane([[groups.map(q => q.b).join(" | ") + " ", PURP], [shp(B), DIM]], 0.034); lb.position.set(n * c / 2, g + 0.035, z0 - 0.01); G.add(lb);
+  // the title: C = A @ B in words and colours
+  const title = richPlane([[groups.map(q => q.c).join(" | "), INK], ["  =  ", GOLDS], [def.an, INK], ["  @  ", GOLDS], [groups.length > 1 ? "[" + groups.map(q => q.b).join(" | ") + "]" : groups[0].b, PURP]], 0.05); title.position.set(n * c / 2, g + 0.12 + (def.titleUp || 0), 0); G.add(title); St.title = title;
+  if (def.note) { const nt = richPlane([[def.note, DIM]], 0.03, { bold: false }); nt.position.set(n * c / 2, g + 0.075 + (def.titleUp || 0), 0.001); G.add(nt); }
+  if (def.colNames) def.colNames.forEach((s, j) => { const l = richPlane([[s, "#f3c98a"]], 0.026); l.position.set((j + 0.5) * c, 0.04, 0.01); G.add(l); });
+  if (def.rowNames && def.showRows !== false) def.rowNames.forEach((r, i) => { const l = richPlane([[r, "#cfe4fa"]], 0.028); l.position.set(-g - 0.012 - l.userData.w / 2, -(i + 0.5) * c, 0.04); G.add(l); });
+  const eqW = Math.max(0.75, n * c * 1.1), eq = eqPanel(eqW); eq.position.set(n * c / 2, -m * c - 0.07 - eqW * 330 / 1600 / 2, 0.07); eq.visible = false; G.add(eq); St.eq = eq;
   // what has not been computed yet is covered
   const cov = new THREE.InstancedMesh(new THREE.BoxGeometry(c * 0.98, c * 0.98, 0.004), coverMat, m * n); const _m = new THREE.Matrix4();
   for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) cov.setMatrixAt(i * n + j, _m.makeTranslation((j + 0.5) * c, -(i + 0.5) * c, 0.003)); G.add(cov);
-  const prods = new THREE.InstancedMesh(prodGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), K); prods.count = 0; G.add(prods); for (let k = 0; k < K; k++) prods.setColorAt(k, POS);
-  const beams = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(K * 12), 3)), new THREE.LineBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.7 })); beams.frustumCulled = false; G.add(beams);
-  const rowHL = new THREE.Mesh(new THREE.BoxGeometry(0.006, c, K * c), hlMat), colHL = new THREE.Mesh(new THREE.BoxGeometry(c, 0.006, K * c), hlMat), cellHL = new THREE.Mesh(new THREE.BoxGeometry(c, c, 0.006), hlMat);
-  rowHL.position.x = -g - 0.004; colHL.position.y = g + 0.004; rowHL.position.z = colHL.position.z = z0 + K * c / 2; G.add(rowHL, colHL, cellHL);
-  const title = makeLabel(def.title, "#ffcf4d", 0.04, { bold: true }); title.position.set(n * c / 2, 0.07 + 0.012, 0.02); G.add(title); St.title = title;
-  const sub = makeLabel(def.sub || `(${m}×${K}) @ (${K}×${n}) → (${m}×${n})`, "#a9b4c8", 0.028, { mono: true }); sub.position.set(n * c / 2, -m * c - 0.05, 0.02); G.add(sub);
-  if (def.colNames) namesAbove(G, def.colNames, 0, c, -m * c - 0.1, 0.02, "#f3b98a");
-  if (def.rowNames) def.rowNames.forEach((r, i) => { const l = makeLabel(r, "#cfe4fa", 0.026); l.position.set(-0.08 - g, -(i + 0.5) * c, 0.03); G.add(l); });
+  const prods = new THREE.InstancedMesh(prodGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), K); prods.count = 0; G.add(prods); for (let k = 0; k < K; k++) prods.setColorAt(k, VPOS);
+  const beams = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(K * 12), 3)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); beams.frustumCulled = false; G.add(beams);
+  const rowHL = frameBox(K * c, c), colHL = frameBox(n * 0 + c, K * c), cellHL = frameBox(c, c);
+  rowHL.rotation.y = -Math.PI / 2; rowHL.position.set(-g - 0.004, 0, z0 + K * c / 2); colHL.rotation.x = -Math.PI / 2; colHL.position.set(0, g + 0.004, z0 + K * c / 2); G.add(rowHL, colHL, cellHL);
   const mx = Math.max(1e-9, ...A.flat().filter(isFinite).map(Math.abs)) * Math.max(1e-9, ...B.flat().filter(isFinite).map(Math.abs));
-  St.dur = clampN(4 / (m * n), 0.06, 0.45) * m * n + 0.6;
-  let lastN = -1;
-  // t: seconds into this station's work (<0 not reached, >= dur finished)
-  St.set = function (t) {
-    const per = (St.dur - 0.6) / (m * n), done = t < 0 ? 0 : Math.min(m * n, Math.floor(t / per)), cur = t >= 0 && done < m * n ? done : -1, u = cur >= 0 ? (t - cur * per) / per : 0;
-    if (done !== lastN) { for (let q = 0; q < m * n; q++) cov.setMatrixAt(q, _m.makeTranslation((q % n + 0.5) * c, -(Math.floor(q / n) + 0.5) * c, 0.003).scale(V3(q < done ? 0 : 1, q < done ? 0 : 1, 1))); cov.instanceMatrix.needsUpdate = true; lastN = done; }
-    const on = cur >= 0; rowHL.visible = colHL.visible = cellHL.visible = beams.visible = on; prods.count = on ? K : 0;
-    if (!on) return;
-    const i = Math.floor(cur / n), j = cur % n, pa = beams.geometry.attributes.position, x = (j + 0.5) * c, y = -(i + 0.5) * c;
-    rowHL.position.y = y; colHL.position.x = x; cellHL.position.set(x, y, 0.006);
-    const slide = sstep(u, 0.45, 0.85), tc = new THREE.Color();
+  const per = clampN(4 / (m * n), 0.06, 0.45);
+  St.dur = per * m * n + 0.6;
+  let lastN = -1; const tc = new THREE.Color();
+  const coverUpTo = done => { if (done === lastN) return; for (let q = 0; q < m * n; q++) { const off = q < done; cov.setMatrixAt(q, _m.makeTranslation((q % n + 0.5) * c, -(Math.floor(q / n) + 0.5) * c, 0.003).scale(V3(off ? 0 : 1, off ? 0 : 1, 1))); } cov.instanceMatrix.needsUpdate = true; lastN = done; };
+  // the written-out arithmetic for C[i][j] with kDone products added so far (all of them when kDone = K)
+  const writeOut = (i, j, kDone) => {
+    const Gq = grp(j), terms = [], L = [[[`${Gq.c}[${rowN(i)}, ${colN(j)}]`, INK, 1], [" = ", GOLDS], [`${def.an}[${rowN(i)}, :]`, INK], [" · ", GOLDS], [`${Gq.b}[:, ${colN(j)}]`, PURP], [`   (${K} products, added up)`, DIM]]];
+    let sum = 0; for (let k = 0; k < K; k++) { const p = A[i][k] * B[k][j]; if (k < kDone) sum += p; terms.push([`${par(A[i][k], d)}×${par(B[k][j], d)}`, k < kDone ? (k === kDone - 1 ? "#ffffff" : INK) : DIM, k === kDone - 1]); }
+    const perLine = K > 4 ? Math.ceil(K / 2) : K; for (let s = 0; s < K; s += perLine) { const line = s ? [["  + ", GOLDS]] : [["  = ", GOLDS]]; terms.slice(s, s + perLine).forEach((t, q) => { if (q) line.push([" + ", GOLDS]); line.push(t); }); L.push(line); }
+    L.push([["  = ", GOLDS], [fmt(sum, d + 1), kDone === K ? "#ffffff" : INK, 1], kDone === K ? [`      the page: ${fmt(C[i][j], d)}`, DIM] : [`      (${kDone} of ${K} added)`, DIM]]);
+    St.eq.userData.draw(L);
+  };
+  const showCell = (i, j, prodsOn, kShow, slide) => {
+    const x = (j + 0.5) * c, y = -(i + 0.5) * c, pa = beams.geometry.attributes.position;
+    rowHL.position.y = y; colHL.position.x = x; cellHL.position.set(x, y, 0.006); rowHL.visible = colHL.visible = cellHL.visible = true;
+    prods.count = prodsOn ? K : 0; beams.visible = prodsOn;
+    if (!prodsOn) return;
     for (let k = 0; k < K; k++) {
-      const z = z0 + (k + 0.5) * c, p = A[i][k] * B[k][j], s = c * (0.18 + 0.62 * Math.sqrt(Math.min(1, Math.abs(p) / mx))) * sstep(u, 0, 0.3) * (1 - 0.7 * slide);
-      _m.compose(V3(x, y, lerpN(z, -0.01, slide)), new THREE.Quaternion(), V3(s, s, s)); prods.setMatrixAt(k, _m); prods.setColorAt(k, tc.copy(p >= 0 ? POS : NEG));
-      const a = slide < 0.05 ? 1 : 0; pa.setXYZ(k * 4, -g, y, z); pa.setXYZ(k * 4 + 1, a ? x : -g, y, z); pa.setXYZ(k * 4 + 2, x, g, z); pa.setXYZ(k * 4 + 3, x, a ? y : g, z);
+      const z = z0 + (k + 0.5) * c, p = A[i][k] * B[k][j], sl = slide(k), s = c * (0.2 + 0.6 * Math.sqrt(Math.min(1, Math.abs(p) / mx))) * (kShow(k) ? 1 : 0) * (1 - 0.75 * sl);
+      _m.compose(V3(x, y, lerpN(z, -0.004, sl)), new THREE.Quaternion(), V3(s, s, s)); prods.setMatrixAt(k, _m); prods.setColorAt(k, tc.copy(p >= 0 ? VPOS : VNEG));
+      const on = kShow(k) && sl < 0.05 ? 1 : 0; pa.setXYZ(k * 4, -g, y, z); pa.setXYZ(k * 4 + 1, on ? x : -g, y, z); pa.setXYZ(k * 4 + 2, x, g, z); pa.setXYZ(k * 4 + 3, x, on ? y : g, z);
     }
     prods.instanceMatrix.needsUpdate = true; prods.instanceColor.needsUpdate = true; pa.needsUpdate = true;
+  };
+  const idle = () => { rowHL.visible = colHL.visible = cellHL.visible = beams.visible = false; prods.count = 0; };
+  // the forward pass going round: t seconds into this station's turn (< 0 not reached yet, >= dur done); all of a cell's products at once
+  St.set = function (t) {
+    const done = t < 0 ? 0 : Math.min(m * n, Math.floor(t / per)), cur = t >= 0 && done < m * n ? done : -1, u = cur >= 0 ? (t - cur * per) / per : 0;
+    coverUpTo(done); St.eq.visible = cur >= 0;
+    if (cur < 0) { idle(); if (t >= St.dur - 0.6 && !St._shown) { writeOut(m - 1, n - 1, K); St._shown = true; } if (t < 0) St._shown = false; return; }
+    const i = Math.floor(cur / n), j = cur % n; showCell(i, j, true, () => u > 0.05, () => sstep(u, 0.45, 0.85));
+    if (!St._wT || performance.now() - St._wT > 350) { writeOut(i, j, u > 0.85 ? K : 0); St._wT = performance.now(); }
+  };
+  // the step open on the site: one cell at a time, slowly, its products flying in one by one with the sum written out
+  St.focus = function (t) {
+    const pc = 0.9 + K * 0.55, cells = m * n, q = Math.floor(t / pc) % cells, lt = t - Math.floor(t / pc) * pc, i = Math.floor(q / n), j = q % n;
+    coverUpTo(q); St.eq.visible = true;
+    const kAt = k => 0.6 + k * 0.55, kDone = Math.max(0, Math.min(K, Math.floor((lt - 0.6) / 0.55) + 1));
+    showCell(i, j, true, k => lt > 0.25, k => clampN((lt - kAt(k)) / 0.45, 0, 1));
+    writeOut(i, j, lt < 0.6 ? 0 : kDone);
   };
   St.inX = -g; St.outX = n * c; St.midY = -m * c / 2;
   St.set(-1);
   return St;
 }
-// a step that is not a multiply: what goes in (one or more matrices) and what comes out, the operation between
+// a step that is not a multiply: what goes in and what comes out, the operation between, one cell worked out
 function opStation(def) {
-  const G = new THREE.Group(), c = def.c, ins = def.ins, out = def.out, St = { def, G, kind: "op", nodes: def.nodes || [] };
-  let x = 0, maxH = 0;
-  const inW = Math.max(...ins.map(M => M.m[0].length)) * c;
+  const G = new THREE.Group(), c = def.c, ins = def.ins, out = def.out, St = { def, G, kind: "op", nodes: def.nodes || [] }, d = def.dec || 2;
+  const inW = Math.max(...ins.map(M => M.m[0].length)) * c, inFaces = [];
   let y = 0;
-  ins.forEach((M, k) => { const r = M.m.length, w = M.m[0].length * c, f = withBack(new THREE.Mesh(new THREE.PlaneGeometry(w, r * c), matFace(M.m, { dec: def.dec, mask: M.mask }))); f.position.set(w / 2, y - r * c / 2, 0); G.add(f);
-    const l = makeLabel(M.name, "#cfe4fa", 0.028, { mono: true }); l.position.set(-0.05 - l.scale.x / 2 + 0.02, y - r * c / 2, 0.02); G.add(l);
-    y -= r * c + (k < ins.length - 1 ? 0.05 : 0); if (k < ins.length - 1) { const pl = makeLabel(def.join || "+", "#ffcf4d", 0.04, { bold: true }); pl.position.set(w / 2, y + 0.025, 0.02); G.add(pl); } });
-  maxH = -y; x = inW + 0.04;
-  const ar = 0.14, arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, ar - 0.03, 8).rotateZ(Math.PI / 2), tubeM); arrow.position.set(x + (ar - 0.03) / 2, -maxH / 2, 0); G.add(arrow);
+  ins.forEach((M, k) => { const r = M.m.length, w = M.m[0].length * c, f = faceMesh(M.m, c, { dec: d, mask: M.mask, role: M.role }); f.position.set(w / 2, y - r * c / 2, 0); G.add(f); inFaces.push({ y0: y, M });
+    const l = richPlane([[M.name + " ", INK], [`(${M.m.length}×${M.m[0].length})`, DIM]], 0.03); l.position.set(-0.03 - l.userData.w / 2, y - r * c / 2, 0.01); G.add(l);
+    y -= r * c + (k < ins.length - 1 ? 0.06 : 0); if (k < ins.length - 1) { const pl = richPlane([[def.join || "+", GOLDS]], 0.045); pl.position.set(w / 2, y + 0.03, 0.01); G.add(pl); } });
+  const maxH = -y; let x = inW + 0.05;
+  const ar = 0.16, arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, ar - 0.03, 8).rotateZ(Math.PI / 2), tubeM); arrow.position.set(x + (ar - 0.03) / 2, -maxH / 2, 0); G.add(arrow);
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.035, 10).rotateZ(-Math.PI / 2), tubeM); head.position.set(x + ar - 0.03, -maxH / 2, 0); G.add(head);
-  x += ar + 0.02;
-  const r = out.m.length, w = out.m[0].length * c, f = withBack(new THREE.Mesh(new THREE.PlaneGeometry(w, r * c), matFace(out.m, { dec: def.dec, mask: out.mask, maskText: out.maskText }))); f.position.set(x + w / 2, -r * c / 2, 0); G.add(f);
-  const ol = makeLabel(out.name, "#cfe4fa", 0.028, { mono: true }); ol.position.set(x + w / 2, -r * c - 0.035, 0.02); G.add(ol);
-  if (def.colNames) namesAbove(G, def.colNames, x, c, 0.03, 0.02, "#f3b98a");
-  if (def.rowNames) def.rowNames.forEach((s, i) => { const l = makeLabel(s, "#cfe4fa", 0.024); l.position.set(x + w + 0.07, -(i + 0.5) * c, 0.02); G.add(l); });
+  def.op.split("\n").forEach((s, k, A2) => { const l = richPlane([[s, GOLDS]], 0.03); l.position.set(x + ar / 2, -maxH / 2 + 0.035 + (A2.length - 1 - k) * 0.034, 0.01); G.add(l); });
+  x += ar + 0.03;
+  const r = out.m.length, w = out.m[0].length * c, f = faceMesh(out.m, c, { dec: d, mask: out.mask, maskText: out.maskText }); f.position.set(x + w / 2, -r * c / 2, 0); G.add(f);
+  const ol = richPlane([[out.name + " ", INK], [`(${r}×${out.m[0].length})`, DIM]], 0.03); ol.position.set(x + w / 2, -r * c - 0.035, 0.01); G.add(ol);
+  if (def.colNames) def.colNames.forEach((s, j) => { const l = richPlane([[s, "#f3c98a"]], 0.024); l.position.set(x + (j + 0.5) * c, 0.035, 0.01); G.add(l); });
+  if (def.rowNames) def.rowNames.forEach((s, i) => { const l = richPlane([[s, "#cfe4fa"]], 0.026); l.position.set(x + w + 0.03 + l.userData.w / 2, -(i + 0.5) * c, 0.01); G.add(l); });
   const cov = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), coverMat); cov.position.z = 0.003; G.add(cov);
-  const opL = makeLabel(def.op, "#ffcf4d", 0.034, { bold: true }); opL.position.set(inW + 0.04 + ar / 2, -maxH / 2 + 0.06 + (def.op.split("\n").length - 1) * 0.017, 0.03); G.add(opL);
-  const title = makeLabel(def.title, "#ffcf4d", 0.04, { bold: true }); title.position.set((x + w) / 2, 0.07, 0.02); G.add(title); St.title = title;
-  St.w = x + w; St.dur = def.dur || 1.6; St.inX = 0; St.outX = x + w; St.midY = -maxH / 2;
-  // the output appears row by row
-  St.set = function (t) { const f2_ = t < 0 ? 0 : Math.min(1, t / (St.dur - 0.3)), rows = Math.ceil(f2_ * r - 1e-9), left = r - rows; cov.visible = left > 0; if (left > 0) { cov.scale.set(w, left * c, 1); cov.position.set(x + w / 2, -rows * c - left * c / 2, 0.003); } };
+  const title = richPlane([[def.title, GOLDS]], 0.05); title.position.set((x + w) / 2, 0.11, 0); G.add(title); St.title = title;
+  const eqW = Math.max(0.75, (x + w) * 1.05), eq = eqPanel(eqW); eq.position.set((x + w) / 2, -Math.max(maxH, r * c) - 0.08 - eqW * 330 / 1600 / 2, 0.07); eq.visible = false; G.add(eq); St.eq = eq;
+  // the cell being worked, outlined in what comes out and in what goes in
+  const outHL = frameBox(c, c), inHL = ins.map(() => frameBox(c, c)); G.add(outHL, ...inHL);
+  const showCell = (i, j) => { outHL.visible = true; outHL.position.set(x + (j + 0.5) * c, -(i + 0.5) * c, 0.006);
+    inHL.forEach((h, k) => { const src = def.src ? def.src(k, i, j) : [i, j], M = inFaces[k].M.m; h.visible = !!src && src[0] < M.length && src[1] < M[0].length; if (h.visible) h.position.set((src[1] + 0.5) * c, inFaces[k].y0 - (src[0] + 0.5) * c, 0.006); }); };
+  const hideCell = () => { outHL.visible = false; inHL.forEach(h => h.visible = false); };
+  const write = (i, j) => St.eq.userData.draw(def.explain ? def.explain(i, j) : [[[def.title, INK]]]);
+  St.w = x + w; St.dur = def.dur || 1.8; St.inX = 0; St.outX = x + w; St.midY = -maxH / 2;
+  St.set = function (t) {
+    const fr = t < 0 ? 0 : Math.min(1, t / (St.dur - 0.3)), rows = Math.ceil(fr * r - 1e-9), left = r - rows; cov.visible = left > 0; if (left > 0) { cov.scale.set(w, left * c, 1); cov.position.set(x + w / 2, -rows * c - left * c / 2, 0.003); }
+    St.eq.visible = t >= 0 && t < St.dur;
+    if (t >= 0 && t < St.dur) { const i = Math.min(r - 1, Math.max(0, rows - 1)); showCell(i, 0); if (!St._wT || performance.now() - St._wT > 400) { write(i, 0); St._wT = performance.now(); } } else hideCell();
+  };
+  St.focus = function (t) { cov.visible = false; St.eq.visible = true; const cells = r * out.m[0].length, q = Math.floor(t / 2.4) % cells, i = Math.floor(q / out.m[0].length), j = q % out.m[0].length; showCell(i, j); write(i, j); };
   St.set(-1);
   return St;
 }
 // ---- the self-attention page's numbers ----
 // rows of a worked example: lines that are a row name (or nothing) and then only numbers, as many as the matrix has columns; the first block of them
-function rowsOf(id, R, Cn, skip = 0) {
-  const n = nodeOf("attention", id); if (!n) return null; const out = [];
-  for (const line of n.math.split("\n")) {
-    const mt = line.match(/^\s*([A-Za-z_]+)?((?:\s+-?\d+\.?\d*)+)\s*$/); if (!mt) { if (out.length && out.length < R && skip <= 0) { } continue; }
-    const nums = mt[2].trim().split(/\s+/).map(Number); if (nums.length !== Cn) continue;
-    if (skip > 0) { skip--; continue; } out.push(nums); if (out.length === R) break;
-  }
+function rowsOf(id, R, Cn, page = "attention") {
+  const n = nodeOf(page, id); if (!n) return null; const out = [];
+  for (const line of n.math.split("\n")) { const mt = line.match(/^\s*([A-Za-z_]+)?((?:\s+-?\d+\.?\d*)+)\s*$/); if (!mt) continue; const nums = mt[2].trim().split(/\s+/).map(Number); if (nums.length !== Cn) continue; out.push(nums); if (out.length === R) break; }
   return out.length === R ? out : null;
 }
+// a vector written as "name = [ a b c ]"
+function vecOf(id, page = "attention") { const n = nodeOf(page, id), m = n && n.math.match(/\[([^\]]+)\]/); return m ? m[1].trim().split(/\s+/).map(Number) : null; }
 const transpose = M => M[0].map((_, j) => M.map(r => r[j]));
 const hcat = (...Ms) => Ms[0].map((_, i) => [].concat(...Ms.map(M => M[i])));
 function buildTransformer() {
-  const toks = ["four", "score", "and", "seven"], vocab = ["and", "four", "score", "seven", "years", "ago"];
+  const toks = ["four", "score", "and", "seven"], vocab = ["and", "four", "score", "seven", "years", "ago"], ids = [1, 2, 0, 3];
   const P = {}, need = { E: [6, 8], lookup: [4, 8], norm1: [4, 8], W_Q: [8, 8], W_K: [8, 4], W_V: [8, 4], proj_q: [4, 8], proj_k: [4, 4], proj_v: [4, 4], ropeq: [4, 4], ropek: [4, 4], dot: [4, 4], norm_rows: [4, 4], mix: [4, 4], merge: [4, 8], W_O: [8, 8], proj_o: [4, 8], res1: [4, 8], norm2: [4, 8], W_gate: [8, 8], W_up: [8, 8], mm_gate: [4, 8], mm_up: [4, 8], gateprod: [4, 8], W_down: [8, 8], mm_down: [4, 8], res2: [4, 8], normf: [4, 8], unembed: [4, 6], probs: [4, 6] };
   for (const [id, [r, cn]] of Object.entries(need)) P[id] = rowsOf(id, r, cn);
   MM.tfParsed = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, !!v]));
   const missing = Object.keys(P).filter(k => !P[k]); if (missing.length) { console.warn("missing matrices", missing); return null; }
-  const c = 0.034, co = 0.026, causal = (i, j) => j > i, q0 = P.proj_q.map(r => r.slice(0, 4)), head1 = P.merge.map(r => r.slice(4));
+  const g1 = vecOf("g1") || Array(8).fill(1), g2 = vecOf("g2") || Array(8).fill(1);
+  const c = 0.036, co = 0.028, causal = (i, j) => j > i, q0 = P.proj_q.map(r => r.slice(0, 4)), head1 = P.merge.map(r => r.slice(4));
+  const rms = row => Math.sqrt(row.reduce((s, v) => s + v * v, 0) / row.length + 1e-6);
+  const V = (v, k) => [fmt(v, k || 2), INK];
+  const normExplain = (X, Hn, gname, gv, xn, hn) => (i, j) => { const r = rms(X[i]); return [
+    [[`${hn}[${toks[i]}, ${j}]`, INK, 1], [" = ", GOLDS], [`${xn}[${toks[i]}, ${j}]`, INK], [" ÷ ", GOLDS], [`rms(row "${toks[i]}")`, INK], [" × ", GOLDS], [`${gname}[${j}]`, PURP]],
+    [["  rms = √(mean of the row's squares) = ", DIM], V(r, 4)],
+    [["  = ", GOLDS], V(X[i][j]), [" ÷ ", GOLDS], V(r, 4), [" × ", GOLDS], [fmt(gv[j]), PURP], [" = ", GOLDS], [fmt(X[i][j] / r * gv[j], 3), "#ffffff", 1], [`      the page: ${fmt(Hn[i][j])}`, DIM]]]; };
+  const addExplain = (Aa, Bb, Cc, an, bn, cn) => (i, j) => [[[`${cn}[${toks[i]}, ${j}]`, INK, 1], [" = ", GOLDS], [`${an}`, INK], [" + ", GOLDS], [`${bn}`, INK], ["   (cell by cell)", DIM]], [["  = ", GOLDS], V(Aa[i][j]), [" + ", GOLDS], V(Bb[i][j]), [" = ", GOLDS], [fmt(Aa[i][j] + Bb[i][j], 2), "#ffffff", 1], [`      the page: ${fmt(Cc[i][j])}`, DIM]]];
+  const softExplain = (i, j) => { const s = P.dot[i].map((v, u) => u <= i ? v / 2 : -Infinity), mx = Math.max(...s.filter(isFinite)), e = s.map(v => isFinite(v) ? Math.exp(v - mx) : 0), sum = e.reduce((a, b) => a + b, 0);
+    if (j > i) return [[[`A[${toks[i]}, ${toks[j]}]`, INK, 1], [" = 0", "#ffffff", 1], [`   "${toks[j]}" comes after "${toks[i]}": masked (−∞ before the softmax)`, DIM]]];
+    return [[[`A[${toks[i]}, ${toks[j]}]`, INK, 1], [" = ", GOLDS], ["exp(score ÷ 2 − row max) ÷ the row's sum", INK]],
+      [["  score ÷ 2 = ", DIM], V(P.dot[i][j] / 2, 3), ["   row max = ", DIM], V(mx, 3), ["   sum = ", DIM], V(sum, 3)],
+      [["  = ", GOLDS], [`exp(${fmt(s[j] - mx, 3)}) ÷ ${fmt(sum, 3)}`, INK], [" = ", GOLDS], [fmt(e[j] / sum, 3), "#ffffff", 1], [`      the page: ${fmt(P.norm_rows[i][j], 3)}`, DIM]]]; };
+  const probExplain = (i, j) => { const L = P.unembed[i], mx = Math.max(...L), e = L.map(v => Math.exp(v - mx)), sum = e.reduce((a, b) => a + b, 0);
+    return [[[`p[after "${toks[i]}", "${vocab[j]}"]`, INK, 1], [" = ", GOLDS], ["exp(logit) ÷ the sum of exp over the row", INK]], [["  = ", GOLDS], [`exp(${fmt(L[j])}) ÷ ${fmt(sum * Math.exp(mx), 3)}`, INK], [" = ", GOLDS], [fmt(e[j] / sum, 3), "#ffffff", 1], [`      the page: ${fmt(P.probs[i][j], 3)}`, DIM]], [[`  most likely after "${toks[i]}": "${vocab[P.probs[i].indexOf(Math.max(...P.probs[i]))]}"`, GOLDS]]]; };
+  const siluExplain = (i, j) => { const a = P.mm_gate[i][j], b = P.mm_up[i][j], sg = 1 / (1 + Math.exp(-a)); return [[[`(silu(a)·b)[${toks[i]}, ${j}]`, INK, 1], [" = ", GOLDS], ["a × sigmoid(a) × b", INK], ["   sigmoid(a) = 1 ÷ (1 + e^−a)", DIM]], [["  = ", GOLDS], V(a), [" × ", GOLDS], V(sg, 3), [" × ", GOLDS], V(b), [" = ", GOLDS], [fmt(a * sg * b, 3), "#ffffff", 1], [`      the page: ${fmt(P.gateprod[i][j])}`, DIM]]]; };
   const S = [
-    opStation({ c: co, title: "x = E[ids]: each token's row of the table", ins: [{ m: P.E, name: "E" }], out: { m: P.lookup, name: "x" }, op: "pick rows\n[1, 2, 0, 3]", rowNames: toks, nodes: ["text", "bpe", "ids", "E", "lookup"] }),
-    opStation({ c: co, title: "RMSNorm", ins: [{ m: P.lookup, name: "x" }], out: { m: P.norm1, name: "h" }, op: "÷ rms(row)\n× g1", nodes: ["g1", "rms1", "norm1"] }),
-    mmStation({ c, title: "h @ [W_Q | W_K | W_V] = [q | k | v]", sub: "(4×8) @ (8×16) → (4×16): the three multiplies side by side", A: P.norm1, B: hcat(P.W_Q, P.W_K, P.W_V), C: hcat(P.proj_q, P.proj_k, P.proj_v), groups: [{ from: 0 }, { from: 8 }, { from: 12 }], rowNames: toks, nodes: ["W_Q", "W_K", "W_V", "proj_q", "proj_k", "proj_v"] }),
-    opStation({ c: co, title: "head 0: split, QK-norm, RoPE", ins: [{ m: q0, name: "q head 0" }, { m: P.proj_k, name: "k" }], join: "and", out: { m: P.ropeq, name: "q rotated" }, op: "RMSNorm × gq\nrotate pairs\nby position", nodes: ["split", "splitkv", "gq", "gk", "qknorm", "ropetab", "ropeq"] }),
-    opStation({ c: co, title: "k: QK-norm, RoPE", ins: [{ m: P.proj_k, name: "k" }], out: { m: P.ropek, name: "k rotated" }, op: "RMSNorm × gk\nrotate pairs", nodes: ["ropek"] }),
-    mmStation({ c: 0.05, title: "scores = q @ kᵀ", A: P.ropeq, B: transpose(P.ropek), C: P.dot, rowNames: toks, nodes: ["dot"] }),
-    opStation({ c: 0.04, title: "÷ √4, causal mask, softmax → A", ins: [{ m: P.dot, name: "scores" }], out: { m: P.norm_rows, name: "A", mask: causal, maskText: "0" }, op: "÷ 2\nmask j > i\nsoftmax", nodes: ["scale", "mask", "rowmax", "exp", "norm_rows"] }),
-    mmStation({ c: 0.05, title: "out = A @ v", A: P.norm_rows, B: P.proj_v, C: P.mix, maskA: causal, nodes: ["mix"] }),
-    opStation({ c: co, title: "join the two heads", ins: [{ m: P.mix, name: "head 0" }, { m: head1, name: "head 1" }], join: "beside", out: { m: P.merge, name: "merged" }, op: "concat", nodes: ["merge"] }),
-    mmStation({ c, title: "attn_out = merged @ W_O", A: P.merge, B: P.W_O, C: P.proj_o, nodes: ["W_O", "proj_o"] }),
-    opStation({ c: co, title: "the residual: x + attn_out", ins: [{ m: P.proj_o, name: "attn_out" }, { m: P.lookup, name: "x" }], out: { m: P.res1, name: "x" }, op: "add", nodes: ["res1"], residualFrom: 0 }),
-    opStation({ c: co, title: "RMSNorm", ins: [{ m: P.res1, name: "x" }], out: { m: P.norm2, name: "h2" }, op: "÷ rms(row)\n× g2", nodes: ["g2", "norm2"] }),
-    mmStation({ c, title: "h2 @ [W_gate | W_up] = [a | b]", sub: "(4×8) @ (8×16) → (4×16)", A: P.norm2, B: hcat(P.W_gate, P.W_up), C: hcat(P.mm_gate, P.mm_up), groups: [{ from: 0 }, { from: 8 }], nodes: ["W_gate", "W_up", "mm_gate", "mm_up"] }),
-    opStation({ c: co, title: "SwiGLU: silu(a) × b", ins: [{ m: P.mm_gate, name: "a" }, { m: P.mm_up, name: "b" }], join: "×", out: { m: P.gateprod, name: "silu(a)·b" }, op: "a·sigmoid(a)\n× b, cell\nby cell", nodes: ["silu", "gateprod"] }),
-    mmStation({ c, title: "ffn_out = (silu(a)·b) @ W_down", A: P.gateprod, B: P.W_down, C: P.mm_down, nodes: ["W_down", "mm_down"] }),
-    opStation({ c: co, title: "the residual again → block 1 done", ins: [{ m: P.mm_down, name: "ffn_out" }, { m: P.res1, name: "x" }], out: { m: P.res2, name: "x" }, op: "add", nodes: ["res2"], residualFrom: 10 }),
-    opStation({ c: co, title: "block 2 (same arithmetic, its own weights), final RMSNorm", ins: [{ m: P.res2, name: "block 1 out" }], out: { m: P.normf, name: "xf" }, op: "block 2\nthen ÷ rms\n× g_f", nodes: ["stack", "g_f", "normf"] }),
-    mmStation({ c: 0.04, title: "logits = xf @ Eᵀ", sub: "(4×8) @ (8×6) → (4×6): the embedding table, reused", A: P.normf, B: transpose(P.E), C: P.unembed, colNames: vocab, nodes: ["unembed"] }),
-    opStation({ c: 0.04, title: "softmax → the next token", ins: [{ m: P.unembed, name: "logits" }], out: { m: P.probs, name: "p" }, op: "softmax\neach row", colNames: vocab, rowNames: toks.map((t, i) => `after "${t}": ${vocab[P.probs[i].indexOf(Math.max(...P.probs[i]))]}`), dec: 2, nodes: ["probs", "pick"] }),
+    opStation({ c: co, title: "look each token up in the table", ins: [{ m: P.E, name: "E", role: "param" }], out: { m: P.lookup, name: "x" }, op: "pick rows\n1, 2, 0, 3", rowNames: toks, nodes: ["text", "bpe", "ids", "E", "lookup"], src: (k, i, j) => [ids[i], j],
+      explain: (i, j) => [[[`x[${toks[i]}]`, INK, 1], [" = ", GOLDS], [`row ${ids[i]} of E`, PURP], [`   ("${toks[i]}" is token ${ids[i]}; the table is learned)`, DIM]], [["  = [ ", GOLDS], [P.lookup[i].map(v => fmt(v)).join("  "), "#ffffff", 1], [" ]", GOLDS]]] }),
+    opStation({ c: co, title: "RMSNorm", ins: [{ m: P.lookup, name: "x" }], out: { m: P.norm1, name: "h" }, op: "÷ rms(row)\n× g1", nodes: ["g1", "rms1", "norm1"], explain: normExplain(P.lookup, P.norm1, "g1", g1, "x", "h") }),
+    mmStation({ c, an: "h", aRole: "data", groups: [{ from: 0, c: "q", b: "W_Q" }, { from: 8, c: "k", b: "W_K" }, { from: 12, c: "v", b: "W_V" }], note: "three multiplies side by side: one row of h against each column", A: P.norm1, B: hcat(P.W_Q, P.W_K, P.W_V), C: hcat(P.proj_q, P.proj_k, P.proj_v), rowNames: toks, nodes: ["W_Q", "W_K", "W_V", "proj_q", "proj_k", "proj_v"] }),
+    opStation({ c: co, title: "head 0 of q: QK-norm, then RoPE", ins: [{ m: q0, name: "q, head 0" }], out: { m: P.ropeq, name: "q rotated" }, op: "RMSNorm × gq\nturn pairs by\nposition", nodes: ["split", "splitkv", "gq", "gk", "qknorm", "ropetab", "ropeq"],
+      explain: () => [[["q's 8 columns split into 2 heads of 4; head 0 is RMS-normalised (× gq), then each pair (a, b) is turned:", INK]], [["  a' = a·cos(pθ) − b·sin(pθ)     b' = a·sin(pθ) + b·cos(pθ)", "#ffffff", 1]], [["  p = the token's place (0 to 3), θ = 1 for the first pair and 0.01 for the second: so where a token sits changes q", DIM]]] }),
+    opStation({ c: co, title: "k: QK-norm, then RoPE", ins: [{ m: P.proj_k, name: "k" }], out: { m: P.ropek, name: "k rotated" }, op: "RMSNorm × gk\nturn pairs", nodes: ["ropek"],
+      explain: () => [[["k (one head, shared by both q heads) is RMS-normalised (× gk), then turned the same way:", INK]], [["  a' = a·cos(pθ) − b·sin(pθ)     b' = a·sin(pθ) + b·cos(pθ)", "#ffffff", 1]], [["  turning both q and k by their positions makes q·k depend on how far apart two tokens are", DIM]]] }),
+    mmStation({ c: 0.052, an: "q", aRole: "data", bRole: "data", groups: [{ from: 0, c: "scores", b: "kᵀ" }], note: "every token's q against every token's k: how much each reads each", A: P.ropeq, B: transpose(P.ropek), C: P.dot, rowNames: toks, colNames: toks, nodes: ["dot"] }),
+    opStation({ c: 0.042, title: "÷ √4, the causal mask, softmax → A", ins: [{ m: P.dot, name: "scores" }], out: { m: P.norm_rows, name: "A", mask: causal, maskText: "0" }, op: "÷ 2\nmask the future\nsoftmax each row", rowNames: toks, colNames: toks, nodes: ["scale", "mask", "rowmax", "exp", "norm_rows"], explain: softExplain }),
+    mmStation({ c: 0.052, an: "A", aRole: "data", bRole: "data", groups: [{ from: 0, c: "out", b: "v" }], note: "each token's mix of the values it attends to", A: P.norm_rows, B: P.proj_v, C: P.mix, maskA: causal, rowNames: toks, nodes: ["mix"] }),
+    opStation({ c: co, title: "the two heads, side by side", ins: [{ m: P.mix, name: "head 0" }, { m: head1, name: "head 1" }], join: "beside", out: { m: P.merge, name: "merged" }, op: "concat", nodes: ["merge"], src: (k, i, j) => (k === 0) === (j < 4) ? [i, j % 4] : null,
+      explain: (i, j) => [[[`merged[${toks[i]}, ${j}]`, INK, 1], [" = ", GOLDS], [`head ${j < 4 ? 0 : 1}[${toks[i]}, ${j % 4}]`, INK], [" = ", GOLDS], [fmt(P.merge[i][j]), "#ffffff", 1]], [["  no arithmetic: the heads' outputs are put next to each other", DIM]]] }),
+    mmStation({ c, an: "merged", aRole: "data", groups: [{ from: 0, c: "attn_out", b: "W_O" }], note: "mixes what the two heads found", A: P.merge, B: P.W_O, C: P.proj_o, rowNames: toks, nodes: ["W_O", "proj_o"] }),
+    opStation({ c: co, title: "the residual: x + attn_out", ins: [{ m: P.proj_o, name: "attn_out" }, { m: P.lookup, name: "x" }], out: { m: P.res1, name: "x" }, op: "add", nodes: ["res1"], residualFrom: 0, explain: addExplain(P.proj_o, P.lookup, P.res1, "attn_out", "x", "x") }),
+    opStation({ c: co, title: "RMSNorm", ins: [{ m: P.res1, name: "x" }], out: { m: P.norm2, name: "h2" }, op: "÷ rms(row)\n× g2", nodes: ["g2", "norm2"], explain: normExplain(P.res1, P.norm2, "g2", g2, "x", "h2") }),
+    mmStation({ c, an: "h2", aRole: "data", groups: [{ from: 0, c: "a", b: "W_gate" }, { from: 8, c: "b", b: "W_up" }], note: "two multiplies side by side", A: P.norm2, B: hcat(P.W_gate, P.W_up), C: hcat(P.mm_gate, P.mm_up), rowNames: toks, nodes: ["W_gate", "W_up", "mm_gate", "mm_up"] }),
+    opStation({ c: co, title: "SwiGLU: silu(a) × b", ins: [{ m: P.mm_gate, name: "a" }, { m: P.mm_up, name: "b" }], join: "×", out: { m: P.gateprod, name: "silu(a)·b" }, op: "a·sigmoid(a)\n× b, cell\nby cell", nodes: ["silu", "gateprod"], explain: siluExplain }),
+    mmStation({ c, an: "silu(a)·b", aRole: "data", groups: [{ from: 0, c: "ffn_out", b: "W_down" }], A: P.gateprod, B: P.W_down, C: P.mm_down, rowNames: toks, nodes: ["W_down", "mm_down"] }),
+    opStation({ c: co, title: "the residual again: block 1 done", ins: [{ m: P.mm_down, name: "ffn_out" }, { m: P.res1, name: "x" }], out: { m: P.res2, name: "x" }, op: "add", nodes: ["res2"], residualFrom: 10, explain: addExplain(P.mm_down, P.res1, P.res2, "ffn_out", "x", "x") }),
+    opStation({ c: co, title: "block 2, then the final RMSNorm", ins: [{ m: P.res2, name: "block 1 out" }], out: { m: P.normf, name: "xf" }, op: "block 2\nthen ÷ rms\n× g_f", nodes: ["stack", "g_f", "normf"],
+      explain: () => [[["block 2 runs exactly the same arithmetic as block 1, with its own weights", INK]], [["(the page shows block 1's numbers only), then one last RMSNorm with g_f", DIM]], [["  minimal_llm.py has 2 blocks; a frontier model has 80 to 120", DIM]]] }),
+    mmStation({ c: 0.042, an: "xf", aRole: "data", groups: [{ from: 0, c: "logits", b: "Eᵀ" }], note: "the embedding table again, turned on its side: a score for every word", A: P.normf, B: transpose(P.E), C: P.unembed, colNames: vocab, rowNames: toks, nodes: ["unembed"] }),
+    opStation({ c: 0.042, title: "softmax: the next token", ins: [{ m: P.unembed, name: "logits" }], out: { m: P.probs, name: "p" }, op: "softmax\neach row", colNames: vocab, rowNames: toks.map((t, i) => `after "${t}": ${vocab[P.probs[i].indexOf(Math.max(...P.probs[i]))]}`), nodes: ["probs", "pick"], explain: probExplain }),
   ];
   return { id: "tf", stations: S, page: "attention", title: "One transformer block of minimal_llm.py, as the self-attention page computes it (head 0 of 2 shown in full)" };
 }
@@ -53572,20 +53667,25 @@ function buildMLPChain() {
   const e = z2[0].map(v => Math.exp(v - Math.max(...z2[0]))), sm = e.reduce((s, v) => s + v, 0), p = [e.map(v => v / sm)], dz2 = [[p[0][0], p[0][1] - 1]];
   const dW2 = mul(transpose(h), dz2), dh = mul(dz2, transpose(W2)), dz1 = [dh[0].map((v, j) => z1[0][j] > 0 ? v : 0)], dW1 = mul(transpose(x), dz1), W1n = W1.map((r, i) => r.map((w, j) => w - lr * dW1[i][j]));
   MM.mlpCheck = { z1: z1[0], p: p[0], loss: -Math.log(p[0][1]) };
-  const c = 0.075, d = 3;
+  const c = 0.075, d = 3, V = v => [fmt(v, 3), INK];
+  const cell = (Aa, Bb, Cc, an, bn, cn, opS) => (i, j) => [[[`${cn}[${j}]`, INK, 1], [" = ", GOLDS], [`${an}[${j}]`, INK], [` ${opS} `, GOLDS], [`${bn}[${j}]`, PURP]], [["  = ", GOLDS], V(Aa[0][j]), [` ${opS} `, GOLDS], V(Bb[0][j]), [" = ", GOLDS], [fmt(Cc[0][j], 3), "#ffffff", 1]]];
   const S = [
-    mmStation({ c, dec: d, title: "x @ W1", A: x, B: W1, C: xW, nodes: ["x", "W1"] }),
-    opStation({ c, dec: d, title: "+ b1 → z1", ins: [{ m: xW, name: "x@W1" }, { m: b1, name: "b1" }], out: { m: z1, name: "z1" }, op: "add", nodes: ["b1", "z1"] }),
-    opStation({ c, dec: d, title: "ReLU → h", ins: [{ m: z1, name: "z1" }], out: { m: h, name: "h" }, op: "max(0, z)", nodes: ["relu", "h"] }),
-    mmStation({ c, dec: d, title: "h @ W2", A: h, B: W2, C: hW, nodes: ["W2"] }),
-    opStation({ c, dec: d, title: "+ b2 → logits z2", ins: [{ m: hW, name: "h@W2" }, { m: b2, name: "b2" }], out: { m: z2, name: "z2" }, op: "add", nodes: ["b2", "z2"] }),
-    opStation({ c, dec: 4 === 4 ? 3 : d, title: `softmax → p; loss −log p[B] = ${(-Math.log(p[0][1])).toFixed(4)}`, ins: [{ m: z2, name: "z2" }], out: { m: p, name: "p" }, op: "softmax", nodes: ["soft", "loss"] }),
-    opStation({ c, dec: d, title: "blame on the logits: p − onehot(B)", ins: [{ m: p, name: "p" }, { m: [[0, 1]], name: "onehot" }], join: "−", out: { m: dz2, name: "dz2" }, op: "subtract", nodes: ["dz2"] }),
-    mmStation({ c, dec: d, title: "rule 1: dW2 = hᵀ @ dz2", A: transpose(h), B: dz2, C: dW2, nodes: ["dW2"] }),
-    mmStation({ c, dec: d, title: "rule 2: hand back dh = dz2 @ W2ᵀ", A: dz2, B: transpose(W2), C: dh, nodes: [] }),
-    opStation({ c, dec: d, title: "ReLU's gate: blame only where z1 > 0", ins: [{ m: dh, name: "dh" }], out: { m: dz1, name: "dz1" }, op: "× (z1 > 0)", nodes: [] }),
-    mmStation({ c, dec: d, title: "rule 1 again: dW1 = xᵀ @ dz1", A: transpose(x), B: dz1, C: dW1, nodes: ["fd"] }),
-    opStation({ c, dec: d, title: `the update: W1 − ${lr}·dW1`, ins: [{ m: W1, name: "W1" }, { m: dW1, name: "dW1" }], join: `− ${lr} ×`, out: { m: W1n, name: "new W1" }, op: "step", nodes: ["upd"] }),
+    mmStation({ c, dec: d, an: "x", aRole: "data", groups: [{ from: 0, c: "x@W1", b: "W1" }], note: "the 2 inputs against each hidden unit's column of weights", A: x, B: W1, C: xW, nodes: ["x", "W1"] }),
+    opStation({ c, dec: d, title: "+ b1 → z1", ins: [{ m: xW, name: "x@W1" }, { m: b1, name: "b1", role: "param" }], out: { m: z1, name: "z1" }, op: "add", nodes: ["b1", "z1"], explain: cell(xW, b1, z1, "x@W1", "b1", "z1", "+") }),
+    opStation({ c, dec: d, title: "ReLU → h", ins: [{ m: z1, name: "z1" }], out: { m: h, name: "h" }, op: "max(0, z)", nodes: ["relu", "h"],
+      explain: (i, j) => [[[`h[${j}]`, INK, 1], [" = max(0, ", GOLDS], [`z1[${j}]`, INK], [")", GOLDS]], [["  = max(0, ", GOLDS], V(z1[0][j]), [") = ", GOLDS], [fmt(h[0][j], 3), "#ffffff", 1], [z1[0][j] <= 0 ? "   negative: this unit is switched off" : "", DIM]]] }),
+    mmStation({ c, dec: d, an: "h", aRole: "data", groups: [{ from: 0, c: "h@W2", b: "W2" }], A: h, B: W2, C: hW, nodes: ["W2"] }),
+    opStation({ c, dec: d, title: "+ b2 → logits z2", ins: [{ m: hW, name: "h@W2" }, { m: b2, name: "b2", role: "param" }], out: { m: z2, name: "z2" }, op: "add", nodes: ["b2", "z2"], explain: cell(hW, b2, z2, "h@W2", "b2", "z2", "+") }),
+    opStation({ c, dec: d, title: "softmax → p", ins: [{ m: z2, name: "z2" }], out: { m: p, name: "p" }, op: "softmax", nodes: ["soft", "loss"],
+      explain: (i, j) => [[[`p[${"AB"[j]}]`, INK, 1], [" = ", GOLDS], [`exp(z2[${j}]) ÷ (exp(z2[0]) + exp(z2[1]))`, INK]], [["  = ", GOLDS], [`exp(${fmt(z2[0][j], 3)}) ÷ ${fmt(Math.exp(z2[0][0]) + Math.exp(z2[0][1]), 3)}`, INK], [" = ", GOLDS], [fmt(p[0][j], 4), "#ffffff", 1]], [[`  the truth is B: loss = −log p[B] = ${(-Math.log(p[0][1])).toFixed(4)}, as on the page`, DIM]]] }),
+    opStation({ c, dec: d, title: "the blame on the logits: p − onehot(B)", ins: [{ m: p, name: "p" }, { m: [[0, 1]], name: "onehot" }], join: "−", out: { m: dz2, name: "dz2" }, op: "subtract", nodes: ["dz2"], explain: cell(p, [[0, 1]], dz2, "p", "onehot", "dz2", "−") }),
+    mmStation({ c, dec: d, an: "hᵀ", aRole: "data", bRole: "data", groups: [{ from: 0, c: "dW2", b: "dz2" }], note: "rule 1: a weight's blame = what came in × the blame going out", A: transpose(h), B: dz2, C: dW2, nodes: ["dW2"] }),
+    mmStation({ c, dec: d, an: "dz2", aRole: "data", groups: [{ from: 0, c: "dh", b: "W2ᵀ" }], note: "rule 2: hand the blame back through the same weights, turned over", A: dz2, B: transpose(W2), C: dh, nodes: [] }),
+    opStation({ c, dec: d, title: "ReLU's gate: blame only where z1 > 0", ins: [{ m: dh, name: "dh" }], out: { m: dz1, name: "dz1" }, op: "× (z1 > 0)", nodes: [],
+      explain: (i, j) => [[[`dz1[${j}]`, INK, 1], [" = ", GOLDS], [`dh[${j}]`, INK], [" × ", GOLDS], [`(z1[${j}] > 0 ? 1 : 0)`, INK]], [["  = ", GOLDS], V(dh[0][j]), [" × ", GOLDS], [z1[0][j] > 0 ? "1" : "0", INK], [" = ", GOLDS], [fmt(dz1[0][j], 3), "#ffffff", 1]]] }),
+    mmStation({ c, dec: d, an: "xᵀ", aRole: "data", bRole: "data", groups: [{ from: 0, c: "dW1", b: "dz1" }], note: "rule 1 again", A: transpose(x), B: dz1, C: dW1, nodes: ["fd"] }),
+    opStation({ c, dec: d, title: `the update: W1 − ${lr} × dW1`, ins: [{ m: W1, name: "W1", role: "param" }, { m: dW1, name: "dW1" }], join: `− ${lr} ×`, out: { m: W1n, name: "new W1" }, op: "one step", nodes: ["upd"],
+      explain: (i, j) => [[[`W1[${i}, ${j}]`, PURP, 1], [" ← ", GOLDS], [`W1[${i}, ${j}]`, PURP], [` − ${lr} × `, GOLDS], [`dW1[${i}, ${j}]`, INK]], [["  = ", GOLDS], V(W1[i][j]), [` − ${lr} × `, GOLDS], V(dW1[i][j]), [" = ", GOLDS], [fmt(W1n[i][j], 3), "#ffffff", 1], [`   (loss after this one step: 0.3060)`, DIM]]] }),
   ];
   return { id: "mlp", stations: S, page: "mlp", title: "The MLP page's example: forward, then the blame back, every multiply in the open" };
 }
@@ -53617,7 +53717,7 @@ const CHAIN = (() => {
     ch.stations.forEach((St, i) => { const nx = ch.stations[i + 1]; if (nx) tube(pt(St, 1), pt(nx, 0), 0.04, false); });
     // the residual stream: x runs on along the top of the stations it skips, and comes down into the add
     ch.stations.forEach((St, i) => { if (St.def.residualFrom === undefined) return; const f = St.def.residualFrom, pts = [pt(ch.stations[f], 1)];
-      for (let k = f; k <= i; k++) { const S2 = ch.stations[k]; pts.push(V3(k === f ? S2.outX : k === i ? S2.inX : S2.w / 2, 0.2, -0.02).applyMatrix4(S2.G.matrixWorld)); }
+      for (let k = f; k <= i; k++) { const S2 = ch.stations[k]; pts.push(V3(k === f ? S2.outX : k === i ? S2.inX : S2.w / 2, 0.27, -0.02).applyMatrix4(S2.G.matrixWorld)); }
       pts.push(pt(St, 0).add(V3(0, -0.04 * s, 0))); const cu = new THREE.CatmullRomCurve3(pts), m = new THREE.Mesh(new THREE.TubeGeometry(cu, pts.length * 12, 0.005, 6), glowMat(GOLD, 0.5)); ch.g.add(m); ch.tubes.push({ m, cu }); });
   };
   C.show = function (id) { for (const k in C.chains) if (C.chains[k]) C.chains[k].g.visible = false; const ch = id && C.get(id); if (ch) ch.g.visible = true; if (C.cur !== id) { C.cur = id; C.t0 = performance.now() / 1000; C.focus = -1; } };
@@ -53627,11 +53727,10 @@ const CHAIN = (() => {
     const ch = C.cur && C.chains[C.cur]; if (!ch || !ch.g.visible) { flowI.count = 0; return; }
     if (C.focus >= 0) {
       // the step open on the site: it works on its own, over and over; everything else stands finished
-      const St = ch.stations[C.focus], lt = (t - C.tf) % (St.dur + 1.5); ch.stations.forEach((S2, i) => S2.set(i === C.focus ? lt : 1e9));
-      St.title.material.opacity = 0.6 + 0.4 * Math.sin(t * 5);
+      const St = ch.stations[C.focus]; ch.stations.forEach((S2, i) => { if (i !== C.focus) S2.set(1e9); }); St.focus(t - C.tf);
     } else {
       // the forward pass going round
-      let lt = (t - C.t0) % ch.T; ch.stations.forEach(S2 => { S2.set(lt); lt -= S2.dur + 0.35; S2.title.material.opacity = 1; });
+      let lt = (t - C.t0) % ch.T; ch.stations.forEach(S2 => { S2.set(lt); lt -= S2.dur + 0.35; });
     }
     // lights along the tubes
     let n = 0; for (const T of ch.tubes) for (let k = 0; k < 3 && n < 400; k++) { const u = (t * 0.3 + k / 3 + T.m.id * 0.137) % 1; _m.makeTranslation(T.cu.getPoint(u)); flowI.setMatrixAt(n++, _m); } flowI.count = n; flowI.instanceMatrix.needsUpdate = true;
@@ -53856,13 +53955,50 @@ function beams() {
 }
 async function enterXR(mode) {
   renderer.xr.setFramebufferScaleFactor(1.4);
-  const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); renderer.xr.setFoveation(0); begin(); camera.position.set(0, 0, 0);
+  const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "plane-detection", "layers"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); renderer.xr.setFoveation(0); CARDL.start(s); begin(); camera.position.set(0, 0, 0);
   MRS.on = mode === "immersive-ar"; MRS.placed = false; MRS.fitted = false; MRS.t0 = performance.now(); MRS.bounded = null; if (MRS.on) s.requestReferenceSpace("bounded-floor").then(b => { MRS.bounded = b; }).catch(() => {});
   LAB.visible = !MRS.on; scene.background = MRS.on ? null : BG; HTMLP.style.display = "none"; setPresent(false);
   s.addEventListener("end", () => { MRS.on = false; LAB.visible = true; scene.background = BG; HTMLP.style.display = "block"; camera.position.set(0, 1.6, 2.6); setBoxRoom(0, 0, 5, 4); ROOM.H = 3.05; ROOM.src = "the default room"; settle(); });
 }
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#8a6a1a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { ARB.textContent = "Mixed reality: in your room"; ARB.style.display = "block"; ARB.onclick = () => enterXR("immersive-ar"); } }).catch(() => {}); navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {}); }
+// ---------- the card, sharp: in the headset it is its own layer, drawn by the headset at full resolution ----------
+// (the WebXR Layers way, as Meta recommends for text): the page is copied straight into a quad layer that sits behind the 3-D scene, and where the card
+// is the scene is left transparent, a window onto it, so the spiral and your beam still pass in front of it. If the headset cannot, the card stays a
+// texture in the scene as before.
+const CARDL = (() => {
+  const L = { on: false, quad: null, binding: null, err: "" };
+  const hole = new THREE.MeshBasicMaterial({ color: 0x000000, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
+  let texMat = null;
+  L.start = function (session) {
+    L.on = false; L.quad = null; L.err = "";
+    try {
+      const base = renderer.xr.getBaseLayer(), binding = renderer.xr.getBinding && renderer.xr.getBinding();
+      if (!session.renderState.layers || !binding || !base || typeof binding.createQuadLayer !== "function") { L.err = "layers not offered"; return; }
+      L.binding = binding;
+      L.quad = binding.createQuadLayer({ space: renderer.xr.getReferenceSpace(), viewPixelWidth: SITE.canvas.width, viewPixelHeight: SITE.canvas.height, layout: "mono", width: CARD3.W, height: CARD3.H });
+      session.updateRenderState({ layers: [L.quad, base] });
+      L.on = true; SITE.layerDirty = true; texMat = CARD3.mesh.material[4]; CARD3.mesh.material[4] = hole; L.place();
+      session.addEventListener("end", () => { L.on = false; L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; });
+    } catch (e) { L.err = e.message; L.on = false; if (texMat) CARD3.mesh.material[4] = texMat; }
+  };
+  L.place = function () {
+    if (!L.on) return; const p = CARD3.mesh.getWorldPosition(V3()), q = CARD3.mesh.getWorldQuaternion(new THREE.Quaternion());
+    L.quad.transform = new XRRigidTransform({ x: p.x, y: p.y, z: p.z + 0, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w }); L.quad.width = CARD3.W; L.quad.height = CARD3.H;
+  };
+  L.frame = function () {
+    if (!L.on) return; const fr = renderer.xr.getFrame(); if (!fr) return;
+    if (L.placedAt !== MRS.placed + ":" + CARD3.W) { L.place(); L.placedAt = MRS.placed + ":" + CARD3.W; }
+    if (!(L.quad.needsRedraw || SITE.layerDirty)) return;
+    try {
+      const gl = renderer.getContext(), sub = L.binding.getSubImage(L.quad, fr);
+      renderer.state.bindTexture(gl.TEXTURE_2D, sub.colorTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SITE.canvas.width, SITE.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, SITE.canvas);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); renderer.state.unbindTexture(); SITE.layerDirty = false;
+    } catch (e) { L.err = e.message; L.on = false; if (texMat) CARD3.mesh.material[4] = texMat; try { renderer.xr.getSession().updateRenderState({ layers: [renderer.xr.getBaseLayer()] }); } catch (e2) { } }
+  };
+  return L;
+})();
 // ---------- each frame ----------
 const clock = new THREE.Clock(); let frame = 0, FRAME_ERR = null;
 renderer.setAnimationLoop(() => { try { frameBody(); } catch (e) { if (!FRAME_ERR) { FRAME_ERR = e; console.error(e); say("error: " + e.message, 30); } } if (started || renderer.xr.isPresenting) renderer.render(scene, camera); else { renderer.setClearColor(0x0b0e14, 1); renderer.clear(); } });
@@ -53873,7 +54009,7 @@ function frameBody() {
     if (MRS.on && headUp && !MRS.fitted && (MRS.tryNow || frame % 36 === 0)) { MRS.tryNow = false; tryFit(); }
     if (MRS.on && MRS.fitted && frame % 72 === 0) { const n = renderer.xr.getFrame()?.detectedPlanes?.size ?? -1; if (n > (MRS.nPlanes || 0)) { MRS.fitted = false; MRS.tryNow = true; } }
     if (headUp && !MRS.placed && (!MRS.on || performance.now() - MRS.t0 > 4000)) { const h = camera.getWorldPosition(V3()); setBoxRoom(h.x, h.z, 4, 4); ROOM.H = 3.05; ROOM.src = MRS.on ? "a 4 m room round you (no room data yet)" : "the room"; settle(); }
-    beams();
+    beams(); CARDL.frame();
     for (const src of renderer.xr.getSession()?.inputSources || []) {
       const gp = src.gamepad; if (!gp) continue; const key = src.handedness, ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0], ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
       const b4 = gp.buttons[4]?.pressed, b5 = gp.buttons[5]?.pressed, c = CTRL.find(c => c.userData.hand === key), h = c && c.userData.hit;
