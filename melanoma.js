@@ -438,7 +438,7 @@ function guideStep(headPos, headQ) {
   GUIDE.draw("This room is the base", [
     "You are standing on skin, ten thousand times life size: a micrometre is a centimetre. Your room is the base's module.",
     "Walk into the light lock \u2014 the drum by the wall, arrow below. It turns, and you come out in the base.",
-    "Walk the walkway to the shaft, step onto the hoist, and press \u201csend the hoist to the melanoma\u201d. It carries you down to the cell whose DNA was damaged on day 0. The pointer on the rail aims at it the whole way.",
+    "Walk the walkway to the shaft, step into the elevator, and press \u201csend the elevator to the melanoma\u201d. It carries you down to the cell whose DNA was damaged on day 0. The pointer on the rail aims at it the whole way.",
   ]);
   if (LOCK.built) { const d = LOCK.C.clone().setY(0).sub(V3(headPos.x, 0, headPos.z)); const dist = d.length() || 1; d.divideScalar(dist);
     GUIDE.arrow.position.copy(GUIDE.m.position).addScaledVector(f, 0.02).setY(GUIDE.m.position.y - 0.26);
@@ -928,10 +928,10 @@ const CARD = document.createElement("div"); CARD.style.cssText = "position:fixed
 const BAR = document.createElement("div"); BAR.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw"; document.body.appendChild(BAR);
 function setSpeed(k) { CLOCK.k = clampN(k, CLOCK.K0, CLOCK.K1); }
 function liftTo(dir) { let i = 0; CAB.stops.forEach((S, k) => { if (Math.abs(S[1] - CAB.goal) < Math.abs(CAB.stops[i][1] - CAB.goal)) i = k; });
-  if (SURG.phase && SURG.phase !== "healed" && dir > 0) { say("Not during the operation: the cab stays at the surface.", 4); return; }
+  if (SURG.phase && SURG.phase !== "healed" && dir > 0) { say("Not during the operation: the elevator stays at the surface.", 4); return; }
   CAB.goal = CAB.stops[clampN(i + dir, 0, CAB.stops.length - 1)][1]; }
 const ACTIONS = [
-  ["send the hoist to the melanoma", () => goToMelanoma()], ["step into the cab", () => goToCab()], ["the cab down", () => liftTo(1)], ["the cab up", () => liftTo(-1)],
+  ["send the elevator to the melanoma", () => goToMelanoma()], ["step into the elevator", () => goToCab()], ["the elevator down", () => liftTo(1)], ["the elevator up", () => liftTo(-1)],
   ["slower", () => setSpeed(CLOCK.k - 1)], ["faster", () => setSpeed(CLOCK.k + 1)], ["pause", () => { CLOCK.on = !CLOCK.on; }],
   ["immunotherapy", () => { if (!TUM.immuno && !TUM.gone) startImmuno(); }], ["surgery", () => startSurgery()],
   ["start again from one cell", () => restartAll()], ["labels", () => { VIEW.labels = !VIEW.labels; }], ["Fit to my room", () => { MRS.fitted = false; MRS.tryNow = true; }]];
@@ -1117,7 +1117,7 @@ let started = false, yaw = 0, pitch = 0, drag = null; const keys = {}, prevB = {
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); HTMLP.style.display = "block"; BAR.style.display = "flex";
   if (!renderer.xr.isPresenting) { buildTissue(); WORLD.position.set(0, 0, 0); WORLD.rotation.set(0, 0, 0); WORLD.updateMatrixWorld(true); HUT.visible = true; setShadows(); ME.x = BASE.hatchX + 2; ME.z = 0; ME.y = BASE.deckY; yaw = Math.PI / 2; MRS.placed = true; }
   startTumor();
-  say("You are on the skin of someone's upper back, ×10,000: a micrometre is a centimetre. Walk out along the walkway to the shaft head and ride the cab down to watch a melanoma grow from one cell. Drag to look · W A S D to walk · E / Q the cab · [ ] slower / faster · L labels", 16); }
+  say("You are on the skin of someone's upper back, ×10,000: a micrometre is a centimetre. Walk out along the walkway to the shaft head and ride the elevator down to watch a melanoma grow from one cell. Drag to look · W A S D to walk · E / Q the elevator · [ ] slower / faster · L labels", 16); }
 document.getElementById("intro")?.addEventListener("click", begin);
 renderer.domElement.addEventListener("pointerdown", e => { begin(); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; });
 addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX - drag.x) * 0.005; pitch = clampN(pitch - (e.clientY - drag.y) * 0.005, -1.4, 1.4); drag.x = e.clientX; drag.y = e.clientY; });
@@ -1144,7 +1144,7 @@ function goToCab() {
   CAB.goal = CAB.y; const want = toWorld(V3(BORE.x, CAB.y, BORE.z));
   if (renderer.xr.isPresenting) { const h = camera.getWorldPosition(V3()); rig.position.x += want.x - h.x; rig.position.z += want.z - h.z; }
   else { ME.x = BORE.x; ME.z = BORE.z; ME.y = CAB.y; }
-  say("You are in the cab. Send it down with the buttons on its post, the board, or E and Q.", 7);
+  say("You are in the elevator. Send it down with the buttons on its post, the board, or E and Q.", 7);
 }
 // one move that puts you where the thing is: in the cab, at the level of the melanoma, facing it
 function melanomaAim() {   // where the melanoma is now: its middle, and how deep its front has reached
@@ -1159,8 +1159,8 @@ function goToMelanoma() {
   const M = melanomaAim(); if (!M) { say("Nothing has started yet. Let the days run.", 5); return; }
   CAB.stops[1][1] = CAB.goal = clampN(M.y - 1.62, BORE.bottom + 1, 0);
   const onCab = Math.hypot(ME.x - BORE.x, ME.z - BORE.z) < CAB_R && Math.abs(ME.y - CAB.y) < 1.2;
-  say(onCab ? `The hoist is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}. The pointer on the rail stays aimed at it the whole way \u2014 ride down and follow it.`
-            : "The hoist is set for the melanoma, but you are not on it. Walk out along the walkway and step through the gate onto the cab, then it will take you down.", 11);
+  say(onCab ? `The elevator is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}. The pointer on the rail stays aimed at it the whole way \u2014 ride down and follow it.`
+            : "The elevator is set for the melanoma, but you are not in it. Walk out along the walkway and step through the gate into the elevator, then it will take you down.", 11);
 }
 // ---------- the headset ----------
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
@@ -1227,7 +1227,7 @@ function frameBody() {
       setPortal(MRS.mode === "inside");
       guideStep(camera.getWorldPosition(V3()), camera.getWorldQuaternion(new THREE.Quaternion())); });
   } else if (PORTAL.on) setPortal(false);
-  step("the cab", () => CAB.step(dt));
+  step("the elevator", () => CAB.step(dt));
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
   if (vr) { const want = floorAt(ME.x, ME.z) - BASE.deckY; rig.position.y += (want - rig.position.y) * Math.min(1, dt * 6); }
   else { const p = toWorld(V3(ME.x, ME.y + 1.6, ME.z)); camera.position.copy(p); camera.rotation.set(pitch, yaw + WORLD.rotation.y, 0, "YXZ"); }
