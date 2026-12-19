@@ -62,7 +62,8 @@ const TALK_IMG = {};
 // image. Pointing at the card is pointing at the page: the trigger clicks what is under the beam, moving the beam hovers, the stick scrolls, A and B
 // are the site's own → and ← keys.
 const SITE = (() => {
-  const W = 1280, H = 720, RES = 2.5, S = { W, H, RES, base: "magic_site/", dirty: true, busy: false, lastT: 0, page: "index", title: "", hud: "" };
+  window.__XRCARD = { v: 1 };
+  const W = 1280, H = 720, RES = 2, S = { W, H, RES, base: "magic_site/", dirty: true, busy: false, lastT: 0, page: "index", title: "", hud: "" };
   const fr = document.createElement("iframe");
   fr.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none;z-index:-5`;
   document.body.appendChild(fr); S.frame = fr;
@@ -80,7 +81,7 @@ const SITE = (() => {
     S.title = d.title; S.dirty = true; setTimeout(() => S.dirty = true, 300); setTimeout(() => S.dirty = true, 1200);
     if (obs) obs.disconnect(); obs = new MutationObserver(() => { S.dirty = true; }); obs.observe(d.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
     d.addEventListener("scroll", () => { S.dirty = true; }, true);
-    if (S.onPage) S.onPage(S.page);
+    S.kick(2.0); if (S.onPage) S.onPage(S.page);
   });
   const toData = (el, w, h) => { try { const k = `${el.currentSrc || el.src}|${w}|${h}`; if (el.tagName === "IMG" && imgCache.has(k)) return imgCache.get(k); const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); c.getContext("2d").drawImage(el, 0, 0, c.width, c.height); const u = c.toDataURL("image/jpeg", 0.82); if (el.tagName === "IMG") imgCache.set(k, u); return u; } catch (e) { return ""; } };
   // a copy of the page as it stands, as one picture
@@ -141,15 +142,28 @@ const SITE = (() => {
   // pointing: (u, v) on the card
   const at = (u, v) => ({ x: u * W, y: (1 - v) * H });
   const fire = (el, type, p, extra = {}) => { const Ev = /^pointer/.test(type) ? fr.contentWindow.PointerEvent : fr.contentWindow.MouseEvent; el.dispatchEvent(new Ev(type, { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y, button: 0, buttons: type.endsWith("down") ? 1 : 0, view: fr.contentWindow, pointerId: 1, pointerType: "mouse", isPrimary: true, ...extra })); };
-  S.click = function (u, v) { const d = fr.contentDocument; if (!d) return; const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (!el) return; for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) fire(el, t, p); S.dirty = true; };
+  // a click: the same events a mouse makes, on what is under the point; the strip under the card says what was clicked
+  S.click = function (u, v) {
+    const d = fr.contentDocument; if (!d) return; const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (!el) { S.lastClick = "nothing there"; return; }
+    const a = el.closest("a"), label = (a ? a.textContent : el.textContent || el.getAttribute("aria-label") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+    S.lastClick = (a ? "link: " : "") + (label || el.tagName.toLowerCase());
+    for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) fire(el, t, p); S.kick();
+  };
   let hoverEl = null;
-  S.hover = function (u, v) { const d = fr.contentDocument; if (!d) return; const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (el !== hoverEl) { if (hoverEl) { fire(hoverEl, "mouseout", p); fire(hoverEl, "pointerleave", p); fire(hoverEl, "mouseleave", p); } if (el) { fire(el, "pointerover", p); fire(el, "mouseover", p); fire(el, "mouseenter", p); } hoverEl = el; } if (el) { fire(el, "pointermove", p); fire(el, "mousemove", p); } };
-  S.scroll = function (u, v, dy) { const d = fr.contentDocument; if (!d) return; const p = at(u, v); let el = d.elementFromPoint(p.x, p.y);
+  S.hover = function (u, v) { const d = fr.contentDocument; if (!d) return; S.kick(0.5); const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (el !== hoverEl) { if (hoverEl) { fire(hoverEl, "mouseout", p); fire(hoverEl, "pointerleave", p); fire(hoverEl, "mouseleave", p); } if (el) { fire(el, "pointerover", p); fire(el, "mouseover", p); fire(el, "mouseenter", p); } hoverEl = el; } if (el) { fire(el, "pointermove", p); fire(el, "mousemove", p); } };
+  S.scroll = function (u, v, dy) { S.kick(0.6); const d = fr.contentDocument; if (!d) return; const p = at(u, v); let el = d.elementFromPoint(p.x, p.y);
     while (el && el !== d.documentElement) { const cs = fr.contentWindow.getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2) break; el = el.parentElement; }
     (el && el !== d.documentElement ? el : d.scrollingElement).scrollBy(0, dy); S.dirty = true; };
-  S.key = function (key) { const d = fr.contentDocument; if (!d) return; for (const t of ["keydown", "keyup"]) d.dispatchEvent(new fr.contentWindow.KeyboardEvent(t, { key, code: key, bubbles: true, cancelable: true })); S.dirty = true; };
+  S.key = function (key) { const d = fr.contentDocument; if (!d) return; S.kick(); for (const t of ["keydown", "keyup"]) d.dispatchEvent(new fr.contentWindow.KeyboardEvent(t, { key, code: key, bubbles: true, cancelable: true })); S.dirty = true; };
   S.back = () => { try { fr.contentWindow.history.back(); } catch (e) { } };
-  S.step = function () { if (S.dirty && !S.busy && performance.now() - S.lastT > 250) S.render(); };
+  S.pumpUntil = 0; S.always = false;
+  S.kick = (sec = 1.4) => { S.pumpUntil = Math.max(S.pumpUntil, performance.now() + sec * 1000); S.dirty = true; };
+  S.step = function () {
+    const now = performance.now(), w = fr.contentWindow;
+    if ((S.always || now < S.pumpUntil) && w && w.__xrPump) { try { w.__xrPump(now); } catch (e) { } }
+    // redraw at most every 0.3 s while something is happening, and not at all when the page is at rest
+    if (S.dirty && !S.busy && now - S.lastT > (now < S.pumpUntil ? 300 : 450) && !S.always) S.render();
+  };
   return S;
 })();
 // ---------- the giant card on your wall: the site itself ----------
@@ -172,7 +186,7 @@ const CARD3 = (() => {
     C.btns = []; let x = 14; g.font = "600 34px -apple-system, Helvetica, Arial, sans-serif"; g.textBaseline = "middle";
     acts.forEach(([label, act], k) => { const w = k < 4 ? 190 : 190; C.btns.push({ x, w, act }); g.fillStyle = "rgba(24,29,39,1)"; g.strokeStyle = "#38445c"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, 12, w, BH - 24, 30); g.fill(); g.stroke(); g.fillStyle = "#e8ecf4"; g.textAlign = "center"; g.fillText(label, x + w / 2, BH / 2 + 1); x += w + 12; });
     g.textAlign = "left"; g.fillStyle = "#ffcf4d"; g.font = "600 32px Georgia, serif"; const t = SITE.title || "From Magic to Mechanics"; g.fillText(t.length > 48 ? t.slice(0, 46) + "…" : t, x + 20, BH / 2 - 14);
-    g.fillStyle = "#a9b4c8"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText((SITE.hud || "the site, live: point and pull the trigger to click") + (renderer.xr.isPresenting ? (typeof CARDL !== "undefined" && CARDL.on ? "  ·  sharp layer" : "  ·  texture" + (typeof CARDL !== "undefined" && CARDL.err ? " (" + CARDL.err + ")" : "")) : ""), x + 20, BH / 2 + 22, BW - x - 40);
+    g.fillStyle = "#a9b4c8"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText((SITE.lastClick ? "clicked " + SITE.lastClick + "  ·  " : "") + (SITE.hud || "the site, live: point and pull the trigger to click") + (renderer.xr.isPresenting ? (typeof CARDL !== "undefined" && CARDL.on ? "  ·  sharp layer" : "  ·  texture" + (typeof CARDL !== "undefined" && CARDL.err ? " (" + CARDL.err + ")" : "")) : ""), x + 20, BH / 2 + 22, BW - x - 40);
     T.t.needsUpdate = true;
   };
   C.hitBar = function (uv) { const x = uv.x * BW; for (const b of C.btns) if (x >= b.x && x <= b.x + b.w) { b.act(); return true; } return false; };
@@ -633,16 +647,20 @@ const CHAIN = (() => {
       St.G.scale.setScalar(s); St.G.position.set(px, y, pz); St.G.rotation.set(0, Math.atan2(-Math.cos(ang), -Math.sin(ang)), 0);
       // the station's origin is its left edge: shift it back along the tangent by half its width
       const tx = -Math.sin(ang), tz = Math.cos(ang); St.G.position.x -= tx * St.w * s / 2; St.G.position.z -= tz * St.w * s / 2;
-      St.G.updateMatrixWorld(true); along += (St.w + gap) * s;
+      St.ang = ang; St.turn = turn; St.G.updateMatrixWorld(true); along += (St.w + gap) * s;
     });
     // tubes: each station's output to the next one's input, and the residual stream's long way round
     ch.tubes.forEach(t => { ch.g.remove(t.m); t.m.geometry.dispose(); }); ch.tubes = [];
     const pt = (St, side) => V3(side ? St.outX + 0.01 : St.inX - 0.01, St.midY, 0).applyMatrix4(St.G.matrixWorld);
     const tube = (a, b, lift, gold) => { const mid = a.clone().lerp(b, 0.5); mid.y += lift; const cu = new THREE.CatmullRomCurve3([a, mid, b]), m = new THREE.Mesh(new THREE.TubeGeometry(cu, 24, gold ? 0.005 : 0.004, 6), gold ? glowMat(GOLD, 0.5) : tubeM); ch.g.add(m); ch.tubes.push({ m, cu }); };
-    ch.stations.forEach((St, i) => { const nx = ch.stations[i + 1]; if (nx) tube(pt(St, 1), pt(nx, 0), 0.04, false); });
+    // where the spiral wraps from one turn to the next it crosses the gap in front of the card: there the tube goes down and along the floor
+    const across = (S1, S2) => { const a0 = S1.ang + 0.08, a1 = S2.ang - 0.08, P = []; for (let k = 0; k <= 10; k++) { const a = a0 + (a1 - a0) * k / 10; P.push(V3(cx + Math.cos(a) * r, 0.12, cz + Math.sin(a) * r)); } return P; };
+    const route = (S1, S2, p1, p2) => S1.turn === S2.turn ? null : [p1, V3(p1.x, 0.12, p1.z), ...across(S1, S2), V3(p2.x, 0.12, p2.z), p2];
+    const tubeAlong = (P, gold) => { const cu = new THREE.CatmullRomCurve3(P, false, "centripetal"), m = new THREE.Mesh(new THREE.TubeGeometry(cu, P.length * 8, gold ? 0.005 : 0.004, 6), gold ? glowMat(GOLD, 0.5) : tubeM); ch.g.add(m); ch.tubes.push({ m, cu }); };
+    ch.stations.forEach((St, i) => { const nx = ch.stations[i + 1]; if (!nx) return; const a = pt(St, 1), b = pt(nx, 0), R2 = route(St, nx, a, b); if (R2) tubeAlong(R2, false); else tube(a, b, 0.04, false); });
     // the residual stream: x runs on along the top of the stations it skips, and comes down into the add
     ch.stations.forEach((St, i) => { if (St.def.residualFrom === undefined) return; const f = St.def.residualFrom, pts = [pt(ch.stations[f], 1)];
-      for (let k = f; k <= i; k++) { const S2 = ch.stations[k]; pts.push(V3(k === f ? S2.outX : k === i ? S2.inX : S2.w / 2, 0.27, -0.02).applyMatrix4(S2.G.matrixWorld)); }
+      for (let k = f; k <= i; k++) { const S2 = ch.stations[k], q = V3(k === f ? S2.outX : k === i ? S2.inX : S2.w / 2, 0.27, -0.02).applyMatrix4(S2.G.matrixWorld); if (k > f && ch.stations[k - 1].turn !== S2.turn) { const R3 = route(ch.stations[k - 1], S2, pts[pts.length - 1], q); pts.push(...R3.slice(1, -1)); } pts.push(q); }
       pts.push(pt(St, 0).add(V3(0, -0.04 * s, 0))); const cu = new THREE.CatmullRomCurve3(pts), m = new THREE.Mesh(new THREE.TubeGeometry(cu, pts.length * 12, 0.005, 6), glowMat(GOLD, 0.5)); ch.g.add(m); ch.tubes.push({ m, cu }); });
   };
   C.show = function (id) { for (const k in C.chains) if (C.chains[k]) C.chains[k].g.visible = false; const ch = id && C.get(id); if (ch) ch.g.visible = true; if (C.cur !== id) { C.cur = id; C.t0 = performance.now() / 1000; C.focus = -1; } };
@@ -805,10 +823,15 @@ function rayHit(o, d) {
   const targets = [CARD3.mesh, CARD3.bar, CHAIN.g, CNNM.g, ...BANNERS.map(B => B.g)];
   return RC.intersectObjects(targets, true).find(h => !h.object.isSprite && !h.object.isLine && !h.object.isPoints && isShown(h.object)) || null;
 }
+// a ring where a click landed, so you can see it was taken
+const FLASH = (() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.02, 32), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, toneMapped: false, depthTest: false })); m.renderOrder = 90; m.visible = false; scene.add(m); let t0 = -9;
+  return { at(p) { m.position.copy(p); m.quaternion.copy(CARD3.g.getWorldQuaternion(new THREE.Quaternion())); m.position.addScaledVector(V3(0, 0, 1).applyQuaternion(m.quaternion), 0.01); t0 = performance.now(); m.visible = true; },
+    step() { const u = (performance.now() - t0) / 450; m.visible = u < 1; if (m.visible) { m.scale.setScalar(1 + 2.5 * u); m.material.opacity = 1 - u; } } }; })();
 function isShown(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
 function pickRay(o, d) {
   const h = rayHit(o, d); if (!h) return false;
-  if (h.object === CARD3.mesh) { if (h.uv && h.face && h.face.materialIndex === 4) SITE.click(h.uv.x, h.uv.y); return true; }
+  if (h.object === CARD3.mesh) { if (h.uv && h.face && h.face.materialIndex === 4) { SITE.click(h.uv.x, h.uv.y); FLASH.at(h.point); CARD3.drawBar(); } return true; }
+  if (h.object === CARD3.bar) FLASH.at(h.point);
   if (h.object === CARD3.bar) { if (h.uv) CARD3.hitBar(h.uv); return true; }
   let q = h.object; while (q && !q.userData.pick) q = q.parent;
   if (q) { const P = q.userData.pick; SITE.go(`${P.page}.html${P.node ? "?n=" + encodeURIComponent(P.node) : ""}`); }
@@ -875,7 +898,7 @@ function beams() {
     c.userData.hit = null; if (!c.visible) { c.userData.dot.visible = false; continue; }
     const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())), h = rayHit(o, d);
     c.userData.beam.scale.set(1, h ? h.distance : 3, 1); c.userData.dot.visible = !!h; if (h) c.userData.dot.position.copy(h.point); c.userData.hit = h;
-    if (h && doHover && h.object === CARD3.mesh && h.uv && c.userData.hand !== "left") SITE.hover(h.uv.x, h.uv.y);
+    if (h && doHover && h.object === CARD3.mesh && h.uv && c.userData.hand !== "left") { const still = c.userData.lastP && c.userData.lastP.distanceTo(h.point) < 0.015; c.userData.lastP = h.point.clone(); if (still && !c.userData.hovered) { SITE.hover(h.uv.x, h.uv.y); c.userData.hovered = true; } else if (!still) c.userData.hovered = false; }
   }
 }
 async function enterXR(mode) {
@@ -952,7 +975,7 @@ function frameBody() {
   const showAll = started && (!MRS.on || MRS.placed);
   CARD3.g.visible = showAll; CHAIN.g.visible = showAll; CNNM.g.visible = showAll && CUR.page === "cnn"; BANNERS.forEach(B => { B.g.visible = showAll && !!B.placed; });
   if (showAll) { CHAIN.update(t); if (CUR.page === "cnn") CNNM.M.update(t); flowsStep(t); blocksStep(t); }
-  SITE.step();
+  SITE.always = present; SITE.step(); FLASH.step();
   drawUI(dt);
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) MSG.style.display = "none"; }
 }
