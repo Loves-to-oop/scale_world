@@ -1242,12 +1242,14 @@ i0, i1 = PR.index('<div id="intro">'), PR.index('<button id="vr">')
 PR = PR[:i0] + """<div id="intro"><div class="card">
   <h1>Proteins in your room, 10 million times life size</h1>
   <p>A nanometre is a centimetre here (an atom is a few millimetres). Your room becomes a place in the body, and the proteins there do their jobs at
-  their real rates, in their real shapes (from the structures scientists measured, in the Protein Data Bank). Eight places, "next place" to move on:</p>
-  <p>inside a <b>red blood cell</b> (hemoglobin taking up oxygen, carbonic anhydrase) · a <b>nerve cell's membrane</b> during an impulse (potassium ions
-  streaming out through channels) · inside an <b>axon</b> (kinesin walking a microtubule, towing a vesicle) · the <b>cytoplasm</b> (GroEL folding,
-  the proteasome, adenylate kinase opening and closing, calmodulin, myoglobin, ferritin) · your <b>airway</b> (antibodies grabbing a coronavirus's
-  spikes) · a <b>muscle fibre</b> (myosin heads pulling actin) · the <b>nucleus</b> (RNA polymerase reading a gene off DNA wound on nucleosomes) ·
-  a <b>kidney cell's membrane</b> (water through aquaporins, single file).</p>
+  their real rates, in their real shapes (about 60 structures that scientists measured, from the Protein Data Bank). Fifteen places; "next place" moves on:</p>
+  <p>inside a <b>red blood cell</b> (hemoglobin taking up oxygen) · a <b>nerve membrane</b> during an impulse (potassium streaming through channels) ·
+  an <b>axon</b> (kinesin towing a vesicle) · the <b>cytoplasm</b> (GroEL, the proteasome, adenylate kinase opening and closing, calmodulin, ferritin) ·
+  your <b>airway</b> (antibodies grabbing a coronavirus) · a <b>muscle fibre</b> (myosin pulling actin) · the <b>nucleus</b> (RNA polymerase reading a
+  gene) · a <b>kidney membrane</b> (water through aquaporins) · a <b>mitochondrion</b> (complexes I to IV pumping protons, ATP synthase spinning) ·
+  a <b>synapse</b> (a vesicle fusing, acetylcholine opening receptors) · <b>ribosomes</b> making a protein · the ten enzymes of <b>glycolysis</b> ·
+  <b>blood plasma</b> (albumin, antibodies, fibrinogen, insulin) · the <b>small intestine</b> (amylase and trypsin cutting food) · a <b>liver cell</b>
+  (alcohol dehydrogenase, cytochrome P450).</p>
   <p>For scale, the tip of an atomic force microscope (the instrument that feels single molecules) comes down through your ceiling: its point is 20 cm
   across here. Each place starts at a speed of time where its event can be seen, from billionths of a second each second (tumbling, ions) to an
   eighth of a second (a gene being read). "Hold still" stops the Brownian motion, a viewing aid. Licence: they float in your room's air as if it were water.</p>
