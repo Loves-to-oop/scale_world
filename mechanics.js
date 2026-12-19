@@ -172,6 +172,8 @@ const SITE = (() => {
 // page by page, whichever the page you are on does).
 const PAGE = Object.fromEntries(TALK.pages.map(p => [p.id, p]));
 const nodeOf = (pid, id) => PAGE[pid] && PAGE[pid].nodes.find(n => n.id === id);
+// the sharp-layer state, once it exists (the strip is first drawn before it does)
+const cardL = () => { try { return CARDL; } catch (e) { return null; } };
 const CARD3 = (() => {
   const edge = new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.6, metalness: 0.3 }), back = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: 0.9 });
   const G = new THREE.Group(); scene.add(G);
@@ -180,13 +182,13 @@ const CARD3 = (() => {
   // the strip of buttons under the card
   const BW = 2048, BH = 96, T = canvasTex(BW, BH), g = T.g;
   C.bar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: T.t, toneMapped: false, transparent: true })); C.bar.userData.bar = true; G.add(C.bar);
-  const acts = [["◀ back", () => SITE.back()], ["⌂ home", () => SITE.go("index.html")], ["▲ up", () => SITE.scroll(0.5, 0.5, -420)], ["▼ down", () => SITE.scroll(0.5, 0.5, 420)], ["← step", () => SITE.key("ArrowLeft")], ["step →", () => SITE.key("ArrowRight")]];
+  const acts = [["◀ back", () => SITE.back()], ["⌂ home", () => SITE.go("index.html")], ["▲ up", () => SITE.scroll(0.5, 0.5, -420)], ["▼ down", () => SITE.scroll(0.5, 0.5, 420)], ["← step", () => SITE.key("ArrowLeft")], ["step →", () => SITE.key("ArrowRight")], ["sharp", () => CARDL.toggle()]];
   C.drawBar = function () {
     g.clearRect(0, 0, BW, BH); g.fillStyle = "rgba(13,16,23,.92)"; g.beginPath(); g.roundRect(0, 0, BW, BH, 24); g.fill();
     C.btns = []; let x = 14; g.font = "600 34px -apple-system, Helvetica, Arial, sans-serif"; g.textBaseline = "middle";
-    acts.forEach(([label, act], k) => { const w = k < 4 ? 190 : 190; C.btns.push({ x, w, act }); g.fillStyle = "rgba(24,29,39,1)"; g.strokeStyle = "#38445c"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, 12, w, BH - 24, 30); g.fill(); g.stroke(); g.fillStyle = "#e8ecf4"; g.textAlign = "center"; g.fillText(label, x + w / 2, BH / 2 + 1); x += w + 12; });
+    acts.forEach(([label, act], k) => { const w = 170, lit = label === "sharp" && (cardL() || 0) && cardL().want; C.btns.push({ x, w, act }); g.fillStyle = lit ? "rgba(255,207,77,.2)" : "rgba(24,29,39,1)"; g.strokeStyle = lit ? "#ffcf4d" : "#38445c"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, 12, w, BH - 24, 30); g.fill(); g.stroke(); g.fillStyle = "#e8ecf4"; g.textAlign = "center"; g.fillText(label === "sharp" ? (lit ? "sharp: on" : "sharp: off") : label, x + w / 2, BH / 2 + 1); x += w + 10; });
     g.textAlign = "left"; g.fillStyle = "#ffcf4d"; g.font = "600 32px Georgia, serif"; const t = SITE.title || "From Magic to Mechanics"; g.fillText(t.length > 48 ? t.slice(0, 46) + "…" : t, x + 20, BH / 2 - 14);
-    g.fillStyle = "#a9b4c8"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText((SITE.lastClick ? "clicked " + SITE.lastClick + "  ·  " : "") + (SITE.hud || "the site, live: point and pull the trigger to click") + (renderer.xr.isPresenting ? (typeof CARDL !== "undefined" && CARDL.on ? "  ·  sharp layer" : "  ·  texture" + (typeof CARDL !== "undefined" && CARDL.err ? " (" + CARDL.err + ")" : "")) : ""), x + 20, BH / 2 + 22, BW - x - 40);
+    g.fillStyle = "#a9b4c8"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText((SITE.lastClick ? "clicked " + SITE.lastClick + "  ·  " : "") + (SITE.hud || "the site, live: point and pull the trigger to click") + (renderer.xr.isPresenting ? ((cardL() || 0) && cardL().on ? `  ·  sharp layer, drawn ${cardL().uploads}×` : "  ·  picture in the scene") + ((cardL() || 0) && cardL().err ? " (" + cardL().err + ")" : "") : "") + (SITE.lastT ? `  ·  page copied ${((performance.now() - SITE.lastT) / 1000).toFixed(0)} s ago` : ""), x + 20, BH / 2 + 22, BW - x - 40);
     T.t.needsUpdate = true;
   };
   C.hitBar = function (uv) { const x = uv.x * BW; for (const b of C.btns) if (x >= b.x && x <= b.x + b.w) { b.act(); return true; } return false; };
@@ -915,19 +917,20 @@ if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => {
 // is the scene is left transparent, a window onto it, so the spiral and your beam still pass in front of it. If the headset cannot, the card stays a
 // texture in the scene as before.
 const CARDL = (() => {
-  const L = { on: false, quad: null, binding: null, err: "" };
+  const L = { on: false, quad: null, binding: null, err: "", want: true, uploads: 0, lastUp: 0, session: null };
   const hole = new THREE.MeshBasicMaterial({ color: 0x000000, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
   let texMat = null;
   L.start = function (session) {
-    L.on = false; L.quad = null; L.err = "";
+    L.on = false; L.quad = null; L.err = ""; L.session = session; if (!L.want) return;
     try {
       const base = renderer.xr.getBaseLayer(), binding = renderer.xr.getBinding && renderer.xr.getBinding();
       if (!session.renderState.layers || !binding || !base || typeof binding.createQuadLayer !== "function") { L.err = "layers not offered"; return; }
       L.binding = binding;
-      L.quad = binding.createQuadLayer({ space: renderer.xr.getReferenceSpace(), viewPixelWidth: SITE.canvas.width, viewPixelHeight: SITE.canvas.height, layout: "mono", width: CARD3.W, height: CARD3.H });
+      // static: the headset keeps showing what was last drawn into it until it is drawn again
+      L.quad = binding.createQuadLayer({ space: renderer.xr.getReferenceSpace(), viewPixelWidth: SITE.canvas.width, viewPixelHeight: SITE.canvas.height, layout: "mono", width: CARD3.W, height: CARD3.H, isStatic: true });
       session.updateRenderState({ layers: [L.quad, base] });
       L.on = true; SITE.layerDirty = true; texMat = CARD3.mesh.material[4]; CARD3.mesh.material[4] = hole; L.place();
-      session.addEventListener("end", () => { L.on = false; L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; });
+      if (!L.endHooked) { session.addEventListener("end", () => { L.on = false; L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; }); L.endHooked = true; }
     } catch (e) { L.err = e.message; L.on = false; if (texMat) CARD3.mesh.material[4] = texMat; }
   };
   L.place = function () {
@@ -937,13 +940,22 @@ const CARDL = (() => {
   L.frame = function () {
     if (!L.on) return; const fr = renderer.xr.getFrame(); if (!fr) return;
     if (L.placedAt !== MRS.placed + ":" + CARD3.W) { L.place(); L.placedAt = MRS.placed + ":" + CARD3.W; }
-    if (!(L.quad.needsRedraw || SITE.layerDirty)) return;
+    // drawn when the page changes, when the headset asks, and once a second whatever happens (in case an update was dropped)
+    if (!(L.quad.needsRedraw || SITE.layerDirty || performance.now() - L.lastUp > 1000)) return;
     try {
       const gl = renderer.getContext(), sub = L.binding.getSubImage(L.quad, fr);
       renderer.state.bindTexture(gl.TEXTURE_2D, sub.colorTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SITE.canvas.width, SITE.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, SITE.canvas);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); renderer.state.unbindTexture(); SITE.layerDirty = false;
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); renderer.state.unbindTexture(); SITE.layerDirty = false; L.uploads++; L.lastUp = performance.now();
+      const ge = gl.getError(); if (ge) L.err = "GL error " + ge;
     } catch (e) { L.err = e.message; L.on = false; if (texMat) CARD3.mesh.material[4] = texMat; try { renderer.xr.getSession().updateRenderState({ layers: [renderer.xr.getBaseLayer()] }); } catch (e2) { } }
+  };
+  // the button under the card: the sharp layer off (the card drawn into the scene as a picture, as before) and on again
+  L.toggle = function () {
+    L.want = !L.want; const s = L.session || renderer.xr.getSession();
+    if (!L.want) { L.on = false; L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; try { s && s.updateRenderState({ layers: [renderer.xr.getBaseLayer()] }); } catch (e) { } }
+    else if (s) L.start(s);
+    SITE.tex.needsUpdate = true; CARD3.drawBar();
   };
   return L;
 })();
@@ -957,7 +969,7 @@ function frameBody() {
     if (MRS.on && headUp && !MRS.fitted && (MRS.tryNow || frame % 36 === 0)) { MRS.tryNow = false; tryFit(); }
     if (MRS.on && MRS.fitted && frame % 72 === 0) { const n = renderer.xr.getFrame()?.detectedPlanes?.size ?? -1; if (n > (MRS.nPlanes || 0)) { MRS.fitted = false; MRS.tryNow = true; } }
     if (headUp && !MRS.placed && (!MRS.on || performance.now() - MRS.t0 > 4000)) { const h = camera.getWorldPosition(V3()); setBoxRoom(h.x, h.z, 4, 4); ROOM.H = 3.05; ROOM.src = MRS.on ? "a 4 m room round you (no room data yet)" : "the room"; settle(); }
-    beams(); CARDL.frame();
+    beams(); CARDL.frame(); if (frame % 72 === 0) CARD3.drawBar();
     for (const src of renderer.xr.getSession()?.inputSources || []) {
       const gp = src.gamepad; if (!gp) continue; const key = src.handedness, ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0], ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
       const b4 = gp.buttons[4]?.pressed, b5 = gp.buttons[5]?.pressed, c = CTRL.find(c => c.userData.hand === key), h = c && c.userData.hit;
