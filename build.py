@@ -1242,7 +1242,7 @@ i0, i1 = PR.index('<div id="intro">'), PR.index('<button id="vr">')
 PR = PR[:i0] + """<div id="intro"><div class="card">
   <h1>Proteins in your room, 10 million times life size</h1>
   <p>A nanometre is a centimetre here (an atom is a few millimetres). Your room becomes a place in the body, and the proteins there do their jobs at
-  their real rates, in their real shapes (about 60 structures that scientists measured, from the Protein Data Bank). Fifteen places; "next place" moves on:</p>
+  their real rates, in their real shapes (about 95 structures that scientists measured, from the Protein Data Bank), crowded together as in a real cell. Fifteen places; "next place" moves on:</p>
   <p>inside a <b>red blood cell</b> (hemoglobin taking up oxygen) · a <b>nerve membrane</b> during an impulse (potassium streaming through channels) ·
   an <b>axon</b> (kinesin towing a vesicle) · the <b>cytoplasm</b> (GroEL, the proteasome, adenylate kinase opening and closing, calmodulin, ferritin) ·
   your <b>airway</b> (antibodies grabbing a coronavirus) · a <b>muscle fibre</b> (myosin pulling actin) · the <b>nucleus</b> (RNA polymerase reading a
