@@ -53518,7 +53518,8 @@ function guideStep(headPos, headQ) {
   GUIDE.m.lookAt(headPos); 
   GUIDE.draw("This room is the base", [
     "You are standing on skin, ten thousand times life size: a micrometre is a centimetre. Your room is the base's module.",
-    "Walk into the light lock \u2014 the drum by the wall, arrow below. It turns, and you come out in the base: a hall, a walkway, and the shaft down to where a melanoma is growing from one cell.",
+    "Walk into the light lock \u2014 the drum by the wall, arrow below. It turns, and you come out in the base.",
+    "Walk the walkway to the shaft, step onto the hoist, and press \u201csend the hoist to the melanoma\u201d. It carries you down to the cell whose DNA was damaged on day 0. The pointer on the rail aims at it the whole way.",
   ]);
   if (LOCK.built) { const d = LOCK.C.clone().setY(0).sub(V3(headPos.x, 0, headPos.z)); const dist = d.length() || 1; d.divideScalar(dist);
     GUIDE.arrow.position.copy(GUIDE.m.position).addScaledVector(f, 0.02).setY(GUIDE.m.position.y - 0.26);
@@ -53549,6 +53550,8 @@ const ybm = (x, z) => -1.15 + 0.42 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9))
 const LYMPH = { y: -9.5, r: 0.35 };
 const dBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z);
 const inBoreXZ = (x, z) => dBore(x, z) < BORE.r;
+const BULGE = 0.46;   // how far a growth may push out of the cut face into the open shaft
+const inTissue = (x, z) => { const d = dBore(x, z); return d >= BORE.r - BULGE && d <= TIS.outer; };
 const inShell = (x, z) => { const d = dBore(x, z); return d >= BORE.r - 0.02 && d <= TIS.outer; };
 const KERM = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
 const CORNM = new THREE.MeshStandardMaterial({ roughness: 0.82 });
@@ -53738,11 +53741,11 @@ const gridDel = C => { const L = TUM.grid.get(C.key); if (L) { const i = L.index
 // where a melanoma cell may be: at the base of the epidermis; higher up, a few (pagetoid); below the membrane once it has invaded, within the
 // invasive front (a dome deepening from under the first cell); in the lymph vessel, carried along
 function allowed(x, y, z) {
-  if (!inShell(x, z) || inBoreXZ(x, z)) return false;                      // only where there is tissue, and never in the open bore
+  if (!inTissue(x, z)) return false;                                       // only where there is tissue, or bulging out of its cut face into the shaft
   const yb = ybm(x, z);
   if (y > yb + 0.02 && y < yb + 0.4) return true;                          // along the bottom of the epidermis
   if (TUM.t > 140 && y > yb + 0.4 && y < -0.25) return "pagetoid";         // a few climb up between the cells above
-  if (TUM.invaded && y < yb) { const A = TUM.allow, r = Math.hypot(x, z), dome = A * Math.sqrt(Math.max(0, 1 - (r / (1.4 + (A - 0.95) * 0.5)) ** 2)); return yb - y < dome + 0.05; }
+  if (TUM.invaded && y < yb) { const A = TUM.allow, r = Math.hypot(x - TUM.sx, z - TUM.sz), dome = A * Math.sqrt(Math.max(0, 1 - (r / (1.4 + (A - 0.95) * 0.5)) ** 2)); return yb - y < dome + 0.05; }
   return false;
 }
 function newCell(x, y, z, gen, born) { const C = { x, y, z, gen, born, next: born + cycleDays(), res: rnd() < 0.03, pig: Math.pow(hash(Math.floor(x * 97), Math.floor(z * 89), gen), 0.7), size: 0.075 + hash(Math.floor(z * 71), gen, 3) * 0.035, dead: false, dying: 0, inLymph: false, u: 0 }; gridAdd(C); TUM.cells.push(C); return C; }
@@ -53751,8 +53754,9 @@ const cycleDays = () => 26 * Math.exp(gauss() * 0.45);
 function startTumor() {
   for (const C of TUM.cells) gridDel(C); TUM.cells = []; TUM.grid.clear(); TUM.t = 0; TUM.invaded = false; TUM.depth = 0.95; TUM.lymphIn = 0; TUM.carried = 0; TUM.killed = 0; TUM.tcells = []; TUM.immuno = false; TUM.gone = false; TUM.surgery = null; TUM.Rfar = 0; TUM.tCap = 0; TUM.allow = 0.95; TUM.alive = 1;
   // the first cell: one of the melanocytes nearest the station's middle... here, under it
-  const yb = ybm(0, 0); newCell(0, yb + 0.07, 0, 0, 0); TUM.events = [[0, "Day 0: ultraviolet light from a sunburn damages one melanocyte's DNA. A single change in its BRAF gene jams its signal to grow switched on."]];
-  TUMC.flash.visible = true; TUMC.flash.position.set(0, yb + 0.6, 0); TUMC.flash.scale.set(1, 1.2, 1); TUMC.flashT = 0;
+  TUM.sx = BORE.x; TUM.sz = BORE.z + (BORE.r - 0.16);                      // in the cut face of the shaft wall, a quarter turn from the hoist's masts and its gate, so nothing stands in front of it
+  const yb = ybm(TUM.sx, TUM.sz); newCell(TUM.sx, yb + 0.07, TUM.sz, 0, 0); TUM.events = [[0, "Day 0: ultraviolet light from a sunburn damages one melanocyte's DNA. A single change in its BRAF gene jams its signal to grow switched on."]];
+  TUMC.flash.visible = true; TUMC.flash.position.set(TUM.sx, yb + 0.6, TUM.sz); TUMC.flash.scale.set(1, 1.2, 1); TUMC.flashT = 0;
 }
 // one step of days
 function tumorStep(dtDays) {
@@ -53813,7 +53817,7 @@ function tumorDraw() {
   for (const C of TUM.cells) {
     if (C.inLymph) { if (!TIS.lymph) continue; C.u = Math.min(1, C.u + 0.0016); const p = TIS.lymph.getPointAt(C.u); C.x = p.x; C.y = p.y + 0.05 * Math.sin(C.u * 40); C.z = p.z; if (C.u >= 1) { C.dead = true; C.dying = 9; TUM.carried++; } }
     const s = C.dead ? C.size * Math.max(0.05, 1 - C.dying / 1.5) : C.size, div = C.divT ? clampN((now - C.divT) / 500, 0, 1) : 1, sw = div < 1 ? 1 + 0.35 * Math.sin(div * Math.PI) : 1;
-    if (inBoreXZ(C.x, C.z)) continue;
+    if (!inTissue(C.x, C.z)) continue;
     const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13 || (C.inLymph && dc > 6)) continue;
     // every melanoma cell is drawn: a tumour is a mass of cells pushing out of the tissue, not a stain painted on a wall
     m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
@@ -54008,11 +54012,11 @@ function liftTo(dir) { let i = 0; CAB.stops.forEach((S, k) => { if (Math.abs(S[1
   if (SURG.phase && SURG.phase !== "healed" && dir > 0) { say("Not during the operation: the cab stays at the surface.", 4); return; }
   CAB.goal = CAB.stops[clampN(i + dir, 0, CAB.stops.length - 1)][1]; }
 const ACTIONS = [
-  ["step into the cab", () => goToCab()], ["the cab down", () => liftTo(1)], ["the cab up", () => liftTo(-1)],
+  ["send the hoist to the melanoma", () => goToMelanoma()], ["step into the cab", () => goToCab()], ["the cab down", () => liftTo(1)], ["the cab up", () => liftTo(-1)],
   ["slower", () => setSpeed(CLOCK.k - 1)], ["faster", () => setSpeed(CLOCK.k + 1)], ["pause", () => { CLOCK.on = !CLOCK.on; }],
   ["immunotherapy", () => { if (!TUM.immuno && !TUM.gone) startImmuno(); }], ["surgery", () => startSurgery()],
   ["start again from one cell", () => restartAll()], ["labels", () => { VIEW.labels = !VIEW.labels; }], ["Fit to my room", () => { MRS.fitted = false; MRS.tryNow = true; }]];
-const btnLabel = i => i === 5 ? (CLOCK.on ? "pause" : "run") : i === 6 ? (TUM.immuno ? "immunotherapy: on" : "start immunotherapy") : i === 7 ? (SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out") : ACTIONS[i][0];
+const btnLabel = i => i === 6 ? (CLOCK.on ? "pause" : "run") : i === 6 ? (TUM.immuno ? "immunotherapy: on" : "start immunotherapy") : i === 7 ? (SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out") : ACTIONS[i][0];
 for (let i = 0; i < ACTIONS.length - 1; i++) { const b = document.createElement("button"); b.style.cssText = "padding:8px 11px;font:600 12.5px -apple-system,sans-serif;border:1px solid rgba(255,190,150,.5);border-radius:8px;background:rgba(30,18,20,.9);color:#f4ece6;cursor:pointer"; b.onclick = e => { e.stopPropagation(); ACTIONS[i][1](); uiT = 0; }; b.dataset.i = i; BAR.appendChild(b); }
 let SEL = null, uiT = 0;
 const lastEvent = () => TUM.events.length ? TUM.events[TUM.events.length - 1][1] : "";
@@ -54222,6 +54226,22 @@ function goToCab() {
   if (renderer.xr.isPresenting) { const h = camera.getWorldPosition(V3()); rig.position.x += want.x - h.x; rig.position.z += want.z - h.z; }
   else { ME.x = BORE.x; ME.z = BORE.z; ME.y = CAB.y; }
   say("You are in the cab. Send it down with the buttons on its post, the board, or E and Q.", 7);
+}
+// one move that puts you where the thing is: in the cab, at the level of the melanoma, facing it
+function melanomaAim() {   // where the melanoma is now: its middle, and how deep its front has reached
+  let tx = 0, tz = 0, ty = 0, n = 0;
+  for (const C of TUM.cells) { if (C.dead || C.inLymph) continue; tx += C.x; tz += C.z; ty += C.y; n++; }
+  if (!n) return null;
+  return { x: tx / n, y: ty / n, z: tz / n, n, a: Math.atan2(tz / n - BORE.z, tx / n - BORE.x) };
+}
+// not a shortcut: this only sets the hoist's stop. You ride it down yourself, and the rail pointer shows you where to look.
+function goToMelanoma() {
+  if (MRS.on && MRS.mode === "inside") { say("Walk into the light lock first: this is still your own room.", 6); return; }
+  const M = melanomaAim(); if (!M) { say("Nothing has started yet. Let the days run.", 5); return; }
+  CAB.stops[1][1] = CAB.goal = clampN(M.y - 1.62, BORE.bottom + 1, 0);
+  const onCab = Math.hypot(ME.x - BORE.x, ME.z - BORE.z) < CAB_R && Math.abs(ME.y - CAB.y) < 1.2;
+  say(onCab ? `The hoist is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}. The pointer on the rail stays aimed at it the whole way \u2014 ride down and follow it.`
+            : "The hoist is set for the melanoma, but you are not on it. Walk out along the walkway and step through the gate onto the cab, then it will take you down.", 11);
 }
 // ---------- the headset ----------
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
