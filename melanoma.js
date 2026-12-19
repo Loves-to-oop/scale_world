@@ -72,6 +72,21 @@ LAB.visible = false; LAB.parent && LAB.parent.remove(LAB);
 const wmat = m => m;
 const SUNDIR = V3(0.45, 0.8, 0.35).normalize();
 SUN.position.copy(SUNDIR).multiplyScalar(300); SUN.intensity = 1.5; HEMI.intensity = 0.55; HEMI.color.set(0xeaf0ff); HEMI.groundColor.set(0x6b4a3c);
+// the sun throws real shadows: without them everything reads as flat plastic however right its shape is
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+SUN.castShadow = true; SUN.shadow.mapSize.set(IS_HEADSET ? 1024 : 2048, IS_HEADSET ? 1024 : 2048);
+SUN.shadow.camera.near = 1; SUN.shadow.camera.far = 420; SUN.shadow.bias = -0.0008; SUN.shadow.normalBias = 0.04;
+{ const c = SUN.shadow.camera; c.left = -26; c.right = 26; c.top = 26; c.bottom = -26; c.updateProjectionMatrix(); }
+scene.add(SUN.target);
+// down the shaft the sun does not reach: the hoist carries its own lamp, and the hall is lit by its own lights
+const CABLAMP = new THREE.PointLight(0xfff0d4, 0, 16, 1.6); CABLAMP.castShadow = false; scene.add(CABLAMP);
+const HALLLAMP = new THREE.PointLight(0xfff4e4, 0, 11, 1.5); scene.add(HALLLAMP);
+// how dark it is where you are: at the surface, daylight; down the bore, only the lamp
+function lightFor(headY, headLocal) {
+  const below = clampN(-headY / 2.2, 0, 1);
+  SUN.intensity = lerpN(1.5, 0.04, below); HEMI.intensity = lerpN(0.55, 0.1, below);
+  CABLAMP.intensity = lerpN(0.0, 3.4, below);
+}
 const SKY = new THREE.Mesh(new THREE.SphereGeometry(1600, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
   vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: "varying vec3 vD; void main(){ float h = clamp(vD.y, -0.3, 1.0); vec3 c = mix(vec3(0.80, 0.76, 0.72), vec3(0.58, 0.68, 0.82), smoothstep(-0.1, 0.9, h)); gl_FragColor = vec4(c, 1.0); }" }));
@@ -243,7 +258,9 @@ const HUT = new THREE.Group(); BASE.g.add(HUT);
 // railing and a gap where you step on, a kickplate, a safety bar, a yellow drive housing and a control box with its buttons ----
 const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, R: CAB_R, stops: [], btns: [] };
 WORLD.add(CAB.g);
-CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts", -2.6], ["the papillary dermis", -6.0], ["the lymph vessel", -9.5], ["the deep dermis (2 mm down)", -20]];
+CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts", -2.6], ["the melanoma's front", -4.2], ["the papillary dermis", -6.0], ["the lymph vessel", -9.5], ["the deep dermis (2 mm down)", -20]];
+// the tumour's front moves down as it invades: that stop follows it, so you ride to wherever the deepest cells are
+function trackTumour() { if (typeof TUM === "undefined" || !TUM.deepest) return; CAB.stops[2][1] = clampN(-1.15 - TUM.deepest - 1.3, -19, -2.9); }
 const GAP_A = 0, GAP_H = 0.33;   // the way on faces the walkway (+x)
 function cellTexPlate() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
   g.fillStyle = "#8e9094"; g.fillRect(0, 0, 128, 128);
@@ -312,6 +329,7 @@ CAB.hit = function (p) { // a point on the control box, in its own frame: which 
   const u = (p.x + 0.13) / 0.26, v = (0.195 - p.y) / 0.39; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
   const py = v * 384; for (const b of CAB.btns) if (py >= b.y0 && py <= b.y1) { b.act(); return true; } return false; };
 CAB.step = function (dt) {
+  trackTumour();
   const moving = Math.abs(CAB.goal - CAB.y) > 0.03;
   CAB.gateT = clampN((CAB.gateT === undefined ? 1 : CAB.gateT) + (moving ? 1 : -1) * dt * 2.2, 0, 1);
   if (CAB.gateInner) CAB.gateInner.rotation.y = -(1 - CAB.gateT) * 2.1;
@@ -343,68 +361,53 @@ scene.add(LOCK.g);
 // hide the airlock itself (that left only its ceiling lamp and its sign showing)
 const LKM = { paint: PAINT.clone(), steel: STEEL.clone(), yell: YELL.clone() };
 function buildLock(C, n, t2) {
-  LOCK.g.clear(); LOCK.C.copy(C); LOCK.n.copy(n); LOCK.t2.copy(t2); LOCK.built = true;
-  const R = LOCK.R, H = LOCK.H, DW = 0.78, DH = 1.95, rt = Math.atan2(t2.x, t2.z);
-  const at = (u, v, y) => C.clone().addScaledVector(t2, u).addScaledVector(n, v).setY(y);
-  const half = Math.asin(Math.min(1, DW / 2 / R));              // the doorways, one facing the room, one facing the wall
-  // the two wall arcs between the doorways, ribbed
-  for (const s2 of [1, -1]) { const a0 = s2 > 0 ? half : Math.PI + half, len = Math.PI - 2 * half;
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 26, 1, true, a0, len), LKM.paint); w.position.copy(C).setY(H / 2); w.rotation.y = rt; LOCK.g.add(w);
-    for (let k = 0; k <= 5; k++) { const a = a0 + len * k / 5, rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, H - 0.1, 0.05), LKM.steel);
-      rib.position.copy(C).addScaledVector(t2, Math.cos(a) * (R + 0.02)).addScaledVector(n, Math.sin(a) * (R + 0.02)).setY(H / 2); rib.rotation.y = rt - a; LOCK.g.add(rib); } }
-  // the floor: a grating disc with a kick rail
-  const fl = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.03, R - 0.03, 0.05, 32), GRATE); fl.position.copy(C).setY(0.025); LOCK.g.add(fl);
-  const sill = new THREE.Mesh(new THREE.TorusGeometry(R, 0.045, 6, 32).rotateX(Math.PI / 2), LKM.steel); sill.position.copy(C).setY(0.045); LOCK.g.add(sill);
-  // the roof, its ring of light, and the top rail
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.08, 32), LKM.steel); roof.position.copy(C).setY(H + 0.02); LOCK.g.add(roof);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.26, R - 0.1, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf4f8ff, side: THREE.DoubleSide })); ring.position.copy(C).setY(H - 0.04); LOCK.g.add(ring);
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(R - 0.26, 24).rotateX(Math.PI / 2), LKM.paint); cap.position.copy(C).setY(H - 0.045); LOCK.g.add(cap);
-  // a handrail inside, broken at the doorways
-  for (const s2 of [1, -1]) { const a0 = s2 > 0 ? half + 0.1 : Math.PI + half + 0.1, len = Math.PI - 2 * half - 0.2;
-    const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.07, 0.022, 6, 24, len), LKM.steel); rail.position.copy(C).setY(0.92); rail.rotation.set(Math.PI / 2, 0, -a0 - rt); LOCK.g.add(rail); }
-  // the two doorways: frame, hazard threshold, and a sliding door with a porthole
-  LOCK.doors = [];
-  for (const [k, side] of [[0, 1], [1, -1]]) {
-    const v = side * R, fr = at(0, v, 0);
-    for (const sx of [-1, 1]) { const po = new THREE.Mesh(new THREE.BoxGeometry(0.07, DH, 0.1), LKM.yell); po.position.copy(at(sx * (DW / 2 + 0.035), v, DH / 2)); po.rotation.y = rt; LOCK.g.add(po); }
-    const lin = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.14, 0.07, 0.1), LKM.yell); lin.position.copy(at(0, v, DH + 0.035)); lin.rotation.y = rt; LOCK.g.add(lin);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.14, H - DH - 0.07, 0.06), LKM.paint); head.position.copy(at(0, v, (H + DH + 0.07) / 2)); head.rotation.y = rt; LOCK.g.add(head);
-    { const c2 = document.createElement("canvas"); c2.width = 128; c2.height = 24; const g2 = c2.getContext("2d"); g2.fillStyle = "#e8c020"; g2.fillRect(0, 0, 128, 24);
-      g2.fillStyle = "#1a1a1a"; for (let x = -24; x < 152; x += 18) { g2.beginPath(); g2.moveTo(x, 24); g2.lineTo(x + 9, 24); g2.lineTo(x + 21, 0); g2.lineTo(x + 12, 0); g2.closePath(); g2.fill(); }
-      const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
-      const hz = new THREE.Mesh(new THREE.PlaneGeometry(DW, 0.13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t3 })); hz.position.copy(at(0, v * 0.96, 0.055)); hz.rotation.y = rt; LOCK.g.add(hz); }
-    // the door: one leaf that slides aside, with a porthole and a grab handle
-    const dg = new THREE.Group(); LOCK.g.add(dg);
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.04, DH - 0.03, 0.05), LKM.steel); leaf.position.set(0, (DH - 0.03) / 2, 0); dg.add(leaf);
-    const port = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), CABGLASS); port.position.set(0, 1.42, 0.03); dg.add(port);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 6, 20), LKM.steel); rim.position.set(0, 1.42, 0.03); dg.add(rim);
-    const grab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), LKM.yell); grab.position.set(DW / 2 - 0.1, 1.0, 0.04); dg.add(grab);
-    LOCK.doors.push({ g: dg, side, v });
-  }
-  // the sign over the inner doorway, and the state light
-  { const c2 = document.createElement("canvas"); c2.width = 256; c2.height = 64; const g2 = c2.getContext("2d"); g2.fillStyle = "#15181d"; g2.fillRect(0, 0, 256, 64);
-    g2.fillStyle = "#e8b818"; g2.font = "600 26px -apple-system"; g2.textAlign = "center"; g2.fillText("LIGHT LOCK", 128, 41);
+  LOCK.g.clear(); LOCK.C.copy(C); LOCK.n.copy(n); LOCK.t2.copy(t2); LOCK.built = true; LOCK.turn = 0;
+  const R = LOCK.R, H = LOCK.H, DW = 0.86, DH = 1.98;
+  // the drum turns, so everything of it lives in a group that spins about the middle; the opening starts facing into your room
+  const D = new THREE.Group(); D.position.copy(C); D.rotation.y = Math.atan2(-n.x, -n.z); LOCK.g.add(D); LOCK.drum = D;
+  const half = Math.asin(Math.min(0.95, DW / 2 / R));
+  // the wall: one arc with a single gap in it
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 40, 1, true, half, 6.2832 - 2 * half), LKM.paint); w.position.y = H / 2; D.add(w);
+  const wi = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.05, R - 0.05, H, 40, 1, true, half, 6.2832 - 2 * half), LKM.paint); wi.position.y = H / 2; wi.material = LKM.paint; D.add(wi);
+  for (let k = 0; k <= 14; k++) { const a = half + (6.2832 - 2 * half) * k / 14;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, H - 0.08, 0.05), LKM.steel); rib.position.set(Math.sin(a) * (R + 0.02), H / 2, Math.cos(a) * (R + 0.02)); rib.rotation.y = a; D.add(rib); }
+  // the jambs either side of the opening, and the lintel over it
+  for (const sx of [-1, 1]) { const a = sx * half, p2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, DH, 0.16), LKM.yell); p2.position.set(Math.sin(a) * R, DH / 2, Math.cos(a) * R); p2.rotation.y = a; D.add(p2); }
+  { const li = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.2, 0.09, 0.16), LKM.yell); li.position.set(0, DH + 0.045, R); D.add(li);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.2, H - DH - 0.09, 0.08), LKM.paint); hd.position.set(0, (H + DH + 0.09) / 2, R); D.add(hd); }
+  // floor, roof, light ring, handrail
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.04, R - 0.04, 0.06, 32), GRATE); fl.position.y = 0.03; D.add(fl);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.09, 32), LKM.steel); roof.position.y = H + 0.03; D.add(roof);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R - 0.12, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6f9ff, side: THREE.DoubleSide })); ring.position.y = H - 0.05; D.add(ring);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(R - 0.3, 24).rotateX(Math.PI / 2), LKM.paint); cap.position.y = H - 0.055; D.add(cap);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.08, 0.022, 6, 30, 6.2832 - 2 * half - 0.2), LKM.steel); rail.position.y = 0.95; rail.rotation.set(Math.PI / 2, 0, -half - 0.1); D.add(rail);
+  // a hazard strip on the threshold, and the sign and lamp over the opening
+  { const c2 = document.createElement("canvas"); c2.width = 128; c2.height = 24; const g2 = c2.getContext("2d"); g2.fillStyle = "#e8c020"; g2.fillRect(0, 0, 128, 24);
+    g2.fillStyle = "#1a1a1a"; for (let x = -24; x < 152; x += 18) { g2.beginPath(); g2.moveTo(x, 24); g2.lineTo(x + 9, 24); g2.lineTo(x + 21, 0); g2.lineTo(x + 12, 0); g2.closePath(); g2.fill(); }
     const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false }));
-    sg.position.copy(at(0, -R - 0.03, H - 0.16)); sg.rotation.y = rt + Math.PI / 2; LOCK.g.add(sg); }
-  LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
-  LOCK.light.position.copy(at(DW / 2 + 0.12, -R - 0.03, 1.72)); LOCK.light.rotation.y = rt + Math.PI / 2; LOCK.g.add(LOCK.light);
-  // the opening into the base: what the skin is seen through while you are in your room
+    const hz = new THREE.Mesh(new THREE.PlaneGeometry(DW, 0.14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t3 })); hz.position.set(0, 0.065, R - 0.02); D.add(hz); }
+  { const c2 = document.createElement("canvas"); c2.width = 256; c2.height = 64; const g2 = c2.getContext("2d"); g2.fillStyle = "#15181d"; g2.fillRect(0, 0, 256, 64);
+    g2.fillStyle = "#e8b818"; g2.font = "600 25px -apple-system"; g2.textAlign = "center"; g2.fillText("LIGHT LOCK", 128, 41);
+    const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false })); sg.position.set(0, H - 0.17, R + 0.03); D.add(sg); }
+  LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.05, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 })); LOCK.light.position.set(DW / 2 + 0.16, 1.72, R + 0.03); D.add(LOCK.light);
+  // the opening is the window onto whatever world is outside the drum at the time: it turns with the drum
   const pg = new THREE.PlaneGeometry(DW, DH).translate(0, DH / 2, 0);
   LOCK.portal = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
-  LOCK.portal.position.copy(at(0, R + 0.02, 0)); LOCK.portal.rotation.y = rt + Math.PI / 2;   // the opening is the door that faces the base LOCK.portal.renderOrder = -100; scene.add(LOCK.portal);
-  LOCK.DW = DW; LOCK.DH = DH; LOCK.rt = rt;
+  LOCK.portal.position.set(0, 0, R + 0.02); LOCK.portal.renderOrder = -100; D.add(LOCK.portal);
+  LOCK.DW = DW; LOCK.DH = DH; LOCK.base0 = D.rotation.y;
 }
+// it turns a whole circle: halfway round, the world outside it changes, so you walk out the way you came in and you are in the other place
 function lockStep(dt) {
   if (!LOCK.built) return;
-  const R = LOCK.R, DW = LOCK.DW, rt = LOCK.rt, at = (u, v, y) => LOCK.C.clone().addScaledVector(LOCK.t2, u).addScaledVector(LOCK.n, v).setY(y);
-  LOCK.inOpen += ((LOCK.state === "in" ? 1 : 0) - LOCK.inOpen) * Math.min(1, dt * 3);
-  LOCK.outOpen += ((LOCK.state === "out" ? 1 : 0) - LOCK.outOpen) * Math.min(1, dt * 3);
-  LOCK.doors.forEach((D, k) => { const open = D.side > 0 ? LOCK.outOpen : LOCK.inOpen;   // side +1 faces the base, -1 faces your room
-    D.g.position.copy(at(open * (DW + 0.06), D.v + D.side * 0.035, 0)); D.g.rotation.y = rt; });
-  LOCK.light.material.color.set(LOCK.state === "in" ? 0x40e060 : LOCK.state === "out" ? 0x3a8ae0 : 0xe8b818);
-  LOCK.portal.visible = LOCK.outOpen > 0.02;
+  if (LOCK.turning) { LOCK.turn = Math.min(1, LOCK.turn + dt / 2.4); LOCK.drum.rotation.y = LOCK.base0 + LOCK.turn * 6.2832;
+    if (!LOCK.flipped && LOCK.turn >= 0.5) { LOCK.flipped = true; MRS.mode = MRS.mode === "inside" ? "outside" : "inside"; }
+    if (LOCK.turn >= 1) { LOCK.turning = false; LOCK.turn = 0; LOCK.flipped = false; LOCK.drum.rotation.y = LOCK.base0;
+      say(MRS.mode === "outside" ? "You are in the base now: the hall is round you and the walkway leads out to the shaft. The sticks carry you." : "Back in your own room.", 9); } }
+  LOCK.light.material.color.set(LOCK.turning ? 0xe8b818 : MRS.mode === "outside" ? 0x3a8ae0 : 0x40e060);
+  LOCK.portal.visible = !LOCK.turning;
 }
+function lockEnter() { if (LOCK.turning) return; LOCK.turning = true; LOCK.turn = 0; LOCK.flipped = false; say("The light lock turns...", 3); }
 const inLock = p => LOCK.built && Math.hypot(p.x - LOCK.C.x, p.z - LOCK.C.z) < LOCK.R - 0.12;
 // where you are: in the cab, on the walkway or the collar, in the hut, or on the skin
 const onCab = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < CAB.R - 0.12;
@@ -466,12 +469,8 @@ function buildTissue() {
       if (rnd2(Math.round(x * 7), Math.round(z * 7)) < 0.1) { const jx = x + (rnd2(x * 31, z * 17) - 0.5) * sp * 0.6, jz = z + (rnd2(x * 13, z * 29) - 0.5) * sp * 0.6;
         if (inShell(jx, jz) && dBore(jx, jz) > BORE.r + 0.04) MEL.push([jx, ybm(jx, jz) + 0.1, jz]); } } }
   TIS.mel = MEL;   // kept for the labels; they are drawn in the cut face
-  // ---- the basement membrane: a sheet following the ridges, round the bore
-  { const seg = 80, rings = 12, pos = [], idx = [];
-    for (let i = 0; i <= rings; i++) { const rr = BORE.r + (TIS.outer - BORE.r) * i / rings; for (let j = 0; j <= seg; j++) { const a = j / seg * 6.2832, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr; pos.push(x, ybm(x, z), z); } }
-    for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, BMM); m.userData.kind = "basement"; TIS.g.add(m); }
+  // ---- the basement membrane is 50-100 nm thick: under a millimetre at this scale, so it is drawn as the line it would look like on the
+  // cut face (see the shader below), not as a sheet of plastic hanging in the shaft ----
   // ---- the dermis: collagen in dense woven sheets, not loose sticks. Real dermis is packed solid with bundles lying mostly parallel to the
   // surface, layer crossing layer; the papillary dermis at the top is fine (fibres 1-5 µm: 1-5 cm here), the reticular below it coarser
   // (bundles 4-14 µm: 4-14 cm), with elastic fibres 1 µm thick threaded through and ground substance filling every gap.
@@ -542,6 +541,7 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
   float a2 = atan(vWP.z - ${BORE.z.toFixed(2)}, vWP.x - ${BORE.x.toFixed(2)}), u = a2 * ${(BORE.r + 0.8).toFixed(2)};
   vec3 c;
   float tum = texture2D(uTum, vec2((a2 / 6.2832) + 0.5, (y - 0.2) / (-9.0 - 0.2))).r;
+  float onBM = 1.0 - smoothstep(0.0, 0.035, abs(y - yb));
   if (y > yb) {
     // the epidermis: basal cells standing on the membrane, then the spinous layers flattening as they rise, the granular layer, then dead plates
     float up = clamp((y - yb) / max(0.05, -0.16 - yb), 0.0, 1.0);
@@ -560,6 +560,7 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
     vec3 nucC = mix(vec3(0.46, 0.36, 0.49), vec3(0.16, 0.09, 0.13), nest);   // melanoma nuclei are bigger and much darker
     c = mix(c, nucC * (0.8 + 0.3 * C.w), nuc * (0.9 + 0.1 * nest));
     if (up > 0.93 && nest < 0.3) { vec4 P = cells(vec2(u, y) / 0.34, 5.0, 0.0); c = vec3(0.80, 0.68, 0.59) * (0.84 + 0.3 * P.z) * mix(0.6, 1.0, P.x); }
+    c = mix(c, vec3(0.42, 0.50, 0.46), onBM * 0.75);   // the basement membrane, as fine a line as it really is
   } else {
     // the dermis: a felt of fibres, pinker and coarser with depth
     float fib = 0.0, amp = 1.0, f = 150.0; for (int i2 = 0; i2 < 5; i2++) { fib += amp * h2(floor(vec2(a2 * f * 0.35, y * f))); amp *= 0.55; f *= 2.0; }
@@ -567,7 +568,8 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
     c *= 0.74 + 0.46 * fib;
     float pap = 1.0 - smoothstep(0.0, 1.6, yb - y);                  // the papillary dermis just under the membrane is finer and paler
     c = mix(c, c * 1.1, pap);
-    c = mix(c, mix(vec3(0.26, 0.17, 0.12), vec3(0.11, 0.07, 0.06), h2(floor(vec2(a2 * 60.0, y * 60.0)))), smoothstep(0.1, 0.5, tum) * 0.9);
+    c = mix(c, vec3(0.42, 0.50, 0.46), onBM * 0.75);
+    c = mix(c, mix(vec3(0.26, 0.17, 0.12), vec3(0.11, 0.07, 0.06), h2(floor(vec2(a2 * 60.0, y * 60.0)))), smoothstep(0.1, 0.5, tum) * 0.3);
   }
   diffuseColor.rgb = c; }`); };
     const m = new THREE.Mesh(g, mat); m.position.set(BORE.x, BORE.bottom / 2 + 0.3, BORE.z); m.userData.kind = "cutface"; TIS.g.add(m); }
@@ -594,10 +596,10 @@ MELAM.onBeforeCompile = sh => {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\nfloat hh3(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat nn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
     .replace("#include <color_fragment>", "#include <color_fragment>\n{ float g = nn3(vOP * 26.0), c2 = nn3(vOP * 9.0);\n  float gran = smoothstep(0.58, 0.92, g);\n  diffuseColor.rgb *= 0.74 + 0.5 * c2;\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.28, gran * 0.85); }"); };
-{ const g = new THREE.SphereGeometry(1, 12, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i));
+{ const g = new THREE.SphereGeometry(1, 10, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i));
   const n = 1 + 0.2 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9) + 0.1 * Math.sin(v.y * 7.3 + v.z * 5.1); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); TUMC.geo = g; }
 TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);
-TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 10, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), wmat(new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
+TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), wmat(new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
 // the ultraviolet flash at the start, and a ring that marks cells as they divide
 TUMC.flash = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), wmat(new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.8, depthWrite: false }))); TUMC.flash.visible = false; WORLD.add(TUMC.flash);
 // make room in the budget: of a few cells picked at random, the one farthest from the station's middle (not one in the lymph vessel, not one
@@ -696,10 +698,10 @@ function tumorDraw() {
     const s = C.dead ? C.size * Math.max(0.05, 1 - C.dying / 1.5) : C.size, div = C.divT ? clampN((now - C.divT) / 500, 0, 1) : 1, sw = div < 1 ? 1 + 0.35 * Math.sin(div * Math.PI) : 1;
     if (inBoreXZ(C.x, C.z)) continue;
     const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13 || (C.inLymph && dc > 6)) continue;
-    if (C.y > ybm(C.x, C.z) - 0.05 && !C.inLymph) continue;   // the ones still in the epidermis belong to the cut face, not to the air
+    // every melanoma cell is drawn: a tumour is a mass of cells pushing out of the tissue, not a stain painted on a wall
     m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
     c.setRGB(0.50 - C.pig * 0.40, 0.36 - C.pig * 0.29, 0.30 - C.pig * 0.24); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
-    if (dc < 7.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.62, s * 0.58, s * 0.62)); TUMC.nuc.setMatrixAt(nn++, m4); }
+    if (dc < 4.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.62, s * 0.58, s * 0.62)); TUMC.nuc.setMatrixAt(nn++, m4); }
     n++; if (n >= 1500) break;
   }
   TUMC.body.count = n; TUMC.nuc.count = nn;
@@ -864,11 +866,12 @@ function mrFit(P) {
 }
 // put the whole base beyond the lock: the hall just outside its outer door, then the walkway and the shaft
 function placeWorldFromLock(C, inward) {
-  const ang = Math.atan2(inward.x, inward.z);
+  // local +x points out of the room, so the hall (which lies below hatchX) reaches inward across your floor and the walkway leads away beyond it
+  const outward = inward.clone().negate(), ang = Math.atan2(outward.x, outward.z);
   WORLD.rotation.set(0, ang - Math.PI / 2, 0); WORLD.updateMatrixWorld(true);
   const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
   // the hall meets the lock's outer face, not its middle, or it runs through the lock
-  const face = C.clone().addScaledVector(inward, -(LOCK.R + 0.04));
+  const face = C.clone().addScaledVector(inward, LOCK.R + 0.04);   // the hall begins at the lock's inward face
   WORLD.position.set(face.x - local.x, 0, face.z - local.z); WORLD.updateMatrixWorld(true);
   BASE.placed = true;
 }
@@ -1034,10 +1037,18 @@ function placeBase(user, fwd) {
 const toLocal = p => WORLD.worldToLocal(p.clone());
 const toWorld = p => WORLD.localToWorld(p.clone());
 function fitRoom(walls, ceil, src) { ROOM.walls = walls; ROOM.H = ceil && ceil > 2 ? ceil : 3.05; let cx = 0, cz = 0, n = 0; for (const w of walls) { cx += w.a[0] + w.b[0]; cz += w.a[1] + w.b[1]; n += 2; } ROOM.cx = cx / n; ROOM.cz = cz / n; ROOM.src = src; }
+// shadows on everything built or grown; the sky and the labels are left out
+function setShadows() {
+  for (const G of [BASE.g, CAB.g, HUT, TIS.g, SURF, LOCK.g, WORLD]) G.traverse(o => { if (!o.isMesh || o === SKY) return;
+    const k = o.userData.kind;
+    o.castShadow = k !== "surface" && k !== "cutface" && o !== SKY;
+    o.receiveShadow = true; });
+  SKY.castShadow = SKY.receiveShadow = false;
+}
 function settle() {
   const user = camera.getWorldPosition(V3()), f = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0);
   if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
-  buildTissue(); placeBase(user, f); HUT.visible = !MRS.on; MRS.placed = true; placePanel();
+  buildTissue(); placeBase(user, f); HUT.visible = !MRS.on; MRS.placed = true; placePanel(); setShadows();
   if (MRS.on && !MRS.fitted) { // nothing shared about your room yet: stand the lock a step in front of you, facing away
     const fwd = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const C = user.clone().setY(0).addScaledVector(fwd, 1.7), inward = fwd.clone().negate();
@@ -1064,7 +1075,7 @@ let placePanel = function () { const head = camera.getWorldPosition(V3()), f = V
 // ---------- walking ----------
 let started = false, yaw = 0, pitch = 0, drag = null; const keys = {}, prevB = {}, WHEEL = { v: 0 };
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); HTMLP.style.display = "block"; BAR.style.display = "flex";
-  if (!renderer.xr.isPresenting) { buildTissue(); WORLD.position.set(0, 0, 0); WORLD.rotation.set(0, 0, 0); WORLD.updateMatrixWorld(true); HUT.visible = true; ME.x = BASE.hatchX + 2; ME.z = 0; ME.y = BASE.deckY; yaw = Math.PI / 2; MRS.placed = true; }
+  if (!renderer.xr.isPresenting) { buildTissue(); WORLD.position.set(0, 0, 0); WORLD.rotation.set(0, 0, 0); WORLD.updateMatrixWorld(true); HUT.visible = true; setShadows(); ME.x = BASE.hatchX + 2; ME.z = 0; ME.y = BASE.deckY; yaw = Math.PI / 2; MRS.placed = true; }
   startTumor();
   say("You are on the skin of someone's upper back, ×10,000: a micrometre is a centimetre. Walk out along the walkway to the shaft head and ride the cab down to watch a melanoma grow from one cell. Drag to look · W A S D to walk · E / Q the cab · [ ] slower / faster · L labels", 16); }
 document.getElementById("intro")?.addEventListener("click", begin);
@@ -1143,15 +1154,20 @@ function frameBody() {
       if (canStick() && Math.abs(tx) > 0.7 && !prevB.turn) { prevB.turn = true; const h = camera.getWorldPosition(V3()), a3 = -Math.sign(tx) * Math.PI / 6;
         rig.position.sub(h); rig.position.applyAxisAngle(V3(0, 1, 0), a3); rig.position.add(h); rig.rotation.y += a3; }
       else if (Math.abs(tx) < 0.3) prevB.turn = false; } }
+  step("the light", () => { const h = camera.getWorldPosition(V3()), L = toLocal(h);
+    lightFor(L.y, L); CABLAMP.position.copy(toWorld(V3(BORE.x, CAB.y + 2.0, BORE.z)));
+    HALLLAMP.position.copy(toWorld(V3((HALL.x0 + HALL.x1) / 2, BASE.deckY + 2.1, 0)));
+    HALLLAMP.intensity = Math.abs(L.x - (HALL.x0 + HALL.x1) / 2) < 6 && L.y > -1 ? 1.5 : 0;
+    // the sun's shadow follows you, so the map stays sharp wherever you are
+    const t = toWorld(V3(L.x, 0, L.z)); SUN.target.position.copy(t); SUN.position.copy(t).addScaledVector(SUNDIR, 120); });
   step("walking", () => moveMe(dt));
   // mixed reality works as the Burgess base does: inside, your room is your room and only your own steps move you; walk into the airlock and
   // you come out in the base, where the sticks carry you. Walk back into it to return.
   if (vr && MRS.on && MRS.placed) {
-    step("the airlock", () => { lockStep(dt); const head = camera.getWorldPosition(V3()), inside = inLock(head);
-      if (MRS.mode === "inside") { LOCK.inT = inside ? (LOCK.inT || 0) + dt : 0;
-        if (LOCK.inT > 0.8) { MRS.mode = "outside"; LOCK.state = "out"; LOCK.inT = 0; say("The airlock turns: its opening moves round from your room to the base. Step out into the hall; the left stick walks you, the right turns you.", 10); } }
-      else { if (!inside) LOCK.left = true; LOCK.inT = inside && LOCK.left ? (LOCK.inT || 0) + dt : 0;
-        if (LOCK.inT > 0.8) { MRS.mode = "inside"; LOCK.state = "in"; LOCK.inT = 0; LOCK.left = false; say("Back in your own room.", 6); } }
+    step("the light lock", () => { lockStep(dt); const head = camera.getWorldPosition(V3()), inside = inLock(head);
+      // stand in it for a moment and it turns; whichever way you were, you come out into the other world
+      if (!LOCK.turning) { LOCK.inT = inside && LOCK.leftOnce !== false ? (LOCK.inT || 0) + dt : 0; if (!inside) LOCK.leftOnce = true;
+        if (LOCK.inT > 0.7) { LOCK.inT = 0; LOCK.leftOnce = false; lockEnter(); } }
       setPortal(MRS.mode === "inside"); });
   } else if (PORTAL.on) setPortal(false);
   step("the cab", () => CAB.step(dt));
