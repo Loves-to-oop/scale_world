@@ -53,8 +53,12 @@ const LBL = (() => { const G = new THREE.Group(); scene.add(G); const pool = [],
     g.strokeStyle = CY; g.lineWidth = 5; g.beginPath(); g.moveTo(right ? 0 : 2048, 138); g.lineTo(right ? x0 + w : x0, 138); g.stroke();
     if (P.det) { g.fillStyle = "#c8f4ff"; g.font = "600 62px -apple-system, Helvetica, sans-serif"; g.fillText(P.det, x0 + 10, 212, 1980); } L.t.needsUpdate = true; }
   // items: { text, at: the world point named, pos: where the label's rule starts }
-  const _c = V3();
-  function show(items) { while (pool.length < items.length) pool.push(make()); camera.getWorldPosition(_c);
+  const _c = V3(), _rc = new THREE.Raycaster(), _dir = V3();
+  // a label is not drawn through a wall: if solid base metalwork stands between your eye and the thing, the label is hidden
+  function blocked(at) { const d = _dir.copy(at).sub(_c), len = d.length(); if (len < 0.3) return false; _rc.set(_c, d.divideScalar(len)); _rc.far = len - 0.25;
+    const solids = []; if (typeof BASE !== "undefined" && BASE.g) solids.push(BASE.g); if (typeof LOCK !== "undefined" && LOCK.g) solids.push(LOCK.g); if (typeof HUT !== "undefined") solids.push(HUT);
+    for (const g of solids) { const h = _rc.intersectObject(g, true); if (h.length) return true; } return false; }
+  function show(items) { camera.getWorldPosition(_c); items = items.filter(it => !it || !blocked(it.at)); while (pool.length < items.length) pool.push(make());
     pool.forEach((L, i) => { const it = items[i], on = !!it; L.sp.visible = L.ln.visible = L.br.visible = on; if (!on) return; const right = it.pos.clone().project(camera).x >= it.at.clone().project(camera).x; text(L, it.text, right);
       const d = Math.max(0.2, _c.distanceTo(it.pos)), h = d * (renderer.xr.isPresenting ? 0.075 : 0.1); L.sp.scale.set(h * 8, h, 1); L.sp.center.set(right ? 0 : 1, 138 / 256 * 0 + 0.46); L.sp.position.copy(it.pos);
       const db = Math.max(0.2, _c.distanceTo(it.at)), bs = db * 0.065; L.br.position.copy(it.at); L.br.scale.set(bs, bs, 1);
@@ -329,9 +333,8 @@ function drawCabPanel() { const g = CAB.panel.g; g.clearRect(0, 0, 256, 384); g.
 CAB.hit = function (p) { // a point on the control box, in its own frame: which button was pressed
   const u = (p.x + 0.13) / 0.26, v = (0.195 - p.y) / 0.39; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
   const py = v * 384; for (const b of CAB.btns) if (py >= b.y0 && py <= b.y1) { b.act(); return true; } return false; };
-CAB.step = function (dt) {
   // ---- the pointer on the rail: a yellow arrow on a post beside the way in, which turns to point at the melanoma wherever you are facing ----
-  { const A = new THREE.Group(), AR = CAB.R; A.position.set(Math.cos(GAP_A + GAP_H + 0.5) * (AR - 0.2), 1.06, Math.sin(GAP_A + GAP_H + 0.5) * (AR - 0.2)); CAB.aim = A; CAB.g.add(A);
+  if (!CAB.aim) { const A = new THREE.Group(), AR = CAB.R; A.position.set(Math.cos(GAP_A + GAP_H + 0.5) * (AR - 0.2), 1.06, Math.sin(GAP_A + GAP_H + 0.5) * (AR - 0.2)); CAB.aim = A; CAB.g.add(A);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.06, 10), STEEL); post.position.y = -0.53; A.add(post);
     const pivot = new THREE.Group(); A.add(pivot); CAB.aimPivot = pivot;
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.34, 10).rotateZ(Math.PI / 2), YELL); shaft.position.x = 0.17; pivot.add(shaft);
@@ -343,6 +346,7 @@ CAB.step = function (dt) {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.13), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
     sign.position.set(0, 0.17, 0); CAB.aimSign = sign; A.add(sign); }
+CAB.step = function (dt) {
   trackTumour();
   const moving = Math.abs(CAB.goal - CAB.y) > 0.03;
   CAB.gateT = clampN((CAB.gateT === undefined ? 1 : CAB.gateT) + (moving ? 1 : -1) * dt * 2.2, 0, 1);
@@ -900,8 +904,9 @@ function mrFit(P) {
 }
 // put the whole base beyond the lock: the hall just outside its outer door, then the walkway and the shaft
 function placeWorldFromLock(C, inward) {
-  // local +x points out of the room, so the hall (which lies below hatchX) reaches inward across your floor and the walkway leads away beyond it
-  const outward = inward.clone().negate(), ang = Math.atan2(outward.x, outward.z);
+  // the base lies below the hatch in x (hall 7.8-12, walkway, then the shaft at 2.9), so local -x must point out of the lock's base-side opening:
+  // local +x is therefore the room side. Getting this backwards put the hall and the shaft behind you as you stepped out.
+  const ang = Math.atan2(inward.x, inward.z);
   WORLD.rotation.set(0, ang - Math.PI / 2, 0); WORLD.updateMatrixWorld(true);
   const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
   // the hall meets the lock's outer face, not its middle, or it runs through the lock
