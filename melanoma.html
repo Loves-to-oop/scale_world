@@ -53547,6 +53547,7 @@ function buildBell() {
 }
 // the outside can be seen: through the windows (open shutters) at the surface, everywhere when the capsule is down
 function bellStep(dt) {
+  if (!BELL.floorPortal) buildBell();
   const down = STATION.depth > 0.02 || BELL.target > 0.02, wantOpen = down || BELL.open;
   // the shutters roll (about 1.5 s); the capsule only moves once they are up
   BELL.shut = clampN(BELL.shut + (wantOpen ? 1 : -1) * dt / 1.5, 0, 1);
@@ -53747,9 +53748,10 @@ if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => {
 const clock = new THREE.Clock(); let frame = 0;
 const FAIL = { err: "", shown: false, mesh: null };
 function failSay(e, where) {
-  const msg = `${where}: ${e && e.message ? e.message : e}`; if (FAIL.err === msg) return; FAIL.err = msg; console.error(where, e);
+  const msg = `${where}: ${e && e.message ? e.message : e}`; FAIL.last = performance.now(); if (FAIL.err === msg) return; FAIL.err = msg; console.error(where, e);
   // switched to the plainest setting that can still show something: the outside drawn without the window mask, the drone off
   try { setSeeAll(true); DRONE.off = true; } catch (e2) { }
+  if (FAIL.mesh) FAIL.mesh.visible = true;
   if (!FAIL.mesh) { const c = document.createElement("canvas"); c.width = 1024; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     FAIL.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false })); FAIL.mesh.position.set(0, -0.12, -0.8); FAIL.mesh.renderOrder = 200; camera.add(FAIL.mesh); scene.add(camera); FAIL.c = c; FAIL.t = t; }
   const g = FAIL.c.getContext("2d"); g.clearRect(0, 0, 1024, 256); g.fillStyle = "rgba(60,10,12,0.92)"; g.fillRect(0, 0, 1024, 256); g.strokeStyle = "#ff9a8a"; g.lineWidth = 4; g.strokeRect(2, 2, 1020, 252);
@@ -53775,6 +53777,7 @@ function frameBody() { const dt = Math.min(clock.getDelta(), 0.1); frame++; cons
     camera.position.set(ME.x, 1.6, ME.z); camera.rotation.set(orbit.pitch, orbit.yaw, 0, "YXZ"); }
   // each piece on its own: one that fails must not stop the rest being drawn
   const step = (name, fn) => { try { fn(); } catch (e) { failSay(e, name); } };
+  if (FAIL.err && performance.now() - FAIL.last > 4000) { FAIL.err = ""; if (FAIL.mesh) FAIL.mesh.visible = false; }
   if (started) step("the melanoma", () => { if (CLOCK.on) tumorStep(dt * daysPerSec()); surgeryStep(dt); });
   step("the station", () => bellStep(dt)); step("the tissue", () => tissueStep(performance.now() / 1000)); step("drawing the cells", tumorDraw);
   if (started && !DRONE.off) { try { droneStep(); } catch (e) { DRONE.off = true; DRONE.plane.visible = false; DRONE.cap.m.visible = false; failSay(e, "the drone (switched off)"); } }
