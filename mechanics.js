@@ -62,47 +62,75 @@ const TALK_IMG = {};
 // image. Pointing at the card is pointing at the page: the trigger clicks what is under the beam, moving the beam hovers, the stick scrolls, A and B
 // are the site's own → and ← keys.
 const SITE = (() => {
-  const W = 1600, H = 900, S = { W, H, base: "magic_site/", dirty: true, busy: false, lastT: 0, page: "index", title: "", hud: "" };
+  const W = 1280, H = 720, RES = 2.5, S = { W, H, RES, base: "magic_site/", dirty: true, busy: false, lastT: 0, page: "index", title: "", hud: "" };
   const fr = document.createElement("iframe");
   fr.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none;z-index:-5`;
   document.body.appendChild(fr); S.frame = fr;
-  const C = canvasTex(W, H); S.tex = C.t; S.canvas = C.c; C.g.fillStyle = "#0b0e14"; C.g.fillRect(0, 0, W, H);
-  const imgCache = new Map();
+  const C = canvasTex(W * RES, H * RES); S.tex = C.t; S.canvas = C.c; C.g.fillStyle = "#0b0e14"; C.g.fillRect(0, 0, W * RES, H * RES); C.t.anisotropy = renderer.capabilities.getMaxAnisotropy(); C.t.minFilter = THREE.LinearMipmapLinearFilter;
+  const imgCache = new Map(), BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   let obs = null;
   S.go = url => { fr.src = S.base + url; };
   fr.addEventListener("load", () => {
     const d = fr.contentDocument; if (!d) return;
     S.page = (fr.contentWindow.location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
     d.querySelectorAll("img[loading]").forEach(im => im.loading = "eager");
+    d.addEventListener("load", e => { if (e.target && e.target.tagName === "IMG") S.dirty = true; }, true);
     S.title = d.title; S.dirty = true; setTimeout(() => S.dirty = true, 300); setTimeout(() => S.dirty = true, 1200);
     if (obs) obs.disconnect(); obs = new MutationObserver(() => { S.dirty = true; }); obs.observe(d.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
     d.addEventListener("scroll", () => { S.dirty = true; }, true);
     if (S.onPage) S.onPage(S.page);
   });
-  const toData = (el, w, h) => { try { const k = `${el.currentSrc || el.src}|${w}|${h}`; if (el.tagName === "IMG" && imgCache.has(k)) return imgCache.get(k); const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); c.getContext("2d").drawImage(el, 0, 0, c.width, c.height); const u = c.toDataURL("image/jpeg", 0.85); if (el.tagName === "IMG") imgCache.set(k, u); return u; } catch (e) { return ""; } };
+  const toData = (el, w, h) => { try { const k = `${el.currentSrc || el.src}|${w}|${h}`; if (el.tagName === "IMG" && imgCache.has(k)) return imgCache.get(k); const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); c.getContext("2d").drawImage(el, 0, 0, c.width, c.height); const u = c.toDataURL("image/jpeg", 0.82); if (el.tagName === "IMG") imgCache.set(k, u); return u; } catch (e) { return ""; } };
   // a copy of the page as it stands, as one picture
   S.render = async function () {
     const d = fr.contentDocument; if (!d || !d.documentElement || S.busy) return; S.busy = true; S.dirty = false;
     try {
+      const draws = [], fixed = [], sTop0 = d.scrollingElement ? d.scrollingElement.scrollTop : 0;
       const live = [d.documentElement, ...d.documentElement.querySelectorAll("*")], clone = d.documentElement.cloneNode(true), copy = [clone, ...clone.querySelectorAll("*")];
       for (let i = 0; i < live.length; i++) {
         const L = live[i], K = copy[i]; if (!K) continue; const tag = L.tagName;
         if (tag === "SCRIPT" || tag === "NOSCRIPT") { K.remove(); continue; }
+        // what is pinned on the page (a sticky header, a fixed lightbox) goes in the copy exactly where it is on the page, and stays over pictures
+        { const pos = fr.contentWindow.getComputedStyle(L).position;
+          if (pos === "fixed" || pos === "sticky") { const fr2 = L.getBoundingClientRect(); if (fr2.width && fr2.height) { fixed.push({ el: L, r: fr2 });
+            const set = (k, v) => K.style.setProperty(k, v, "important");
+            if (pos === "fixed") { set("position", "absolute"); set("left", fr2.left + "px"); set("top", fr2.top + sTop0 + "px"); set("width", fr2.width + "px"); set("height", fr2.height + "px"); set("right", "auto"); set("bottom", "auto"); set("transform", "none"); set("margin", "0"); }
+            else { const keep = L.style.position; L.style.position = "static"; const st = L.getBoundingClientRect().top; L.style.position = keep; set("position", "relative"); set("top", (fr2.top - st) + "px"); } } } }
         if (tag === "IMG" || tag === "CANVAS" || tag === "VIDEO") {
-          const r = L.getBoundingClientRect(); if (r.width < 1 || r.bottom < -H || r.top > 2 * H) { if (tag !== "IMG") K.replaceWith(d.createElement("span")); else K.removeAttribute("src"); continue; }
-          const ok = tag !== "IMG" || (L.complete && L.naturalWidth); if (!ok) { K.removeAttribute("src"); continue; }
-          const sc = Math.min(1.5, 1600 / Math.max(r.width, 1)), u = toData(L, r.width * sc, r.height * sc);
-          if (tag === "IMG") { K.setAttribute("src", u); K.removeAttribute("srcset"); K.removeAttribute("loading"); }
-          else { const im = d.createElement("img"); im.setAttribute("src", u); im.setAttribute("style", (L.getAttribute("style") || "") + `;width:${r.width}px;height:${r.height}px`); im.className = L.className; K.replaceWith(im); }
+          // off screen (or not loaded yet): an empty picture of exactly its size, so nothing below it moves
+          const r = L.getBoundingClientRect(), blank = () => { const im = d.createElement("img"); im.setAttribute("src", BLANK); im.className = L.className; im.setAttribute("style", (L.getAttribute("style") || "") + `;width:${r.width}px;height:${r.height}px`); K.replaceWith(im); };
+          if (r.width < 1 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) { blank(); continue; }
+          const ok = tag !== "IMG" || (L.complete && L.naturalWidth); if (!ok) { blank(); continue; }
+          // on screen: a blank of its size in the copy, and the picture itself painted onto the card at the same place afterwards (pictures nested
+          // inside the copy are decoded late and sometimes come out broken)
+          const cs = fr.contentWindow.getComputedStyle(L), px = v => parseFloat(v) || 0;
+          draws.push({ el: L, x: r.left + px(cs.borderLeftWidth) + px(cs.paddingLeft), y: r.top + px(cs.borderTopWidth) + px(cs.paddingTop), w: r.width - px(cs.borderLeftWidth) - px(cs.borderRightWidth) - px(cs.paddingLeft) - px(cs.paddingRight), h: r.height - px(cs.borderTopWidth) - px(cs.borderBottomWidth) - px(cs.paddingTop) - px(cs.paddingBottom), fit: cs.objectFit });
+          blank(); continue;
         }
-        if (L.scrollTop > 0 || L.scrollLeft > 0) { if (L === d.documentElement || L === d.body || L === d.scrollingElement) { K.style.marginTop = `-${L.scrollTop}px`; } else { const wrap = d.createElement("div"); wrap.setAttribute("style", `transform:translate(${-L.scrollLeft}px,${-L.scrollTop}px)`); while (K.firstChild) wrap.appendChild(K.firstChild); K.appendChild(wrap); } }
+        if ((L.scrollTop > 0 || L.scrollLeft > 0) && L !== d.documentElement && L !== d.body && L !== d.scrollingElement) { { const wrap = d.createElement("div"); wrap.setAttribute("style", `transform:translate(${-L.scrollLeft}px,${-L.scrollTop}px)`); while (K.firstChild) wrap.appendChild(K.firstChild); K.appendChild(wrap); } }
       }
+      S.lastClone = clone;
       const sTop = d.scrollingElement ? d.scrollingElement.scrollTop : 0;
       let xml = new XMLSerializer().serializeToString(clone);
       xml = xml.replace(/(-?\d*\.?\d+)vh\b/g, (m, v) => `${(+v * H / 100).toFixed(1)}px`).replace(/(-?\d*\.?\d+)vw\b/g, (m, v) => `${(+v * W / 100).toFixed(1)}px`);
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="${-sTop}" width="${W}" height="${H + sTop}">${xml}</foreignObject></svg>`;
-      const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await im.decode();
-      const bg = getComputedStyle(d.body).backgroundColor; C.g.fillStyle = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#0b0e14"; C.g.fillRect(0, 0, W, H); C.g.drawImage(im, 0, 0); S.tex.needsUpdate = true;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * RES}" height="${H * RES}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="${-sTop}" width="${W}" height="${H + sTop}">${xml}</foreignObject></svg>`;
+      // (a data: address: a blob would mark the card as foreign and it could not be drawn in the headset; only what is on screen goes in, so it stays
+      // under the length limit on addresses)
+      const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await im.decode(); S.svgLen = svg.length;
+      const bg = getComputedStyle(d.body).backgroundColor; C.g.fillStyle = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#0b0e14"; C.g.fillRect(0, 0, W * RES, H * RES); C.g.drawImage(im, 0, 0, W * RES, H * RES);
+      for (const D of draws) {
+        const el = D.el, nw = el.naturalWidth || el.videoWidth || el.width, nh = el.naturalHeight || el.videoHeight || el.height; if (!nw || !nh || D.w < 1 || D.h < 1) continue;
+        C.g.save(); C.g.beginPath(); C.g.rect(D.x * RES, D.y * RES, D.w * RES, D.h * RES);
+        // whatever is fixed on the page (a header) stays over the picture
+        for (const F of fixed) { const f = F.r; if (!F.el.contains(el) && f.bottom > D.y && f.top < D.y + D.h) C.g.rect(f.left * RES, f.top * RES, f.width * RES, f.height * RES); }
+        C.g.clip("evenodd");
+        let sx = 0, sy = 0, sw = nw, sh = nh, dx = D.x, dy = D.y, dw = D.w, dh = D.h;
+        if (D.fit === "cover") { const s = Math.max(dw / nw, dh / nh); sw = dw / s; sh = dh / s; sx = (nw - sw) / 2; sy = (nh - sh) / 2; }
+        else if (D.fit === "contain") { const s = Math.min(dw / nw, dh / nh); dw = nw * s; dh = nh * s; dx += (D.w - dw) / 2; dy += (D.h - dh) / 2; }
+        try { C.g.drawImage(el, sx, sy, sw, sh, dx * RES, dy * RES, dw * RES, dh * RES); } catch (e) { }
+        C.g.restore();
+      }
+      S.tex.needsUpdate = true;
       const hud = d.getElementById("hud-txt"); S.hud = hud ? hud.textContent : "";
       S.lastT = performance.now(); if (S.onDraw) S.onDraw();
     } catch (e) { console.warn("site render", e); S.err = e; }
@@ -340,8 +368,10 @@ function matFace(M, o = {}) {
     g.strokeStyle = "rgba(5,7,10,.9)"; g.lineWidth = 4; g.strokeText(s, j * px + px / 2, i * px + px / 2 + 1); g.fillStyle = masked ? "#5c6a84" : "#f2f5fa"; g.fillText(s, j * px + px / 2, i * px + px / 2 + 1);
   }
   if (o.hlCells) { g.strokeStyle = "#ffcf4d"; g.lineWidth = 5; for (const [i, j] of o.hlCells) g.strokeRect(j * px + 3, i * px + 3, px - 6, px - 6); }
-  return new THREE.MeshBasicMaterial({ map: T.t, toneMapped: false, side: THREE.DoubleSide });
+  return new THREE.MeshBasicMaterial({ map: T.t, toneMapped: false });
 }
+const faceBackMat = new THREE.MeshBasicMaterial({ color: 0x161b24, side: THREE.BackSide });
+const withBack = m => { const b = new THREE.Mesh(m.geometry, faceBackMat); m.add(b); return m; };
 const hlMat = new THREE.MeshBasicMaterial({ color: 0xffcf4d, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false });
 const coverMat = new THREE.MeshBasicMaterial({ color: 0x0b0e14, transparent: true, opacity: 0.92 });
 const prodGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -350,7 +380,7 @@ function namesAbove(G, names, x0, c, y, z, color = "#cfe4fa") { names.forEach((n
 function mmStation(def) {
   const { A, B, C } = def, m = A.length, K = B.length, n = B[0].length, c = def.c, g = 0.025, z0 = -(K * c + g);
   const G = new THREE.Group(), St = { def, G, kind: "mm", w: n * c, h: m * c, cells: m * n, nodes: def.nodes || [] };
-  const face = (mat, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  const face = (mat, w, h) => withBack(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat));
   const Cf = face(matFace(C, { groups: def.groups, dec: def.dec, mask: def.maskC }), n * c, m * c); Cf.position.set(n * c / 2, -m * c / 2, 0); G.add(Cf);
   const Af = face(matFace(A, { dec: def.dec, mask: def.maskA }), K * c, m * c); Af.rotation.y = -Math.PI / 2; Af.position.set(-g, -m * c / 2, z0 + K * c / 2); G.add(Af);
   const Bf = face(matFace(B, { groups: def.groups, dec: def.dec }), n * c, K * c); Bf.rotation.x = -Math.PI / 2; Bf.position.set(n * c / 2, g, z0 + K * c / 2); G.add(Bf);
@@ -396,14 +426,14 @@ function opStation(def) {
   let x = 0, maxH = 0;
   const inW = Math.max(...ins.map(M => M.m[0].length)) * c;
   let y = 0;
-  ins.forEach((M, k) => { const r = M.m.length, w = M.m[0].length * c, f = new THREE.Mesh(new THREE.PlaneGeometry(w, r * c), matFace(M.m, { dec: def.dec, mask: M.mask })); f.position.set(w / 2, y - r * c / 2, 0); G.add(f);
+  ins.forEach((M, k) => { const r = M.m.length, w = M.m[0].length * c, f = withBack(new THREE.Mesh(new THREE.PlaneGeometry(w, r * c), matFace(M.m, { dec: def.dec, mask: M.mask }))); f.position.set(w / 2, y - r * c / 2, 0); G.add(f);
     const l = makeLabel(M.name, "#cfe4fa", 0.028, { mono: true }); l.position.set(-0.05 - l.scale.x / 2 + 0.02, y - r * c / 2, 0.02); G.add(l);
     y -= r * c + (k < ins.length - 1 ? 0.05 : 0); if (k < ins.length - 1) { const pl = makeLabel(def.join || "+", "#ffcf4d", 0.04, { bold: true }); pl.position.set(w / 2, y + 0.025, 0.02); G.add(pl); } });
   maxH = -y; x = inW + 0.04;
   const ar = 0.14, arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, ar - 0.03, 8).rotateZ(Math.PI / 2), tubeM); arrow.position.set(x + (ar - 0.03) / 2, -maxH / 2, 0); G.add(arrow);
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.035, 10).rotateZ(-Math.PI / 2), tubeM); head.position.set(x + ar - 0.03, -maxH / 2, 0); G.add(head);
   x += ar + 0.02;
-  const r = out.m.length, w = out.m[0].length * c, f = new THREE.Mesh(new THREE.PlaneGeometry(w, r * c), matFace(out.m, { dec: def.dec, mask: out.mask, maskText: out.maskText })); f.position.set(x + w / 2, -r * c / 2, 0); G.add(f);
+  const r = out.m.length, w = out.m[0].length * c, f = withBack(new THREE.Mesh(new THREE.PlaneGeometry(w, r * c), matFace(out.m, { dec: def.dec, mask: out.mask, maskText: out.maskText }))); f.position.set(x + w / 2, -r * c / 2, 0); G.add(f);
   const ol = makeLabel(out.name, "#cfe4fa", 0.028, { mono: true }); ol.position.set(x + w / 2, -r * c - 0.035, 0.02); G.add(ol);
   if (def.colNames) namesAbove(G, def.colNames, x, c, 0.03, 0.02, "#f3b98a");
   if (def.rowNames) def.rowNames.forEach((s, i) => { const l = makeLabel(s, "#cfe4fa", 0.024); l.position.set(x + w + 0.07, -(i + 0.5) * c, 0.02); G.add(l); });
@@ -750,7 +780,8 @@ function beams() {
   }
 }
 async function enterXR(mode) {
-  const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); camera.position.set(0, 0, 0);
+  renderer.xr.setFramebufferScaleFactor(1.4);
+  const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); renderer.xr.setFoveation(0); begin(); camera.position.set(0, 0, 0);
   MRS.on = mode === "immersive-ar"; MRS.placed = false; MRS.fitted = false; MRS.t0 = performance.now(); MRS.bounded = null; if (MRS.on) s.requestReferenceSpace("bounded-floor").then(b => { MRS.bounded = b; }).catch(() => {});
   LAB.visible = !MRS.on; scene.background = MRS.on ? null : BG; HTMLP.style.display = "none"; setPresent(false);
   s.addEventListener("end", () => { MRS.on = false; LAB.visible = true; scene.background = BG; HTMLP.style.display = "block"; camera.position.set(0, 1.6, 2.6); setBoxRoom(0, 0, 5, 4); ROOM.H = 3.05; ROOM.src = "the default room"; settle(); });
