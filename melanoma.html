@@ -53244,6 +53244,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
 { const G = BASE.g, R = BORE.r, y = BASE.deckY;
   const collar = new THREE.Mesh(new THREE.RingGeometry(R, R + 1.5, 48, 1).rotateX(-Math.PI / 2), GRATE); collar.position.set(BORE.x, y, BORE.z); collar.userData.kind = "deck"; G.add(collar);
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.5, 48, 1, true), STEEL); lip.position.set(BORE.x, y - 0.25, BORE.z); G.add(lip);
+  const under = new THREE.Mesh(new THREE.RingGeometry(R, R + 1.5, 48, 1).rotateX(Math.PI / 2), STEEL); under.position.set(BORE.x, y - 0.12, BORE.z); under.rotation.x = Math.PI; G.add(under);
   // the railing, open where the walkway comes in (toward +x)
   for (let k = 0; k < 44; k++) { const a = k / 44 * 6.2832; if (Math.abs(((a + Math.PI) % 6.2832) - Math.PI) < 0.42) continue;
     const px = BORE.x + Math.cos(a) * (R + 1.4), pz = BORE.z + Math.sin(a) * (R + 1.4);
@@ -53257,6 +53258,9 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
 const HALL = { x0: BASE.hatchX - 4.2, x1: BASE.hatchX, W: 2.6 };
 { const G = BASE.g, y = BASE.deckY, H = 2.3, x0 = HALL.x0, x1 = HALL.x1, W = HALL.W;
   const fl = box(G, GRATE, x1 - x0, 0.1, W, (x0 + x1) / 2, y - 0.05, 0); fl.userData.kind = "deck";
+  box(G, PAINT, x1 - x0, 0.12, W, (x0 + x1) / 2, y - 0.16, 0);                              // the hall's underside
+  for (const s of [-1, 1]) box(G, PAINT, x1 - x0, 0.3, 0.08, (x0 + x1) / 2, y - 0.15, s * (W / 2 + 0.03));
+  for (let x = x0 + 0.7; x < x1; x += 1.4) for (const s of [-1, 1]) { const gy = skinY(x, s * W / 2); box(G, STEEL, 0.1, y - 0.3 - gy, 0.1, x, (y - 0.3 + gy) / 2, s * (W / 2 - 0.1)); }
   box(G, PAINT, x1 - x0, 0.08, W, (x0 + x1) / 2, y + H, 0);
   for (const s of [-1, 1]) { box(G, PAINT, x1 - x0, H, 0.09, (x0 + x1) / 2, y + H / 2, s * W / 2);
     for (let x = x0 + 0.5; x < x1; x += 1.4) box(G, STEEL, 0.1, H, 0.14, x, y + H / 2, s * (W / 2 - 0.08)); }
@@ -53275,6 +53279,9 @@ const HALL = { x0: BASE.hatchX - 4.2, x1: BASE.hatchX, W: 2.6 };
 // ---- the walkway from your hatch to the shaft head ----
 { const G = BASE.g, y = BASE.deckY, x0 = BORE.x + BORE.r + 1.4, x1 = HALL.x0, W = 1.8;
   const deck = box(G, GRATE, x1 - x0, 0.09, W, (x0 + x1) / 2, y - 0.045, 0); deck.userData.kind = "deck";
+  box(G, STEEL, x1 - x0, 0.1, W + 0.04, (x0 + x1) / 2, y - 0.14, 0);                       // the underside, closed in
+  for (const s of [-1, 1]) box(G, STEEL, x1 - x0, 0.26, 0.06, (x0 + x1) / 2, y - 0.14, s * (W / 2 + 0.02));
+  for (let x = x0 + 0.6; x < x1; x += 1.2) box(G, STEEL, 0.07, 0.2, W, x, y - 0.2, 0);      // cross members under it
   for (let x = x0 + 0.4; x < x1; x += 1.6) for (const s of [-1, 1]) { const gy = skinY(x, s * W / 2); box(G, STEEL, 0.1, y - gy, 0.1, x, (y + gy) / 2, s * W / 2); }
   for (let x = x0; x <= x1; x += 0.9) for (const s of [-1, 1]) box(G, STEEL, 0.06, 1.0, 0.06, x, y + 0.5, s * W / 2);
   for (const s of [-1, 1]) { box(G, STEEL, x1 - x0, 0.05, 0.05, (x0 + x1) / 2, y + 1.0, s * W / 2); box(G, STEEL, x1 - x0, 0.04, 0.04, (x0 + x1) / 2, y + 0.55, s * W / 2); }
@@ -53324,8 +53331,10 @@ function cellTexPlate() { const c = document.createElement("canvas"); c.width = 
   // the safety bar across the way on, and the roof with its light
   // the gate: a mesh panel on a hinge that swings shut across the way on whenever the hoist moves, so the platform is never open while it runs
   CAB.gate = new THREE.Group(); G.add(CAB.gate);
-  { const wdt = 2 * (R - 0.04) * Math.sin(GAP_H), hng = V3(Math.cos(GAP_A - GAP_H) * (R - 0.04), 0, Math.sin(GAP_A - GAP_H) * (R - 0.04));
-    CAB.gate.position.copy(hng); const gm = new THREE.Group(); CAB.gate.add(gm); CAB.gateInner = gm;
+  { const hng = V3(Math.cos(GAP_A - GAP_H) * (R - 0.04), 0, Math.sin(GAP_A - GAP_H) * (R - 0.04)), wdt = 2 * (R - 0.04) * Math.sin(GAP_H);
+    const other = V3(Math.cos(GAP_A + GAP_H) * (R - 0.04), 0, Math.sin(GAP_A + GAP_H) * (R - 0.04)), dir = other.clone().sub(hng).normalize();
+    CAB.gate.position.copy(hng); CAB.gate.rotation.y = Math.atan2(-dir.z, dir.x);
+    const gm = new THREE.Group(); CAB.gate.add(gm); CAB.gateInner = gm;
     for (const yy of [0.22, 0.6, 0.98]) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(wdt, 0.05, 0.04), YELL); b2.position.set(wdt / 2, yy, 0); gm.add(b2); }
     for (let k = 0; k <= 5; k++) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.0, 0.03), YELL); b2.position.set(wdt * k / 5, 0.6, 0); gm.add(b2); }
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), STEEL); post.position.set(0, 0.55, 0); gm.add(post); }
@@ -53370,7 +53379,7 @@ CAB.hit = function (p) { // a point on the control box, in its own frame: which 
 CAB.step = function (dt) {
   const moving = Math.abs(CAB.goal - CAB.y) > 0.03;
   CAB.gateT = clampN((CAB.gateT === undefined ? 1 : CAB.gateT) + (moving ? 1 : -1) * dt * 2.2, 0, 1);
-  if (CAB.gateInner) CAB.gateInner.rotation.y = -(1 - CAB.gateT) * 2.0 + (GAP_A - GAP_H) * 0 ;
+  if (CAB.gateInner) CAB.gateInner.rotation.y = -(1 - CAB.gateT) * 2.1;
   const d = CAB.goal - CAB.y, want = Math.sign(d) * Math.min(1.1, Math.abs(d) * 1.4 + 0.08);
   CAB.v += clampN(want - CAB.v, -1.6 * dt, 1.6 * dt); if (Math.abs(d) < 0.02) { CAB.v = 0; CAB.y = CAB.goal; } else CAB.y += CAB.v * dt;
   CAB.g.position.set(BORE.x, CAB.y, BORE.z); drawCabPanel();
@@ -53400,33 +53409,64 @@ scene.add(LOCK.g);
 const LKM = { paint: PAINT.clone(), steel: STEEL.clone(), yell: YELL.clone() };
 function buildLock(C, n, t2) {
   LOCK.g.clear(); LOCK.C.copy(C); LOCK.n.copy(n); LOCK.t2.copy(t2); LOCK.built = true;
-  const R = LOCK.R, H = LOCK.H, at = (u, v, y) => C.clone().addScaledVector(t2, u).addScaledVector(n, v).setY(y), rt = Math.atan2(t2.x, t2.z);
-  // the drum: panels all round but the two doorways (one facing into your room, one facing the wall, into the base)
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 28, 1, true, 0.55, 5.18), LKM.paint); drum.position.copy(C).setY(H / 2); drum.rotation.y = rt; LOCK.g.add(drum);
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.09, 28), LKM.steel); roof.position.copy(C).setY(H); LOCK.g.add(roof);
-  const sill = new THREE.Mesh(new THREE.TorusGeometry(R, 0.05, 6, 28).rotateX(Math.PI / 2), LKM.steel); sill.position.copy(C).setY(0.03); LOCK.g.add(sill);
-  for (const s2 of [-1, 1]) { const p = at(s2 * 0.62, 0, H / 2); const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, H, 0.12), LKM.yell); post.position.copy(p); post.rotation.y = rt; LOCK.g.add(post); }
-  const lamp = new THREE.Mesh(new THREE.CircleGeometry(R - 0.12, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2f6ff })); lamp.position.copy(C).setY(H - 0.07); LOCK.g.add(lamp);
-  // the doors
-  LOCK.doors = [-1, 1].map(s2 => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.62, H - 0.1, 0.06), LKM.steel); LOCK.g.add(d); return { m: d, s: s2 }; });
-  // the sign over the inner door, and the state light
-  const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#15181d"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#e8b818"; g.font = "600 30px -apple-system"; g.textAlign = "center"; g.fillText("AIRLOCK", 128, 42);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.16), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-  sg.position.copy(at(0, R + 0.02, H - 0.18)); sg.rotation.y = rt + Math.PI / 2; LOCK.g.add(sg);
-  LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.05, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 })); LOCK.light.position.copy(at(0.42, R + 0.02, 1.9)); LOCK.light.rotation.y = rt + Math.PI / 2; LOCK.g.add(LOCK.light);
-  // the opening into the base: what the skin outside is seen through while you are in your room
-  const pg = new THREE.PlaneGeometry(1.3, H - 0.1).translate(0, (H - 0.1) / 2, 0);
+  const R = LOCK.R, H = LOCK.H, DW = 0.78, DH = 1.95, rt = Math.atan2(t2.x, t2.z);
+  const at = (u, v, y) => C.clone().addScaledVector(t2, u).addScaledVector(n, v).setY(y);
+  const half = Math.asin(Math.min(1, DW / 2 / R));              // the doorways, one facing the room, one facing the wall
+  // the two wall arcs between the doorways, ribbed
+  for (const s2 of [1, -1]) { const a0 = s2 > 0 ? half : Math.PI + half, len = Math.PI - 2 * half;
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 26, 1, true, a0, len), LKM.paint); w.position.copy(C).setY(H / 2); w.rotation.y = rt; LOCK.g.add(w);
+    for (let k = 0; k <= 5; k++) { const a = a0 + len * k / 5, rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, H - 0.1, 0.05), LKM.steel);
+      rib.position.copy(C).addScaledVector(t2, Math.cos(a) * (R + 0.02)).addScaledVector(n, Math.sin(a) * (R + 0.02)).setY(H / 2); rib.rotation.y = rt - a; LOCK.g.add(rib); } }
+  // the floor: a grating disc with a kick rail
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.03, R - 0.03, 0.05, 32), GRATE); fl.position.copy(C).setY(0.025); LOCK.g.add(fl);
+  const sill = new THREE.Mesh(new THREE.TorusGeometry(R, 0.045, 6, 32).rotateX(Math.PI / 2), LKM.steel); sill.position.copy(C).setY(0.045); LOCK.g.add(sill);
+  // the roof, its ring of light, and the top rail
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.08, 32), LKM.steel); roof.position.copy(C).setY(H + 0.02); LOCK.g.add(roof);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.26, R - 0.1, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf4f8ff, side: THREE.DoubleSide })); ring.position.copy(C).setY(H - 0.04); LOCK.g.add(ring);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(R - 0.26, 24).rotateX(Math.PI / 2), LKM.paint); cap.position.copy(C).setY(H - 0.045); LOCK.g.add(cap);
+  // a handrail inside, broken at the doorways
+  for (const s2 of [1, -1]) { const a0 = s2 > 0 ? half + 0.1 : Math.PI + half + 0.1, len = Math.PI - 2 * half - 0.2;
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.07, 0.022, 6, 24, len), LKM.steel); rail.position.copy(C).setY(0.92); rail.rotation.set(Math.PI / 2, 0, -a0 - rt); LOCK.g.add(rail); }
+  // the two doorways: frame, hazard threshold, and a sliding door with a porthole
+  LOCK.doors = [];
+  for (const [k, side] of [[0, 1], [1, -1]]) {
+    const v = side * R, fr = at(0, v, 0);
+    for (const sx of [-1, 1]) { const po = new THREE.Mesh(new THREE.BoxGeometry(0.07, DH, 0.1), LKM.yell); po.position.copy(at(sx * (DW / 2 + 0.035), v, DH / 2)); po.rotation.y = rt; LOCK.g.add(po); }
+    const lin = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.14, 0.07, 0.1), LKM.yell); lin.position.copy(at(0, v, DH + 0.035)); lin.rotation.y = rt; LOCK.g.add(lin);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.14, H - DH - 0.07, 0.06), LKM.paint); head.position.copy(at(0, v, (H + DH + 0.07) / 2)); head.rotation.y = rt; LOCK.g.add(head);
+    { const c2 = document.createElement("canvas"); c2.width = 128; c2.height = 24; const g2 = c2.getContext("2d"); g2.fillStyle = "#e8c020"; g2.fillRect(0, 0, 128, 24);
+      g2.fillStyle = "#1a1a1a"; for (let x = -24; x < 152; x += 18) { g2.beginPath(); g2.moveTo(x, 24); g2.lineTo(x + 9, 24); g2.lineTo(x + 21, 0); g2.lineTo(x + 12, 0); g2.closePath(); g2.fill(); }
+      const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
+      const hz = new THREE.Mesh(new THREE.PlaneGeometry(DW, 0.13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t3 })); hz.position.copy(at(0, v * 0.96, 0.055)); hz.rotation.y = rt; LOCK.g.add(hz); }
+    // the door: one leaf that slides aside, with a porthole and a grab handle
+    const dg = new THREE.Group(); LOCK.g.add(dg);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(DW + 0.04, DH - 0.03, 0.05), LKM.steel); leaf.position.set(0, (DH - 0.03) / 2, 0); dg.add(leaf);
+    const port = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), CABGLASS); port.position.set(0, 1.42, 0.03); dg.add(port);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 6, 20), LKM.steel); rim.position.set(0, 1.42, 0.03); dg.add(rim);
+    const grab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), LKM.yell); grab.position.set(DW / 2 - 0.1, 1.0, 0.04); dg.add(grab);
+    LOCK.doors.push({ g: dg, side, v });
+  }
+  // the sign over the inner doorway, and the state light
+  { const c2 = document.createElement("canvas"); c2.width = 256; c2.height = 64; const g2 = c2.getContext("2d"); g2.fillStyle = "#15181d"; g2.fillRect(0, 0, 256, 64);
+    g2.fillStyle = "#e8b818"; g2.font = "600 26px -apple-system"; g2.textAlign = "center"; g2.fillText("LIGHT LOCK", 128, 41);
+    const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false }));
+    sg.position.copy(at(0, R + 0.03, H - 0.16)); sg.rotation.y = rt + Math.PI / 2; LOCK.g.add(sg); }
+  LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
+  LOCK.light.position.copy(at(DW / 2 + 0.12, R + 0.03, 1.72)); LOCK.light.rotation.y = rt + Math.PI / 2; LOCK.g.add(LOCK.light);
+  // the opening into the base: what the skin is seen through while you are in your room
+  const pg = new THREE.PlaneGeometry(DW, DH).translate(0, DH / 2, 0);
   LOCK.portal = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
   LOCK.portal.position.copy(at(0, -R - 0.02, 0)); LOCK.portal.rotation.y = rt + Math.PI / 2; LOCK.portal.renderOrder = -100; scene.add(LOCK.portal);
+  LOCK.DW = DW; LOCK.DH = DH; LOCK.rt = rt;
 }
 function lockStep(dt) {
   if (!LOCK.built) return;
-  const H = LOCK.H, R = LOCK.R, at = (u, v, y) => LOCK.C.clone().addScaledVector(LOCK.t2, u).addScaledVector(LOCK.n, v).setY(y), rt = Math.atan2(LOCK.t2.x, LOCK.t2.z);
+  const R = LOCK.R, DW = LOCK.DW, rt = LOCK.rt, at = (u, v, y) => LOCK.C.clone().addScaledVector(LOCK.t2, u).addScaledVector(LOCK.n, v).setY(y);
   LOCK.inOpen += ((LOCK.state === "in" ? 1 : 0) - LOCK.inOpen) * Math.min(1, dt * 3);
   LOCK.outOpen += ((LOCK.state === "out" ? 1 : 0) - LOCK.outOpen) * Math.min(1, dt * 3);
-  LOCK.doors.forEach(({ m, s }, k) => { const open = k === 0 ? LOCK.inOpen : LOCK.outOpen, v = (k === 0 ? R : -R) + (k === 0 ? 0.02 : -0.02);
-    m.position.copy(at(s * (0.31 + open * 0.62), v, (H - 0.1) / 2)); m.rotation.y = rt + Math.PI / 2; });
-  // two doors for each side
+  LOCK.doors.forEach((D, k) => { const open = k === 0 ? LOCK.inOpen : LOCK.outOpen;
+    D.g.position.copy(at(open * (DW + 0.06), D.v + D.side * 0.035, 0)); D.g.rotation.y = rt; });
   LOCK.light.material.color.set(LOCK.state === "in" ? 0x40e060 : LOCK.state === "out" ? 0x3a8ae0 : 0xe8b818);
   LOCK.portal.visible = LOCK.outOpen > 0.02;
 }
