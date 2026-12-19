@@ -369,59 +369,75 @@ function setPortal(on) {
 }
 // ---- the airlock: a booth that stands in your room, against a wall and clear of your furniture. You walk in, its inner door closes, the outer
 // one opens, and you step out into the hall. It is the only way between your room and the base: the sticks do nothing while you are in your room.
-const LOCK = { g: new THREE.Group(), R: 0.62, W: 1.1, D: 1.45, DW: 0.95, DH: 2.02, H: 2.26, inOpen: 1, outOpen: 0, state: "in", t: 0, C: V3(), n: V3(1, 0, 0), t2: V3(0, 0, 1), built: false, portal: null };
+const LOCK = { g: new THREE.Group(), RO: 0.78, DW: 0.9, DH: 2.0, H: 2.25, inOpen: 1, outOpen: 0, state: "in", t: 0, C: V3(), n: V3(1, 0, 0), t2: V3(0, 0, 1), built: false, portal: null };
 scene.add(LOCK.g);
 // the airlock stands in your room, not out in the world, so it gets its own copies of the materials: masking the world outside must never
 // hide the airlock itself (that left only its ceiling lamp and its sign showing)
 const LKM = { paint: PAINT.clone(), steel: STEEL.clone(), yell: YELL.clone() };
+// Built as burgess.js builds it: a fixed outer shell with two openings, one to your room and one to the base, and inside it a drum with a single
+// opening turning on its axis. The drum's wall always blocks one side, so your room and the base are never open to each other at once; a collar
+// frames the base-side opening into your wall, so from your room it reads as a door.
 function buildLock(C, n, t2) {
-  // n points at the wall the lock stands against: the passage runs that way, so you walk into it off your own floor
+  // n points at the wall it stands against; the room is at -n. Local +z is the base side (the wall), local -z the room side.
   LOCK.g.clear(); LOCK.C.copy(C); LOCK.n.copy(n); LOCK.t2.copy(t2); LOCK.built = true;
-  const W = LOCK.W, D = LOCK.D, H = LOCK.H, DW = LOCK.DW, DH = LOCK.DH;
-  const G = new THREE.Group(); G.position.copy(C); G.rotation.y = Math.atan2(n.x, n.z); LOCK.g.add(G); LOCK.box = G;
-  // local +z runs up the passage toward the wall; the way in is at -z, the way through to the base at +z
-  const wallM = LKM.paint, panel = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || wallM); b.position.set(x, y, z); G.add(b); return b; };
-  for (const sx of [-1, 1]) panel(0.07, H, D, sx * (W / 2 + 0.035), H / 2, 0);                 // the two side walls
-  panel(W + 0.14, 0.09, D, 0, H + 0.045, 0, LKM.steel);                                        // the roof
-  panel(W + 0.14, 0.05, D, 0, 0.025, 0, GRATE);                                                // a grating underfoot
-  // the frames at each end: jambs, a lintel and a hazard threshold, so each end reads as a doorway
-  for (const sz of [-1, 1]) { const z = sz * D / 2;
-    for (const sx of [-1, 1]) panel(0.1, DH, 0.12, sx * (DW / 2 + 0.05), DH / 2, z, LKM.yell);
-    panel(DW + 0.3, 0.1, 0.12, 0, DH + 0.05, z, LKM.yell);
-    panel(DW + 0.3, H - DH - 0.1, 0.09, 0, (H + DH + 0.1) / 2, z);
-    const c2 = document.createElement("canvas"); c2.width = 128; c2.height = 24; const g2 = c2.getContext("2d"); g2.fillStyle = "#e8c020"; g2.fillRect(0, 0, 128, 24);
-    g2.fillStyle = "#1a1a1a"; for (let x = -24; x < 152; x += 18) { g2.beginPath(); g2.moveTo(x, 24); g2.lineTo(x + 9, 24); g2.lineTo(x + 21, 0); g2.lineTo(x + 12, 0); g2.closePath(); g2.fill(); }
-    const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
-    const hz = new THREE.Mesh(new THREE.PlaneGeometry(DW, 0.16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t3 })); hz.position.set(0, 0.055, z - sz * 0.08); G.add(hz); }
-  // strip lights down both sides of the passage, so it is lit from inside and not a dark hole
-  for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, D - 0.3), new THREE.MeshBasicMaterial({ color: 0xf2f6ff }));
-    st.position.set(sx * (W / 2 - 0.03), H - 0.12, 0); G.add(st); }
-  LOCK.lamp = new THREE.PointLight(0xdfe8ff, 2.2, 5, 1.6); LOCK.lamp.position.set(0, H - 0.3, 0); G.add(LOCK.lamp);
-  // the sign over the way in, and a lamp beside it that says which side you are on
+  const RO = LOCK.RO, RI = RO - 0.07, H = LOCK.H, DW = LOCK.DW, DH = LOCK.DH, HO = Math.asin(Math.min(0.95, DW / 2 / RO));
+  LOCK.HO = HO; LOCK.RI = RI;
+  const SH = new THREE.Group(); SH.position.copy(C); SH.rotation.y = Math.atan2(n.x, n.z); LOCK.g.add(SH); LOCK.shell = SH;
+  // the shell: two arcs, leaving an opening at local +z (the base) and at local -z (your room), with a yellow post down every edge
+  for (const t0 of [HO, Math.PI + HO]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(RO, RO, H, 30, 1, true, t0, Math.PI - 2 * HO).translate(0, H / 2, 0), LKM.paint); m.material.side = THREE.DoubleSide; SH.add(m);
+    for (const e of [t0, t0 + Math.PI - 2 * HO]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, H, 8), LKM.yell); p2.position.set(Math.sin(e) * RO, H / 2, Math.cos(e) * RO); SH.add(p2); } }
+  { const roof = new THREE.Mesh(new THREE.CylinderGeometry(RO + 0.06, RO + 0.06, 0.08, 30), LKM.steel); roof.position.y = H + 0.04; SH.add(roof);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(RO, RO, 0.03, 30), GRATE); fl.position.y = 0.015; SH.add(fl);
+    const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 20), new THREE.MeshBasicMaterial({ color: 0xfff6e8 })); lp.position.y = H - 0.02; SH.add(lp);
+    LOCK.lamp = new THREE.PointLight(0xfff2e4, 2.6, 3.6, 1.2); LOCK.lamp.position.y = H - 0.3; SH.add(LOCK.lamp);
+    for (const y of [0.04, H - 0.04]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(RI + 0.02, 0.02, 6, 40), LKM.yell); ring.rotation.x = Math.PI / 2; ring.position.y = y; SH.add(ring); } }
+  // the drum: one opening, a handrail round the inside, turning on the shell's axis
+  const DR = new THREE.Group(); SH.add(DR); LOCK.drum = DR;
+  { const w = new THREE.Mesh(new THREE.CylinderGeometry(RI, RI, H - 0.12, 34, 1, true, HO, 2 * Math.PI - 2 * HO).translate(0, H / 2, 0), LKM.steel); w.material.side = THREE.DoubleSide; DR.add(w);
+    for (const e of [HO, -HO]) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, H - 0.12, 8), LKM.steel); p2.position.set(Math.sin(e) * RI, (H - 0.12) / 2, Math.cos(e) * RI); DR.add(p2); }
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(RI - 0.06, 0.016, 6, 40, 2 * Math.PI - 2 * HO - 0.2), LKM.steel);
+    rail.rotation.set(Math.PI / 2, 0, Math.PI / 2 + HO + 0.1); rail.position.y = 1.0; DR.add(rail); }
+  // the collar: a short framed passage from the base-side opening to your wall, so from your room it reads as a door through the wall
+  const gap = LOCK.gap ?? 0.03, back = gap > 0.005 && gap < 0.8 ? gap : 0.03;
+  if (gap > 0.005 && gap < 0.8) { for (const sx of [-1, 1]) box(SH, LKM.paint, 0.06, DH + 0.1, gap + 0.08, sx * (DW / 2 + 0.07), (DH + 0.1) / 2, RO + gap / 2 - 0.02);
+    box(SH, LKM.paint, DW + 0.2, 0.08, gap + 0.08, 0, DH + 0.12, RO + gap / 2 - 0.02);
+    box(SH, GRATE, DW + 0.08, 0.02, gap + 0.08, 0, 0.01, RO + gap / 2 - 0.02); }
+  // the sign and the lamp over the way in, on the room side
   { const c2 = document.createElement("canvas"); c2.width = 256; c2.height = 64; const g2 = c2.getContext("2d"); g2.fillStyle = "#15181d"; g2.fillRect(0, 0, 256, 64);
-    g2.fillStyle = "#e8b818"; g2.font = "600 23px -apple-system"; g2.textAlign = "center"; g2.fillText("TO THE BASE", 128, 40);
+    g2.fillStyle = "#e8b818"; g2.font = "600 25px -apple-system"; g2.textAlign = "center"; g2.fillText("LIGHT LOCK", 128, 41);
     const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false })); sg.position.set(0, DH + 0.22, -D / 2 - 0.07); sg.rotation.y = Math.PI; G.add(sg); }
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false })); sg.position.set(0, H - 0.17, -RO - 0.03); sg.rotation.y = Math.PI; SH.add(sg); }
   { LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
-    LOCK.light.position.set(DW / 2 + 0.22, 1.74, -D / 2 - 0.07); LOCK.light.rotation.y = Math.PI; G.add(LOCK.light);
-    const bez = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16), LKM.steel); bez.position.copy(LOCK.light.position); bez.rotation.y = Math.PI; G.add(bez); }
-  // the far opening is the window onto the base: stand in the passage and you see the hall through it while your own room is still around you
-  const pg = new THREE.PlaneGeometry(DW, DH).translate(0, DH / 2, 0);
+    LOCK.light.position.set(Math.sin(-HO - 0.22) * (RO + 0.015), 1.74, Math.cos(-HO - 0.22) * (RO + 0.015)); LOCK.light.rotation.y = -HO - 0.22 + Math.PI; SH.add(LOCK.light);
+    const bez = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16), LKM.steel); bez.position.copy(LOCK.light.position); bez.rotation.y = LOCK.light.rotation.y; SH.add(bez); }
+  // the base is drawn only through the base-side opening: that pane is what writes the mask
+  const pg = new THREE.PlaneGeometry(DW + 0.1, DH).translate(0, DH / 2, 0);
   LOCK.portal = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
-  LOCK.portal.position.set(0, 0, D / 2 - 0.02); LOCK.portal.renderOrder = -100; G.add(LOCK.portal);
+  LOCK.portal.position.set(0, 0, RO + back + 0.005); LOCK.portal.renderOrder = -100; SH.add(LOCK.portal);
+  LOCK.back = back; LOCK.outOpen = 0; LOCK.bst = "open"; LOCK.inT = 0; DR.rotation.y = Math.PI;   // at rest the drum's opening faces your room, so you can walk in
 }
-// no turning, nothing hiding your room: you walk up the passage, and when you pass its middle the base takes over. Walk back out and you are home.
+// the drum carries you round: stand in it and it turns its opening from your room to the base, a half turn, never open to both at once
 function lockStep(dt) {
   if (!LOCK.built) return;
-  const h = camera.getWorldPosition(V3()), d = h.clone().sub(LOCK.C), fwd = d.dot(LOCK.n), side = Math.abs(d.dot(LOCK.t2));
-  const inPassage = side < LOCK.W / 2 && fwd > -LOCK.D / 2 - 0.25 && fwd < LOCK.D / 2 + 0.25;
-  if (inPassage) { const want = fwd > 0 ? "outside" : "inside";
-    if (want !== MRS.mode) { MRS.mode = want;
-      say(want === "outside" ? "You are through: the base is round you now, the hall and the walkway out to the shaft. The sticks carry you. Walk back up the passage to come home." : "Back in your own room.", 8); } }
-  LOCK.light.material.color.set(MRS.mode === "outside" ? 0x3a8ae0 : 0x40e060);
-  LOCK.portal.visible = MRS.mode === "inside";
+  const h = camera.getWorldPosition(V3()), inB = inLock(h);
+  const want = LOCK.bst === "closing" || LOCK.bst === "sealed" || MRS.mode === "outside" ? 1 : 0;
+  LOCK.outOpen += clampN(want - LOCK.outOpen, -dt / 2.2, dt / 2.2);
+  LOCK.drum.rotation.y = Math.PI + Math.PI * LOCK.outOpen;   // a half turn carries the opening from your room round to the base
+  if (LOCK.bst === "open") { LOCK.inT = inB ? LOCK.inT + dt : 0;
+    if (LOCK.inT > 0.9) { LOCK.bst = "closing"; say("The light lock turns: its drum carries the opening round you, from your room to the base. The two are never open to each other at once.", 6); } }
+  else if (LOCK.bst === "closing" && LOCK.outOpen > 0.98) { LOCK.bst = "sealed"; MRS.mode = "outside";
+    say("The opening faces the base's hall. Walk out, or push the stick: the hall, the walkway and the shaft down to the melanoma.", 8); }
+  else if (LOCK.bst === "sealed" && !inB) LOCK.bst = "out";
+  else if (LOCK.bst === "out") { LOCK.inT = inB ? LOCK.inT + dt : 0;
+    if (LOCK.inT > 0.9) { LOCK.bst = "home"; LOCK.inT = 0; } }
+  else if (LOCK.bst === "home") { LOCK.outOpen += clampN(0 - LOCK.outOpen, -dt / 2.2, dt / 2.2);
+    if (LOCK.outOpen < 0.02) { LOCK.bst = inB ? "sealedIn" : "open"; MRS.mode = "inside"; say("Back in your own room.", 6); } }
+  else if (LOCK.bst === "sealedIn" && !inB) LOCK.bst = "open";
+  LOCK.light.material.color.set(LOCK.bst === "closing" || LOCK.bst === "home" ? 0xe8b818 : MRS.mode === "outside" ? 0x3a8ae0 : 0x40e060);
+  LOCK.portal.visible = true;
 }
-const inLock = p => { if (!LOCK.built) return false; const d = p.clone().sub(LOCK.C); return Math.abs(d.dot(LOCK.t2)) < LOCK.W / 2 && Math.abs(d.dot(LOCK.n)) < LOCK.D / 2; };
+const inLock = p => LOCK.built && Math.hypot(p.x - LOCK.C.x, p.z - LOCK.C.z) < LOCK.RI - 0.08;
 // where you are: in the cab, on the walkway or the collar, in the hut, or on the skin
 const onCab = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < CAB.R - 0.12;
 const inBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < BORE.r;
@@ -445,7 +461,7 @@ const ybm = (x, z) => -1.15 + 0.42 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9))
 const LYMPH = { y: -9.5, r: 0.35 };
 const dBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z);
 const inBoreXZ = (x, z) => dBore(x, z) < BORE.r;
-const BULGE = 0.46;   // how far a growth may push out of the cut face into the open shaft
+const BULGE = 0.05;   // how far a cell may push out of the cut face: a fraction of its own width, so it sits embedded in the tissue and never hangs in the open shaft
 const inTissue = (x, z) => { const d = dBore(x, z); return d >= BORE.r - BULGE && d <= TIS.outer; };
 const inShell = (x, z) => { const d = dBore(x, z); return d >= BORE.r - 0.02 && d <= TIS.outer; };
 const KERM = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
@@ -852,7 +868,7 @@ function mrFit(P) {
         bo.position.copy(w.pos).addScaledVector(w.t, bx).addScaledVector(w.n, 0.055); bo.position.y += by; bo.rotation.y = rt; MRFIT.add(bo); } } }
   MRFIT.userData.wins = wins.length;
   // the lock: on the wall facing your largest window, clear of furniture, windows and your door
-  const big = wins.slice().sort((a, b) => b.W * b.H - a.W * a.H)[0], BW = LOCK.W + 0.3, BD = LOCK.D + 0.25;
+  const big = wins.slice().sort((a, b) => b.W * b.H - a.W * a.H)[0], BW = 2 * LOCK.RO + 0.1, BD = 2 * LOCK.RO + 0.1;
   const order = walls.slice().sort((a, b) => (big ? a.n.dot(big.n) - b.n.dot(big.n) : 0) * 10 + (b.W - a.W));
   let B = null;
   for (const w of order) { if (w.W < BW + 0.2) continue;
@@ -876,6 +892,8 @@ function mrFit(P) {
       if (near < BD / 2 + 0.02) break;
       if (hitsFurn(C2, B.t, B.n, BW / 2 + 0.25, BD / 2 + 0.25) || (dp && dp.distanceTo(C2) < 1.3)) break; B.C = C2; } }
   if (!B) return false;
+  // how much of your floor is left between the lock's shell and your wall: the collar closes it, so the lock reads as a door through the wall
+  { let nd = 1e9; for (const w of walls) nd = Math.min(nd, B.C.clone().sub(w.pos.clone().setY(0)).dot(w.n)); LOCK.gap = clampN(nd - LOCK.RO, 0, 0.8); }
   buildLock(B.C, B.n.clone().negate(), B.t);   // its outer door faces the wall; local +x (into the room) is B.n
   placeWorldFromLock(B.C, B.n);
   return true;
@@ -887,7 +905,7 @@ function placeWorldFromLock(C, inward) {
   WORLD.rotation.set(0, ang - Math.PI / 2, 0); WORLD.updateMatrixWorld(true);
   const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
   // the hall meets the lock's outer face, not its middle, or it runs through the lock
-  const face = C.clone().addScaledVector(inward, -LOCK.D / 2 - 0.04);   // the hall begins at the far opening of the passage, the one you walk out through
+  const face = C.clone().addScaledVector(inward, -(LOCK.RO + (LOCK.back || 0.03)));   // the hall meets the lock's base-side opening, the one beyond your wall
   WORLD.position.set(face.x - local.x, 0, face.z - local.z); WORLD.updateMatrixWorld(true);
   BASE.placed = true;
 }
