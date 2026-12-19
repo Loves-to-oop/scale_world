@@ -172,8 +172,27 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
   for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832, px = BORE.x + Math.cos(a) * (R + 1.1), pz = BORE.z + Math.sin(a) * (R + 1.1), gy = skinY(px, pz);
     box(G, STEEL, 0.12, y - gy, 0.12, px, (y + gy) / 2, pz); }
 }
+// ---- the hall: just outside the hatch, the first room of the base, with racks and a bench, before the walkway out to the shaft ----
+const HALL = { x0: BASE.hatchX - 4.2, x1: BASE.hatchX, W: 2.6 };
+{ const G = BASE.g, y = BASE.deckY, H = 2.3, x0 = HALL.x0, x1 = HALL.x1, W = HALL.W;
+  const fl = box(G, GRATE, x1 - x0, 0.1, W, (x0 + x1) / 2, y - 0.05, 0); fl.userData.kind = "deck";
+  box(G, PAINT, x1 - x0, 0.08, W, (x0 + x1) / 2, y + H, 0);
+  for (const s of [-1, 1]) { box(G, PAINT, x1 - x0, H, 0.09, (x0 + x1) / 2, y + H / 2, s * W / 2);
+    for (let x = x0 + 0.5; x < x1; x += 1.4) box(G, STEEL, 0.1, H, 0.14, x, y + H / 2, s * (W / 2 - 0.08)); }
+  // the end wall onto the walkway, with its doorway
+  const dw = 1.1, dh = 2.05; box(G, PAINT, 0.09, H, (W - dw) / 2, x0, y + H / 2, (W + dw) / 4); box(G, PAINT, 0.09, H, (W - dw) / 2, x0, y + H / 2, -(W + dw) / 4);
+  box(G, PAINT, 0.09, H - dh, dw, x0, y + dh + (H - dh) / 2, 0); for (const s of [-1, 1]) box(G, YELL, 0.12, dh, 0.07, x0, y + dh / 2, s * dw / 2);
+  // equipment down one side: a bench with a microscope and screens, racks of instruments, a sample fridge
+  const bx = x0 + 1.5; box(G, PAINT, 2.2, 0.08, 0.6, bx, y + 0.92, -W / 2 + 0.35); for (const dx of [-1, 1]) box(G, STEEL, 0.07, 0.9, 0.07, bx + dx * 1.0, y + 0.45, -W / 2 + 0.35);
+  box(G, STEEL, 0.22, 0.5, 0.22, bx - 0.6, y + 1.2, -W / 2 + 0.35); box(G, STEEL, 0.1, 0.3, 0.1, bx - 0.6, y + 1.5, -W / 2 + 0.2);
+  for (const dx of [0.2, 0.75]) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.34), new THREE.MeshBasicMaterial({ color: 0x18323f })); sc.position.set(bx + dx, y + 1.3, -W / 2 + 0.32); sc.rotation.y = Math.PI; G.add(sc);
+    box(G, PAINT, 0.54, 0.38, 0.04, bx + dx, y + 1.3, -W / 2 + 0.34); }
+  for (let k = 0; k < 3; k++) { const rx = x0 + 0.8 + k * 1.1; box(G, PAINT, 0.9, 1.9, 0.5, rx, y + 0.95, W / 2 - 0.3);
+    for (let r = 0; r < 5; r++) { box(G, STEEL, 0.82, 0.03, 0.02, rx, y + 0.3 + r * 0.36, W / 2 - 0.56);
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.03), new THREE.MeshBasicMaterial({ color: (k + r) % 3 ? 0x40e060 : 0xe8b818 })); l.position.set(rx - 0.3 + 0.1 * r, y + 0.42 + r * 0.36, W / 2 - 0.56); l.rotation.y = Math.PI; G.add(l); } }
+  for (let x = x0 + 1.0; x < x1; x += 2.0) { const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6f2e8 })); lamp.position.set(x, y + H - 0.06, 0); G.add(lamp); } }
 // ---- the walkway from your hatch to the shaft head ----
-{ const G = BASE.g, y = BASE.deckY, x0 = BORE.x + BORE.r + 1.4, x1 = BASE.hatchX, W = 1.8;
+{ const G = BASE.g, y = BASE.deckY, x0 = BORE.x + BORE.r + 1.4, x1 = HALL.x0, W = 1.8;
   const deck = box(G, GRATE, x1 - x0, 0.09, W, (x0 + x1) / 2, y - 0.045, 0); deck.userData.kind = "deck";
   for (let x = x0 + 0.4; x < x1; x += 1.6) for (const s of [-1, 1]) { const gy = skinY(x, s * W / 2); box(G, STEEL, 0.1, y - gy, 0.1, x, (y + gy) / 2, s * W / 2); }
   for (let x = x0; x <= x1; x += 0.9) for (const s of [-1, 1]) box(G, STEEL, 0.06, 1.0, 0.06, x, y + 0.5, s * W / 2);
@@ -247,6 +266,43 @@ function setPortal(on) {
   PORTAL.mesh.visible = on;
   for (const m of PORTAL.mats) { m.stencilWrite = on; m.stencilRef = 1; m.stencilFunc = THREE.EqualStencilFunc; m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.KeepStencilOp; m.needsUpdate = true; }
 }
+// ---- the airlock: a booth that stands in your room, against a wall and clear of your furniture. You walk in, its inner door closes, the outer
+// one opens, and you step out into the hall. It is the only way between your room and the base: the sticks do nothing while you are in your room.
+const LOCK = { g: new THREE.Group(), R: 0.85, H: 2.2, inOpen: 1, outOpen: 0, state: "in", t: 0, C: V3(), n: V3(1, 0, 0), t2: V3(0, 0, 1), built: false, portal: null };
+scene.add(LOCK.g);
+function buildLock(C, n, t2) {
+  LOCK.g.clear(); LOCK.C.copy(C); LOCK.n.copy(n); LOCK.t2.copy(t2); LOCK.built = true;
+  const R = LOCK.R, H = LOCK.H, at = (u, v, y) => C.clone().addScaledVector(t2, u).addScaledVector(n, v).setY(y), rt = Math.atan2(t2.x, t2.z);
+  // the drum: panels all round but the two doorways (one facing into your room, one facing the wall, into the base)
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 28, 1, true, 0.55, 5.18), PAINT); drum.position.copy(C).setY(H / 2); drum.rotation.y = rt; LOCK.g.add(drum);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.09, 28), STEEL); roof.position.copy(C).setY(H); LOCK.g.add(roof);
+  const sill = new THREE.Mesh(new THREE.TorusGeometry(R, 0.05, 6, 28).rotateX(Math.PI / 2), STEEL); sill.position.copy(C).setY(0.03); LOCK.g.add(sill);
+  for (const s2 of [-1, 1]) { const p = at(s2 * 0.62, 0, H / 2); const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, H, 0.12), YELL); post.position.copy(p); post.rotation.y = rt; LOCK.g.add(post); }
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(R - 0.12, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2f6ff })); lamp.position.copy(C).setY(H - 0.07); LOCK.g.add(lamp);
+  // the doors
+  LOCK.doors = [-1, 1].map(s2 => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.62, H - 0.1, 0.06), STEEL); LOCK.g.add(d); return { m: d, s: s2 }; });
+  // the sign over the inner door, and the state light
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#15181d"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#e8b818"; g.font = "600 30px -apple-system"; g.textAlign = "center"; g.fillText("AIRLOCK", 128, 42);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.16), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+  sg.position.copy(at(0, R + 0.02, H - 0.18)); sg.rotation.y = rt + Math.PI / 2; LOCK.g.add(sg);
+  LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.05, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 })); LOCK.light.position.copy(at(0.42, R + 0.02, 1.9)); LOCK.light.rotation.y = rt + Math.PI / 2; LOCK.g.add(LOCK.light);
+  // the opening into the base: what the skin outside is seen through while you are in your room
+  const pg = new THREE.PlaneGeometry(1.3, H - 0.1).translate(0, (H - 0.1) / 2, 0);
+  LOCK.portal = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+  LOCK.portal.position.copy(at(0, -R - 0.02, 0)); LOCK.portal.rotation.y = rt + Math.PI / 2; LOCK.portal.renderOrder = -100; scene.add(LOCK.portal);
+}
+function lockStep(dt) {
+  if (!LOCK.built) return;
+  const H = LOCK.H, R = LOCK.R, at = (u, v, y) => LOCK.C.clone().addScaledVector(LOCK.t2, u).addScaledVector(LOCK.n, v).setY(y), rt = Math.atan2(LOCK.t2.x, LOCK.t2.z);
+  LOCK.inOpen += ((LOCK.state === "in" ? 1 : 0) - LOCK.inOpen) * Math.min(1, dt * 3);
+  LOCK.outOpen += ((LOCK.state === "out" ? 1 : 0) - LOCK.outOpen) * Math.min(1, dt * 3);
+  LOCK.doors.forEach(({ m, s }, k) => { const open = k === 0 ? LOCK.inOpen : LOCK.outOpen, v = (k === 0 ? R : -R) + (k === 0 ? 0.02 : -0.02);
+    m.position.copy(at(s * (0.31 + open * 0.62), v, (H - 0.1) / 2)); m.rotation.y = rt + Math.PI / 2; });
+  // two doors for each side
+  LOCK.light.material.color.set(LOCK.state === "in" ? 0x40e060 : LOCK.state === "out" ? 0x3a8ae0 : 0xe8b818);
+  LOCK.portal.visible = LOCK.outOpen > 0.02;
+}
+const inLock = p => LOCK.built && Math.hypot(p.x - LOCK.C.x, p.z - LOCK.C.z) < LOCK.R - 0.12;
 // where you are: in the cab, on the walkway or the collar, in the hut, or on the skin
 const onCab = (x, z) => Math.abs(x - BORE.x) < CAB.W / 2 - 0.1 && Math.abs(z - BORE.z) < CAB.W / 2 - 0.1;
 const inBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z) < BORE.r;
@@ -692,7 +748,9 @@ function roomFromBounds(frame, ref, bs) { const pose = frame.getPose(bs, ref); i
 // ---------- you, your room, and each frame ----------
 // Your room is the base's module: in mixed reality the hatch is in whichever wall you face, and the walkway runs out from it over the skin to the
 // shaft head; on a screen and in VR the module is a hut at the end of that walkway and you start inside it. The world never moves: you do.
-const MRS = { on: false, placed: false, fitted: false, t0: 0, bounded: null, diag: "" };
+const MRS = { on: false, placed: false, fitted: false, t0: 0, bounded: null, diag: "", mode: "inside" };
+// the sticks move you in VR and out in the base; never while you are standing in your own room
+const canStick = () => !MRS.on || MRS.mode === "outside";
 const ME = { x: 0, z: 0, y: 0 };
 function placeBase(user, fwd) {
   const walls = ROOM.walls.filter(w => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) > 1.0);
@@ -714,6 +772,9 @@ function settle() {
   const user = camera.getWorldPosition(V3()), f = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0);
   if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
   buildTissue(); placeBase(user, f); HUT.visible = !MRS.on; MRS.placed = true; placePanel();
+  if (MRS.on) { // the airlock stands just inside the wall, where the hatch is
+    const C = toWorld(V3(BASE.hatchX + LOCK.R + 0.12, 0, 0)).setY(0), n = toWorld(V3(0, 0, 0)).sub(toWorld(V3(1, 0, 0))).setY(0).normalize(), t2 = V3(-n.z, 0, n.x);
+    buildLock(C, n, t2); MRS.mode = "inside"; LOCK.state = "in"; }
   const L = toLocal(user); ME.x = L.x; ME.z = L.z; ME.y = floorAt(ME.x, ME.z);
 }
 function tryFit() {
@@ -800,17 +861,25 @@ function frameBody() {
       if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; }
       else { const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
         // left stick: walk where you are looking (a real room is only a few metres across; the shaft is further than that)
-        if (Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(f.z, 0, -f.x);
+        if (canStick() && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(f.z, 0, -f.x);
           rig.position.addScaledVector(f, -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
     // right stick left/right: turn in steps of 30° about where you stand (no sweeping camera moves)
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp || src.handedness !== "right") continue;
       const tx = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
-      if (Math.abs(tx) > 0.7 && !prevB.turn) { prevB.turn = true; const h = camera.getWorldPosition(V3()), a3 = -Math.sign(tx) * Math.PI / 6;
+      if (canStick() && Math.abs(tx) > 0.7 && !prevB.turn) { prevB.turn = true; const h = camera.getWorldPosition(V3()), a3 = -Math.sign(tx) * Math.PI / 6;
         rig.position.sub(h); rig.position.applyAxisAngle(V3(0, 1, 0), a3); rig.position.add(h); rig.rotation.y += a3; }
       else if (Math.abs(tx) < 0.3) prevB.turn = false; } }
   step("walking", () => moveMe(dt));
-  // in mixed reality your room stays your room while you are inside it: the skin shows through the hatch until you step out
-  if (vr && MRS.on && MRS.placed) { const L = toLocal(camera.getWorldPosition(V3())); setPortal(L.x > BASE.hatchX - 0.15); } else if (PORTAL.on) setPortal(false);
+  // mixed reality works as the Burgess base does: inside, your room is your room and only your own steps move you; walk into the airlock and
+  // you come out in the base, where the sticks carry you. Walk back into it to return.
+  if (vr && MRS.on && MRS.placed) {
+    step("the airlock", () => { lockStep(dt); const head = camera.getWorldPosition(V3()), inside = inLock(head);
+      if (MRS.mode === "inside") { LOCK.inT = inside ? (LOCK.inT || 0) + dt : 0;
+        if (LOCK.inT > 0.8) { MRS.mode = "outside"; LOCK.state = "out"; LOCK.inT = 0; say("The airlock turns: its opening moves round from your room to the base. Step out into the hall; the left stick walks you, the right turns you.", 10); } }
+      else { if (!inside) LOCK.left = true; LOCK.inT = inside && LOCK.left ? (LOCK.inT || 0) + dt : 0;
+        if (LOCK.inT > 0.8) { MRS.mode = "inside"; LOCK.state = "in"; LOCK.inT = 0; LOCK.left = false; say("Back in your own room.", 6); } }
+      setPortal(MRS.mode === "inside"); });
+  } else if (PORTAL.on) setPortal(false);
   step("the cab", () => CAB.step(dt));
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
   if (vr) rig.position.y += (floorAt(ME.x, ME.z) * (WORLD.scale.y || 1) + WORLD.position.y - rig.position.y) * Math.min(1, dt * 6);
