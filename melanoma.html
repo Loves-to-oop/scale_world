@@ -53471,7 +53471,9 @@ function buildLock(C, n, t2) {
     g2.fillStyle = "#e8b818"; g2.font = "600 25px -apple-system"; g2.textAlign = "center"; g2.fillText("LIGHT LOCK", 128, 41);
     const t3 = new THREE.CanvasTexture(c2); t3.colorSpace = THREE.SRGBColorSpace;
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t3, toneMapped: false })); sg.position.set(0, H - 0.17, R + 0.03); D.add(sg); }
-  LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.05, 14), new THREE.MeshBasicMaterial({ color: 0x40e060 })); LOCK.light.position.set(DW / 2 + 0.16, 1.72, R + 0.03); D.add(LOCK.light);
+  { const a2 = half + 0.22; LOCK.light = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
+    LOCK.light.position.set(Math.sin(a2) * (R + 0.015), 1.72, Math.cos(a2) * (R + 0.015)); LOCK.light.rotation.y = a2; D.add(LOCK.light);
+    const bez = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16), LKM.steel); bez.position.copy(LOCK.light.position); bez.rotation.y = a2; D.add(bez); }
   // the opening is the window onto whatever world is outside the drum at the time: it turns with the drum
   const pg = new THREE.PlaneGeometry(DW, DH).translate(0, DH / 2, 0);
   LOCK.portal = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
@@ -53485,8 +53487,42 @@ function lockStep(dt) {
     if (!LOCK.flipped && LOCK.turn >= 0.5) { LOCK.flipped = true; MRS.mode = MRS.mode === "inside" ? "outside" : "inside"; }
     if (LOCK.turn >= 1) { LOCK.turning = false; LOCK.turn = 0; LOCK.flipped = false; LOCK.drum.rotation.y = LOCK.base0;
       say(MRS.mode === "outside" ? "You are in the base now: the hall is round you and the walkway leads out to the shaft. The sticks carry you." : "Back in your own room.", 9); } }
-  LOCK.light.material.color.set(LOCK.turning ? 0xe8b818 : MRS.mode === "outside" ? 0x3a8ae0 : 0x40e060);
+  LOCK.light.material.color.set(LOCK.turning ? 0xe8b818 : MRS.mode === "outside" ? 0x3a8ae0 : 0x40e060); LOCK.light.scale.setScalar(1);
   LOCK.portal.visible = !LOCK.turning;
+}
+// a card that stands in front of you in your own room, saying what this is and what to do, with an arrow to the light lock
+const GUIDE = (() => {
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.36), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false }));
+  m.renderOrder = 150; m.visible = false; scene.add(m);
+  const ag = new THREE.BufferGeometry(); ag.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.13, -0.075, 0, 0.05, 0.075, 0, 0.05, -0.028, 0, 0.03, 0.028, 0, 0.03, -0.028, 0, 0.14, 0.028, 0, 0.14, -0.028, 0, 0.03, 0.028, 0, 0.14], 3));
+  ag.setIndex([0, 1, 2, 3, 5, 6, 3, 6, 4]);
+  const arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }));
+  arrow.renderOrder = 150; arrow.visible = false; scene.add(arrow);
+  let last = "";
+  function draw(title, lines) { const k = title + lines.join("|"); if (k === last) return; last = k; const g = c.getContext("2d");
+    g.clearRect(0, 0, 1024, 512); g.fillStyle = "rgba(10,14,20,0.9)"; g.beginPath(); g.roundRect(0, 0, 1024, 512, 26); g.fill();
+    g.strokeStyle = "#ffd24a"; g.lineWidth = 5; g.beginPath(); g.roundRect(3, 3, 1018, 506, 24); g.stroke();
+    g.fillStyle = "#ffd24a"; g.font = "600 48px Georgia, serif"; g.fillText(title, 40, 82);
+    g.fillStyle = "#e8eef6"; g.font = "34px -apple-system, Helvetica"; let y = 150; for (const L of lines) y = wrapText(g, L, 40, y, 944, 46) + 12;
+    t.needsUpdate = true; }
+  return { m, arrow, draw };
+})();
+// put it where you are looking, and point the arrow at the lock
+function guideStep(headPos, headQ) {
+  const inRoom = MRS.on && MRS.mode === "inside" && !LOCK.turning;
+  GUIDE.m.visible = inRoom; GUIDE.arrow.visible = inRoom && LOCK.built;
+  if (!inRoom) return;
+  const f = V3(0, 0, -1).applyQuaternion(headQ).setY(0); if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
+  GUIDE.m.position.copy(headPos).addScaledVector(f, 1.15).setY(headPos.y - 0.12);
+  GUIDE.m.lookAt(headPos); 
+  GUIDE.draw("This room is the base", [
+    "You are standing on skin, ten thousand times life size: a micrometre is a centimetre. Your room is the base's module.",
+    "Walk into the light lock \u2014 the drum by the wall, arrow below. It turns, and you come out in the base: a hall, a walkway, and the shaft down to where a melanoma is growing from one cell.",
+  ]);
+  if (LOCK.built) { const d = LOCK.C.clone().setY(0).sub(V3(headPos.x, 0, headPos.z)); const dist = d.length() || 1; d.divideScalar(dist);
+    GUIDE.arrow.position.copy(GUIDE.m.position).addScaledVector(f, 0.02).setY(GUIDE.m.position.y - 0.26);
+    GUIDE.arrow.rotation.set(0, Math.atan2(d.x, d.z), 0); }
 }
 function lockEnter() { if (LOCK.turning) return; LOCK.turning = true; LOCK.turn = 0; LOCK.flipped = false; say("The light lock turns...", 3); }
 const inLock = p => LOCK.built && Math.hypot(p.x - LOCK.C.x, p.z - LOCK.C.z) < LOCK.R - 0.12;
@@ -54249,7 +54285,8 @@ function frameBody() {
       // stand in it for a moment and it turns; whichever way you were, you come out into the other world
       if (!LOCK.turning) { LOCK.inT = inside && LOCK.leftOnce !== false ? (LOCK.inT || 0) + dt : 0; if (!inside) LOCK.leftOnce = true;
         if (LOCK.inT > 0.7) { LOCK.inT = 0; LOCK.leftOnce = false; lockEnter(); } }
-      setPortal(MRS.mode === "inside"); });
+      setPortal(MRS.mode === "inside");
+      guideStep(camera.getWorldPosition(V3()), camera.getWorldQuaternion(new THREE.Quaternion())); });
   } else if (PORTAL.on) setPortal(false);
   step("the cab", () => CAB.step(dt));
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
