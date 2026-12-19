@@ -53970,13 +53970,26 @@ function collectPlanes(frame, ref) {
 // fit the room out and stand the lock; returns true if it had enough to work with
 function mrFit(P) {
   for (const c of [...MRFIT.children]) { MRFIT.remove(c); c.traverse(o => o.geometry?.dispose()); }
-  const wallsA = P.filter(p => /wall/i.test(p.label) && !/art/i.test(p.label)), ctr = V3();
+  // Space Setup reports every room in the house. Only the one you are standing in is yours: find the floor you are on, and from then on
+  // ignore every wall, window, door and piece of furniture that is not in it. Without this the lock could be stood against a wall of the
+  // next room, which from where you stand is on the far side of your own wall and cannot be walked into.
+  const head = camera.getWorldPosition(V3()), hx = head.x, hz = head.z;
+  const floorPolys = P.filter(p => /floor/i.test(p.label)).map(p => p.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(p.matrix).setY(0)));
+  const MYFLOOR = floorPolys.find(pts => inPoly(V3(hx, 0, hz), pts)) || null;
+  // how far a point lies outside a polygon (0 if inside): used to keep only the planes that belong to your floor
+  const outBy = (q, pts) => { if (inPoly(q, pts)) return 0; let best = 1e9;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[j], b = pts[i], ab = b.clone().sub(a), L = ab.lengthSq() || 1;
+      const t = clampN(q.clone().sub(a).dot(ab) / L, 0, 1); best = Math.min(best, q.distanceTo(a.clone().addScaledVector(ab, t))); } return best; };
+  const mine = p => { if (!MYFLOOR) return true; const c = V3(0, 0, 0).applyMatrix4(p.matrix).setY(0); return outBy(c, MYFLOOR) < 0.6; };
+  const wallsA = P.filter(p => /wall/i.test(p.label) && !/art/i.test(p.label) && mine(p)), ctr = V3();
   let walls = [];
   if (wallsA.length) { wallsA.forEach(p => ctr.add(V3(0, 0, 0).applyMatrix4(p.matrix))); ctr.multiplyScalar(1 / wallsA.length); walls = wallsA.map(p => mrPlane(p, ctr)); }
-  else { const fl = P.find(p => /floor/i.test(p.label)); if (fl) { const pts = fl.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(fl.matrix)); pts.forEach(q => ctr.add(q)); ctr.multiplyScalar(1 / pts.length); } }
-  const wins = P.filter(p => /window/i.test(p.label)).map(p => mrPlane(p, ctr));
-  const furn = P.filter(p => /table|desk|couch|sofa|bed|storage|cabinet|shelf|screen|lamp|plant/i.test(p.label)).map(p => p.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(p.matrix).setY(0)));
-  const door = P.find(p => /door/i.test(p.label)), dp = door ? mrPlane(door, ctr).pos.clone().setY(0) : null;
+  else if (MYFLOOR) { MYFLOOR.forEach(q => ctr.add(q)); ctr.multiplyScalar(1 / MYFLOOR.length); }
+  const wins = P.filter(p => /window/i.test(p.label) && mine(p)).map(p => mrPlane(p, ctr));
+  const furn = P.filter(p => /table|desk|couch|sofa|bed|storage|cabinet|shelf|screen|lamp|plant/i.test(p.label) && mine(p)).map(p => p.polygon.map(q => V3(q.x, 0, q.z).applyMatrix4(p.matrix).setY(0)));
+  const door = P.find(p => /door/i.test(p.label) && mine(p)), dp = door ? mrPlane(door, ctr).pos.clone().setY(0) : null;
+  // and wherever it ends up, it must stand on your floor: a lock you cannot walk into is no use
+  const onMyFloor = C => !MYFLOOR || inPoly(C.clone().setY(0), MYFLOOR);
   const hitsFurn = (C, t, n, hw, hd) => furn.some(pts => { for (let a = -1; a <= 1; a += 0.25) for (let b = -1; b <= 1; b += 0.25) if (inPoly(C.clone().addScaledVector(t, a * hw).addScaledVector(n, b * hd), pts)) return true;
     return pts.some(q => { const d = q.clone().sub(C); return Math.abs(d.dot(t)) < hw && Math.abs(d.dot(n)) < hd; }); });
   // your real windows become openings onto the skin, framed in steel
@@ -54027,6 +54040,7 @@ function mrFit(P) {
   for (const w of order) { if (w.W < BW + 0.2) continue;
     for (let k = 0; k <= 20 && !B; k++) { const u = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.2; if (Math.abs(u) > w.W / 2 - BW / 2 - 0.1) continue;
       const C = w.pos.clone().setY(0).addScaledVector(w.t, u).addScaledVector(w.n, BD / 2 + 0.01);
+      if (!onMyFloor(C)) continue;
       if (hitsFurn(C, w.t, w.n, BW / 2 + 0.25, BD / 2 + 0.4)) continue;
       if (dp && dp.distanceTo(C) < 1.4) continue;
       if (wins.some(q => { for (let a = -0.5; a <= 0.5; a += 0.1) for (const d of [0.2, 0.6]) { const r = q.pos.clone().setY(0).addScaledVector(q.t, a * q.W).addScaledVector(q.n, d).sub(C);
@@ -54036,14 +54050,14 @@ function mrFit(P) {
   if (!B && walls.length) { let best = 1e9; const c0 = ctr.clone().setY(0);
     for (let gx = -4; gx <= 4; gx += 0.2) for (let gz = -4; gz <= 4; gz += 0.2) { const C = c0.clone().add(V3(gx, 0, gz));
       let near = null, nd = 1e9; for (const w of walls) { const d = C.clone().sub(w.pos.clone().setY(0)).dot(w.n); if (d < nd) { nd = d; near = w; } }
-      if (!near || nd < BD / 2 + 0.1 || nd > best) continue;
+      if (!near || nd < BD / 2 + 0.1 || nd > best || !onMyFloor(C)) continue;
       if (hitsFurn(C, near.t, near.n, BW / 2 + 0.25, BD / 2 + 0.25) || (dp && dp.distanceTo(C) < 1.4)) continue;
       best = nd; B = { C, n: near.n.clone(), t: near.t.clone() }; } }
   // if it is standing free, slide it back toward its wall as far as your furniture and door allow, so it stands flush
   if (B) { for (let sl = 0.05; sl < 1.6; sl += 0.05) { const C2 = B.C.clone().addScaledVector(B.n, -sl);
       let near = 1e9; for (const w of walls) near = Math.min(near, C2.clone().sub(w.pos.clone().setY(0)).dot(w.n));
       if (near < BD / 2 + 0.02) break;
-      if (hitsFurn(C2, B.t, B.n, BW / 2 + 0.25, BD / 2 + 0.25) || (dp && dp.distanceTo(C2) < 1.3)) break; B.C = C2; } }
+      if (!onMyFloor(C2) || hitsFurn(C2, B.t, B.n, BW / 2 + 0.25, BD / 2 + 0.25) || (dp && dp.distanceTo(C2) < 1.3)) break; B.C = C2; } }
   if (!B) return false;
   // how much of your floor is left between the lock's shell and your wall: the collar closes it, so the lock reads as a door through the wall
   { let nd = 1e9; for (const w of walls) nd = Math.min(nd, B.C.clone().sub(w.pos.clone().setY(0)).dot(w.n)); LOCK.gap = clampN(nd - LOCK.RO, 0, 0.8); }
