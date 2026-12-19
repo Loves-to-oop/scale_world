@@ -53220,19 +53220,19 @@ const SITE = (() => {
   // a click: the same events a mouse makes, on what is under the point; the strip under the card says what was clicked
   S.click = function (u, v) {
     const d = fr.contentDocument; if (!d) return; const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (!el) { S.lastClick = "nothing there"; return; }
-    const a = el.closest("a"), label = (a ? a.textContent : el.textContent || el.getAttribute("aria-label") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+    const a = el.closest("a"), box = el.closest("a, button, g") || el, label = (box.textContent || el.getAttribute("aria-label") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
     S.lastClick = (a ? "link: " : "") + (label || el.tagName.toLowerCase());
     for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) fire(el, t, p); S.kick();
   };
   let hoverEl = null;
-  S.hover = function (u, v) { const d = fr.contentDocument; if (!d) return; S.kick(0.5); const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (el !== hoverEl) { if (hoverEl) { fire(hoverEl, "mouseout", p); fire(hoverEl, "pointerleave", p); fire(hoverEl, "mouseleave", p); } if (el) { fire(el, "pointerover", p); fire(el, "mouseover", p); fire(el, "mouseenter", p); } hoverEl = el; } if (el) { fire(el, "pointermove", p); fire(el, "mousemove", p); } };
+  S.hover = function (u, v) { const d = fr.contentDocument; if (!d) return; S.kick(0, false); const p = at(u, v), el = d.elementFromPoint(p.x, p.y); if (el !== hoverEl) { if (hoverEl) { fire(hoverEl, "mouseout", p); fire(hoverEl, "pointerleave", p); fire(hoverEl, "mouseleave", p); } if (el) { fire(el, "pointerover", p); fire(el, "mouseover", p); fire(el, "mouseenter", p); } hoverEl = el; } if (el) { fire(el, "pointermove", p); fire(el, "mousemove", p); } };
   S.scroll = function (u, v, dy) { S.kick(0.6); const d = fr.contentDocument; if (!d) return; const p = at(u, v); let el = d.elementFromPoint(p.x, p.y);
     while (el && el !== d.documentElement) { const cs = fr.contentWindow.getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2) break; el = el.parentElement; }
     (el && el !== d.documentElement ? el : d.scrollingElement).scrollBy(0, dy); S.dirty = true; };
   S.key = function (key) { const d = fr.contentDocument; if (!d) return; S.kick(); for (const t of ["keydown", "keyup"]) d.dispatchEvent(new fr.contentWindow.KeyboardEvent(t, { key, code: key, bubbles: true, cancelable: true })); S.dirty = true; };
   S.back = () => { try { fr.contentWindow.history.back(); } catch (e) { } };
   S.pumpUntil = 0; S.always = false;
-  S.kick = (sec = 1.4) => { S.pumpUntil = Math.max(S.pumpUntil, performance.now() + sec * 1000); S.dirty = true; };
+  S.kick = (sec = 1.4, pump = true) => { if (pump) S.pumpUntil = Math.max(S.pumpUntil, performance.now() + sec * 1000); S.dirty = true; };
   S.step = function () {
     const now = performance.now(), w = fr.contentWindow;
     if ((S.always || now < S.pumpUntil) && w && w.__xrPump) { try { w.__xrPump(now); } catch (e) { } }
@@ -53992,7 +53992,7 @@ if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => {
 // is the scene is left transparent, a window onto it, so the spiral and your beam still pass in front of it. If the headset cannot, the card stays a
 // texture in the scene as before.
 const CARDL = (() => {
-  const L = { on: false, quad: null, binding: null, err: "", want: true, uploads: 0, lastUp: 0, session: null };
+  const L = { on: false, quad: null, binding: null, err: "", want: false, uploads: 0, lastUp: 0, session: null };
   const hole = new THREE.MeshBasicMaterial({ color: 0x000000, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
   let texMat = null;
   L.start = function (session) {
