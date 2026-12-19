@@ -53316,6 +53316,11 @@ function simStep(S) { const dm = Math.min(S, 0.2), n = Math.max(1, Math.ceil(dm 
     if (S > 0.2 && (K.mode === "run" || K.mode === "swim") && K.v * S > 1.5 && rnd() < Math.min(1, K.v * S / 15)) { a.p.copy(randomPoint(Math.min(sizeOf(a.k) / 2, 0.6) + 0.05, 0.15, null, !!K.roam)); a.d.set(gauss(), gauss() * 0.4, gauss()).normalize(); }
     a.age += S; if (a.age >= a.T) divide(a); } hiddenGrow(S); CLOCK.t += S; }
 const count = k => POP[k].drawn + Math.floor(POP[k].hidden);
+// the pencil is cut off at your ceiling in its own shaders (the ceiling's height a uniform), not by the renderer's clipping planes, which failed now and
+// then in proteins.html
+const PENCILCEIL = { value: 3.05 };
+function ceilCut(mat) { const prev = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uCeilY = PENCILCEIL; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vCeilY;").replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\nvCeilY = (modelMatrix * instanceMatrix * vec4(position, 1.0)).y;\n#else\nvCeilY = (modelMatrix * vec4(position, 1.0)).y;\n#endif");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uCeilY;\nvarying float vCeilY;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vCeilY > uCeilY) discard;"); }; }
 // ---------- the scale: the tip of a sharpened pencil coming down through your ceiling. A fresh point has a radius of about 30-50 µm, so here it is a
 // rounded end about 70 cm across, hanging 1.3 m above the floor; the lead (graphite) is sharpened to a cone of about 12° half-angle, so where it meets
 // your ceiling it is about 1.5 m across. The graphite core is 2 mm thick (20 m here) and its sharpened cone about 5 mm long (47 m), so only lead comes
@@ -53328,21 +53333,21 @@ const CEILCLIP = new THREE.Plane(V3(0, -1, 0), 3.05);
   const geo = new THREE.LatheGeometry(prof, 72); geo.translate(0, -PENCIL.y0, 0);
   // the graphite surface: overlapping flakes (a 3-D cell pattern in the lead's own coordinates, each cell a flake with its own tilt and shine) and a
   // matte clay binder between them; nothing repeats
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7a7e84, metalness: 0.1, roughness: 0.32, clippingPlanes: [CEILCLIP] });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7a7e84, metalness: 0.1, roughness: 0.32 });
   mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\nvec3 h33(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}\nvec4 cell(vec3 x){vec3 i=floor(x),f=fract(x);float d1=8.0,d2=8.0;vec3 id=vec3(0);for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(a,b,c),o=h33(i+g),r=g+o-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=i+g;}else if(d<d2)d2=d;}return vec4(h33(id),sqrt(d2)-sqrt(d1));}")
       .replace("#include <color_fragment>", "#include <color_fragment>\nvec4 C = cell(vOP * 22.0); vec4 C2 = cell(vOP * 70.0); float edge = smoothstep(0.0, 0.08, C.w); float clay = step(0.86, C.x); diffuseColor.rgb = mix(vec3(0.62, 0.6, 0.56), diffuseColor.rgb * (0.75 + 0.5 * C.y) * (0.85 + 0.3 * C2.z), 1.0 - clay); diffuseColor.rgb *= 0.7 + 0.3 * edge;")
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.85, 0.18 + 0.3 * C.z, 1.0 - clay);")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.0, 0.12 + 0.12 * C.y, 1.0 - clay);")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + (C.xyz - 0.5) * 0.55 * (1.0 - clay) + (C2.xyz - 0.5) * 0.25);"); };
-  mat.customProgramCacheKey = () => "graphite"; const m = new THREE.Mesh(geo, mat); PENCIL.g.add(m); PENCIL.mesh = m;
+  ceilCut(mat); mat.customProgramCacheKey = () => "graphite"; const m = new THREE.Mesh(geo, mat); PENCIL.g.add(m); PENCIL.mesh = m;
   // loose flakes standing a little proud of the surface (1-10 cm), so the lead reads as layered flakes up close
-  const N = IS_HEADSET ? 260 : 600, fl = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.08, 6), new THREE.MeshStandardMaterial({ color: 0x8a8e94, metalness: 0.15, roughness: 0.2, clippingPlanes: [CEILCLIP] }), N); const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V3();
+  const N = IS_HEADSET ? 260 : 600, fl = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.08, 6), new THREE.MeshStandardMaterial({ color: 0x8a8e94, metalness: 0.15, roughness: 0.2 }), N); const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V3();
   for (let i = 0; i < N; i++) { const y = PENCIL.y0 - PENCIL.rt * 0.9 + rnd() * 2.2, a = rnd() * 6.2832, R = PENCIL.radiusAt(y), n = V3(Math.cos(a), y < PENCIL.y0 ? -0.6 : PENCIL.tan, Math.sin(a)).normalize(); if (R < 0.05) continue; q.setFromUnitVectors(V3(0, 1, 0), n.clone().add(V3(gauss(), gauss(), gauss()).multiplyScalar(0.25)).normalize()); const r = 0.01 + 0.05 * rnd() ** 2; M4.compose(V3(Math.cos(a) * R, y - PENCIL.y0, Math.sin(a) * R).addScaledVector(n, 0.004), q, s.set(r, r * 1.5, r)); fl.setMatrixAt(i, M4); }
-  PENCIL.g.add(fl); PENCIL.flakes = fl;
+  ceilCut(fl.material); PENCIL.g.add(fl); PENCIL.flakes = fl;
   // a dark rim where it comes through the ceiling
   const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); PENCIL.g.add(ring); PENCIL.ring = ring; }
-function placePencil(x, z, H) { PENCIL.x = x; PENCIL.z = z; CEILCLIP.constant = H; PENCIL.g.position.set(x, PENCIL.y0, z); const r = PENCIL.radiusAt(H); PENCIL.ring.scale.setScalar(r); PENCIL.ring.position.y = H - PENCIL.y0 - 0.004; }
+function placePencil(x, z, H) { PENCIL.x = x; PENCIL.z = z; CEILCLIP.constant = H; PENCILCEIL.value = H; PENCIL.g.position.set(x, PENCIL.y0, z); const r = PENCIL.radiusAt(H); PENCIL.ring.scale.setScalar(r); PENCIL.ring.position.y = H - PENCIL.y0 - 0.004; }
 const PENCIL_CARD = { name: "Pencil lead (graphite)", what: "the tip of a sharpened pencil, for scale", size: [70, 70], moves: "the rest of the pencil goes up through your ceiling: about 47 m more of graphite cone, then the wood, 1.75 km up in all", repro: "a fresh point is about 30-50 µm in radius (70 cm across here); the lead is flakes of graphite, 1-10 µm (1-10 cm), pressed with clay" };
 // ---------- drawing each frame: where each cell is and which way it faces, its flagella turning, cilia beating in waves, a Vorticella's stalk snapping
 // into a coil, and a cell part way through dividing (a rod lengthening and pinching in, a yeast's bud swelling) ----------
