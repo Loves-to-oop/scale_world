@@ -596,7 +596,7 @@ function drawUI(dt) { if ((uiT -= dt) > 0) return; uiT = 0.5; if (!renderer.xr.i
 // pointing: the card's buttons, or any block on a wall or part of the model, which brings its step to the card
 const RC = new THREE.Raycaster();
 function pickRay(o, d) {
-  RC.set(o, d);
+  RC.set(o, d); RC.camera = camera;
   const hits = RC.intersectObjects([CARD3.mesh, STAGE.g, ...BANNERS.map(B => B.g)], true).filter(h => h.object.visible && (h.object.userData.card || h.object.userData.pick) && !(h.object.isSprite));
   const h = hits[0]; if (!h) return false;
   if (h.object.userData.card) { if (h.uv && h.face && h.face.materialIndex === 4) { if (!CARD3.hitUV(h.uv)) CARD3.show(CARD3.i + 1); } return true; }
@@ -649,7 +649,7 @@ const CTRL = [0, 1].map(i => {
 function beams() {
   for (const c of CTRL) {
     if (!c.visible) { c.userData.dot.visible = false; continue; }
-    const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); RC.set(o, d);
+    const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); RC.set(o, d); RC.camera = camera;
     const h = RC.intersectObjects([CARD3.mesh, STAGE.g, ...BANNERS.map(B => B.g)], true).find(h => h.object.visible && !h.object.isSprite && !h.object.isLine);
     const L = h ? h.distance : 3; c.userData.beam.scale.set(1, L, 1); c.userData.dot.visible = !!h; if (h) c.userData.dot.position.copy(h.point);
   }
@@ -664,7 +664,9 @@ const VRB = document.getElementById("vr"), ARB = document.createElement("button"
 if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { ARB.textContent = "Mixed reality: in your room"; ARB.style.display = "block"; ARB.onclick = () => enterXR("immersive-ar"); } }).catch(() => {}); navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {}); }
 // ---------- each frame ----------
 const clock = new THREE.Clock(); let frame = 0;
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop(() => { try { frameBody(); } catch (e) { if (!FRAME_ERR) { FRAME_ERR = e; console.error(e); say("error: " + e.message, 30); } } if (started || renderer.xr.isPresenting) renderer.render(scene, camera); });
+let FRAME_ERR = null;
+function frameBody() {
   const dt = Math.min(clock.getDelta(), 0.1), t = performance.now() / 1000; frame++; const vr = renderer.xr.isPresenting;
   if (vr) {
     const headUp = camera.getWorldPosition(V3()).y > 0.5;
@@ -694,6 +696,5 @@ renderer.setAnimationLoop(() => {
   if (showAll) { STAGE.update(t); flowsStep(t); blocksStep(t); }
   drawUI(dt);
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) MSG.style.display = "none"; }
-  if (!started && !vr) { renderer.setClearColor(0x0b0e14, 1); renderer.clear(); return; }
-  renderer.render(scene, camera);
-});
+  if (!started && !vr) { renderer.setClearColor(0x0b0e14, 1); renderer.clear(); }
+}
