@@ -53512,7 +53512,7 @@ function addSutures() {
 // stays in view): through them, the skin outside. Sent down, the room becomes a glass capsule (walls and floor glass, in an aluminium frame) and
 // sinks through the skin, the surface rising past the glass; it stops where you choose: the junction of epidermis and dermis, where melanoma begins;
 // the dermis with its vessels; deeper. Coming back up, the shutters close over the glass and your room is your room again.
-const BELL = { g: new THREE.Group(), shut: 0, shutT: 0, target: 0, speed: 0.7, windows: [], frames: null, glass: null, back: null, stops: [] };
+const BELL = { g: new THREE.Group(), open: true, shut: 0, shutT: 0, target: 0, speed: 0.7, windows: [], frames: null, glass: null, back: null, stops: [] };
 scene.add(BELL.g);
 BELL.stops = [["the surface (your room)", 0], ["just under the epidermis: where melanoma starts, above you", 3.25], ["the dermis: blood and lymph vessels", 7.6], ["deep dermis (2 mm down)", 19.0]];
 const PORTALM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
@@ -53557,7 +53557,7 @@ function bellStep(dt) {
     const lo = glassMode ? 0 : SILL, hi = W.H - 0.05, open = lo + (hi - lo) * BELL.shut;
     W.win.visible = BELL.shut > 0.001; W.win.scale.y = Math.max(0.001, open - lo); W.win.position.y = (lo + open) / 2;
     W.glass.visible = W.win.visible; W.glass.scale.y = W.win.scale.y; W.glass.position.y = W.win.position.y;
-    W.shut.visible = BELL.shut > 0.001 && BELL.shut < 0.999; W.shut.scale.y = Math.max(0.001, hi - open); W.shut.position.y = (open + hi) / 2;
+    W.shut.visible = BELL.shut < 0.999; W.shut.scale.y = Math.max(0.001, hi - open); W.shut.position.y = (open + hi) / 2;
   }
   BELL.floorPortal.visible = glassMode; BELL.floorGlass.visible = glassMode; BELL.ceilPortal.visible = glassMode;
   // once below the surface, the outside is everywhere (a haze round it hides your room); at the surface, only through the windows
@@ -53739,12 +53739,25 @@ function panelHit(o, d) { const hit = new THREE.Raycaster(o, d).intersectObject(
 async function enterXR(mode) { const s = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "plane-detection"] }); renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); begin(); camera.position.set(0, 0, 0);
   MRS.on = mode === "immersive-ar"; MRS.placed = false; MRS.fitted = false; MRS.t0 = performance.now(); MRS.bounded = null; if (MRS.on) s.requestReferenceSpace("bounded-floor").then(b => { MRS.bounded = b; }).catch(() => {});
   LAB.visible = !MRS.on; scene.background = MRS.on ? null : BG; PANEL.m.visible = true; CARD.style.display = "none";
+  setBoxRoom(0, 0, 4, 4); ROOM.H = 3.05; populate(); placePanel();
   s.addEventListener("end", () => { MRS.on = false; LAB.visible = true; scene.background = BG; PANEL.m.visible = false; camera.position.set(0, 1.6, 2.6); setBoxRoom(0, 0, 4, 4); ROOM.H = 3.05; ROOM.src = "the default 4 m room"; populate(); }); }
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:70px;z-index:6;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#2a5a8a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { ARB.textContent = "Mixed reality: in your room"; ARB.style.display = "block"; ARB.onclick = () => enterXR("immersive-ar"); } }).catch(() => {}); navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {}); }
 // ---------- each frame ----------
 const clock = new THREE.Clock(); let frame = 0;
-renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); frame++; const vr = renderer.xr.isPresenting;
+const FAIL = { err: "", shown: false, mesh: null };
+function failSay(e, where) {
+  const msg = `${where}: ${e && e.message ? e.message : e}`; if (FAIL.err === msg) return; FAIL.err = msg; console.error(where, e);
+  // switched to the plainest setting that can still show something: the outside drawn without the window mask, the drone off
+  try { setSeeAll(true); DRONE.off = true; } catch (e2) { }
+  if (!FAIL.mesh) { const c = document.createElement("canvas"); c.width = 1024; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    FAIL.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false })); FAIL.mesh.position.set(0, -0.12, -0.8); FAIL.mesh.renderOrder = 200; camera.add(FAIL.mesh); scene.add(camera); FAIL.c = c; FAIL.t = t; }
+  const g = FAIL.c.getContext("2d"); g.clearRect(0, 0, 1024, 256); g.fillStyle = "rgba(60,10,12,0.92)"; g.fillRect(0, 0, 1024, 256); g.strokeStyle = "#ff9a8a"; g.lineWidth = 4; g.strokeRect(2, 2, 1020, 252);
+  g.fillStyle = "#ffd8d0"; g.font = "600 30px -apple-system, Helvetica"; g.fillText("something broke; tell me this line:", 24, 54); g.font = "26px Menlo, monospace"; wrapText(g, msg, 24, 104, 976, 34); FAIL.t.needsUpdate = true;
+  say("error: " + msg, 60);
+}
+renderer.setAnimationLoop(() => { try { frameBody(); } catch (e) { failSay(e, "the frame"); } try { renderer.render(scene, camera); } catch (e) { } });
+function frameBody() { const dt = Math.min(clock.getDelta(), 0.1); frame++; const vr = renderer.xr.isPresenting;
   if (vr) { const headUp = camera.getWorldPosition(V3()).y > 0.5;
     // in mixed reality: keep checking for your room's data (it can come a few seconds late); after 4 s without it, a 4 m room round you
     if (MRS.on && headUp && !MRS.fitted && (MRS.tryNow || frame % 36 === 0)) { MRS.tryNow = false; tryFit(); }
@@ -53760,9 +53773,13 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1); fr
     ME.x += (f.x * mv + r.x * st) * dt * 1.2 + f.x * WHEEL.v; ME.z += (f.z * mv + r.z * st) * dt * 1.2 + f.z * WHEEL.v; WHEEL.v = 0;
     for (const w of ROOM.walls) { const d = (ME.x - w.a[0]) * w.n[0] + (ME.z - w.a[1]) * w.n[1]; if (d < 0.3) { ME.x += w.n[0] * (0.3 - d); ME.z += w.n[1] * (0.3 - d); } }
     camera.position.set(ME.x, 1.6, ME.z); camera.rotation.set(orbit.pitch, orbit.yaw, 0, "YXZ"); }
-  if (started) { if (CLOCK.on) tumorStep(dt * daysPerSec()); surgeryStep(dt); } bellStep(dt); tissueStep(performance.now() / 1000); tumorDraw(); if (started) droneStep(); updateLabels(); drawUI(dt);
+  // each piece on its own: one that fails must not stop the rest being drawn
+  const step = (name, fn) => { try { fn(); } catch (e) { failSay(e, name); } };
+  if (started) step("the melanoma", () => { if (CLOCK.on) tumorStep(dt * daysPerSec()); surgeryStep(dt); });
+  step("the station", () => bellStep(dt)); step("the tissue", () => tissueStep(performance.now() / 1000)); step("drawing the cells", tumorDraw);
+  if (started && !DRONE.off) { try { droneStep(); } catch (e) { DRONE.off = true; DRONE.plane.visible = false; DRONE.cap.m.visible = false; failSay(e, "the drone (switched off)"); } }
+  step("the labels", updateLabels); step("the readout", () => drawUI(dt));
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) MSG.style.display = "none"; }
-  if (!started && !renderer.xr.isPresenting) { renderer.setClearColor(0x0b0d10, 1); renderer.clear(); return; }
-  renderer.render(scene, camera); });
+  if (!started && !renderer.xr.isPresenting) { renderer.setClearColor(0x0b0d10, 1); renderer.clear(); } }
 
 </script></body></html>
