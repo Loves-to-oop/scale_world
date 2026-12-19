@@ -53351,17 +53351,20 @@ function setPortal(on) {
 // one opens, and you step out into the hall. It is the only way between your room and the base: the sticks do nothing while you are in your room.
 const LOCK = { g: new THREE.Group(), R: 0.85, H: 2.2, inOpen: 1, outOpen: 0, state: "in", t: 0, C: V3(), n: V3(1, 0, 0), t2: V3(0, 0, 1), built: false, portal: null };
 scene.add(LOCK.g);
+// the airlock stands in your room, not out in the world, so it gets its own copies of the materials: masking the world outside must never
+// hide the airlock itself (that left only its ceiling lamp and its sign showing)
+const LKM = { paint: PAINT.clone(), steel: STEEL.clone(), yell: YELL.clone() };
 function buildLock(C, n, t2) {
   LOCK.g.clear(); LOCK.C.copy(C); LOCK.n.copy(n); LOCK.t2.copy(t2); LOCK.built = true;
   const R = LOCK.R, H = LOCK.H, at = (u, v, y) => C.clone().addScaledVector(t2, u).addScaledVector(n, v).setY(y), rt = Math.atan2(t2.x, t2.z);
   // the drum: panels all round but the two doorways (one facing into your room, one facing the wall, into the base)
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 28, 1, true, 0.55, 5.18), PAINT); drum.position.copy(C).setY(H / 2); drum.rotation.y = rt; LOCK.g.add(drum);
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.09, 28), STEEL); roof.position.copy(C).setY(H); LOCK.g.add(roof);
-  const sill = new THREE.Mesh(new THREE.TorusGeometry(R, 0.05, 6, 28).rotateX(Math.PI / 2), STEEL); sill.position.copy(C).setY(0.03); LOCK.g.add(sill);
-  for (const s2 of [-1, 1]) { const p = at(s2 * 0.62, 0, H / 2); const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, H, 0.12), YELL); post.position.copy(p); post.rotation.y = rt; LOCK.g.add(post); }
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 28, 1, true, 0.55, 5.18), LKM.paint); drum.position.copy(C).setY(H / 2); drum.rotation.y = rt; LOCK.g.add(drum);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.09, 28), LKM.steel); roof.position.copy(C).setY(H); LOCK.g.add(roof);
+  const sill = new THREE.Mesh(new THREE.TorusGeometry(R, 0.05, 6, 28).rotateX(Math.PI / 2), LKM.steel); sill.position.copy(C).setY(0.03); LOCK.g.add(sill);
+  for (const s2 of [-1, 1]) { const p = at(s2 * 0.62, 0, H / 2); const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, H, 0.12), LKM.yell); post.position.copy(p); post.rotation.y = rt; LOCK.g.add(post); }
   const lamp = new THREE.Mesh(new THREE.CircleGeometry(R - 0.12, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2f6ff })); lamp.position.copy(C).setY(H - 0.07); LOCK.g.add(lamp);
   // the doors
-  LOCK.doors = [-1, 1].map(s2 => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.62, H - 0.1, 0.06), STEEL); LOCK.g.add(d); return { m: d, s: s2 }; });
+  LOCK.doors = [-1, 1].map(s2 => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.62, H - 0.1, 0.06), LKM.steel); LOCK.g.add(d); return { m: d, s: s2 }; });
   // the sign over the inner door, and the state light
   const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#15181d"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#e8b818"; g.font = "600 30px -apple-system"; g.textAlign = "center"; g.fillText("AIRLOCK", 128, 42);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.16), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
