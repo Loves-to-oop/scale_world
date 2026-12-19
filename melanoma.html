@@ -53302,7 +53302,7 @@ const HUT = new THREE.Group(); BASE.g.add(HUT);
 const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, R: 1.5, stops: [], btns: [] };
 WORLD.add(CAB.g);
 CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts", -2.6], ["the papillary dermis", -6.0], ["the lymph vessel", -9.5], ["the deep dermis (2 mm down)", -20]];
-const GAP_A = 0, GAP_H = 0.62;   // the way on faces the walkway (+x)
+const GAP_A = 0, GAP_H = 0.33;   // the way on faces the walkway (+x)
 function cellTexPlate() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
   g.fillStyle = "#8e9094"; g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 128; y += 16) for (let x = (y / 16) % 2 * 8; x < 128; x += 16) { g.save(); g.translate(x, y); g.rotate(((x + y) / 16) % 2 ? 0.8 : -0.8); g.fillStyle = "#b4b6ba"; g.fillRect(-5, -1.5, 10, 3); g.fillStyle = "#5e6064"; g.fillRect(-5, 1.5, 10, 1); g.restore(); }
@@ -53322,9 +53322,13 @@ function cellTexPlate() { const c = document.createElement("canvas"); c.width = 
   for (let k = 0; k <= 11; k++) { const a = start + arc * k / 11; box(G, YELL, 0.04, 1.08, 0.04, Math.cos(a) * (R - 0.04), 0.54, Math.sin(a) * (R - 0.04)); }
   const kick = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.12, 64, 1, true, Math.PI / 2 - start - arc, arc), new THREE.MeshStandardMaterial({ color: 0xe8b818, roughness: 0.6, side: THREE.DoubleSide })); kick.position.y = 0.06; G.add(kick);
   // the safety bar across the way on, and the roof with its light
-  CAB.bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2 * (R - 0.04) * Math.sin(GAP_H), 8), new THREE.MeshStandardMaterial({ color: 0xe8d020, emissive: 0x302800 }));
-  CAB.bar.position.set(Math.cos(GAP_A) * (R - 0.04) * Math.cos(GAP_H), 0.98, Math.sin(GAP_A) * (R - 0.04) * Math.cos(GAP_H));
-  CAB.bar.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(-Math.sin(GAP_A), 0, Math.cos(GAP_A))); G.add(CAB.bar);
+  // the gate: a mesh panel on a hinge that swings shut across the way on whenever the hoist moves, so the platform is never open while it runs
+  CAB.gate = new THREE.Group(); G.add(CAB.gate);
+  { const wdt = 2 * (R - 0.04) * Math.sin(GAP_H), hng = V3(Math.cos(GAP_A - GAP_H) * (R - 0.04), 0, Math.sin(GAP_A - GAP_H) * (R - 0.04));
+    CAB.gate.position.copy(hng); const gm = new THREE.Group(); CAB.gate.add(gm); CAB.gateInner = gm;
+    for (const yy of [0.22, 0.6, 0.98]) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(wdt, 0.05, 0.04), YELL); b2.position.set(wdt / 2, yy, 0); gm.add(b2); }
+    for (let k = 0; k <= 5; k++) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.0, 0.03), YELL); b2.position.set(wdt * k / 5, 0.6, 0); gm.add(b2); }
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), STEEL); post.position.set(0, 0.55, 0); gm.add(post); }
   for (let k = 0; k < 4; k++) { const a = start + arc * (k + 0.5) / 4; box(G, STEEL, 0.05, 2.1, 0.05, Math.cos(a) * (R - 0.1), 1.05, Math.sin(a) * (R - 0.1)); }
   const roof = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.07, 48), STEEL); roof.position.y = 2.12; G.add(roof);
   const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4e2 })); lamp.position.y = 2.07; G.add(lamp);
@@ -53364,6 +53368,9 @@ CAB.hit = function (p) { // a point on the control box, in its own frame: which 
   const u = (p.x + 0.13) / 0.26, v = (0.195 - p.y) / 0.39; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
   const py = v * 384; for (const b of CAB.btns) if (py >= b.y0 && py <= b.y1) { b.act(); return true; } return false; };
 CAB.step = function (dt) {
+  const moving = Math.abs(CAB.goal - CAB.y) > 0.03;
+  CAB.gateT = clampN((CAB.gateT === undefined ? 1 : CAB.gateT) + (moving ? 1 : -1) * dt * 2.2, 0, 1);
+  if (CAB.gateInner) CAB.gateInner.rotation.y = -(1 - CAB.gateT) * 2.0 + (GAP_A - GAP_H) * 0 ;
   const d = CAB.goal - CAB.y, want = Math.sign(d) * Math.min(1.1, Math.abs(d) * 1.4 + 0.08);
   CAB.v += clampN(want - CAB.v, -1.6 * dt, 1.6 * dt); if (Math.abs(d) < 0.02) { CAB.v = 0; CAB.y = CAB.goal; } else CAB.y += CAB.v * dt;
   CAB.g.position.set(BORE.x, CAB.y, BORE.z); drawCabPanel();
@@ -53452,7 +53459,7 @@ const KERM = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
 const CORNM = new THREE.MeshStandardMaterial({ roughness: 0.82 });
 const MELM = new THREE.MeshStandardMaterial({ color: 0x6b4328, roughness: 0.52 });
 const BMM = new THREE.MeshStandardMaterial({ color: 0x9fd8c4, transparent: true, opacity: 0.45, roughness: 0.45, side: THREE.DoubleSide });
-const COLM = new THREE.MeshStandardMaterial({ color: 0xe6d6ba, roughness: 0.72 });
+const COLM = new THREE.MeshStandardMaterial({ color: 0xe3c3b0, roughness: 0.74 });
 const VESM = new THREE.MeshStandardMaterial({ color: 0xcf7a74, roughness: 0.45, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
 const LYMM = new THREE.MeshStandardMaterial({ color: 0xc4e4dc, roughness: 0.4, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
 const RBCM = new THREE.MeshStandardMaterial({ color: 0xc0271f, roughness: 0.45 });
@@ -53492,7 +53499,7 @@ function buildTissue() {
   MEL.forEach(([x, y, z], k) => { m4.compose(V3(x, y, z), q, V3(0.1, 0.11, 0.1)); bodyM.setMatrixAt(k, m4);
     const nd = 3 + Math.floor(rnd2(k, 3) * 3);
     for (let d = 0; d < nd; d++) { const a = rnd2(k, d * 7) * 6.2832, L = 0.3 + rnd2(k, d * 9) * 0.35, up = 0.5 + rnd2(k, d * 11) * 0.8; dend.push([V3(x, y, z), V3(Math.cos(a) * 0.6, up, Math.sin(a) * 0.6).normalize(), L]); } });
-  const dM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.022, 1, 8).translate(0, 0.5, 0), MELM, dend.length); dM.frustumCulled = false; dM.userData.kind = "melanocyte";
+  const dM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.004, 0.016, 1, 7).translate(0, 0.5, 0), MELM, dend.length); dM.frustumCulled = false; dM.userData.kind = "melanocyte";
   dend.forEach(([p, dir, L], k) => { q.setFromUnitVectors(V3(0, 1, 0), dir); m4.compose(p, q, V3(1, L, 1)); dM.setMatrixAt(k, m4); });
   q.identity(); TIS.g.add(bodyM, dM); TIS.mel = MEL;
   // ---- the basement membrane: a sheet following the ridges, round the bore
@@ -53501,21 +53508,42 @@ function buildTissue() {
     for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, BMM); m.userData.kind = "basement"; TIS.g.add(m); }
-  // ---- the dermis: collagen bundles, packed and woven, down the whole shaft
-  { const geos = [];
-    for (let k = 0; k < 600; k++) {
-      const a = rnd2(k, 31) * 6.2832, rr = BORE.r + 0.1 + rnd2(k, 32) * (TIS.outer - BORE.r - 0.1), x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr;
-      const y = -1.25 - Math.pow(rnd2(k, 33), 0.75) * (BORE.bottom * -1 - 1.5), th = y > -3 ? 0.02 + rnd2(k, 34) * 0.03 : 0.04 + rnd2(k, 34) * 0.1;
-      const th2 = a + Math.PI / 2 + (rnd2(k, 35) - 0.5), L = 1.2 + rnd2(k, 36) * 2.4, pts = [];
-      for (let s = 0; s <= 6; s++) { const t = (s / 6 - 0.5) * L; pts.push(V3(x + Math.cos(th2) * t, y + Math.sin(t * 2.1 + k) * 0.1, z + Math.sin(th2) * t + Math.cos(t * 1.6 + k) * 0.1)); }
-      geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, th, 5));
+  // ---- the dermis: collagen in dense woven sheets, not loose sticks. Real dermis is packed solid with bundles lying mostly parallel to the
+  // surface, layer crossing layer; the papillary dermis at the top is fine (fibres 1-5 µm: 1-5 cm here), the reticular below it coarser
+  // (bundles 4-14 µm: 4-14 cm), with elastic fibres 1 µm thick threaded through and ground substance filling every gap.
+  { const geos = [], el = [];
+    const sheets = 26;                                           // layer on layer, each lying at its own angle
+    for (let L = 0; L < sheets; L++) {
+      const y0 = -1.25 - Math.pow(L / sheets, 0.85) * (-BORE.bottom - 1.6), fine = y0 > -4;
+      const dir0 = L * 1.07 + rnd2(L, 7) * 0.5, n = fine ? 150 : 120;
+      for (let k = 0; k < n; k++) {
+        const a = rnd2(k, L * 13 + 1) * 6.2832, rr = BORE.r + 0.04 + rnd2(k, L * 17 + 3) * (TIS.outer - BORE.r - 0.08);
+        const x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, y = y0 + (rnd2(k, L * 19) - 0.5) * 0.3;
+        const th = fine ? 0.006 + rnd2(k, L * 23) * 0.018 : 0.022 + rnd2(k, L * 29) * 0.048;
+        const dir = dir0 + (rnd2(k, L * 31) - 0.5) * 0.7, Ln = 1.6 + rnd2(k, L * 37) * 2.6, pts = [];
+        for (let q = 0; q <= 7; q++) { const t = (q / 7 - 0.5) * Ln, wob = Math.sin(t * 2.6 + k) * (fine ? 0.05 : 0.09);
+          pts.push(V3(x + Math.cos(dir) * t, y + wob, z + Math.sin(dir) * t + Math.cos(t * 1.9 + k) * (fine ? 0.04 : 0.07))); }
+        geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 7, th, 4));
+      }
+      // elastic fibres: thin, dark, winding between the bundles
+      for (let k = 0; k < (fine ? 10 : 7); k++) { const a = rnd2(k, L * 41) * 6.2832, rr = BORE.r + 0.05 + rnd2(k, L * 43) * (TIS.outer - BORE.r - 0.1);
+        const x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, y = y0 + (rnd2(k, L * 47) - 0.5) * 0.3, dir = rnd2(k, L * 53) * 6.2832, pts = [];
+        for (let q = 0; q <= 9; q++) { const t = (q / 9 - 0.5) * 3.0; pts.push(V3(x + Math.cos(dir) * t + Math.sin(t * 3.4 + k) * 0.16, y + Math.cos(t * 4.1 + k) * 0.12, z + Math.sin(dir) * t + Math.cos(t * 3.1 + k) * 0.16)); }
+        el.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 9, 0.006, 4)); }
     }
-    const m = new THREE.Mesh(mergeGeos(geos), COLM); m.userData.kind = "collagen"; TIS.g.add(m); }
+    const m = new THREE.Mesh(mergeGeos(geos), COLM); m.userData.kind = "collagen"; TIS.g.add(m);
+    const e = new THREE.Mesh(mergeGeos(el), new THREE.MeshStandardMaterial({ color: 0xa08a6a, roughness: 0.6 })); e.userData.kind = "elastic"; TIS.g.add(e); }
   // ---- capillary loops rising into the ridges, with red cells in them
   TIS.caps = [];
-  for (let k = 0; k < 10; k++) { const a = rnd2(k, 41) * 6.2832, rr = BORE.r + 0.25 + rnd2(k, 42) * 1.2, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, top = ybm(x, z) - 0.2, w = 0.2;
-    const cu = new THREE.CatmullRomCurve3([V3(x - w, -4.2, z), V3(x - w * 0.6, top - 0.8, z), V3(x - w * 0.3, top, z), V3(x + w * 0.3, top, z), V3(x + w * 0.6, top - 0.8, z), V3(x + w, -4.2, z)]);
+  for (let k = 0; k < 26; k++) { const a = k / 26 * 6.2832 + rnd2(k, 44) * 0.2, rr = BORE.r + 0.12 + rnd2(k, 42) * 1.5, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, top = ybm(x, z) - 0.12, w = 0.17;
+    const rr2 = BORE.r + 0.9 + 0.25 * Math.sin(a * 3), bx = BORE.x + Math.cos(a) * rr2, bz = BORE.z + Math.sin(a) * rr2, by = -3.4 + 0.15 * Math.sin(a * 2);
+    const cu = new THREE.CatmullRomCurve3([V3(bx, by, bz), V3((bx + x) / 2 - w * 0.5, (by + top) / 2, (bz + z) / 2), V3(x - w * 0.3, top, z), V3(x + w * 0.3, top, z), V3((bx + x) / 2 + w * 0.5, (by + top) / 2, (bz + z) / 2), V3(bx + 0.14, by, bz)]);
     const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 36, 0.05, 7), VESM); m.userData.kind = "capillary"; TIS.g.add(m); TIS.caps.push(cu); }
+  // the plexus they rise from and return to: a vessel running round the shaft just under the papillae
+  { const pts = []; for (let k = 0; k <= 48; k++) { const a2 = k / 48 * 6.2832, rr = BORE.r + 0.9 + 0.25 * Math.sin(a2 * 3);
+      pts.push(V3(BORE.x + Math.cos(a2) * rr, -3.4 + 0.15 * Math.sin(a2 * 2), BORE.z + Math.sin(a2) * rr)); }
+    const cu = new THREE.CatmullRomCurve3(pts, true); TIS.plexus = cu;
+    const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 160, 0.11, 9), VESM); m.userData.kind = "capillary"; TIS.g.add(m); }
   const rbc = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.022, 12), RBCM, TIS.caps.length * 7); rbc.frustumCulled = false; rbc.userData.kind = "rbc"; TIS.g.add(rbc); TIS.rbc = rbc;
   // ---- the lymph vessel, running past the bore 1 mm down
   { const cu = new THREE.CatmullRomCurve3([V3(BORE.x - 26, LYMPH.y - 0.5, BORE.z + 3), V3(BORE.x - 6, LYMPH.y, BORE.z + 0.9), V3(BORE.x + 6, LYMPH.y + 0.2, BORE.z - 0.6), V3(BORE.x + 26, LYMPH.y - 0.4, BORE.z + 2)]);
@@ -53544,8 +53572,9 @@ function tissueStep(t) { if (!TIS.rbc) return; const m4 = new THREE.Matrix4(), q
 // be seen, the melanoma is shown as a whole: its spread in the pigment on the surface, its depth in the nodule.
 const TUM = { t: 0, cells: [], max: 4200, cap: 6.5, grid: new Map(), gs: 0.13, Rfar: 0, tInv: 520, invaded: false, depth: 0.95, allow: 0.95, alive: 1, alive0: 1, lymphIn: 0, carried: 0, stage: "", events: [], killed: 0, tcells: [], immuno: false, immunoT: 0, surgery: null, gone: false };
 const TUMC = { body: null, nuc: null, flash: null };
-const MELAM = wmat(new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, vertexColors: false }));
-{ const g = new THREE.SphereGeometry(1, 12, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.16 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); TUMC.geo = g; }
+const MELAM = wmat(new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, flatShading: false }));
+{ const g = new THREE.SphereGeometry(1, 12, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i));
+  const n = 1 + 0.2 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9) + 0.1 * Math.sin(v.y * 7.3 + v.z * 5.1); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); TUMC.geo = g; }
 TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);
 TUMC.nuc = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), wmat(new THREE.MeshStandardMaterial({ color: 0x4a2a6a, roughness: 0.5 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
 // the ultraviolet flash at the start, and a ring that marks cells as they divide
@@ -53576,7 +53605,7 @@ function allowed(x, y, z) {
   if (TUM.invaded && y < yb) { const A = TUM.allow, r = Math.hypot(x, z), dome = A * Math.sqrt(Math.max(0, 1 - (r / (1.4 + (A - 0.95) * 0.5)) ** 2)); return yb - y < dome + 0.05; }
   return false;
 }
-function newCell(x, y, z, gen, born) { const C = { x, y, z, gen, born, next: born + cycleDays(), res: rnd() < 0.03, pig: 0.5 + hash(Math.floor(x * 97), Math.floor(z * 89), gen) * 0.5, size: 0.075 + hash(Math.floor(z * 71), gen, 3) * 0.035, dead: false, dying: 0, inLymph: false, u: 0 }; gridAdd(C); TUM.cells.push(C); return C; }
+function newCell(x, y, z, gen, born) { const C = { x, y, z, gen, born, next: born + cycleDays(), res: rnd() < 0.03, pig: Math.pow(hash(Math.floor(x * 97), Math.floor(z * 89), gen), 0.7), size: 0.075 + hash(Math.floor(z * 71), gen, 3) * 0.035, dead: false, dying: 0, inLymph: false, u: 0 }; gridAdd(C); TUM.cells.push(C); return C; }
 // the time to a cell's next division: about a month on average in the skin, varying from cell to cell
 const cycleDays = () => 26 * Math.exp(gauss() * 0.45);
 function startTumor() {
@@ -53645,11 +53674,11 @@ function tumorDraw() {
     if (C.inLymph) { if (!TIS.lymph) continue; C.u = Math.min(1, C.u + 0.0016); const p = TIS.lymph.getPointAt(C.u); C.x = p.x; C.y = p.y + 0.05 * Math.sin(C.u * 40); C.z = p.z; if (C.u >= 1) { C.dead = true; C.dying = 9; TUM.carried++; } }
     const s = C.dead ? C.size * Math.max(0.05, 1 - C.dying / 1.5) : C.size, div = C.divT ? clampN((now - C.divT) / 500, 0, 1) : 1, sw = div < 1 ? 1 + 0.35 * Math.sin(div * Math.PI) : 1;
     if (inBoreXZ(C.x, C.z)) continue;
-    const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13) continue;
+    const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13 || (C.inLymph && dc > 6)) continue;
     m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
-    c.setRGB(0.42 - C.pig * 0.32, 0.27 - C.pig * 0.22, 0.2 - C.pig * 0.16); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
-    if (dc < 2.5) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.48, s * 0.48, s * 0.48)); TUMC.nuc.setMatrixAt(nn++, m4); }
-    n++; if (n >= TUM.max) break;
+    c.setRGB(0.50 - C.pig * 0.40, 0.36 - C.pig * 0.29, 0.30 - C.pig * 0.24); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
+    if (dc < 3.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.48, s * 0.48, s * 0.48)); TUMC.nuc.setMatrixAt(nn++, m4); }
+    n++; if (n >= 1500) break;
   }
   TUMC.body.count = n; TUMC.nuc.count = nn; TUMC.body.instanceMatrix.needsUpdate = TUMC.nuc.instanceMatrix.needsUpdate = true; if (TUMC.body.instanceColor) TUMC.body.instanceColor.needsUpdate = true;
   let k = 0; for (const T of TUM.tcells) { m4.compose(V3(T.x, T.y, T.z), q, V3(0.045, 0.045, 0.045)); TC.mesh.setMatrixAt(k++, m4); if (k >= 600) break; } TC.mesh.count = k; TC.mesh.instanceMatrix.needsUpdate = true;
@@ -53742,7 +53771,8 @@ function mrPlane(p, ctr) {
   const hv = p.polygon.map(q => useX ? q.x : q.z), vv = p.polygon.map(q => useX ? q.z : q.x);
   const W = Math.max(...hv) - Math.min(...hv), H = Math.max(...vv) - Math.min(...vv);
   let n = V3(0, 1, 0).transformDirection(mm).setY(0).normalize(); if (ctr && n.dot(ctr.clone().sub(pos).setY(0)) < 0) n.negate();
-  return { pos, n, t, W, H };
+  const poly = p.polygon.map(q => [useX ? q.x : q.z, useX ? q.z : q.x]);
+  return { pos, n, t, W, H, poly };
 }
 const inPoly = (q, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.z > q.z) !== (b.z > q.z) && q.x < (b.x - a.x) * (q.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
 // everything the headset knows about your room, kept whole (labels, polygons, poses)
@@ -53766,12 +53796,19 @@ function mrFit(P) {
     return pts.some(q => { const d = q.clone().sub(C); return Math.abs(d.dot(t)) < hw && Math.abs(d.dot(n)) < hd; }); });
   // your real windows become openings onto the skin, framed in steel
   for (const w of wins) { const rt = alongR(w.t), c = w.pos.clone().addScaledVector(w.n, 0.01);
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w.W, w.H), WINPORTAL); pane.position.copy(c); pane.rotation.y = rt; pane.renderOrder = -50; MRFIT.add(pane);
-    for (const [dx, dy, ww, hh] of [[0, w.H / 2 + 0.05, w.W + 0.2, 0.1], [0, -w.H / 2 - 0.05, w.W + 0.2, 0.1], [-w.W / 2 - 0.05, 0, 0.1, w.H], [w.W / 2 + 0.05, 0, 0.1, w.H]]) {
-      const q = c.clone().addScaledVector(w.t, dx).addScaledVector(w.n, 0.03); q.y += dy;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, 0.06), FRAMEM2); m.position.copy(q); m.rotation.y = rt; MRFIT.add(m); }
-    for (let k = 0; k < 10; k++) { const u = (k / 9 - 0.5) * w.W, q = c.clone().addScaledVector(w.t, u).addScaledVector(w.n, 0.035); q.y += w.H / 2 + 0.05;
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 6).rotateX(Math.PI / 2), FRAMEM2); b.position.copy(q); b.rotation.y = rt; MRFIT.add(b); } }
+    // the opening is the window's own outline from the room setup, so it sits exactly on your real window
+    const sh = new THREE.Shape(w.poly.map(p => new THREE.Vector2(p[0], p[1])));
+    const pane = new THREE.Mesh(new THREE.ShapeGeometry(sh), WINPORTAL); pane.position.copy(w.pos).addScaledVector(w.n, 0.01); pane.rotation.y = rt; pane.renderOrder = -50; MRFIT.add(pane);
+    // a steel rim round the opening, following its edge, with bolts
+    for (let k = 0; k < w.poly.length; k++) { const A = w.poly[k], B2 = w.poly[(k + 1) % w.poly.length];
+      const mx = (A[0] + B2[0]) / 2, my = (A[1] + B2[1]) / 2, len = Math.hypot(B2[0] - A[0], B2[1] - A[1]), ang = Math.atan2(B2[1] - A[1], B2[0] - A[0]);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len + 0.1, 0.09, 0.07), FRAMEM2);
+      m.position.copy(w.pos).addScaledVector(w.t, mx).addScaledVector(w.n, 0.035); m.position.y += my;
+      m.rotation.set(0, rt, ang); MRFIT.add(m);
+      for (let q2 = 0; q2 < Math.max(2, Math.round(len / 0.25)); q2++) { const f = (q2 + 0.5) / Math.max(2, Math.round(len / 0.25));
+        const bx = A[0] + (B2[0] - A[0]) * f, by = A[1] + (B2[1] - A[1]) * f;
+        const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 6).rotateX(Math.PI / 2), FRAMEM2);
+        bo.position.copy(w.pos).addScaledVector(w.t, bx).addScaledVector(w.n, 0.055); bo.position.y += by; bo.rotation.y = rt; MRFIT.add(bo); } } }
   MRFIT.userData.wins = wins.length;
   // the lock: on the wall facing your largest window, clear of furniture, windows and your door
   const big = wins.slice().sort((a, b) => b.W * b.H - a.W * a.H)[0], BW = 2 * LOCK.R + 0.2, BD = 2 * LOCK.R + 0.2;
@@ -54018,7 +54055,11 @@ function moveMe(dt) {
   if (renderer.xr.isPresenting) { const L = toLocal(camera.getWorldPosition(V3())); ME.x = L.x; ME.z = L.z; ME.y = floorAt(ME.x, ME.z); return; }
   const f = V3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = V3(-f.z, 0, f.x), mv = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), st = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), sp = keys.ShiftLeft ? 3.4 : 1.6;
   let nx = ME.x + (f.x * mv + r.x * st) * dt * sp + f.x * WHEEL.v, nz = ME.z + (f.z * mv + r.z * st) * dt * sp + f.z * WHEEL.v; WHEEL.v *= 0.6; if (Math.abs(WHEEL.v) < 0.01) WHEEL.v = 0;
-  // the open bore is a hole: the cab is the only way down it
+  // the hoist's railing is solid: you may only cross at the way on, and only when the gate is open and it is standing at a landing
+  const was = onCab(ME.x, ME.z), now = onCab(nx, nz), atLanding = Math.abs(CAB.goal - CAB.y) < 0.05, gateOpen = (CAB.gateT ?? 1) < 0.25;
+  if (was !== now) { const a = Math.atan2(nz - BORE.z, nx - BORE.x), through = Math.abs(((a - GAP_A + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > Math.PI - GAP_H;
+    if (!(through && atLanding && gateOpen)) { const k = CAB.R - (was ? 0.14 : -0.14), aa = Math.atan2(ME.z - BORE.z, ME.x - BORE.x); nx = BORE.x + Math.cos(aa) * k; nz = BORE.z + Math.sin(aa) * k; } }
+  // and the open bore outside the hoist is a hole you cannot step into
   if (inBore(nx, nz) && !onCab(nx, nz)) { const a = Math.atan2(nz - BORE.z, nx - BORE.x); nx = BORE.x + Math.cos(a) * (BORE.r + 0.06); nz = BORE.z + Math.sin(a) * (BORE.r + 0.06); }
   ME.x = nx; ME.z = nz; ME.y += (floorAt(ME.x, ME.z) - ME.y) * Math.min(1, dt * 10);
 }
