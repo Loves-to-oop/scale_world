@@ -1639,17 +1639,22 @@ MLH = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Mela
 i0, i1 = MLH.index('<div id="intro">'), MLH.index('<button id="vr">')
 MLH = MLH[:i0] + """<div id="intro"><div class="card">
   <h1>Melanoma, from one cell, at ×10,000</h1>
-  <p>Your room is a research station on the skin of someone's upper back (the commonest place for melanoma in men, and hard to see for yourself), at ×10,000:
-  a micrometre is a centimetre, a millimetre 10 m. Open the shutters and look out over the skin: flat dead skin cells 30-40 cm across, furrows, hairs like tree trunks.
-  The whole station is a lift: send it down through the epidermis to where melanoma begins, and on into the dermis, past blood and lymph vessels.</p>
-  <p>On day 0 ultraviolet light damages one melanocyte (a pigment cell) under the station: a single change in its BRAF gene. Watch that one cell divide, and its
-  descendants spread along the base of the skin into a mole tens of metres across, climb up into the epidermis, break through into the dermis, and get into a
-  lymph vessel that carries them toward a lymph node: metastasis. Every cell near the station is real and divides at a real melanoma's pace; time runs at about
-  three days a second (faster or slower as you like). Then treat it: <b>surgery</b> (the station drives clear, a scalpel blade 3.8 m thick here cuts round it with
-  a centimetre's margin, the piece is lifted out, stitches close it) or <b>immunotherapy</b> (T cells, set free by the drug, hunt the melanoma cells down).</p>
-  <p>The tissue round the station is shown cleared, as in a lab, so you can see into it (really it is packed solid).</p>
-  <p><b>Mixed reality</b> (Quest 3): the station is fitted to your room. Point at the board's buttons; trigger on anything for what it is; left stick ← →: slower / faster; <b>A</b>: pause; <b>B</b>: labels.
-  On a screen: drag to look round, W A S D or the wheel to walk, <kbd>[</kbd><kbd>]</kbd> slower / faster, <kbd>Space</kbd> pause, <kbd>L</kbd> labels.</p>
+  <p>You are standing on the skin of someone's upper back (the commonest place for melanoma in men, and hard to see for yourself), at ×10,000:
+  a micrometre is a centimetre, a millimetre 10 m. Underfoot are the dead flattened plates of the surface, 30-40 cm across, overlapping like roof
+  shingles; fine hairs 30 cm thick rise out of it like saplings. Your room is the base's module: out of its hatch a walkway on legs runs over the skin
+  to the shaft head, and a glazed cab rides down the bore past the layers.</p>
+  <p>The living epidermis is only 0.1 mm thick: here, a metre. So the cab reaches the basement membrane, where the pigment cells (melanocytes) sit,
+  about a metre down. On day 0 ultraviolet light damages <b>one</b> of them, a metre from the shaft wall: a single change in its BRAF gene. Watch that
+  one cell divide and its descendants spread along the bottom of the epidermis into a mole you could see, climb up between the cells above, break
+  through the membrane into the dermis, and reach the lymph vessel 1 mm down that carries them to a lymph node. The cells are packed solid, as they
+  really are. Time runs at about three days a second, faster or slower as you like.</p>
+  <p>Then treat it: <b>surgery</b> (a scalpel blade 3.8 m thick here cuts an ellipse round it with the right margin for its thickness, the piece is
+  lifted out for the pathologist, stitches close it) or <b>immunotherapy</b> (T cells, set free by the drug, hunt the melanoma cells down — and the few
+  that have lost the signal those T cells know them by survive, which is how melanoma comes back). A drone overhead shows the mole from above
+  with a scale in millimetres.</p>
+  <p><b>Mixed reality</b> (Quest 3): your room is the module, its hatch in the wall you face; walk out along the walkway and ride the cab. Point at
+  anything for what it is, or at the board's buttons. On a screen: drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk,
+  <kbd>E</kbd>/<kbd>Q</kbd> the cab, <kbd>[</kbd><kbd>]</kbd> slower / faster, <kbd>L</kbd> labels.</p>
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + MLH[i1:]
