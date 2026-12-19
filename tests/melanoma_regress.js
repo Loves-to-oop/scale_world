@@ -1,0 +1,52 @@
+renderer.setAnimationLoop = f => { window.LOOP = f; };
+setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+  const run = async n => { for (let i = 0; i < n; i++) { LOOP(); if (i % 6 === 5) await W(16); } };
+  clock.getDelta = () => 1 / 30;
+  let bad = 0; const ok = (name, pass, detail) => { if (!pass) bad++; console.log(`LOG ${pass ? "pass" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`); };
+  const plane = (label, px, py, pz, th, hw, hh) => ({ label, polygon: [{x:-hw,y:0,z:-hh},{x:hw,y:0,z:-hh},{x:hw,y:0,z:hh},{x:-hw,y:0,z:hh}],
+    matrix: new THREE.Matrix4().multiply(new THREE.Matrix4().makeTranslation(px,py,pz)).multiply(new THREE.Matrix4().makeRotationY(th)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)) });
+  const floorP = (px, pz, hw, hd) => ({ label: "floor", matrix: new THREE.Matrix4().makeTranslation(px,0,pz),
+    polygon: [{x:-hw,y:0,z:-hd},{x:hw,y:0,z:-hd},{x:hw,y:0,z:hd},{x:-hw,y:0,z:hd}] });
+  try {
+    begin(); renderer.xr.isPresenting = true; MRS.on = true; MRS.placed = false; MRS.t0 = performance.now();
+    scene.background = null; setBoxRoom(0, 0, 4.2, 3.6); ROOM.H = 2.7;
+    camera.position.set(0, 1.6, 0); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(true);
+    const P = [ plane("wall",0,1.35,-1.8,0,2.1,1.35), plane("wall",2.1,1.35,0,-Math.PI/2,1.8,1.35), plane("wall",0,1.35,1.8,Math.PI,2.1,1.35),
+                plane("wall",-2.1,1.35,0,Math.PI/2,1.8,1.35), floorP(0,0,2.1,1.8), plane("window",-0.7,1.35,-1.79,0,0.55,0.6),
+                plane("wall",0,1.35,-1.9,Math.PI,2.1,1.35), plane("wall",2.1,1.35,-3.7,-Math.PI/2,1.8,1.35), plane("wall",0,1.35,-5.5,0,2.1,1.35),
+                plane("wall",-2.1,1.35,-3.7,Math.PI/2,1.8,1.35), floorP(0,-3.7,2.1,1.8) ];
+    mrFit(P); MRS.placed = true; MRS.fitted = true; await run(16);
+    const C = LOCK.C;
+    ok("the light lock stands in YOUR room, not next door", Math.abs(C.x) < 2.1 && Math.abs(C.z) < 1.8, `at ${C.x.toFixed(2)},${C.z.toFixed(2)}`);
+    ok("it is up against a wall, the collar closing the gap", (LOCK.gap ?? 9) <= 0.25, `gap ${(LOCK.gap ?? -1).toFixed(2)} m`);
+    const bs = LOCK.n.clone(), hall = toWorld(V3((HALL.x0+HALL.x1)/2,0,0)).sub(C).setY(0).normalize(), shaft = toWorld(V3(BORE.x,0,BORE.z)).sub(C).setY(0).normalize();
+    ok("the base is out through the lock's opening, not behind you", hall.dot(bs) > 0.9 && shaft.dot(bs) > 0.9, `hall ${hall.dot(bs).toFixed(2)}, shaft ${shaft.dot(bs).toFixed(2)}`);
+    ok("your room has an outside when you leave it", !!(MRFIT.userData.mod && MRFIT.userData.mod.children.length > 6), `${MRFIT.userData.mod ? MRFIT.userData.mod.children.length : 0} parts`);
+    MRS.mode = "outside"; await run(6); ok("that module shows only once you are out in the base", MRFIT.userData.mod.visible);
+    MRS.mode = "inside"; await run(6); ok("and is hidden while you are in your room", !MRFIT.userData.mod.visible);
+    renderer.xr.isPresenting = false; MRS.on = false; MRS.mode = "outside";
+    // the melanoma
+    startTumor(); await run(4);
+    const c0 = TUM.cells[0], d0 = Math.hypot(c0.x - BORE.x, c0.z - BORE.z);
+    ok("the first cell is held in the cut face, not hanging in the shaft", d0 >= BORE.r - 0.001, `${d0.toFixed(2)} m from the shaft's axis, wall at ${BORE.r}`);
+    goToCab(); await run(10); goToMelanoma();
+    for (let k = 0; k < 500 && Math.abs(CAB.y - CAB.goal) > 0.01; k++) await run(2);
+    const M = melanomaAim(); yaw = Math.atan2(-Math.cos(M.a), -Math.sin(M.a)); pitch = Math.atan2(M.y-(ME.y+1.6), Math.hypot(M.x-ME.x, M.z-ME.z)); await run(4);
+    const eye = camera.getWorldPosition(V3()), cellW = toWorld(V3(M.x, M.y, M.z));
+    const rc = new THREE.Raycaster(eye, cellW.clone().sub(eye).normalize(), 0.05, eye.distanceTo(cellW) - 0.12);
+    const blockers = [BASE.g, LOCK.g].filter(Boolean).flatMap(g => rc.intersectObject(g, true));
+    ok("nothing of the base stands between your eyes and the melanoma", blockers.length === 0, blockers.length ? blockers[0].object.geometry.type : "clear view");
+    const n0 = (() => { let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); return n; })();
+    await run(120);
+    const n1 = (() => { let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); return n; })();
+    ok("nothing is being rebuilt every frame", n1 <= n0 + 2, `${n0} meshes, then ${n1}`);
+    setSpeed(4); while (TUM.t < 600) await run(16); setSpeed(0); await run(4);
+    const inAir = TUM.cells.filter(c => !c.dead && !c.inLymph && Math.hypot(c.x - BORE.x, c.z - BORE.z) < BORE.r - 0.001).length;
+    ok("no cell of the grown tumour hangs in the open shaft", inAir === 0, `${inAir} of ${TUM.cells.filter(c=>!c.dead).length}`);
+    let worstC = 0, worstT = 0;
+    for (const a of [0, 1.57, 3.14, 4.71]) { yaw = a; await run(3); renderer.info.reset(); renderer.render(scene, camera);
+      worstC = Math.max(worstC, renderer.info.render.calls); worstT = Math.max(worstT, renderer.info.render.triangles); }
+    ok("it can run on a Quest", worstC < 300 && worstT < 1.2e6, `worst view ${worstC} draw calls, ${(worstT/1e6).toFixed(2)}M triangles`);
+    ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
+    console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
+  } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
