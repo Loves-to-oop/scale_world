@@ -152,6 +152,7 @@ const HAIRM = new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.5 }
 // a railing. The hoist is a rack-and-pinion cab, glazed on all four sides, that climbs the bore's guide rails. The bore is 4.6 m across (0.46 mm):
 // wide enough for the cab, and its wall is a metre from where the melanoma starts, so from the cab you watch it from a metre away.
 const BASE = { g: new THREE.Group(), hatchX: 12, deckY: 0.35, placed: false, wall: null };
+const CAB_R = 1.5;   // the hoist's platform radius, needed by the landing before the hoist itself is built
 WORLD.add(BASE.g);
 const STEEL = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.75, roughness: 0.38 });
 const PAINT = new THREE.MeshStandardMaterial({ color: 0xd8dde2, roughness: 0.55 });
@@ -163,6 +164,10 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
 { const G = BASE.g, R = BORE.r, y = BASE.deckY;
   const collar = new THREE.Mesh(new THREE.RingGeometry(R, R + 1.5, 48, 1).rotateX(-Math.PI / 2), GRATE); collar.position.set(BORE.x, y, BORE.z); collar.userData.kind = "deck"; G.add(collar);
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.5, 48, 1, true), STEEL); lip.position.set(BORE.x, y - 0.25, BORE.z); G.add(lip);
+  // the landing plate: it reaches out over the gap to the hoist, with a lipped edge, so there is nothing to step across
+  { const pl = new THREE.Mesh(new THREE.BoxGeometry(R - CAB_R + 0.3, 0.05, 1.5), GRATE); pl.position.set(BORE.x + (R + CAB_R) / 2 - 0.1, y - 0.02, BORE.z); pl.userData.kind = "deck"; G.add(pl);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 1.5), YELL); lip.position.set(BORE.x + CAB_R + 0.06, y + 0.02, BORE.z); G.add(lip);
+    for (const s2 of [-1, 1]) box(G, YELL, R - CAB_R + 0.3, 0.07, 0.06, BORE.x + (R + CAB_R) / 2 - 0.1, y + 0.03, BORE.z + s2 * 0.75); }
   const under = new THREE.Mesh(new THREE.RingGeometry(R, R + 1.5, 48, 1).rotateX(Math.PI / 2), STEEL); under.position.set(BORE.x, y - 0.12, BORE.z); under.rotation.x = Math.PI; G.add(under);
   // the railing, open where the walkway comes in (toward +x)
   for (let k = 0; k < 44; k++) { const a = k / 44 * 6.2832; if (Math.abs(((a + Math.PI) % 6.2832) - Math.PI) < 0.42) continue;
@@ -225,7 +230,7 @@ const HUT = new THREE.Group(); BASE.g.add(HUT);
 }
 // ---- the hoist: a rack-and-pinion platform, as in hole.html: a round checker-plate deck on two toothed rails down the bore wall, with a
 // railing and a gap where you step on, a kickplate, a safety bar, a yellow drive housing and a control box with its buttons ----
-const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, R: 1.5, stops: [], btns: [] };
+const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, R: CAB_R, stops: [], btns: [] };
 WORLD.add(CAB.g);
 CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts", -2.6], ["the papillary dermis", -6.0], ["the lymph vessel", -9.5], ["the deep dermis (2 mm down)", -20]];
 const GAP_A = 0, GAP_H = 0.33;   // the way on faces the walkway (+x)
@@ -423,6 +428,21 @@ const VESM = new THREE.MeshStandardMaterial({ color: 0xcf7a74, roughness: 0.45, 
 const LYMM = new THREE.MeshStandardMaterial({ color: 0xc4e4dc, roughness: 0.4, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
 const RBCM = new THREE.MeshStandardMaterial({ color: 0xc0271f, roughness: 0.45 });
 const cellGeo = new THREE.SphereGeometry(1, 10, 7);
+// where the melanoma has reached, as a picture the cut face can read: across is the way round the shaft, down is depth
+const TUMTEX = (() => { const W = 192, H = 128, d = new Uint8Array(W * H * 4); const t = new THREE.DataTexture(d, W, H); t.needsUpdate = true;
+  return { t, d, W, H, yTop: 0.2, yBot: -9.0 }; })();
+const MELTEX_U = { uTum: { value: TUMTEX.t } };
+function tumTexUpdate() {
+  const { d, W, H, yTop, yBot } = TUMTEX; d.fill(0);
+  for (const C of TUM.cells) { if (C.dead || C.inLymph) continue;
+    const a2 = Math.atan2(C.z - BORE.z, C.x - BORE.x), u = a2 / 6.2832 + 0.5, v = (C.y - yTop) / (yBot - yTop);   // the same way round as the shader reads it
+    if (v < 0 || v > 1) continue;
+    const i = Math.round(u * (W - 1)), j = Math.round(v * (H - 1));
+    // a cell marks its own spot and a little around it, so a nest reads as a patch
+    for (let dj = -2; dj <= 2; dj++) for (let di = -3; di <= 3; di++) { const ii = (i + di + W) % W, jj = j + dj; if (jj < 0 || jj >= H) continue;
+      const k = (jj * W + ii) * 4, add = (di === 0 && dj === 0) ? 180 : 70; d[k] = Math.min(255, d[k] + add); d[k + 3] = 255; } }
+  TUMTEX.t.needsUpdate = true;
+}
 function buildTissue() {
   if (TIS.built) return; TIS.built = true;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), rnd2 = (a, b) => hash(a, b, 21);
@@ -434,14 +454,7 @@ function buildTissue() {
       if (!inShell(x, z)) continue; const yb = ybm(x, z);
       if (rnd2(Math.round(x * 7), Math.round(z * 7)) < 0.1) { const jx = x + (rnd2(x * 31, z * 17) - 0.5) * sp * 0.6, jz = z + (rnd2(x * 13, z * 29) - 0.5) * sp * 0.6;
         if (inShell(jx, jz) && dBore(jx, jz) > BORE.r + 0.04) MEL.push([jx, ybm(jx, jz) + 0.1, jz]); } } }
-  // ---- the melanocytes: a body on the membrane, branches reaching up between the cells above
-  const dend = [], bodyM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), MELM, MEL.length); bodyM.frustumCulled = false; bodyM.userData.kind = "melanocyte";
-  MEL.forEach(([x, y, z], k) => { m4.compose(V3(x, y, z), q, V3(0.1, 0.11, 0.1)); bodyM.setMatrixAt(k, m4);
-    const nd = 3 + Math.floor(rnd2(k, 3) * 3);
-    for (let d = 0; d < nd; d++) { const a = rnd2(k, d * 7) * 6.2832, L = 0.3 + rnd2(k, d * 9) * 0.35, up = 0.5 + rnd2(k, d * 11) * 0.8; dend.push([V3(x, y, z), V3(Math.cos(a) * 0.6, up, Math.sin(a) * 0.6).normalize(), L]); } });
-  const dM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.004, 0.016, 1, 7).translate(0, 0.5, 0), MELM, dend.length); dM.frustumCulled = false; dM.userData.kind = "melanocyte";
-  dend.forEach(([p, dir, L], k) => { q.setFromUnitVectors(V3(0, 1, 0), dir); m4.compose(p, q, V3(1, L, 1)); dM.setMatrixAt(k, m4); });
-  q.identity(); TIS.g.add(bodyM, dM); TIS.mel = MEL;
+  TIS.mel = MEL;   // kept for the labels; they are drawn in the cut face
   // ---- the basement membrane: a sheet following the ridges, round the bore
   { const seg = 80, rings = 12, pos = [], idx = [];
     for (let i = 0; i <= rings; i++) { const rr = BORE.r + (TIS.outer - BORE.r) * i / rings; for (let j = 0; j <= seg; j++) { const a = j / seg * 6.2832, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr; pos.push(x, ybm(x, z), z); } }
@@ -496,7 +509,9 @@ function buildTissue() {
     const mat = new THREE.MeshStandardMaterial({ color: 0xc8a08c, roughness: 0.88, side: THREE.BackSide });
     mat.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;");
+      Object.assign(sh.uniforms, MELTEX_U);
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+uniform sampler2D uTum;
 varying vec3 vWP;
 float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h22b(vec2 p){ float a = h2(p); return vec2(a, h2(p + a + 17.0)); }
@@ -515,17 +530,25 @@ float ybmF(vec3 p) { return -1.0 + 0.17 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9)) 
 { float y = vWP.y, yb = ybmF(vWP);
   float a2 = atan(vWP.z - ${BORE.z.toFixed(2)}, vWP.x - ${BORE.x.toFixed(2)}), u = a2 * ${(BORE.r + 0.8).toFixed(2)};
   vec3 c;
+  float tum = texture2D(uTum, vec2((a2 / 6.2832) + 0.5, (y - 0.2) / (-9.0 - 0.2))).r;
   if (y > yb) {
     // the epidermis: basal cells standing on the membrane, then the spinous layers flattening as they rise, the granular layer, then dead plates
     float up = clamp((y - yb) / max(0.05, -0.16 - yb), 0.0, 1.0);
-    float sz = 0.17, squash = mix(0.78, 2.6, up);
-    vec4 C = cells(vec2(u, y) / sz, squash, 0.42);
+    float sz = mix(0.17, 0.125, smoothstep(0.1, 0.5, tum));          // melanoma cells are crowded closer than the skin cells round them
+    float squash = mix(0.78, 2.6, up) * (1.0 - 0.55 * smoothstep(0.1, 0.5, tum));
+    vec4 C = cells(vec2(u, y) / sz, squash, mix(0.42, 0.62, smoothstep(0.1, 0.5, tum)));
     vec3 cyto = mix(vec3(0.86, 0.74, 0.70), vec3(0.93, 0.86, 0.78), up) * (0.86 + 0.26 * C.z);
+    // a melanocyte here and there along the bottom row, and where the melanoma has spread, nests of big pigmented cells
+    float basal = 1.0 - smoothstep(0.0, 0.22, up);
+    float melano = step(0.90, C.w) * basal;
+    float nest = smoothstep(0.12, 0.45, tum) * step(0.12, C.w);
+    vec3 pigment = mix(vec3(0.40, 0.26, 0.17), vec3(0.17, 0.10, 0.07), C.z);
+    cyto = mix(cyto, pigment, max(melano * 0.85, nest * (0.55 + 0.4 * C.z)));
     c = cyto * mix(0.55, 1.0, C.x);                                  // the junctions between cells, darker
-    float nuc = C.y * (1.0 - smoothstep(0.72, 0.95, up));            // the top layers have lost their nuclei
-    c = mix(c, vec3(0.46, 0.36, 0.49) * (0.8 + 0.3 * C.w), nuc * 0.9);
-    if (up > 0.93) { vec4 P = cells(vec2(u, y) / 0.34, 5.0, 0.0); c = vec3(0.80, 0.68, 0.59) * (0.84 + 0.3 * P.z) * mix(0.6, 1.0, P.x); }
-    if (y > ${0.0.toFixed(2)}) c *= 0.9;
+    float nuc = C.y * (1.0 - smoothstep(0.72, 0.95, up) * (1.0 - nest));
+    vec3 nucC = mix(vec3(0.46, 0.36, 0.49), vec3(0.16, 0.09, 0.13), nest);   // melanoma nuclei are bigger and much darker
+    c = mix(c, nucC * (0.8 + 0.3 * C.w), nuc * (0.9 + 0.1 * nest));
+    if (up > 0.93 && nest < 0.3) { vec4 P = cells(vec2(u, y) / 0.34, 5.0, 0.0); c = vec3(0.80, 0.68, 0.59) * (0.84 + 0.3 * P.z) * mix(0.6, 1.0, P.x); }
   } else {
     // the dermis: a felt of fibres, pinker and coarser with depth
     float fib = 0.0, amp = 1.0, f = 150.0; for (int i2 = 0; i2 < 5; i2++) { fib += amp * h2(floor(vec2(a2 * f * 0.35, y * f))); amp *= 0.55; f *= 2.0; }
@@ -533,6 +556,7 @@ float ybmF(vec3 p) { return -1.0 + 0.17 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9)) 
     c *= 0.74 + 0.46 * fib;
     float pap = 1.0 - smoothstep(0.0, 1.6, yb - y);                  // the papillary dermis just under the membrane is finer and paler
     c = mix(c, c * 1.1, pap);
+    c = mix(c, mix(vec3(0.26, 0.17, 0.12), vec3(0.11, 0.07, 0.06), h2(floor(vec2(a2 * 60.0, y * 60.0)))), smoothstep(0.1, 0.5, tum) * 0.9);
   }
   diffuseColor.rgb = c; }`); };
     const m = new THREE.Mesh(g, mat); m.position.set(BORE.x, BORE.bottom / 2 + 0.3, BORE.z); m.userData.kind = "cutface"; TIS.g.add(m); }
@@ -661,12 +685,14 @@ function tumorDraw() {
     const s = C.dead ? C.size * Math.max(0.05, 1 - C.dying / 1.5) : C.size, div = C.divT ? clampN((now - C.divT) / 500, 0, 1) : 1, sw = div < 1 ? 1 + 0.35 * Math.sin(div * Math.PI) : 1;
     if (inBoreXZ(C.x, C.z)) continue;
     const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13 || (C.inLymph && dc > 6)) continue;
+    if (C.y > ybm(C.x, C.z) - 0.05 && !C.inLymph) continue;   // the ones still in the epidermis belong to the cut face, not to the air
     m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
     c.setRGB(0.50 - C.pig * 0.40, 0.36 - C.pig * 0.29, 0.30 - C.pig * 0.24); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
     if (dc < 7.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.62, s * 0.58, s * 0.62)); TUMC.nuc.setMatrixAt(nn++, m4); }
     n++; if (n >= 1500) break;
   }
-  TUMC.body.count = n; TUMC.nuc.count = nn; TUMC.body.instanceMatrix.needsUpdate = TUMC.nuc.instanceMatrix.needsUpdate = true; if (TUMC.body.instanceColor) TUMC.body.instanceColor.needsUpdate = true;
+  TUMC.body.count = n; TUMC.nuc.count = nn;
+  if (!TUM.texN || --TUM.texN <= 0) { TUM.texN = 12; tumTexUpdate(); } TUMC.body.instanceMatrix.needsUpdate = TUMC.nuc.instanceMatrix.needsUpdate = true; if (TUMC.body.instanceColor) TUMC.body.instanceColor.needsUpdate = true;
   let k = 0; for (const T of TUM.tcells) { m4.compose(V3(T.x, T.y, T.z), q, V3(0.045, 0.045, 0.045)); TC.mesh.setMatrixAt(k++, m4); if (k >= 600) break; } TC.mesh.count = k; TC.mesh.instanceMatrix.needsUpdate = true;
   // the surface: the mole's spread, and its nodule once it has grown down (a raised, darker lump)
   LES.u.uR.value = TUM.gone ? 0 : TUM.Rfar;
@@ -1117,7 +1143,7 @@ function frameBody() {
   } else if (PORTAL.on) setPortal(false);
   step("the cab", () => CAB.step(dt));
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
-  if (vr) rig.position.y += (floorAt(ME.x, ME.z) * (WORLD.scale.y || 1) + WORLD.position.y - rig.position.y) * Math.min(1, dt * 6);
+  if (vr) { const want = floorAt(ME.x, ME.z) - BASE.deckY; rig.position.y += (want - rig.position.y) * Math.min(1, dt * 6); }
   else { const p = toWorld(V3(ME.x, ME.y + 1.6, ME.z)); camera.position.copy(p); camera.rotation.set(pitch, yaw + WORLD.rotation.y, 0, "YXZ"); }
   if (started) step("the melanoma", () => { if (CLOCK.on) tumorStep(dt * daysPerSec()); surgeryStep(dt); });
   step("the tissue", () => tissueStep(performance.now() / 1000)); step("drawing the cells", tumorDraw);
