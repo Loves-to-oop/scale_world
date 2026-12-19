@@ -165,18 +165,33 @@ function mergeGeos(list) { let nv = 0, ni = 0; for (const g of list) { nv += g.a
   const m = new THREE.Mesh(g, SKINM); m.userData.kind = "surface"; SURF.add(m);
   const skirt = new THREE.RingGeometry(50, 1400, 80, 8).rotateX(-Math.PI / 2); skirt.translate(0, -0.4, 0);
   const sk = new THREE.Mesh(skirt, SKINM); sk.userData.kind = "surface"; SURF.add(sk); }
-// vellus hairs: 30-40 µm thick (30-40 cm), a couple of centimetres long (200-300 m), arching over, each out of a follicle
-const HAIRM = new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.5 });
-{ const geos = [];
+// vellus hairs: 30-40 µm thick (30-40 cm), a couple of centimetres long (200-300 m). Nearly unpigmented - peach fuzz, not dark bristles -
+// tapering to a fine point, and mostly lying over against the skin rather than standing up.
+const HAIRM = new THREE.MeshStandardMaterial({ color: 0xd8c6a8, roughness: 0.32, metalness: 0.08, vertexColors: true, transparent: true, opacity: 0.93 });
+{ const geos = [], col = [];
   for (let k = 0; k < 820; k++) {
     const a = hash(k, 1, 5) * 6.2832, r = 7 + Math.sqrt(hash(k, 2, 5)) * 290, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.hypot(x - BORE.x, z - BORE.z) < BORE.r + 2.5) continue;
-    const h = (hash(k, 6, 5) < 0.55 ? 12 + hash(k, 3, 5) * 55 : 70 + hash(k, 3, 5) * 160), lean = hash(k, 4, 5) * 6.2832, th = 0.16 + hash(k, 5, 5) * 0.05, y0 = skinY(x, z);
-    const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, bend = t * t * h * 0.5; pts.push(V3(x + Math.cos(lean) * bend, y0 - 0.3 + t * h, z + Math.sin(lean) * bend)); }
-    geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, th, 5));
+    const h = (hash(k, 6, 5) < 0.55 ? 12 + hash(k, 3, 5) * 55 : 70 + hash(k, 3, 5) * 160), lean = hash(k, 4, 5) * 6.2832;
+    const th = 0.16 + hash(k, 5, 5) * 0.05, y0 = skinY(x, z);
+    // how far over it lies: most of them are flat to the skin, a few stand
+    const over = 0.3 + hash(k, 7, 5) * 0.75, pts = [];   // it leans, but never bends back down into the skin
+    for (let i = 0; i <= 8; i++) { const t = i / 8, bend = t * t * h * over;
+      pts.push(V3(x + Math.cos(lean) * bend, y0 - 0.3 + t * h * (0.95 - over * 0.28), z + Math.sin(lean) * bend)); }
+    // tapering: each segment thinner than the last, down to a point
+    const cu = new THREE.CatmullRomCurve3(pts);
+    for (let i = 0; i < 6; i++) { const t0 = i / 6, t1 = (i + 1) / 6;
+      const seg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([cu.getPointAt(t0), cu.getPointAt((t0 + t1) / 2), cu.getPointAt(t1)]), 3, th * (1 - t0 * 0.92), 5);
+      geos.push(seg); }
     geos.push(new THREE.CylinderGeometry(th * 2.6, th * 3.6, 0.24, 7).translate(x, y0 - 0.05, z));
   }
-  const m = new THREE.Mesh(mergeGeos(geos), HAIRM); m.userData.kind = "hair"; WORLD.add(m); }
+  // pale, varying from nearly colourless to light brown, a few darker
+  let i0 = 0; const tint = new THREE.Color();
+  for (const g of geos) { const n = g.attributes.position.count, kk = i0++;
+    const v = hash(kk, 9, 5); tint.setHSL(0.09 + hash(kk, 10, 5) * 0.03, 0.18 + v * 0.22, 0.62 + hash(kk, 11, 5) * 0.26);
+    for (let j = 0; j < n; j++) col.push(tint.r, tint.g, tint.b); }
+  const merged = mergeGeos(geos); merged.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(merged, HAIRM); m.userData.kind = "hair"; WORLD.add(m); }
 // ---------- the base, and the hoist down the shaft (built like the Burgess base: your room is its module) ----------
 // Your room is the base's module, standing on the skin. Out of its hatch a walkway on legs runs to the shaft head, a steel collar round the bore with
 // a railing. The hoist is a rack-and-pinion cab, glazed on all four sides, that climbs the bore's guide rails. The bore is 4.6 m across (0.46 mm):
