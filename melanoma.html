@@ -53311,6 +53311,42 @@ const HALL = { x0: BASE.hatchX - 4.2, x1: BASE.hatchX, W: 2.6 };
     for (let r = 0; r < 5; r++) { box(G, STEEL, 0.82, 0.03, 0.02, rx, y + 0.3 + r * 0.36, W / 2 - 0.56);
       const l = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.03), new THREE.MeshBasicMaterial({ color: (k + r) % 3 ? 0x40e060 : 0xe8b818 })); l.position.set(rx - 0.3 + 0.1 * r, y + 0.42 + r * 0.36, W / 2 - 0.56); l.rotation.y = Math.PI; G.add(l); } }
   for (let x = x0 + 1.0; x < x1; x += 2.0) { const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6f2e8 })); lamp.position.set(x, y + H - 0.06, 0); G.add(lamp); } }
+// ---- the module from outside: ribbed steel, a painted band and its name, feet on the skin, a railed roof with floodlights and an aerial, and the
+// coaming of the hatch you came out of. Without this the base was a grey box with an open end standing on the skin. ----
+{ const G = BASE.g, y = BASE.deckY, H = 2.3, x0 = HALL.x0, x1 = HALL.x1, W = HALL.W;
+  const RIB = new THREE.MeshStandardMaterial({ color: 0xb6bcc2, metalness: 0.5, roughness: 0.52 });
+  // corrugations down both sides and over the roof
+  for (const sd of [-1, 1]) for (let x = x0 + 0.18; x < x1; x += 0.36) box(G, RIB, 0.09, H - 0.1, 0.07, x, y + H / 2, sd * (W / 2 + 0.07));
+  for (let x = x0 + 0.18; x < x1; x += 0.36) box(G, RIB, 0.09, 0.07, W + 0.2, x, y + H + 0.07, 0);
+  // the painted band and the module's name, stencilled, on both sides
+  { const c = document.createElement("canvas"); c.width = 1024; c.height = 128; const g = c.getContext("2d");
+    g.fillStyle = "#2c4a60"; g.fillRect(0, 0, 1024, 128); g.fillStyle = "#e8edf2"; g.font = "600 62px -apple-system, Helvetica, sans-serif";
+    g.fillText("SKIN STATION · DERMAL SHAFT 1", 36, 88); g.fillStyle = "#e8b818"; g.fillRect(0, 118, 1024, 10); g.fillRect(0, 0, 1024, 8);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.3, 0.46), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+      m.position.set((x0 + x1) / 2, y + H - 0.42, sd * (W / 2 + 0.13)); m.rotation.y = sd > 0 ? 0 : Math.PI; G.add(m); } }
+  // feet: a pad on the skin under each leg, so it stands on the surface rather than floating over it
+  for (let x = x0 + 0.7; x < x1; x += 1.4) for (const sd of [-1, 1]) { const gy = skinY(x, sd * W / 2);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.1, 14), STEEL); pad.position.set(x, gy + 0.05, sd * (W / 2 - 0.1)); G.add(pad);
+    box(G, STEEL, 0.26, 0.1, 0.26, x, gy + 0.14, sd * (W / 2 - 0.1)); }
+  // the roof: a handrail round it, two hooded floodlights throwing light down onto the skin, and an aerial
+  for (const sd of [-1, 1]) { for (let x = x0 + 0.3; x <= x1; x += 1.1) box(G, STEEL, 0.05, 0.5, 0.05, x, y + H + 0.37, sd * (W / 2 + 0.06));
+    box(G, STEEL, x1 - x0, 0.045, 0.045, (x0 + x1) / 2, y + H + 0.6, sd * (W / 2 + 0.06));
+    box(G, STEEL, x1 - x0, 0.035, 0.035, (x0 + x1) / 2, y + H + 0.42, sd * (W / 2 + 0.06)); }
+  for (const [fx, fz] of [[x0 + 0.9, -(W / 2 + 0.1)], [x1 - 0.9, W / 2 + 0.1]]) {
+    box(G, PAINT, 0.42, 0.26, 0.3, fx, y + H + 0.5, fz);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6e0 })); gl.position.set(fx, y + H + 0.36, fz); G.add(gl);
+    const fl = new THREE.PointLight(0xfff0d8, 2.0, 11, 1.4); fl.position.set(fx, y + H + 0.3, fz * 1.5); G.add(fl); }
+  { const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.4, 8), STEEL); mast.position.set(x0 + 0.45, y + H + 1.2, 0); G.add(mast);
+    for (const k of [0.7, 1.4]) box(G, STEEL, 0.5, 0.03, 0.03, x0 + 0.45, y + H + k, 0);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff4a3a })); top.position.set(x0 + 0.45, y + H + 2.45, 0); G.add(top); }
+  // the hatch you came out of: a raised coaming round the opening at the room end, with its dogs
+  { const dw = 1.0, dh = 2.1, X = x1 + 0.03;
+    for (const sd of [-1, 1]) box(G, STEEL, 0.1, dh + 0.2, 0.12, X, y + (dh + 0.2) / 2, sd * (dw / 2 + 0.06));
+    box(G, STEEL, 0.1, 0.12, dw + 0.24, X, y + dh + 0.16, 0); box(G, YELL, 0.11, 0.07, dw + 0.24, X, y + 0.035, 0);
+    for (const k of [0.55, 1.1, 1.65]) for (const sd of [-1, 1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8).rotateZ(Math.PI / 2), STEEL);
+      d.position.set(X + 0.08, y + k, sd * (dw / 2 + 0.06)); G.add(d); } }
+}
 // ---- the walkway from your hatch to the shaft head ----
 { const G = BASE.g, y = BASE.deckY, x0 = BORE.x + BORE.r + 1.4, x1 = HALL.x0, W = 1.8;
   const deck = box(G, GRATE, x1 - x0, 0.09, W, (x0 + x1) / 2, y - 0.045, 0); deck.userData.kind = "deck";
@@ -53414,19 +53450,6 @@ function drawCabPanel() { const g = CAB.panel.g; g.clearRect(0, 0, 256, 384); g.
 CAB.hit = function (p) { // a point on the control box, in its own frame: which button was pressed
   const u = (p.x + 0.13) / 0.26, v = (0.195 - p.y) / 0.39; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
   const py = v * 384; for (const b of CAB.btns) if (py >= b.y0 && py <= b.y1) { b.act(); return true; } return false; };
-  // ---- the pointer on the rail: a yellow arrow on a post beside the way in, which turns to point at the melanoma wherever you are facing ----
-  if (!CAB.aim) { const A = new THREE.Group(), AR = CAB.R; A.position.set(Math.cos(GAP_A + GAP_H + 0.5) * (AR - 0.2), 1.06, Math.sin(GAP_A + GAP_H + 0.5) * (AR - 0.2)); CAB.aim = A; CAB.g.add(A);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.06, 10), STEEL); post.position.y = -0.53; A.add(post);
-    const pivot = new THREE.Group(); A.add(pivot); CAB.aimPivot = pivot;
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.34, 10).rotateZ(Math.PI / 2), YELL); shaft.position.x = 0.17; pivot.add(shaft);
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 14).rotateZ(-Math.PI / 2), YELL); head.position.x = 0.44; pivot.add(head);
-    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), STEEL); pivot.add(hub);
-    const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g2 = c.getContext("2d");
-    g2.fillStyle = "rgba(18,12,10,.82)"; g2.fillRect(0, 0, 256, 64); g2.strokeStyle = "#f0c070"; g2.lineWidth = 3; g2.strokeRect(2, 2, 252, 60);
-    g2.fillStyle = "#f6ead8"; g2.font = "italic 30px Georgia,serif"; g2.textAlign = "center"; g2.fillText("the melanoma", 128, 42);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.13), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-    sign.position.set(0, 0.17, 0); CAB.aimSign = sign; A.add(sign); }
 CAB.step = function (dt) {
   trackTumour();
   const moving = Math.abs(CAB.goal - CAB.y) > 0.03;
@@ -53545,6 +53568,7 @@ WORLD.add(TIS.g);
 const ybm = (x, z) => -1.15 + 0.42 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9)) * Math.sin(z * 1.4 + 1.1 * Math.sin(x * 0.8));
 const LYMPH = { y: -9.5, r: 0.35 };
 const dBore = (x, z) => Math.hypot(x - BORE.x, z - BORE.z);
+const _qt = new THREE.Quaternion(), _eu = new THREE.Euler();
 const inBoreXZ = (x, z) => dBore(x, z) < BORE.r;
 const BULGE = 0.0;   // no cell's middle may lie inside the open shaft: each one is held in the tissue and sectioned by the cut face, never hanging in the air
 const inTissue = (x, z) => { const d = dBore(x, z); return d >= BORE.r - BULGE && d <= TIS.outer; };
@@ -53692,7 +53716,11 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
 }
 // the red cells drift round the loops (really about a millimetre a second; shown at a walking pace)
 function tissueStep(t) { if (!TIS.rbc) return; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let n = 0;
-  TIS.caps.forEach((cu, k) => { for (let i = 0; i < 7; i++) { const u = (t * 0.05 + i / 7 + k * 0.13) % 1, p = cu.getPointAt(u), tg = cu.getTangentAt(u); q.setFromUnitVectors(V3(0, 1, 0), tg); m4.compose(p, q, V3(1, 1, 1)); TIS.rbc.setMatrixAt(n++, m4); } });
+  // red cells run single file at uneven gaps, each tipped a little off square to the flow, so they never read as painted bands round the vessel
+  TIS.caps.forEach((cu, k) => { for (let i = 0; i < 7; i++) { const sp = 0.055 + hash(k, i, 11) * 0.16, u = (t * 0.05 + i * sp + hash(k, i, 12) * 0.9) % 1;
+    const p = cu.getPointAt(u), tg = cu.getTangentAt(u); q.setFromUnitVectors(V3(0, 1, 0), tg);
+    q.multiply(_qt.setFromEuler(_eu.set(hash(k, i, 13) * 0.5, hash(k, i, 14) * 3, hash(k, i, 15) * 0.5)));
+    m4.compose(p, q, V3(1, 0.8 + hash(k, i, 16) * 0.35, 1)); TIS.rbc.setMatrixAt(n++, m4); } });
   TIS.rbc.instanceMatrix.needsUpdate = true; }
 // ---------- the melanoma: from one cell ----------
 // Day 0: ultraviolet light (a sunburn) damages one melanocyte's DNA, here under the station; the change that matters is in its BRAF gene (the
@@ -53951,6 +53979,31 @@ function mrFit(P) {
         const bx = A[0] + (B2[0] - A[0]) * f, by = A[1] + (B2[1] - A[1]) * f;
         const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 6).rotateX(Math.PI / 2), FRAMEM2);
         bo.position.copy(w.pos).addScaledVector(w.t, bx).addScaledVector(w.n, 0.055); bo.position.y += by; bo.rotation.y = rt; MRFIT.add(bo); } } }
+  // ---- the module from outside: your room's own walls, given a ribbed steel skin with your windows cut out of it as portholes, and a roof.
+  // Shown only once you are out in the base; without it you stepped out and your room was not there, only its window frames hanging in the air. ----
+  { const MOD = new THREE.Group(); MOD.name = "usermodule"; MRFIT.add(MOD); MRFIT.userData.mod = MOD;
+    const SKIN = new THREE.MeshStandardMaterial({ color: 0xaeb5bc, metalness: 0.45, roughness: 0.55, side: THREE.DoubleSide });
+    const RIBM = new THREE.MeshStandardMaterial({ color: 0xc2c8ce, metalness: 0.5, roughness: 0.5 });
+    const H = Math.max(2.2, ROOM.H || 2.6);
+    for (const w of walls) {
+      const hv = w.poly.map(p => p[0]), lo = Math.min(...hv), hi = Math.max(...hv);
+      const sh = new THREE.Shape([new THREE.Vector2(lo, 0), new THREE.Vector2(hi, 0), new THREE.Vector2(hi, H), new THREE.Vector2(lo, H)]);
+      // any window on this wall becomes a hole in the skin, so from outside it is a porthole you can see your room through
+      for (const q of wins) { if (Math.abs(q.n.dot(w.n)) < 0.85) continue; if (Math.abs(q.pos.clone().sub(w.pos).dot(w.n)) > 0.35) continue;
+        const u0 = q.pos.clone().sub(w.pos).dot(w.t), vv = q.poly.map(p => p[1]), uu = q.poly.map(p => p[0]);
+        const a = u0 + Math.min(...uu), b = u0 + Math.max(...uu), c = q.pos.y + Math.min(...vv), d = q.pos.y + Math.max(...vv);
+        sh.holes.push(new THREE.Path([new THREE.Vector2(a, c), new THREE.Vector2(b, c), new THREE.Vector2(b, d), new THREE.Vector2(a, d)])); }
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), SKIN);
+      m.position.copy(w.pos).setY(0).addScaledVector(w.n, -0.07); m.rotation.y = alongR(w.t); MOD.add(m);
+      for (let u = lo + 0.22; u < hi; u += 0.44) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 0.06, 0.06), RIBM);
+        r.position.copy(w.pos).setY(H / 2).addScaledVector(w.t, u).addScaledVector(w.n, -0.1); r.rotation.y = alongR(w.t); MOD.add(r); } }
+    // the roof, and a rail and a lamp on it, so from the walkway the module reads as a module
+    if (walls.length) { const pts = walls.map(w => w.pos.clone().setY(0)); const c0 = pts.reduce((a, b) => a.add(b), V3()).multiplyScalar(1 / pts.length);
+      let rx = 0, rz = 0; for (const w of walls) { rx = Math.max(rx, Math.abs(w.pos.x - c0.x) + w.W / 2); rz = Math.max(rz, Math.abs(w.pos.z - c0.z) + w.W / 2); }
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(rx * 2 + 0.3, 0.12, rz * 2 + 0.3), SKIN); roof.position.set(c0.x, H + 0.06, c0.z); MOD.add(roof);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a40 })); lamp.position.set(c0.x, H + 0.3, c0.z); MOD.add(lamp);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), FRAMEM2); mast.position.set(c0.x, H + 0.15, c0.z); MOD.add(mast); }
+    MOD.visible = false; }
   MRFIT.userData.wins = wins.length;
   // the lock: on the wall facing your largest window, clear of furniture, windows and your door
   const big = wins.slice().sort((a, b) => b.W * b.H - a.W * a.H)[0], BW = 2 * LOCK.RO + 0.1, BD = 2 * LOCK.RO + 0.1;
@@ -54239,7 +54292,7 @@ function goToMelanoma() {
   const M = melanomaAim(); if (!M) { say("Nothing has started yet. Let the days run.", 5); return; }
   CAB.stops[1][1] = CAB.goal = clampN(M.y - 1.62, BORE.bottom + 1, 0);
   const onCab = Math.hypot(ME.x - BORE.x, ME.z - BORE.z) < CAB_R && Math.abs(ME.y - CAB.y) < 1.2;
-  say(onCab ? `The elevator is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}. The pointer on the rail stays aimed at it the whole way \u2014 ride down and follow it.`
+  say(onCab ? `The elevator is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}.`
             : "The elevator is set for the melanoma, but you are not in it. Walk out along the walkway and step through the gate into the elevator, then it will take you down.", 11);
 }
 // ---------- the headset ----------
@@ -54300,16 +54353,10 @@ function frameBody() {
   // mixed reality works as the Burgess base does: inside, your room is your room and only your own steps move you; walk into the airlock and
   // you come out in the base, where the sticks carry you. Walk back into it to return.
   if (vr && MRS.on && MRS.placed) {
-    step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside"); });
+    step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
+      if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });   // your room, seen from the base, is a module with portholes
   } else if (PORTAL.on) setPortal(false);
   step("the elevator", () => CAB.step(dt));
-  // the arrow on the elevator's rail turns to point at the melanoma, and its sign always faces you, so you never have to hunt for it
-  step("the pointer", () => { if (!CAB.aimPivot) return; const M = melanomaAim();
-    CAB.aim.visible = !!M && Math.abs(CAB.y) > 0.3;
-    if (!M) return;
-    const hub = CAB.aim.getWorldPosition(V3()), d = toWorld(V3(M.x, M.y, M.z)).sub(hub).normalize();
-    CAB.aimPivot.quaternion.copy(CAB.aim.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), d)));
-    const hw = toLocal(camera.getWorldPosition(V3())); CAB.aimSign.rotation.y = Math.atan2(hw.x - (BORE.x + CAB.aim.position.x), hw.z - (BORE.z + CAB.aim.position.z)); });
 
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
   if (vr) { const want = floorAt(ME.x, ME.z) - BASE.deckY; rig.position.y += (want - rig.position.y) * Math.min(1, dt * 6); }
