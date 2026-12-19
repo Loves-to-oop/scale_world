@@ -386,33 +386,14 @@ const cellGeo = new THREE.SphereGeometry(1, 10, 7);
 function buildTissue() {
   if (TIS.built) return; TIS.built = true;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), rnd2 = (a, b) => hash(a, b, 21);
-  // ---- the living epidermis: cells on a jittered grid, packed so they touch, bigger and rounder low down, flatter and paler near the surface
-  const K = [], MEL = [];
-  const sp = 0.3;
-  for (let x = BORE.x - TIS.outer; x <= BORE.x + TIS.outer; x += sp) for (let z = BORE.z - TIS.outer; z <= BORE.z + TIS.outer; z += sp) {
-    if (!inShell(x, z)) continue;
-    const yb = ybm(x, z);
-    for (let y = yb + 0.08; y < -0.16; y += sp * 0.86) {
-      const jx = x + (rnd2(x * 31, z * 17 + y * 7) - 0.5) * sp * 0.5, jz = z + (rnd2(x * 13 + y * 5, z * 29) - 0.5) * sp * 0.5, jy = y + (rnd2(y * 41, x + z) - 0.5) * sp * 0.3;
-      if (!inShell(jx, jz)) continue;
-      const up = clampN((jy - yb) / Math.max(0.2, -0.16 - yb), 0, 1), basal = up < 0.12;
-      if (basal && rnd2(Math.round(x * 7), Math.round(z * 7)) < 0.1) { MEL.push([jx, yb + 0.1, jz]); continue; }
-      K.push([jx, jy, jz, 0.168 - up * 0.02, basal ? 1.35 : 1 - up * 0.45, up]);
-    }
-  }
-  const kM = new THREE.InstancedMesh(cellGeo, KERM, K.length);
-  K.forEach(([x, y, z, r, flat, up], i) => { m4.compose(V3(x, y, z), q, V3(r, r * flat, r)); kM.setMatrixAt(i, m4);
-    col.setRGB(0.80 - up * 0.06, 0.74 - up * 0.08, 0.68 - up * 0.1).multiplyScalar(0.9 + 0.2 * rnd2(x * 3, z * 3)); kM.setColorAt(i, col); });
-  kM.userData.kind = "keratinocyte"; kM.frustumCulled = false; TIS.g.add(kM);
-  // ---- the dead plates on top: flat shingles, the outermost layer of all
-  const C = [];
-  for (let x = BORE.x - TIS.outer; x <= BORE.x + TIS.outer; x += 0.34) for (let z = BORE.z - TIS.outer; z <= BORE.z + TIS.outer; z += 0.34) {
-    if (!inShell(x, z)) continue;
-    for (let y = -0.16; y < skinY(x, z) - 0.02; y += 0.05) C.push([x + (rnd2(x * 9, z * 11 + y) - 0.5) * 0.16, y, z + (rnd2(x * 5, z * 7 + y) - 0.5) * 0.16]);
-  }
-  const cM = new THREE.InstancedMesh(cellGeo, CORNM, C.length); cM.frustumCulled = false; cM.userData.kind = "corneocyte";
-  C.forEach(([x, y, z], i) => { m4.compose(V3(x, y, z), q, V3(0.19, 0.028, 0.19)); cM.setMatrixAt(i, m4); col.setRGB(0.78, 0.64, 0.55).multiplyScalar(0.86 + 0.26 * rnd2(x * 7, z * 5)); cM.setColorAt(i, col); });
-  TIS.g.add(cM);
+  // ---- the epidermis is drawn on the cut face itself, below: cutting tissue open leaves a face of interlocked cells with their nuclei,
+  // not loose eggs in a tube. Only the melanocytes and the melanoma stand out of it in three dimensions, because they are what you came to see.
+  const MEL = [];
+  { const sp = 0.3;
+    for (let x = BORE.x - TIS.outer; x <= BORE.x + TIS.outer; x += sp) for (let z = BORE.z - TIS.outer; z <= BORE.z + TIS.outer; z += sp) {
+      if (!inShell(x, z)) continue; const yb = ybm(x, z);
+      if (rnd2(Math.round(x * 7), Math.round(z * 7)) < 0.1) { const jx = x + (rnd2(x * 31, z * 17) - 0.5) * sp * 0.6, jz = z + (rnd2(x * 13, z * 29) - 0.5) * sp * 0.6;
+        if (inShell(jx, jz) && dBore(jx, jz) > BORE.r + 0.04) MEL.push([jx, ybm(jx, jz) + 0.1, jz]); } } }
   // ---- the melanocytes: a body on the membrane, branches reaching up between the cells above
   const dend = [], bodyM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), MELM, MEL.length); bodyM.frustumCulled = false; bodyM.userData.kind = "melanocyte";
   MEL.forEach(([x, y, z], k) => { m4.compose(V3(x, y, z), q, V3(0.1, 0.11, 0.1)); bodyM.setMatrixAt(k, m4);
@@ -471,11 +452,49 @@ function buildTissue() {
   { const cu = new THREE.CatmullRomCurve3([V3(BORE.x - 26, LYMPH.y - 0.5, BORE.z + 3), V3(BORE.x - 6, LYMPH.y, BORE.z + 0.9), V3(BORE.x + 6, LYMPH.y + 0.2, BORE.z - 0.6), V3(BORE.x + 26, LYMPH.y - 0.4, BORE.z + 2)]);
     TIS.lymph = cu; const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 110, LYMPH.r, 14), LYMM); m.userData.kind = "lymph"; TIS.g.add(m); }
   // ---- the bore's wall behind the cells: the cut face, so you never see through to nothing
-  { const g = new THREE.CylinderGeometry(TIS.outer + 0.02, TIS.outer + 0.02, -BORE.bottom + 1, 72, 1, true);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xb98f78, roughness: 0.9, side: THREE.BackSide });
-    mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;\nfloat h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }")
-        .replace("#include <color_fragment>", "#include <color_fragment>\n{ float y = vWP.y; float a2 = atan(vWP.z - 0.0, vWP.x - 0.0);\n  float fib = 0.0, amp = 1.0, f = 150.0; for (int i = 0; i < 5; i++) { fib += amp * h2(floor(vec2(a2 * f * 0.35, y * f))); amp *= 0.55; f *= 2.0; }\n  vec3 c = y > -1.05 ? vec3(0.80, 0.70, 0.63) : mix(vec3(0.86, 0.72, 0.64), vec3(0.62, 0.42, 0.38), smoothstep(-1.05, -16.0, y));\n  c *= 0.74 + 0.46 * fib; diffuseColor.rgb = c; }"); }
+  { const g = new THREE.CylinderGeometry(TIS.outer + 0.02, TIS.outer + 0.02, -BORE.bottom + 1, 96, 1, true);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xc8a08c, roughness: 0.88, side: THREE.BackSide });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vWP;
+float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 h22b(vec2 p){ float a = h2(p); return vec2(a, h2(p + a + 17.0)); }
+// the cells of a cut face: a packed mosaic, each with its own shade, its border darker, its nucleus a dark blob
+vec4 cells(vec2 q, float squash, float nuc) {
+  vec2 qq = vec2(q.x, q.y * squash); vec2 i = floor(qq), f = fract(qq);
+  float d1 = 9.0, d2 = 9.0; vec2 id = vec2(0.0), cp = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g2 = vec2(float(x), float(y)), o = h22b(i + g2) * 0.76 + 0.12, r = g2 + o - f; float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; id = i + g2; cp = r; } else if (d < d2) d2 = d; }
+  float border = smoothstep(0.0, 0.1, sqrt(d2) - sqrt(d1));
+  float n = 1.0 - smoothstep(nuc * 0.55, nuc, length(cp));
+  return vec4(border, n, h2(id), h2(id + 5.0));
+}
+float ybmF(vec3 p) { return -1.0 + 0.17 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9)) * sin(p.z * 1.4 + 1.1 * sin(p.x * 0.8)); }`)
+        .replace("#include <color_fragment>", `#include <color_fragment>
+{ float y = vWP.y, yb = ybmF(vWP);
+  float a2 = atan(vWP.z - ${BORE.z.toFixed(2)}, vWP.x - ${BORE.x.toFixed(2)}), u = a2 * ${(BORE.r + 0.8).toFixed(2)};
+  vec3 c;
+  if (y > yb) {
+    // the epidermis: basal cells standing on the membrane, then the spinous layers flattening as they rise, the granular layer, then dead plates
+    float up = clamp((y - yb) / max(0.05, -0.16 - yb), 0.0, 1.0);
+    float sz = 0.17, squash = mix(0.78, 2.6, up);
+    vec4 C = cells(vec2(u, y) / sz, squash, 0.42);
+    vec3 cyto = mix(vec3(0.86, 0.74, 0.70), vec3(0.93, 0.86, 0.78), up) * (0.86 + 0.26 * C.z);
+    c = cyto * mix(0.55, 1.0, C.x);                                  // the junctions between cells, darker
+    float nuc = C.y * (1.0 - smoothstep(0.72, 0.95, up));            // the top layers have lost their nuclei
+    c = mix(c, vec3(0.46, 0.36, 0.49) * (0.8 + 0.3 * C.w), nuc * 0.9);
+    if (up > 0.93) { vec4 P = cells(vec2(u, y) / 0.34, 5.0, 0.0); c = vec3(0.80, 0.68, 0.59) * (0.84 + 0.3 * P.z) * mix(0.6, 1.0, P.x); }
+    if (y > ${0.0.toFixed(2)}) c *= 0.9;
+  } else {
+    // the dermis: a felt of fibres, pinker and coarser with depth
+    float fib = 0.0, amp = 1.0, f = 150.0; for (int i2 = 0; i2 < 5; i2++) { fib += amp * h2(floor(vec2(a2 * f * 0.35, y * f))); amp *= 0.55; f *= 2.0; }
+    c = mix(vec3(0.88, 0.74, 0.67), vec3(0.64, 0.43, 0.39), smoothstep(-1.05, -16.0, y));
+    c *= 0.74 + 0.46 * fib;
+    float pap = 1.0 - smoothstep(0.0, 1.6, yb - y);                  // the papillary dermis just under the membrane is finer and paler
+    c = mix(c, c * 1.1, pap);
+  }
+  diffuseColor.rgb = c; }`); };
     const m = new THREE.Mesh(g, mat); m.position.set(BORE.x, BORE.bottom / 2 + 0.3, BORE.z); m.userData.kind = "cutface"; TIS.g.add(m); }
 }
 // the red cells drift round the loops (really about a millimetre a second; shown at a walking pace)
