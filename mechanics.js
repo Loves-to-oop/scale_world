@@ -917,17 +917,19 @@ if (navigator.xr) { navigator.xr.isSessionSupported("immersive-ar").then(ok => {
 // is the scene is left transparent, a window onto it, so the spiral and your beam still pass in front of it. If the headset cannot, the card stays a
 // texture in the scene as before.
 const CARDL = (() => {
-  const L = { on: false, quad: null, binding: null, err: "", want: false, uploads: 0, lastUp: 0, session: null };
+  const L = { on: false, quad: null, binding: null, err: "", want: true, uploads: 0, lastUp: 0, session: null };
   const hole = new THREE.MeshBasicMaterial({ color: 0x000000, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
   let texMat = null;
   L.start = function (session) {
-    L.on = false; L.quad = null; L.err = ""; L.session = session; if (!L.want) return;
+    L.on = false; L.err = ""; L.uploads = 0; L.session = session; if (!L.want) return;
     try {
       const base = renderer.xr.getBaseLayer(), binding = renderer.xr.getBinding && renderer.xr.getBinding();
       if (!session.renderState.layers || !binding || !base || typeof binding.createQuadLayer !== "function") { L.err = "layers not offered"; return; }
       L.binding = binding;
-      // static: the headset keeps showing what was last drawn into it until it is drawn again
-      L.quad = binding.createQuadLayer({ space: renderer.xr.getReferenceSpace(), viewPixelWidth: SITE.canvas.width, viewPixelHeight: SITE.canvas.height, layout: "mono", width: CARD3.W, height: CARD3.H, isStatic: true });
+      // a quad layer's width and height are HALF its size (the WebXR Layers spec: "from its center, the quad extends width meters in each direction");
+      // not static (a static layer may only be drawn once), so it can be redrawn whenever the page changes
+      if (L.quad) { try { L.quad.destroy(); } catch (e) { } }
+      L.quad = binding.createQuadLayer({ space: renderer.xr.getReferenceSpace(), viewPixelWidth: SITE.canvas.width, viewPixelHeight: SITE.canvas.height, layout: "mono", width: CARD3.W / 2, height: CARD3.H / 2 });
       session.updateRenderState({ layers: [L.quad, base] });
       L.on = true; SITE.layerDirty = true; texMat = CARD3.mesh.material[4]; CARD3.mesh.material[4] = hole; L.place();
       if (!L.endHooked) { session.addEventListener("end", () => { L.on = false; L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; }); L.endHooked = true; }
@@ -935,13 +937,15 @@ const CARDL = (() => {
   };
   L.place = function () {
     if (!L.on) return; const p = CARD3.mesh.getWorldPosition(V3()), q = CARD3.mesh.getWorldQuaternion(new THREE.Quaternion());
-    L.quad.transform = new XRRigidTransform({ x: p.x, y: p.y, z: p.z + 0, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w }); L.quad.width = CARD3.W; L.quad.height = CARD3.H;
+    // on the card's front face (the box is 3.5 cm deep), the same size as the card
+    const f = V3(0, 0, 1).applyQuaternion(q); p.addScaledVector(f, 0.0185);
+    L.quad.transform = new XRRigidTransform({ x: p.x, y: p.y, z: p.z, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w }); L.quad.width = CARD3.W / 2; L.quad.height = CARD3.H / 2;
   };
   L.frame = function () {
     if (!L.on) return; const fr = renderer.xr.getFrame(); if (!fr) return;
     if (L.placedAt !== MRS.placed + ":" + CARD3.W) { L.place(); L.placedAt = MRS.placed + ":" + CARD3.W; }
-    // drawn when the page changes, when the headset asks, and once a second whatever happens (in case an update was dropped)
-    if (!(L.quad.needsRedraw || SITE.layerDirty || performance.now() - L.lastUp > 1000)) return;
+    // drawn when the page changes and when the headset asks
+    if (!(L.quad.needsRedraw || SITE.layerDirty || L.uploads === 0)) return;
     try {
       const gl = renderer.getContext(), sub = L.binding.getSubImage(L.quad, fr);
       renderer.state.bindTexture(gl.TEXTURE_2D, sub.colorTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -953,7 +957,7 @@ const CARDL = (() => {
   // the button under the card: the sharp layer off (the card drawn into the scene as a picture, as before) and on again
   L.toggle = function () {
     L.want = !L.want; const s = L.session || renderer.xr.getSession();
-    if (!L.want) { L.on = false; L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; try { s && s.updateRenderState({ layers: [renderer.xr.getBaseLayer()] }); } catch (e) { } }
+    if (!L.want) { L.on = false; if (L.quad) { try { L.quad.destroy(); } catch (e) { } } L.quad = null; if (texMat) CARD3.mesh.material[4] = texMat; try { s && s.updateRenderState({ layers: [renderer.xr.getBaseLayer()] }); } catch (e) { } }
     else if (s) L.start(s);
     SITE.tex.needsUpdate = true; CARD3.drawBar();
   };
