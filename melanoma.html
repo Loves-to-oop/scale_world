@@ -53394,9 +53394,12 @@ const HUT = new THREE.Group(); BASE.g.add(HUT);
 // railing and a gap where you step on, a kickplate, a safety bar, a yellow drive housing and a control box with its buttons ----
 const CAB = { g: new THREE.Group(), y: 0, goal: 0, v: 0, R: CAB_R, stops: [], btns: [] };
 WORLD.add(CAB.g);
-CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts", -2.6], ["the melanoma's front", -4.2], ["the papillary dermis", -6.0], ["the lymph vessel", -9.5], ["the deep dermis (2 mm down)", -20]];
+// each stop is set so that what it names is at your eye level, 1.6 m above the floor (they were floor heights, which put the lymph vessel at
+// your feet). The junction is at 0.115 mm, matching the measured 0.118 mm epidermis of the back (VHF ultrasound, PMC12209672).
+const atEye = y => y - 1.6;
+CAB.stops = [["the surface", 0], ["the junction: where the melanoma starts (0.11 mm)", atEye(-1.12)], ["the melanoma's front", atEye(-2.6)], ["the papillary dermis (0.25 mm)", atEye(-2.5)], ["the lymph vessel (0.95 mm)", atEye(-9.5)], ["the deep reticular dermis (1.9 mm)", atEye(-19.2)]];
 // the tumour's front moves down as it invades: that stop follows it, so you ride to wherever the deepest cells are
-function trackTumour() { if (typeof TUM === "undefined" || !TUM.deepest) return; CAB.stops[2][1] = clampN(-1.15 - TUM.deepest - 1.3, -19, -2.9); }
+function trackTumour() { if (typeof TUM === "undefined" || !TUM.deepest) return; CAB.stops[2][1] = clampN(atEye(-1.15 - TUM.deepest + 0.2), BORE.bottom + 1, atEye(-1.4)); }   // eyes just above the deepest cells
 const GAP_A = 0, GAP_H = 0.33;   // the way on faces the walkway (+x)
 function cellTexPlate() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
   g.fillStyle = "#8e9094"; g.fillRect(0, 0, 128, 128);
@@ -54200,7 +54203,8 @@ const CLOCK = { k: 1.5, on: true, K0: -10, K1: 7 };
 const daysPerSec = () => Math.pow(2, CLOCK.k);
 const speedWords = () => { const d = daysPerSec(); return d >= 1 ? `each second: ${d < 10 ? d.toFixed(1) : Math.round(d)} days` : d * 24 >= 1 ? `each second: ${(d * 24).toFixed(1)} hours` : `each second: ${(d * 1440).toFixed(1)} minutes`; };
 const levelWords = () => { let best = CAB.stops[0]; for (const S of CAB.stops) if (Math.abs(S[1] - CAB.y) < Math.abs(best[1] - CAB.y)) best = S;
-  return Math.abs(best[1] - CAB.y) < 0.08 ? `the cab at ${best[0]}` : `the cab: ${(-CAB.y / 10).toFixed(2)} mm down, going ${CAB.goal < CAB.y ? "down" : "up"}`; };
+  const eye = Math.max(0, -(CAB.y + 1.6)) / 10;
+  return Math.abs(best[1] - CAB.y) < 0.08 ? `the elevator at ${best[0]} (eye level ${eye.toFixed(2)} mm down)` : `the elevator: eye level ${eye.toFixed(2)} mm down, going ${CAB.goal < CAB.y ? "down" : "up"}`; };
 const HTMLP = document.createElement("div"); HTMLP.style.cssText = "position:fixed;left:14px;top:12px;width:420px;z-index:2;background:rgba(12,10,14,.82);border:1px solid rgba(255,190,150,.3);color:#f4ece6;font:13px/1.45 -apple-system,Helvetica,sans-serif;padding:10px 14px;border-radius:10px;display:none"; document.body.appendChild(HTMLP);
 const CARD = document.createElement("div"); CARD.style.cssText = "position:fixed;right:14px;top:12px;width:320px;z-index:2;background:rgba(12,10,14,.86);border:1px solid rgba(255,190,150,.45);color:#f4ece6;font:13px/1.5 -apple-system,Helvetica,sans-serif;padding:12px 14px;border-radius:10px;display:none"; document.body.appendChild(CARD);
 const BAR = document.createElement("div"); BAR.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw"; document.body.appendChild(BAR);
@@ -54497,9 +54501,13 @@ function elevatorStick(ay, dt) {
   if (!CAB.said || performance.now() - CAB.said > 4000) { CAB.said = performance.now(); sayDepth(); }
   return true;
 }
-const sayDepth = () => { const mm = (-CAB.y + 0) / 10; say(`${mm.toFixed(2)} mm down \u2014 ${depthWords(CAB.y)}`, 2.5); };
+// the depth of what is in front of your eyes, 1.6 m above the elevator floor: the floor's own depth read 0.16 mm too deep, so a cell at the
+// junction (0.11 mm, matching the measured 0.118 mm epidermis of the back) was reported as 0.27 mm, in the dermis
+const EYE = 1.6, eyeY = () => CAB.y + EYE;
+const sayDepth = () => { const mm = Math.max(0, -eyeY()) / 10; say(`your eyes are ${mm.toFixed(2)} mm down \u2014 ${depthWords(eyeY())}`, 2.5); };
 function depthWords(y) { const d = -y;   // m here = tenths of a mm. Upper-back dermis is about 2.9 mm thick: the fat begins below the bottom of this shaft
-  if (d < 1.15) return "the epidermis"; if (d < 1.6) return "the junction: where the melanoma starts";
+  // the membrane rises and falls with the rete ridges, 0.07 to 0.16 mm down: the band where it can be is the base of the epidermis, where melanoma starts
+  if (d < 0.7) return "the epidermis"; if (d < 1.6) return "the base of the epidermis, at the junction: where melanoma starts";
   if (d < 4) return "the papillary dermis: fine collagen, loosely woven"; if (d < 11) return "the reticular dermis, among the lymph vessels";
   return "the reticular dermis: thick wavy collagen bundles, interwoven (the fat starts about 2.9 mm down on the upper back)"; }
 // ---------- the headset ----------

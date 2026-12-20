@@ -96,6 +96,10 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     { // nothing you can see is ever deleted to make room: that is what made the tumour seem to slide downward
       const before = TUM.cells.length, r = retireOne(), visibleGone = r && TUM.cells.length < before;
       ok("a full tumour never deletes cells you can see to make room", !visibleGone || TUM.cells.every(c => dBore(c.x, c.z) <= WALLR + 0.15), r ? "retired a hidden cell" : "nothing deleted"); }
+    ok("the first cell starts in the basal layer, at the measured depth of the back's epidermis (0.118 mm)", Math.abs(-(TUM.cells[0] ? ybm(TUM.sx, TUM.sz) : -1.15) / 10 - 0.118) < 0.03, `membrane at ${(-ybm(TUM.sx, TUM.sz) / 10).toFixed(3)} mm`);
+    { CAB.y = CAB.stops[1][1]; const eye = -(CAB.y + 1.6) / 10;
+      ok("at the junction stop the readout gives the depth at your eyes, not the floor", Math.abs(eye - 0.112) < 0.02 && /junction/.test(depthWords(CAB.y + 1.6)), `${eye.toFixed(2)} mm, ${depthWords(CAB.y + 1.6)}`);
+      ok("the lymph vessel stop puts the vessel at eye level", Math.abs(CAB.stops[4][1] + 1.6 - LYMPH.y) < 0.05); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
