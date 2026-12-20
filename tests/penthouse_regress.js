@@ -21,10 +21,12 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       let same = pa.length === pc.length; for (let k = 0; same && k < pa.length; k += 97) same = pa[k] === pc[k];
       a.traverse(o => o.geometry && o.geometry.dispose()); c.traverse(o => o.geometry && o.geometry.dispose()); return same; })());
     // the lift takes you the whole way down and you can get out
-    ME.x = LIFT.x; ME.z = LIFT.z; await run(10); liftTo(GROUND_Y);
-    for (let k = 0; k < 1200 && Math.abs(LIFT.y - GROUND_Y) > 0.05; k++) await run(2);
+    ME.x = towX() + LIFT.x; ME.z = LIFT.z; await run(10); liftTo(GROUND_Y); let worstGap = 0;
+    for (let k = 0; k < 1200 && Math.abs(LIFT.y - GROUND_Y) > 0.05; k++) { await run(2); worstGap = Math.max(worstGap, Math.abs(ME.y - LIFT.y)); }
+    ok("riding down you never drop away from the car floor", worstGap < 0.3, `worst gap ${worstGap.toFixed(2)} m`);
     ok("the lift takes you the whole 172.8 m down to the street", Math.abs(LIFT.y - GROUND_Y) < 0.1, `${LIFT.y.toFixed(2)} m`);
     ok("you ride it: you are standing on its floor, not left in the air", Math.abs(ME.y - LIFT.y) < 0.4, `you ${ME.y.toFixed(2)} m, the car ${LIFT.y.toFixed(2)} m`);
+    ok("and you stay in the car the whole way (the tower's own block pushed you out through the wall)", inCar(ME.x, ME.z), `you are at ${(ME.x - towX()).toFixed(2)},${ME.z.toFixed(2)}`);
     await run(60);
     ok("its doors open when it arrives", LIFT.open > 0.9, `${(LIFT.open * 100).toFixed(0)}% open`);
     { // walk out: nothing solid between the car and the street

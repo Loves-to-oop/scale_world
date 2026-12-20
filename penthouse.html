@@ -53268,7 +53268,7 @@ function buildBlock(i, j) {
 // the roads: one big plane under everything, with the grid painted on it, so streets cost nothing
 { const g = new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2);
   const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
-  x.fillStyle = "#24262b"; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = "#3a3d43"; x.fillRect(0, 0, 256, 256);   // asphalt is grey, not black: it was too dark to catch the street lamps
   x.strokeStyle = "#c8b858"; x.lineWidth = 2; x.setLineDash([14, 16]);
   x.beginPath(); x.moveTo(128, 0); x.lineTo(128, 256); x.moveTo(0, 128); x.lineTo(256, 128); x.stroke();
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4000 / SPAN, 4000 / SPAN); t.colorSpace = THREE.SRGBColorSpace;
@@ -53310,6 +53310,11 @@ const LIFT = { x: 0, z: 0, w: 2.2, d: 2.4, y: TOWER.H, goal: TOWER.H, v: 0, aboa
     par.position.set(sx * (w / 2 + 0.9), H + 3.9, sz * (d / 2 + 0.9)); par.castShadow = true; G.add(par); }
   // the lift shaft, running the whole height, in the middle of the floor plan
   const sh = new THREE.Mesh(new THREE.BoxGeometry(LIFT.w + 1.0, H, LIFT.d + 1.0), MAT.conc); sh.position.set(LIFT.x, H / 2, LIFT.z); sh.userData.kind = "shaft"; G.add(sh);
+  // the shaft's inside: a lining seen from within, so riding the lift you see concrete passing, not the city through the walls
+  // it stops short of the two landings (the lobby below 6 m, the penthouse floor's top 3.2 m), or it stood across the lift doors where you get out
+  const linY0 = 6.0, linY1 = H - 3.2;
+  const lin = new THREE.Mesh(new THREE.BoxGeometry(LIFT.w + 0.4, linY1 - linY0, LIFT.d + 0.4), new THREE.MeshStandardMaterial({ color: 0x6e6b66, roughness: 0.92, side: THREE.BackSide }));
+  lin.position.set(LIFT.x, (linY0 + linY1) / 2, LIFT.z); lin.userData.kind = "shaft"; G.add(lin);
 }
 // ---------- the rest of the penthouse floor, beyond your door, and the lift ----------
 // Local coordinates here are the city's: the penthouse floor's own floor is at y = TOWER.H. Your room is placed against the hall, so that
@@ -53328,6 +53333,13 @@ const CARPET = new THREE.MeshStandardMaterial({ color: 0x5b4a4a, roughness: 0.98
 const WALLM = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 0.88 });
 const TRIM = new THREE.MeshStandardMaterial({ color: 0x2e2a26, roughness: 0.6, metalness: 0.3 });
 const GLASS = new THREE.MeshStandardMaterial({ color: 0xaad4e4, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.17, side: THREE.DoubleSide });
+// a door frame: two jambs and a head round an opening of width ow and height oh, along x (alongX) or along z. A single box here filled the
+// doorway with a dark slab - the door could stand open and you still saw a wall.
+function frameAt(g, mat, ow, oh, t, x, y0, z, alongX) { const jw = 0.08;
+  for (const s2 of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? jw : t, oh, alongX ? t : jw), mat);
+    m.position.set(alongX ? x + s2 * (ow / 2 + jw / 2) : x, y0 + oh / 2, alongX ? z : z + s2 * (ow / 2 + jw / 2)); g.add(m); }
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(alongX ? ow + 2 * jw : t, 0.1, alongX ? t : ow + 2 * jw), mat);
+  hd.position.set(x, y0 + oh + 0.05, z); g.add(hd); }
 const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
 { const G = FLOOR, Y = TOWER.H, H = 3.0, w = TOWER.w, d = TOWER.d;
   box(G, CARPET, w, 0.06, d, 0, Y + 0.03, 0).userData.kind = "floor";
@@ -53343,7 +53355,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
   box(G, WALLM, 0.3, H, LIFT.d + 1.0, LIFT.x - sx0, Y + H / 2, LIFT.z);
   box(G, WALLM, LIFT.w + 1.0, H, 0.3, LIFT.x, Y + H / 2, LIFT.z - sz0);
   box(G, WALLM, LIFT.w + 1.0, H, 0.3, LIFT.x, Y + H / 2, LIFT.z + sz0);
-  box(G, TRIM, 0.12, LIFT.DH = 2.3, LIFT.d + 1.2, LIFT.x + sx0, Y + 2.3 / 2, LIFT.z);   // the door frame, facing the hall (+x)
+  LIFT.DH = 2.3; frameAt(G, TRIM, LIFT.d, 2.26, 0.14, LIFT.x + sx0, Y, LIFT.z, false);   // the door frame, facing the hall (+x)
   box(G, WALLM, 0.3, H - 2.3, LIFT.d + 1.0, LIFT.x + sx0, Y + 2.3 + (H - 2.3) / 2, LIFT.z);
   // the two landing doors: they slide apart into the walls
   LIFT.landing = [];
@@ -53357,12 +53369,16 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
   for (const s2 of [-1, 1]) box(G, WALLM, 0.25, H, (d - 1.6) / 2, HALLW.x0, Y + H / 2, s2 * (d + 1.6) / 4);
   // the hall from your door to the lobby: a runner on the floor and downlights
   box(G, CARPET, HALLW.x1 - HALLW.x0, 0.02, HALLW.w, (HALLW.x0 + HALLW.x1) / 2, Y + 0.07, 0).userData.kind = "floor";
+  // the lift lobby's own light: it was lit only by whatever spilled out of the hall, so the doors stood in the dark
+  { const l5 = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
+    l5.position.set(LIFT.x + LIFT.w / 2 + 1.6, Y + H - 0.03, LIFT.z); G.add(l5);
+    const pl5 = new THREE.PointLight(0xffe8cc, 4.0, 16, 1.25); pl5.position.set(LIFT.x + LIFT.w / 2 + 1.6, Y + H - 0.4, LIFT.z); G.add(pl5); }
   // the hall's lights: a fitting every couple of metres, bright enough to light the walls and the doors (they were dim pinpricks in a dark tunnel)
   for (let x = HALLW.x0 + 1.2; x < HALLW.x1; x += 2.2) {
     const l = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
     l.position.set(x, Y + H - 0.04, 0); G.add(l);
     box(G, TRIM, 1.25, 0.06, 0.48, x, Y + H - 0.02, 0);
-    const pl = new THREE.PointLight(0xffe8cc, 2.6, 13, 1.5); pl.position.set(x, Y + H - 0.35, 0); G.add(pl); }
+    const pl = new THREE.PointLight(0xffe8cc, 4.2, 16, 1.25); pl.position.set(x, Y + H - 0.35, 0); G.add(pl); }
   // the hall's own walls, with the doorways left in them: the doors were standing in open space
   for (const s2 of [-1, 1]) { const zw = s2 * (HALLW.w / 2 + 0.1);
     let x = HALLW.x0; for (const dx of [FLAT.xs[0], FLAT.xs[1], 99]) { const stop = Math.min(dx - FLAT.gap - 0.15, HALLW.x1);
@@ -53383,7 +53399,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
     // the door itself, hung on a hinge group so it can swing open
     const hinge = new THREE.Group(); hinge.position.set(dx - FLAT.gap, Y, zIn); G.add(hinge);
     const leaf = box(hinge, WOOD, FLAT.gap * 2, 2.15, 0.06, FLAT.gap, 1.07, 0);
-    box(G, TRIM, FLAT.gap * 2 + 0.2, 2.34, 0.1, dx, Y + 1.17, zIn);
+    frameAt(G, TRIM, FLAT.gap * 2, 2.2, 0.12, dx, Y, zIn, true);
     const kn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), MAT.steel); kn.position.set(dx + FLAT.gap * 0.78, Y + 1.0, zIn + dz * 0.06); G.add(kn);
     // the number on the door
     { const c2 = document.createElement("canvas"); c2.width = 128; c2.height = 64; const g2 = c2.getContext("2d");
@@ -53424,7 +53440,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
     for (const f2 of [0.3, 0.75]) { const zl = zIn + (zFar - zIn) * f2;
       const l2 = new THREE.Mesh(new THREE.CircleGeometry(0.26, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
       l2.position.set(dx, Y + H - 0.03, zl); G.add(l2);
-      const pl2 = new THREE.PointLight(0xffe8cc, 2.4, 12, 1.5); pl2.position.set(dx, Y + H - 0.4, zl); G.add(pl2); }
+      const pl2 = new THREE.PointLight(0xffe8cc, 3.6, 15, 1.25); pl2.position.set(dx, Y + H - 0.4, zl); G.add(pl2); }
     // a lamp by the bed, left on
     { const l3 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffdfae }));
       l3.position.set(dx - w2 + 0.95, Y + 0.72, zFar - dz * 0.45); G.add(l3);
@@ -53439,7 +53455,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
     box(G, new THREE.MeshStandardMaterial({ color: 0x6b5641, roughness: 0.7 }), 1.5, 0.07, 0.9, LX, Y + 0.45, 0);
     for (const s2 of [-1, 1]) { const l4 = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
       l4.position.set(LX, Y + H - 0.03, s2 * 2.4); G.add(l4);
-      const pl4 = new THREE.PointLight(0xffe8cc, 2.8, 16, 1.5); pl4.position.set(LX, Y + H - 0.4, s2 * 2.4); G.add(pl4); }
+      const pl4 = new THREE.PointLight(0xffe8cc, 4.4, 20, 1.25); pl4.position.set(LX, Y + H - 0.4, s2 * 2.4); G.add(pl4); }
     for (const s2 of [-1, 1]) { box(G, new THREE.MeshStandardMaterial({ color: 0x5a5e62, roughness: 0.9 }), 1.2, 0.5, 1.2, LX, Y + 0.25, s2 * 4.6);
       const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0x3e6b34, roughness: 1 }));
       bush.position.set(LX, Y + 0.85, s2 * 4.6); bush.castShadow = true; G.add(bush); } }
@@ -53463,7 +53479,7 @@ const CAR = new THREE.Group(); TOWERG.add(CAR);
   const panelM = new THREE.MeshStandardMaterial({ color: 0x8a7f72, roughness: 0.55 });
   box(CAR, panelM, 0.08, H, d, -w / 2, H / 2, 0); box(CAR, panelM, w, H, 0.08, 0, H / 2, -d / 2); box(CAR, panelM, w, H, 0.08, 0, H / 2, d / 2);
   const lamp = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4e4 })); lamp.position.y = H - 0.05; CAR.add(lamp);
-  { const pl = new THREE.PointLight(0xffeedd, 1.5, 5, 1.5); pl.position.set(0, H - 0.4, 0); CAR.add(pl); }
+  { const pl = new THREE.PointLight(0xffeedd, 3.2, 9, 1.2); pl.position.set(0, H - 0.4, 0); CAR.add(pl); }
   // the car's own doors
   CAR.doors = [];
   for (const s of [-1, 1]) { const dr = box(CAR, new THREE.MeshStandardMaterial({ color: 0xb6bcc4, roughness: 0.28, metalness: 0.8 }), 0.08, 2.26, d / 2 + 0.06, w / 2 - 0.02, 1.13, s * (d / 4 + 0.03));
@@ -53516,7 +53532,7 @@ function liftStep(dt) {
     dr.userData.kind = "liftdoor"; dr.userData.s = s; dr.userData.z0 = dr.position.z; LIFT.ground = LIFT.ground || []; LIFT.ground.push(dr); }
   box(G, new THREE.MeshStandardMaterial({ color: 0x4a3f33, roughness: 0.6 }), 3.2, 1.1, 0.8, w / 4, Y + 0.75, -d / 4);
   for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0dc }));
-    l.position.set(-4 + k * 5, Y + H - 0.2, 0); G.add(l); const pl = new THREE.PointLight(0xffe8cc, 3.2, 26, 1.4); pl.position.set(-4 + k * 5, Y + H - 0.6, 0); G.add(pl); } }
+    l.position.set(-4 + k * 5, Y + H - 0.2, 0); G.add(l); const pl = new THREE.PointLight(0xffe8cc, 7.0, 40, 1.15); pl.position.set(-4 + k * 5, Y + H - 0.6, 0); G.add(pl); } }
 // ---------- the light lock between your room and the rest of the floor ----------
 // Ported from melanoma.html, which took it from burgess.js: a fixed outer shell with two openings, one to your room and one to the floor
 // outside, and inside it a drum with a single opening that makes a half turn. The two are never open to each other at once.
@@ -53979,6 +53995,7 @@ function buildSolids() {
   for (const s2 of [-1, 1]) solid(T + lw / 2, s2 * (ld / 4 + 0.9), 0.3, ld / 4 - 0.9, 0, 5.4, "the lobby wall");
   // the tower itself, from the street up: you cannot walk into it except through the door
   solid(T, 0, w / 2 + 0.6, d / 2 + 0.6, 6.2, Y - 0.6, "your building");
+  SOLIDS[SOLIDS.length - 1].tower = true;   // the lift shaft runs through it: riding the car you are inside this block, and must not be pushed out
 }
 // the buildings of whatever blocks are loaded, so you cannot walk through them in the street
 function blockSolids() {
@@ -53991,7 +54008,8 @@ function blockSolids() {
 // slide along anything you walk into, instead of going through it
 function collide(from, to, y) {
   const p = { x: to.x, z: to.z };
-  for (const S of SOLIDS) { if (y < S.y0 - 0.1 || y > S.y1) continue; if (S.door && S.door.open > 0.35) continue;
+  const riding = inCar(to.x, to.z) && Math.abs(y - LIFT.y) < 3.5;
+  for (const S of SOLIDS) { if (y < S.y0 - 0.1 || y > S.y1) continue; if (S.door && S.door.open > 0.35) continue; if (S.tower && riding) continue;
     // the margin is how far your shoulders stand off a wall. It is taken off BOTH sides of a doorway, so a 0.9 m door left a 0.33 m gap
     // you could not fit through: the openings are wider now and the margin is a person's half-width, not a third of a metre.
     const M = 0.18, dx = p.x - S.x, dz = p.z - S.z, ox = S.hw + M - Math.abs(dx), oz = S.hd + M - Math.abs(dz);
@@ -54035,8 +54053,10 @@ function moveMe(dt) {
     if (canStick() && (Math.abs(got.x - h.x) > 0.001 || Math.abs(got.z - h.z) > 0.001)) {
       const push = toWorld(V3(got.x, 0, got.z)).sub(toWorld(V3(h.x, 0, h.z))); rig.position.add(push); }
     ME.x = got.x; ME.z = got.z; }
-  const fl = floorAt(ME.x, ME.z, ME.y);
-  ME.y += (fl - ME.y) * Math.min(1, dt * 9);      // you ride what you stand on, including the lift
+  // standing in the lift you ride it rigidly: easing toward its floor let you fall behind a car doing 6.5 m/s, and once you were 3 m above it
+  // the program decided you had left it and dropped you to the lobby, and the building's wall then pushed you out into the street
+  if (inCar(ME.x, ME.z) && Math.abs(ME.y - LIFT.y) < 3.5) ME.y = LIFT.y;
+  else { const fl = floorAt(ME.x, ME.z, ME.y); ME.y += (fl - ME.y) * Math.min(1, dt * 9); }
 }
 function pickRay(o, d) { const rc = new THREE.Raycaster(o, d, 0, 60); rc.camera = camera;
   const hits = rc.intersectObjects([CITY], true).filter(h => h.object.visible && h.object.userData.kind);
@@ -54050,6 +54070,20 @@ function pickRay(o, d) { const rc = new THREE.Raycaster(o, d, 0, 60); rc.camera 
   if (names[k]) say(names[k], 4);
 }
 // ---------- the sky, the sun and the time of day ----------
+// six lights that move to the nearest lamp posts, so the street is lit at night without a thousand lights in the scene
+const STREETL = []; for (let k = 0; k < 6; k++) { const l = new THREE.PointLight(0xffe0a8, 0, 26, 1.2); l.visible = false; CITY.add(l); STREETL.push(l); }
+function streetLights(x, z, night) {
+  // the lamp posts stand four to a block, at the middle of each side of its pavement: find the ones actually nearest you and light those
+  const i0 = Math.round(x / SPAN), j0 = Math.round(z / SPAN), cand = [];
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++)
+    for (let k = 0; k < 4; k++) { const a = k / 4 * 6.2832;
+      const lx = i * SPAN + Math.cos(a) * (BLOCK / 2 + 3.2), lz = j * SPAN + Math.sin(a) * (BLOCK / 2 + 3.2);
+      cand.push({ lx, lz, d: (lx - x) * (lx - x) + (lz - z) * (lz - z) }); }
+  cand.sort((a, b) => a.d - b.d);
+  for (let k = 0; k < STREETL.length; k++) { const L = STREETL[k], c = cand[k];
+    if (!c || night <= 0.05) { L.visible = false; continue; }
+    L.position.set(c.lx, 6.4, c.lz); L.intensity = night * 40; L.distance = 34; L.visible = true; }
+}
 const SKY = new THREE.Mesh(new THREE.SphereGeometry(1800, 24, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: true, transparent: false, fog: false }));
 SKY.material.color.set(0x1b2740); SKY.renderOrder = -900; SKY.userData.kind = "sky"; CITY.add(SKY);
 // the sky belongs to the city, not to the scene: in mixed reality it has to be masked with everything else, or it is painted over your room
@@ -54063,8 +54097,9 @@ function skyStep(dt) {
   // daylight: a strong sun and a bright sky, so the city is not grey mush at noon
   SUN.intensity = 3.1 * day + 0.05;
   SUN.color.setHSL(0.09, 0.55 * low, 0.5 + 0.5 * (1 - low));
-  HEMI.intensity = 0.3 + 1.9 * day;   // daylight bounces off the streets and the buildings opposite: without it the shaded faces are black
-  HEMI.color.set(day > 0.2 ? 0xdceeff : 0x2a3850); HEMI.groundColor.set(0x5a5348);
+  // daylight bounces off the streets and the buildings opposite; at night a lit city is never black either - its own light is in the air
+  HEMI.intensity = 0.85 + 1.4 * day;
+  HEMI.color.set(day > 0.2 ? 0xdceeff : 0x55637e); HEMI.groundColor.set(day > 0.2 ? 0x5a5348 : 0x3a3630);
   renderer.toneMappingExposure = 1.0 + 0.25 * day;
   const az = (h / 24) * 6.2832 + 1.0;
   SUN.position.set(Math.cos(az) * 420, Math.max(0.03, alt) * 520, Math.sin(az) * 420);
@@ -54076,6 +54111,7 @@ function skyStep(dt) {
   SKY.position.set(ME.x, 0, ME.z);
   facadeLight(clampN(1.15 - day * 1.15, 0.04, 1.15));
   LAMPM.emissiveIntensity = clampN(0.95 - day * 0.92, 0.02, 0.95);
+  streetLights(ME.x, ME.z, clampN(1 - day * 1.3, 0, 1));
 }
 scene.fog = new THREE.Fog(0x1b2740, 220, 1700);
 // ---------- the headset ----------
@@ -54138,7 +54174,7 @@ renderer.setAnimationLoop(() => {
   step("the city", () => { const n0 = blocks.size; cityStep(V3(ME.x, 0, ME.z), ME.y > TOWER.H - 20 ? 7 : 4);
     if (blocks.size !== n0 || !SOLIDS.length) { buildSolids(); for (const b of blockSolids()) SOLIDS.push(b); } });
   step("the wrist menu", () => wristStep(dt));
-  if (vr) { const want = floorAt(ME.x, ME.z, ME.y); rig.position.y += (want - ME.y > 0.001 ? 0 : 0) + ((toWorld(V3(ME.x, want, ME.z)).y) - rig.position.y) * Math.min(1, dt * 9); }
+  if (vr) { const wy = toWorld(V3(ME.x, ME.y, ME.z)).y; rig.position.y = inCar(ME.x, ME.z) ? wy : rig.position.y + (wy - rig.position.y) * Math.min(1, dt * 9); }
   else { const p = toWorld(V3(ME.x, ME.y + 1.65, ME.z)); camera.position.copy(p); camera.rotation.set(pitch, yaw + CITY.rotation.y, 0, "YXZ"); }
   step("the readout", () => { if (frame % 15 === 0) PANELDIV.innerHTML = readoutHTML(); });
   renderer.render(scene, camera);
