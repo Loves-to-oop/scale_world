@@ -690,7 +690,8 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
     cyto = mix(cyto, pigment, max(melano * 0.85, nest * (0.55 + 0.4 * C.z)));
     c = cyto * mix(0.55, 1.0, C.x);                                  // the junctions between cells, darker
     float nuc = C.y * (1.0 - smoothstep(0.72, 0.95, up) * (1.0 - nest));
-    vec3 nucC = mix(vec3(0.46, 0.36, 0.49), vec3(0.16, 0.09, 0.13), nest);   // melanoma nuclei are bigger and much darker
+    // living tissue, unstained: nuclei are only a little darker and greyer than the cell round them (purple is the stain on a slide, not the cell)
+    vec3 nucC = mix(vec3(0.60, 0.53, 0.51), vec3(0.42, 0.35, 0.33), nest);
     c = mix(c, nucC * (0.8 + 0.3 * C.w), nuc * (0.9 + 0.1 * nest));
     if (up > 0.93 && nest < 0.3) { vec4 P = cells(vec2(u, y) / 0.34, 5.0, 0.0); c = vec3(0.80, 0.68, 0.59) * (0.84 + 0.3 * P.z) * mix(0.6, 1.0, P.x); }
     c = mix(c, vec3(0.42, 0.50, 0.46), onBM * 0.75);   // the basement membrane, as fine a line as it really is
@@ -763,11 +764,11 @@ MELAM.onBeforeCompile = sh => cutShader(sh, `
     p.setXYZ(i, x * f, y * f * 0.86, z * f); }
   g.computeVertexNormals(); TUMC.geo = g; }
 TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.setColorAt(0, new THREE.Color(0.8, 0.66, 0.6)); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);   // the colour buffer exists from the start, so the shader that reads it compiles
-TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), (() => { const m = new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62, side: THREE.DoubleSide });
+TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), (() => { const m = new THREE.MeshStandardMaterial({ color: 0x6e605c, roughness: 0.62, side: THREE.DoubleSide });   // living, unstained: a little darker and greyer than the cell, not the purple of a stained slide
   m.onBeforeCompile = sh => cutShader(sh, `
   if (!gl_FrontFacing) { float nl = smoothstep(0.16, 0.08, length(vOP.xz - vec2(0.18, -0.1)));   // a melanoma cell's prominent nucleolus
     float chr = nn3(vOP * 9.0);
-    gl_FragColor.rgb = mix(vec3(0.27, 0.20, 0.42) * (0.8 + 0.4 * chr), vec3(0.62, 0.28, 0.36), nl); }`); return m; })(), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
+    gl_FragColor.rgb = mix(vec3(0.60, 0.52, 0.50) * (0.86 + 0.24 * chr), vec3(0.40, 0.32, 0.30), nl); }`); return m; })(), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
 // the ultraviolet flash at the start, and a ring that marks cells as they divide
 TUMC.flash = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), wmat(new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.8, depthWrite: false }))); TUMC.flash.visible = false; WORLD.add(TUMC.flash);
 // make room in the budget: of a few cells picked at random, the one farthest from the station's middle (not one in the lymph vessel, not one
@@ -1117,7 +1118,8 @@ const ACTIONS = [
   ["slower", () => setSpeed(CLOCK.k - 1)], ["faster", () => setSpeed(CLOCK.k + 1)], ["pause", () => { CLOCK.on = !CLOCK.on; }],
   ["immunotherapy", () => { if (!TUM.immuno && !TUM.gone) startImmuno(); }], ["surgery", () => startSurgery()],
   ["start again from one cell", () => restartAll()], ["labels", () => { VIEW.labels = !VIEW.labels; }], ["Fit to my room", () => { MRS.fitted = false; MRS.tryNow = true; }]];
-const btnLabel = i => i === 6 ? (CLOCK.on ? "pause" : "run") : i === 6 ? (TUM.immuno ? "immunotherapy: on" : "start immunotherapy") : i === 7 ? (SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out") : ACTIONS[i][0];
+// by name, not by position: adding a button at the front shifted every index and put the surgery label on the immunotherapy button
+const btnLabel = i => { const n = ACTIONS[i][0]; return n === "pause" ? (CLOCK.on ? "pause" : "run") : n === "immunotherapy" ? (TUM.immuno ? "immunotherapy: on" : "start immunotherapy") : n === "surgery" ? (SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out") : n; };
 for (let i = 0; i < ACTIONS.length - 1; i++) { const b = document.createElement("button"); b.style.cssText = "padding:8px 11px;font:600 12.5px -apple-system,sans-serif;border:1px solid rgba(255,190,150,.5);border-radius:8px;background:rgba(30,18,20,.9);color:#f4ece6;cursor:pointer"; b.onclick = e => { e.stopPropagation(); ACTIONS[i][1](); uiT = 0; }; b.dataset.i = i; BAR.appendChild(b); }
 let SEL = null, uiT = 0;
 const lastEvent = () => TUM.events.length ? TUM.events[TUM.events.length - 1][1] : "";
@@ -1197,6 +1199,51 @@ function droneScale(g, H = 512) {
   const mPerPx = 2 * DRONE.h * Math.tan(20 * Math.PI / 180) / 512, mmOpts = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20], mm = mmOpts.find(v => v * 10 / mPerPx > 120) || 20, w = mm * 10 / mPerPx;
   g.fillStyle = "#fff"; g.fillRect(20, H - 22, w, 6); g.font = "600 20px -apple-system"; g.fillText(`${mm} mm`, 24, H - 30); g.fillStyle = "#ffd8b8"; g.fillText(`drone, ${(DRONE.h / 10).toFixed(1)} mm above the skin`, Math.max(140, w + 40), H - 18);
 }
+// ---------- the wrist menu: a panel on your left controller, as in ear.js. Turn your left wrist toward you to read it; point the right
+// controller at a button (its beam turns yellow) and pull the trigger. Growth speed is at the top, since that is what you reach for most. ----------
+const WRIST = (() => { const c = document.createElement("canvas"); c.width = 768; c.height = 620; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2 * 620 / 768), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false, fog: false }));
+  m.renderOrder = 70; m.visible = false; return { c, t, m, btn: [], hover: null, drawT: 0 }; })();
+function wristItems() {
+  const it = [["slower", "◀ slower"], ["faster", "faster ▶"], ["pause", CLOCK.on ? "pause" : "run"], ["restart", "start again from one cell"],
+    ["melanoma", "send the elevator to the melanoma"], ["labels", VIEW.labels ? "labels: on" : "labels: off"],
+    ["immuno", TUM.immuno ? "immunotherapy: on" : "start immunotherapy"], ["surgery", SURG.phase ? `surgery: ${SURG.phase === "healed" ? "done" : SURG.phase}` : "surgery: cut it out"]];
+  if (MRS.on) it.push(["fit", "fit to my room again"]);
+  return it; }
+function wristDraw() { const g = WRIST.c.getContext("2d"), W = 768, H = 620; g.clearRect(0, 0, W, H);
+  g.fillStyle = "rgba(16,12,14,.94)"; g.beginPath(); g.roundRect(0, 0, W, H, 22); g.fill(); g.strokeStyle = "rgba(255,190,150,.55)"; g.lineWidth = 3; g.stroke();
+  // the clock: how fast the melanoma is growing, and what day it is
+  g.fillStyle = "#ffd8b8"; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText(`Day ${Math.floor(TUM.t).toLocaleString("en-US")}${CLOCK.on ? "" : "  ·  paused"}`, 24, 50);
+  g.fillStyle = "#e8ddd6"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText(speedWords(), 24, 90);
+  WRIST.btn = []; const it = wristItems();
+  it.forEach(([id, label], i) => { const col = i % 2, row = Math.floor(i / 2), x = 14 + col * 374, y = 110 + row * 100, w = 362, h = 88;
+    WRIST.btn.push({ id, x, y, w, h });
+    g.fillStyle = WRIST.hover === id ? "#7a4a3a" : id === "slower" || id === "faster" ? "#4a2e2a" : "#30282a"; g.beginPath(); g.roundRect(x, y, w, h, 14); g.fill();
+    g.fillStyle = "#f4ece6"; g.font = `600 ${label.length > 22 ? 24 : 30}px -apple-system, Helvetica, sans-serif`; g.textAlign = "center"; g.fillText(label, x + w / 2, y + h / 2 + 10, w - 20); g.textAlign = "left"; });
+  WRIST.t.needsUpdate = true; }
+function wristPress(id) {
+  if (id === "slower") setSpeed(CLOCK.k - 1); else if (id === "faster") setSpeed(CLOCK.k + 1); else if (id === "pause") CLOCK.on = !CLOCK.on;
+  else if (id === "restart") restartAll(); else if (id === "melanoma") goToMelanoma(); else if (id === "labels") VIEW.labels = !VIEW.labels;
+  else if (id === "immuno") { if (!TUM.immuno && !TUM.gone) startImmuno(); } else if (id === "surgery") startSurgery();
+  else if (id === "fit") { MRS.fitted = false; MRS.tryNow = true; }
+  if (id === "slower" || id === "faster") say(`Growth: ${speedWords()}`, 2.5);
+  wristDraw(); }
+// which button a ray meets, if it meets the panel
+function wristHitId(o, d) { if (!WRIST.m.visible || !WRIST.m.parent) return undefined; const h = new THREE.Raycaster(o, d, 0, 2).intersectObject(WRIST.m)[0];
+  if (!h || !h.uv) return undefined; const x = h.uv.x * 768, y = (1 - h.uv.y) * 620, B = WRIST.btn.find(B => x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h); return B ? B.id : null; }
+// the beam from the right controller, yellow when it is on a button
+const WBEAM = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 1, 6).translate(0, -0.5, 0).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x80d0ff, transparent: true, opacity: 0.6, depthTest: false }));
+WBEAM.renderOrder = 71; WBEAM.visible = false;
+function wristStep(dt) { if (!renderer.xr.isPresenting) { WRIST.m.visible = false; WBEAM.visible = false; return; }
+  WRIST.m.visible = !!WRIST.m.parent;
+  if ((WRIST.drawT -= dt) <= 0) { WRIST.drawT = 0.5; wristDraw(); }
+  const c = CTRL.find(c => c.userData.hand === "right"); if (!c) return; if (WBEAM.parent !== c) c.add(WBEAM);
+  const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()));
+  const id = wristHitId(o, d); WBEAM.visible = true; WBEAM.scale.z = id !== undefined ? 0.3 : 0.6; WBEAM.material.color.setHex(id ? 0xffe060 : 0x80d0ff);
+  if ((id || null) !== WRIST.hover) { WRIST.hover = id || null; wristDraw(); } }
+// mount it on the left grip when that controller connects
+for (const i of [0, 1]) { const grip = renderer.xr.getControllerGrip(i); rig.add(grip);
+  grip.addEventListener("connected", e => { if (e.data.handedness === "left") { WRIST.m.position.set(0, 0.11, 0.1); WRIST.m.rotation.set(-1.0, 0, 0); grip.add(WRIST.m); wristDraw(); } }); }
 // ---------- reading your room: walls from the headset's room scan (the burgess.html method), or the edges of your Guardian boundary ----------
 function roomFromPlanes(frame, ref, head) { const L = []; let ceil = null; const hx = head ? head.x : 0, hz = head ? head.z : 0;
   frame.detectedPlanes.forEach(P => { const pose = frame.getPose(P.planeSpace, ref); if (!pose) return; L.push({ label: P.semanticLabel || "", polygon: P.polygon, m: new THREE.Matrix4().fromArray(pose.transform.matrix) }); });
@@ -1363,7 +1410,10 @@ function depthWords(y) { const d = -y;
 // ---------- the headset ----------
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1.6)]), new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.6 })); c.add(ray);
-  c.addEventListener("selectstart", () => { const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); if (panelHit(o, d)) return; pickRay(o, d); }); return c; });
+  c.addEventListener("selectstart", () => { const o = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()));
+    // the right hand presses the wrist menu's buttons; the left hand is the one holding it
+    if (c.userData.hand === "right") { const id = wristHitId(o, d); if (id) { wristPress(id); return; } if (id === null) return; }
+    if (panelHit(o, d)) return; pickRay(o, d); }); return c; });
 function panelHit(o, d) { const hit = new THREE.Raycaster(o, d).intersectObject(PANEL.m)[0];
   if (hit && hit.uv) { const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 1400; for (const B of PANEL.btns) if (x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h) { ACTIONS[B.i][1](); uiT = 0; return true; } return true; }
   const ch = new THREE.Raycaster(o, d).intersectObject(CAB.panel.m)[0];
@@ -1423,6 +1473,7 @@ function frameBody() {
     step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
       if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });   // your room, seen from the base, is a module with portholes
   } else if (PORTAL.on) setPortal(false);
+  step("the wrist menu", () => wristStep(dt));
   step("the elevator", () => { const was = CAB.aboard; CAB.aboard = onCab(ME.x, ME.z) && Math.abs(ME.y - CAB.y) < 1.4;
     if (CAB.aboard && !was && vr) say("You are in the elevator. Right stick forward takes it down, back brings it up; the left stick still walks you off.", 7);
     CAB.step(dt); });

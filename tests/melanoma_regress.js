@@ -78,6 +78,17 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     ok("held down, it takes you the whole depth of the bore", CAB.y < BORE.bottom + 2.0, `${CAB.y.toFixed(1)} m of ${BORE.bottom} (${(-CAB.y/10).toFixed(2)} mm into the back)`);
     for (let i = 0; i < 1200 && CAB.y < -0.05; i++) { elevatorStick(-1, 1/30); await run(1); }
     ok("and brings you back to the surface", CAB.y > -0.2, `${CAB.y.toFixed(2)} m`);
+    { // the wrist menu: aim at "faster", press, and the growth speeds up
+      scene.add(WRIST.m); renderer.xr.isPresenting = true; WRIST.m.visible = true; wristDraw();
+      const eye = camera.getWorldPosition(V3()), fwd = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+      WRIST.m.position.copy(eye).addScaledVector(fwd, 0.35); WRIST.m.lookAt(eye); WRIST.m.updateMatrixWorld(true);
+      const B = WRIST.btn.find(b => b.id === "faster"), u = (B.x + B.w / 2) / 768, v = 1 - (B.y + B.h / 2) / 620;
+      const p = V3((u - 0.5) * 0.2, (v - 0.5) * 0.2 * 620 / 768, 0).applyMatrix4(WRIST.m.matrixWorld), d0 = daysPerSec();
+      const id = wristHitId(eye, p.sub(eye).normalize()); if (id) wristPress(id);
+      ok("the wrist menu's 'faster' speeds up the growth", id === "faster" && daysPerSec() > d0 * 1.5, `${d0.toFixed(1)} -> ${daysPerSec().toFixed(1)} days a second`);
+      renderer.xr.isPresenting = false; scene.remove(WRIST.m); }
+    ok("the immunotherapy button is labelled immunotherapy", /immuno/.test(btnLabel(ACTIONS.findIndex(a => a[0] === "immunotherapy"))));
+    { const nm = TUMC.nuc.material.color; ok("living nuclei are grey-brown, not the purple of a stain", !(nm.b > nm.r), "#" + nm.getHexString()); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
