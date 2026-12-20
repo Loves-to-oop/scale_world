@@ -522,7 +522,7 @@ const VEINM = new THREE.MeshStandardMaterial({ color: 0x8e4a60, roughness: 0.5, 
 const RBCM = new THREE.MeshStandardMaterial({ color: 0xc0271f, roughness: 0.45 });
 const cellGeo = new THREE.SphereGeometry(1, 10, 7);
 // where the melanoma has reached, as a picture the cut face can read: across is the way round the shaft, down is depth
-const TUMTEX = (() => { const W = 192, H = 128, d = new Uint8Array(W * H * 4); const t = new THREE.DataTexture(d, W, H); t.needsUpdate = true;
+const TUMTEX = (() => { const W = 192, H = 128, d = new Uint8Array(W * H * 4); const t = new THREE.DataTexture(d, W, H); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;   // smooth, or each texel shows as a block on the wall
   return { t, d, W, H, yTop: 0.2, yBot: -9.0 }; })();
 const MELTEX_U = { uTum: { value: TUMTEX.t } };
 function tumTexUpdate() {
@@ -712,12 +712,32 @@ function tissueStep(t) { if (!TIS.rbc) return; const m4 = new THREE.Matrix4(), q
 // be seen, the melanoma is shown as a whole: its spread in the pigment on the surface, its depth in the nodule.
 const TUM = { t: 0, cells: [], max: 4200, cap: 6.5, grid: new Map(), gs: 0.13, Rfar: 0, tInv: 520, invaded: false, depth: 0.95, allow: 0.95, alive: 1, alive0: 1, lymphIn: 0, carried: 0, stage: "", events: [], killed: 0, tcells: [], immuno: false, immunoT: 0, surgery: null, gone: false };
 const TUMC = { body: null, nuc: null, flash: null };
-const MELAM = wmat(new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0 }));
-// the pigment sits in granules inside the cell, so the surface is mottled, never a smooth brown ball
-MELAM.onBeforeCompile = sh => {
-  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
-  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\nfloat hh3(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat nn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
-    .replace("#include <color_fragment>", "#include <color_fragment>\n{ float g = nn3(vOP * 26.0), c2 = nn3(vOP * 9.0);\n  float gran = smoothstep(0.58, 0.92, g);\n  diffuseColor.rgb *= 0.74 + 0.5 * c2;\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.28, gran * 0.85); }"); };
+// The cells are cut by the shaft wall, so where they meet it you see them as a pathologist does: in section. Anything of a cell inside the open
+// shaft is cut away; the cut face is drawn flat - pale cytoplasm with fine brown pigment granules, and where the nucleus is cut, a dark
+// nucleus. Beyond the face, behind it, the cells are whole. Nothing of a cell stands out into the air.
+const CUT_U = { uBore: { value: new THREE.Vector3(0, 0, 2.3) } };    // the bore's axis in world space (x, z) and its radius
+function cutShader(sh, section) {
+  Object.assign(sh.uniforms, CUT_U);
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\nvarying vec3 vWP2;")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;\n#ifdef USE_INSTANCING\nvWP2 = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;\n#else\nvWP2 = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uBore;\nvarying vec3 vOP;\nvarying vec3 vWP2;\nfloat hh3(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat nn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
+    .replace("void main() {", "void main() {\n  if (length(vWP2.xz - uBore.xy) < uBore.z) discard;")
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + section);
+}
+const MELAM = wmat(new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, side: THREE.DoubleSide }));
+MELAM.onBeforeCompile = sh => cutShader(sh, `
+  { // pigment: fine granules, more of them the more pigmented the cell (its instance colour carries how much)
+    float g = nn3(vWP2 * 70.0), pig = 0.3;
+    #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
+    pig = 1.0 - clamp(vColor.r * 1.15, 0.0, 1.0);
+    #endif
+    float gran = smoothstep(0.82 - pig * 0.3, 0.95, g);
+    if (!gl_FrontFacing) {  // the cut face of the cell: flat, as on a slide
+      vec3 cyt = vec3(0.86, 0.72, 0.68);
+      gl_FragColor.rgb = mix(cyt, vec3(0.36, 0.22, 0.14), gran * 0.9);
+    } else {
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45, gran * 0.8);
+    } }`);
 // A melanoma cell is epithelioid: an angular polygonal cell packed against its neighbours, with a large nucleus taking up much of it, not a
 // pebble. The body is built from a polyhedron with its faces kept flat and its corners knocked about, so it reads as a cell in a nest.
 { const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position;
@@ -726,8 +746,12 @@ MELAM.onBeforeCompile = sh => {
     const k = Math.floor(i / 3), f = 0.82 + hsh(k, 1) * 0.36, fy = 0.78 + hsh(k, 2) * 0.3;
     for (let j = 0; j < 3; j++) { const v = V3(p.getX(i + j), p.getY(i + j), p.getZ(i + j)); p.setXYZ(i + j, v.x * f, v.y * fy, v.z * f); } }
   g.computeVertexNormals(); TUMC.geo = g; }
-TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);
-TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), wmat(new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
+TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.setColorAt(0, new THREE.Color(0.8, 0.66, 0.6)); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);   // the colour buffer exists from the start, so the shader that reads it compiles
+TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), (() => { const m = new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => cutShader(sh, `
+  if (!gl_FrontFacing) { float nl = smoothstep(0.16, 0.08, length(vOP.xz - vec2(0.18, -0.1)));   // a melanoma cell's prominent nucleolus
+    float chr = nn3(vOP * 9.0);
+    gl_FragColor.rgb = mix(vec3(0.27, 0.20, 0.42) * (0.8 + 0.4 * chr), vec3(0.62, 0.28, 0.36), nl); }`); return m; })(), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
 // the ultraviolet flash at the start, and a ring that marks cells as they divide
 TUMC.flash = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), wmat(new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.8, depthWrite: false }))); TUMC.flash.visible = false; WORLD.add(TUMC.flash);
 // make room in the budget: of a few cells picked at random, the one farthest from the station's middle (not one in the lymph vessel, not one
@@ -820,6 +844,7 @@ function immunoStep(dt) {
 }
 // draw: each cell's body (its pigment from tan to black; dying cells shrink and darken), a cell just divided swells and pinches
 function tumorDraw() {
+  { const b = toWorld(V3(BORE.x, 0, BORE.z)); CUT_U.uBore.value.set(b.x, b.z, BORE.r); }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), now = performance.now(); let n = 0, nn = 0;
   const cam = camera.getWorldPosition(V3()).sub(WORLD.position);
   for (const C of TUM.cells) {
@@ -828,9 +853,12 @@ function tumorDraw() {
     if (!inTissue(C.x, C.z)) continue;
     const dc = Math.hypot(C.x - cam.x, C.y - cam.y, C.z - cam.z); if (dc > 13 || (C.inLymph && dc > 6)) continue;
     // every melanoma cell is drawn: a tumour is a mass of cells pushing out of the tissue, not a stain painted on a wall
-    m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
-    c.setRGB(0.50 - C.pig * 0.40, 0.36 - C.pig * 0.29, 0.30 - C.pig * 0.24); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
-    if (dc < 6.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.74, s * 0.68, s * 0.74)); TUMC.nuc.setMatrixAt(nn++, m4); }
+    q.setFromEuler(new THREE.Euler(hash(C.gen, Math.floor(C.x * 97), 21) * 6.28, hash(C.gen, Math.floor(C.z * 89), 22) * 6.28, hash(Math.floor(C.y * 71), C.gen, 23) * 6.28));
+    const sp = s * 1.22;   // packed: each cell meets its neighbours
+    m4.compose(V3(C.x, C.y, C.z), q, V3(sp * sw, sp / Math.sqrt(sw), sp)); TUMC.body.setMatrixAt(n, m4);
+    const pg = C.pig * C.pig;   // most cells lightly pigmented, a few heavily
+    c.setRGB(0.84 - pg * 0.52, 0.68 - pg * 0.46, 0.62 - pg * 0.42); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
+    if (dc < 8.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(sp * 0.5, sp * 0.46, sp * 0.5)); TUMC.nuc.setMatrixAt(nn++, m4); }
     n++; if (n >= 1500) break;
   }
   TUMC.body.count = n; TUMC.nuc.count = nn;
