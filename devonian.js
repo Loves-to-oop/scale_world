@@ -1582,6 +1582,7 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
     s.connect(fl).connect(g); out.connect(uw); s.start(0, Math.random() * 2); s.stop(t0 + dur + 0.05); }
   return {
     get on() { return on; },
+    context() { return ctx; },
     levels() { return ctx ? { state: ctx.state, shoreR, ...Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, +(b.v ?? 0).toFixed(3)])), steps }  : null; },   // (for checking)
     init() { if (ctx) { ctx.resume(); return; } const AL = new THREE.AudioListener(); camera.add(AL); ctx = AL.context; ctx.resume(); noise = noiseBuf();
       master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); uw = ctx.createBiquadFilter(); uw.type = "lowpass"; uw.frequency.value = 18000; uw.connect(master);
@@ -1611,7 +1612,8 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
       if (md > 3) lastStep = [P_.x, P_.z]; else if (md > 0.7 && !under && !flying) { lastStep = [P_.x, P_.z]; const wade = g0 < WL, wet = g0 < WL + 0.6;
         steps++; burst(P_.x, g0 + 0.05, P_.z, wade ? { f: 900, q: 0.5, dur: 0.35, vol: 0.35 } : forest > 0.5 && !wet ? { f: 2600, q: 0.7, dur: 0.12, vol: 0.28 } : wet ? { f: 380, q: 1.1, dur: 0.18, vol: 0.4 } : { f: 1500, q: 0.6, dur: 0.11, vol: 0.22 }); } } }; })();
 function start() { SOUND.init(); if (started) return; started = true; intro?.classList.add("gone"); say(ENV.arrival, 22); }
-addEventListener("keydown", e => { keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyM") say(SOUND.toggle() ? "Sound on (M to turn off)." : "Sound off (M to turn on).", 3); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "KeyH") { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on (H to hide)." : "Field guide labels off (H to show).", 4); } if (e.code === "Minus") fast = Math.max(0, fast - 1); });
+addEventListener("keydown", e => { if (e.target?.tagName === "INPUT") return;   // (typing a name or a room code)
+  keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyM") say(SOUND.toggle() ? "Sound on (M to turn off)." : "Sound off (M to turn on).", 3); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "KeyH") { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on (H to hide)." : "Field guide labels off (H to show).", 4); } if (e.code === "Minus") fast = Math.max(0, fast - 1); });
 addEventListener("keyup", e => keys[e.code] = false);
 let downAt = null; renderer.domElement.addEventListener("pointerdown", e => { dragging = true; downAt = [e.clientX, e.clientY]; start(); });
 addEventListener("pointerup", e => { dragging = false; if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 5 && e.target === renderer.domElement) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); guideRay(rc.ray.origin, rc.ray.direction); } downAt = null; });
@@ -1631,7 +1633,7 @@ function drawWrist(g, W, H) { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(8,20,
     t(`air ${ENV.airT} °C  ·  sun ${Math.round(ENV.sunL * 100)}% of today's`, 22, 206, 22); t(`air tank ${Math.round(TANK.bar)} bar (a full tank is 200 bar)`, 22, 240, 22, "#a8c8c4"); }
   const hd = ((Math.round(-yawNow() * 180 / Math.PI) % 360) + 360) % 360; t(`heading ${hd}° ${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(hd / 45) % 8]}`, 22, 290, 22);
   if (biomeNow) t(BIOMES[biomeNow][0], 300, 290, 20, "#ffe9a8", 600);
-  t(`species identified: ${LOGGED.size}  ·  T: travel anywhere`, 22, 330, 22, "#9ae8de", 600);
+  t(NET.role ? `room ${NET.code}  ·  ${NET.conn?.open ? `with ${NET.otherName}${NET.av ? `, ${NET.av.dist.toFixed(0)} m away` : ""}` : "waiting for your partner"}` : `species identified: ${LOGGED.size}  ·  T: travel anywhere`, 22, 330, 22, "#9ae8de", 600);
   t(swimming ? "E: examine the nearest animal" : "walk into the sea to dive; E: examine", 22, 370, 18, "#7a9a98"); }
 function yawNow() { const d = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); return Math.atan2(-d.x, -d.z); }
 // the species journal: an animal is logged when you examine it (E) close up
@@ -1995,7 +1997,7 @@ function frame() {
   sun.position.copy(rig.position).addScaledVector(sunDir, 800); sun.target.position.copy(rig.position);
   const day = clampN(el * 3 + 0.3, 0, 1), dusk = clampN(1 - Math.abs(el) * 4, 0, 1) * (el > -0.15 ? 1 : 0), under = depthNow > 0.05, att = under ? Math.exp(-depthNow / 9) : 1;
   weatherStep(dt, el, under, camera.getWorldPosition(V3(0, 0, 0))); const Wc = WEATHER.cloud, Wf = WEATHER.flash;
-  SOUND.step(dt, null, under, t);
+  SOUND.step(dt, null, under, t); netStep(dt);
   sun.intensity = 2.5 * ENV.sunL * clampN(el * 3, 0, 1) * att * (1 - 0.8 * Wc); sun.color.setRGB(1, 0.9 - 0.3 * dusk, 0.78 - 0.45 * dusk); hemi.intensity = ((0.12 + 1.0 * day) * (1 - 0.3 * Wc) + 2.5 * Wf) * (under ? 0.5 + 0.5 * att : 1);   // (a lightning flash lights everything)
   const upC = ENV.skyUp.clone().multiplyScalar(0.05 + 0.95 * day), hor = ENV.skyHor.clone().multiplyScalar(0.06 + 0.94 * day).lerp(new THREE.Color(0.95, 0.5, 0.28), dusk * 0.65);
   { const grey = new THREE.Color(0.42, 0.45, 0.48).multiplyScalar(0.08 + 0.92 * day); upC.lerp(grey, Wc * 0.85); hor.lerp(grey.multiplyScalar(1.1), Wc * 0.75); if (Wf > 0) { upC.lerp(new THREE.Color(0.9, 0.92, 1), Wf * 0.7); hor.lerp(new THREE.Color(0.9, 0.92, 1), Wf * 0.7); } }   // cloud, and lightning

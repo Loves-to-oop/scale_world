@@ -357,12 +357,21 @@ DEV = DEV[:i0] + """<div id="intro"><div class="card">
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; in the water you swim where you look, <kbd>space</kbd> up, <kbd>C</kbd> down &nbsp;&middot;&nbsp;
   <kbd>shift</kbd> faster &nbsp;&middot;&nbsp; <kbd>&minus;</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp; <kbd>E</kbd> examine &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>T</kbd> travel &nbsp;&middot;&nbsp; <kbd>H</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> sound<br>
   In VR: left stick move, right stick turn (and up / down while swimming), trigger faster, <b>A</b> examine, <b>X</b> pace, <b>Y</b> fly; the computer is on your left wrist</p>
+  <div id="together" style="margin:14px 0;padding:12px 14px;border:1px solid #5ac8be;border-radius:12px;background:rgba(90,200,190,.08);cursor:default">
+  <b>Explore together</b> &mdash; with someone on another headset or computer: you see each other as divers and hear each other's voices
+  from where you stand. Both open this page. One clicks <b>Host</b> and reads out the room code; the other types it and clicks <b>Join</b>. Then both begin (and enter VR).<br>
+  <span style="display:inline-block;margin-top:8px">Your name <input id="netName" maxlength="16" placeholder="e.g. Dad" style="width:8em;font:inherit;padding:3px 6px;border-radius:6px;border:1px solid #888"></span>
+  &nbsp; <button id="netHost" style="font:inherit;padding:4px 12px;border-radius:8px">Host a room</button>
+  &nbsp; or code <input id="netCode" maxlength="4" placeholder="ABCD" style="width:4.5em;text-transform:uppercase;font:inherit;padding:3px 6px;border-radius:6px;border:1px solid #888">
+  <button id="netJoin" style="font:inherit;padding:4px 12px;border-radius:8px">Join</button>
+  <div id="netStatus" style="margin-top:8px;font-weight:600;color:#2a8a80"></div></div>
   <p class="dim">The sites span about ±5 million years around 380 Ma, as noted on arrival. Plants, animals, air and climate follow the scientific literature;
   colours are unknown and are educated guesses, explained for each species. Click to begin.</p>
 </div></div>
 """ + DEV[i1:]
+DEV = DEV.replace('<script type="module">', "<script>" + (HERE / "peerjs.min.js").read_text(encoding="utf-8").replace("//# sourceMappingURL=peerjs.min.js.map", "") + "</script>\n<script type=\"module\">", 1)   # PeerJS (MIT), for exploring together
 out10 = HERE / "devonian.html"
-out10.write_text(DEV.replace("__THREE__", three).replace("__SCENE__", (HERE / "devonian_pics.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian.js").read_text(encoding="utf-8")), encoding="utf-8")
+out10.write_text(DEV.replace("__THREE__", three).replace("__SCENE__", (HERE / "devonian_pics.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian_net.js").read_text(encoding="utf-8")), encoding="utf-8")
 print(f"  wrote {out10.name}, {out10.stat().st_size // 1024} KB")
 
 
