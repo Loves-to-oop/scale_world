@@ -314,7 +314,7 @@ BODY.fish3 = o => { const SPH_ = (w, h) => o.lod ? SPH(Math.min(w, 4), Math.min(
   const median = (f, top) => { if (!f) return; const [s, len, ht, kind = "tri"] = f, sm = s + len / 2, dir = top ? 1 : -1, yb = yS(sm) + dir * hS(sm) * (top || !o.flatBelly ? 0.9 : 0.5);
     P.push([fin2D(FINS[kind], L * len, L * ht * dir).rotateY(-Math.PI / 2).translate(0, yb, zS(s)), I4, 1]);
     if (o.lobed && kind === "round") P.push([SPH_(8, 5), TM(0, yb + dir * L * ht * 0.08, zS(s) - L * len * 0.45, Math.max(wS(sm) * 0.35, L * 0.004), L * ht * 0.28, L * len * 0.42), 0]);   // a scaled, fleshy base
-    if (o.spines) P.push([taper_(V3(0, yb, zS(s) + L * 0.004), V3(0, yb + dir * L * ht * 1.1, zS(s) - L * len * 0.18), L * 0.007, L * 0.0008, 5), I4, 2]); };
+    if (o.spines) P.push([taper_(V3(0, yb, zS(s) + L * 0.004), V3(0, yb + dir * L * ht * 1.1 * (o.spineL ?? 1), zS(s) - L * len * 0.18 * (o.spineL ?? 1)), L * 0.007, L * 0.0008, 5), I4, 2]); };
   median(o.d1, true); median(o.d2, true); median(o.anal, false);
   // the paired fins, pectoral and pelvic: [where, length, 'ray' | 'lobe' | 'leaf']
   const paired = (f, pel) => { if (!f) return; const [s, len, kind = "ray"] = f, l = L * len, w = l * (kind === "leaf" ? 0.4 : 0.6);
@@ -323,7 +323,7 @@ BODY.fish3 = o => { const SPH_ = (w, h) => o.lod ? SPH(Math.min(w, 4), Math.min(
       const m = new THREE.Matrix4().makeBasis(d, wv, nn).setPosition(base);
       P.push([fin2D(PAIRS[kind], l, w), m, 1]);
       if (kind !== "ray") { const ll = kind === "leaf" ? 0.85 : 0.5; P.push([SPH_(8, 5), m.clone().multiply(TM(l * ll / 2, 0, 0, l * ll / 2, w * 0.22, w * 0.12)), 0]); }
-      if (o.spines) P.push([taper_(base, base.clone().addScaledVector(d, l * 0.95), L * 0.006, L * 0.0008, 5), I4, 2]); } };
+      if (o.spines) P.push([taper_(base, base.clone().addScaledVector(d, l * 0.95 * (o.spineL ?? 1)), L * 0.006, L * 0.0008, 5), I4, 2]); } };
   paired(o.pec, false); paired(o.pel, true);
   if (o.inter && o.pec && o.pel) for (let k = 0; k < o.inter; k++) { const s = o.pec[0] + (o.pel[0] - o.pec[0]) * (k + 1) / (o.inter + 1);   // an acanthodian's spines between its paired fins
     for (const sd of [-1, 1]) { const b = V3(sd * wS(s) * 0.6, yS(s) - hS(s) * 0.85, zS(s)); P.push([taper_(b, b.clone().add(V3(sd * L * 0.01, -L * 0.02, -L * 0.04)), L * 0.004, L * 0.0006, 5), I4, 2]); } }
@@ -440,6 +440,31 @@ BODY.eurypterid = o => { const L = o.L, P = [[SPH(10, 6), TM(0, L * 0.05, L * 0.
   P.push([CONE(4), TM(0, L * 0.05, -L * 0.48, L * 0.03, L * 0.14, L * 0.012, -Math.PI / 2)]); for (const sd of [-1, 1]) { for (let k = 0; k < 4; k++) P.push(between(V3(sd * L * 0.1, L * 0.03, L * (0.4 - k * 0.04)), V3(sd * L * 0.28, 0, L * (0.44 - k * 0.07)), L * 0.012, 4));
     P.push([SPH(6, 3), TM(sd * L * 0.25, L * 0.02, L * 0.18, L * 0.1, L * 0.012, L * 0.07)]); P.push([SPH(5, 4), TM(sd * L * 0.08, L * 0.09, L * 0.4, L * 0.025, L * 0.02, L * 0.035)]); }
   return mergeG(P); };
+// a stonewort (charophyte): green algal stems with whorls of branchlets at each joint, in a small meadow on the bottom
+BODY.charophyte = o => { const H = o.H, P = [];
+  for (let k = 0; k < 5; k++) { const a = k * 2.4, base = V3(Math.cos(a) * H * 0.15, 0, Math.sin(a) * H * 0.15); let p = base.clone(), d = V3(Math.cos(a) * 0.15, 1, Math.sin(a) * 0.15).normalize();
+    for (let n = 0; n < 4; n++) { const q = p.clone().addScaledVector(d, H * 0.23); P.push(between(p, q, H * 0.008, 1));
+      for (let b = 0; b < 5; b++) { const ba = b / 5 * 6.2832 + n, bd = V3(Math.cos(ba), 0.6, Math.sin(ba)).normalize(); P.push(between(q, q.clone().addScaledVector(bd, H * 0.09 * (1 - n * 0.1)), H * 0.004, 1)); }
+      p = q; d.x += Math.cos(a) * 0.05; d.normalize(); } }
+  return mergeG(P); };
+// a freshwater mussel half-buried in the sand, its shell gaping a little, two short siphons drawing in water to filter
+BODY.mussel = o => { const L = o.L, P = [];
+  for (const sd of [-1, 1]) P.push([SPH(12, 6), TM(sd * L * 0.06, L * 0.2, 0, L * 0.1, L * 0.24, L * 0.5, 0, 0, sd * 0.18)]);
+  for (const sd of [-1, 1]) P.push(between(V3(sd * L * 0.03, L * 0.38, -L * 0.38), V3(sd * L * 0.05, L * 0.55, -L * 0.48), L * 0.03, 3));
+  return mergeG(P); };
+// a horseshoe-crab relative (xiphosuran): a domed, horseshoe-shaped head shield swept back into spines, a smaller hind shield with spines
+// along its edges, and a long tail spine
+BODY.xiphosuran = o => { const L = o.L, P = [[new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), TM(0, 0, L * 0.18, L * 0.32, L * 0.1, L * 0.24)]];
+  for (const sd of [-1, 1]) { P.push([CONE(3), TM(sd * L * 0.3, L * 0.01, -L * 0.06, L * 0.03, L * 0.16, L * 0.02, -Math.PI / 2 + 0.2, 0, sd * 0.25)]); P.push([SPH(5, 4), TM(sd * L * 0.12, L * 0.09, L * 0.24, L * 0.025, L * 0.02, L * 0.035)]); }
+  P.push([new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), TM(0, 0, -L * 0.12, L * 0.2, L * 0.07, L * 0.14)]);
+  for (let k = 0; k < 5; k++) for (const sd of [-1, 1]) P.push([CONE(3), TM(sd * L * 0.2, L * 0.01, -L * (0.04 + k * 0.045), L * 0.012, L * 0.06, L * 0.01, 0, 0, -sd * 1.4)]);
+  P.push(between(V3(0, L * 0.02, -L * 0.24), V3(0, L * 0.015, -L * 0.62), L * 0.018, 3)); return mergeG(P); };
+// a centipede: a flattened body of segments, one pair of long legs to each, long feelers, and poison fangs at the front
+BODY.centipede = o => { const L = o.L, P = [];
+  for (let k = 0; k < 16; k++) { const z = L / 2 - k * L / 16, x = Math.sin(k * 0.4) * L * 0.03; P.push([SPH(6, 3), TM(x, L * 0.025, z, L * 0.045, L * 0.018, L * 0.03)]);
+    for (const sd of [-1, 1]) P.push(between(V3(x + sd * L * 0.04, L * 0.02, z), V3(x + sd * L * 0.12, 0, z - L * 0.04), L * 0.004, 3)); }
+  for (const sd of [-1, 1]) { P.push(between(V3(sd * L * 0.02, L * 0.03, L * 0.52), V3(sd * L * 0.12, L * 0.04, L * 0.8), L * 0.004, 3)); P.push(between(V3(sd * L * 0.03, L * 0.02, L * 0.5), V3(sd * L * 0.01, L * 0.015, L * 0.58), L * 0.01, 3)); }
+  return mergeG(P); };
 BODY.millipede = o => { const L = o.L, P = []; for (let k = 0; k < 24; k++) { const z = L / 2 - k * L / 24, x = Math.sin(k * 0.3) * L * 0.04; P.push([SPH(6, 4), TM(x, L * 0.035, z, L * 0.03, L * 0.03, L * 0.025)]); for (const sd of [-1, 1]) P.push(between(V3(x + sd * L * 0.02, L * 0.02, z), V3(x + sd * L * 0.05, 0, z), L * 0.004, 3)); } return mergeG(P); };
 BODY.scorpion = o => { const L = o.L, P = [[SPH(8, 5), TM(0, L * 0.05, L * 0.12, L * 0.12, L * 0.05, L * 0.22)]]; let p = V3(0, L * 0.05, -L * 0.1);
   for (let k = 0; k < 6; k++) { const q = p.clone().add(V3(0, L * 0.07, -L * 0.05 + k * L * 0.02)); P.push(between(p, q, L * (0.04 - k * 0.004), 5)); p = q; } P.push([CONE(5), TM(p.x, p.y, p.z + L * 0.03, L * 0.02, L * 0.08, L * 0.02, Math.PI / 2)]);
@@ -494,13 +519,27 @@ const TEX_FERN = leafTex(256, 512, (g, W, H, r) => { const cx = W / 2;
   g.strokeStyle = "#4e5a2c"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, H - 4); g.lineTo(cx, 8); g.stroke(); });
 // a leaf spray is thin and lets light through: both faces are lit as the upper one (shaded as the back face, they were black from below)
 // dead: shed, browning foliage (the drift line), drawn from the leaves' pattern without their green, coloured by each piece
+// a whorl of leaves, as a horsetail relative carries at each joint: narrow leaves radiating from the stem, each forked once or twice
+const TEX_WHORL = leafTex(256, 256, (g, W, H, r) => { const c = W / 2;
+  for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832 + r() * 0.2, l = W * (0.38 + r() * 0.08), m = l * 0.55, mx = c + Math.cos(a) * m, my = c + Math.sin(a) * m;
+    g.strokeStyle = `hsl(${85 + r() * 15}, ${35 + r() * 15}%, ${24 + r() * 12}%)`; g.lineWidth = 6; g.beginPath(); g.moveTo(c, c); g.lineTo(mx, my); g.stroke(); g.lineWidth = 4;
+    for (const s2 of [-1, 1]) { const b = a + s2 * 0.32, ex = mx + Math.cos(b) * (l - m), ey = my + Math.sin(b) * (l - m); g.beginPath(); g.moveTo(mx, my); g.lineTo(ex, ey); g.stroke();
+      for (const s3 of [-1, 1]) { const b2 = b + s3 * 0.25; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex + Math.cos(b2) * l * 0.18, ey + Math.sin(b2) * l * 0.18); g.stroke(); } } } });
+// a mat of mosses and liverworts on damp ground: a turf of tiny leafy shoots, and the flat, forking ribbons of thalloid liverworts
+const TEX_MOSS = leafTex(256, 256, (g, W, H, r) => { const c = W / 2, pts = [];
+  for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832, rr = W * (0.3 + 0.16 * r()); pts.push([c + Math.cos(a) * rr, c + Math.sin(a) * rr]); }
+  g.fillStyle = "#3e5626"; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.save(); g.clip();
+  for (let k = 0; k < 2600; k++) { const x = r() * W, y = r() * H; g.fillStyle = `hsl(${80 + r() * 25}, ${35 + r() * 20}%, ${18 + r() * 20}%)`; g.fillRect(x, y, 2 + r() * 2, 2 + r() * 2); }
+  for (let k = 0; k < 7; k++) { let x = c + (r() - 0.5) * W * 0.5, y = c + (r() - 0.5) * H * 0.5, a = r() * 6.28; g.strokeStyle = `hsl(${95 + r() * 10}, 40%, ${20 + r() * 8}%)`; g.lineWidth = 7;
+    for (let s2 = 0; s2 < 3; s2++) { const nx = x + Math.cos(a) * 18, ny = y + Math.sin(a) * 18; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (r() - 0.5) * 1.2; } }
+  g.restore(); });
 const folMat = (t, dead) => { const m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85 });
   m.customProgramCacheKey = () => dead ? "dead" : "live";
   m.onBeforeCompile = s => { if (dead) s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.2);");
     s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>",   // (the chunk is still an #include at this point: expand it, then edit it)
     THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;") +
     "\n if (dot(normal, normalize(vViewPosition)) < 0.0) diffuseColor.rgb *= 0.62;"); }; return m; };   // seen from beneath, the light comes through, dimmer
-const FOLM = { arch: folMat(TEX_ARCH), lyco: folMat(TEX_LYCO), fern: folMat(TEX_FERN), dead: folMat(TEX_ARCH, true) };
+const FOLM = { arch: folMat(TEX_ARCH), lyco: folMat(TEX_LYCO), fern: folMat(TEX_FERN), dead: folMat(TEX_ARCH, true), whorl: folMat(TEX_WHORL), moss: folMat(TEX_MOSS) };
 // a flat leafy panel: from point a, running along u for length l (the texture's height), w wide along v; tint varies its colour a little
 const panel = (Q, a, u, v, l, w, tint = 1) => Q.push({ a: a.clone(), u: u.clone().normalize(), v: v.clone().normalize(), l, w, tint });
 function panelsGeo(Q) { const n = Q.length * 6, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3); let o = 0;
@@ -608,16 +647,44 @@ BODY.trackway = o => { const r = seeded(4321 + (o.v ?? 0)), P = []; let x = 0, z
     for (const sd of [-1, 1]) for (let q = 0; q < 3; q++) { const off = 0.05 + q * 0.018; P.push([new THREE.CylinderGeometry(0.008, 0.008, 0.004, 6), TM(x + dz * sd * off + dx * (q - 1) * 0.02, 0.002, z - dx * sd * off + dz * (q - 1) * 0.02, 1, 1, 0.6 + 0.4 * r())]); }
     if (k % 5 < 3) P.push([BOX(), TM(x, 0.0015, z, 0.006, 0.003, 0.07, 0, a, 0)]); }
   return mergeG(P); };
-BODY.cladoxylopsid = o => { const H = o.H, P = [[new THREE.CylinderGeometry(H * 0.04, H * 0.08, H, 10), TM(0, H / 2, 0)], [new THREE.CylinderGeometry(H * 0.1, H * 0.09, H * 0.04, 10), TM(0, 0.02 * H, 0)]];
-  for (let k = 0; k < 16; k++) { const a = k * 2.4, d = V3(Math.cos(a) * 0.7, 0.7 - (k % 3) * 0.25, Math.sin(a) * 0.7).normalize(); P.push(between(V3(0, H, 0), d.clone().multiplyScalar(H * 0.22).add(V3(0, H, 0)), H * 0.008, 4));
-    for (let s = 0; s < 4; s++) { const b = d.clone().multiplyScalar(H * (0.08 + s * 0.04)).add(V3(0, H, 0)); P.push(between(b, b.clone().add(V3(Math.cos(a + 1) * H * 0.04, -H * 0.03, Math.sin(a + 1) * H * 0.04)), H * 0.004, 3)); } }
+// a cladoxylopsid (Wattieza/Eospermatopteris-type): a palm-like trunk swollen at the foot, and a crown of branches each dividing into fingers
+// covered in fine, forked twiglets, no true leaves; the branches were shed as the trunk grew
+BODY.cladoxylopsid = o => { const H = o.H, r = seeded(441 + (o.v ?? 0) * 11), P = [], Q = [];
+  const tr = new THREE.CylinderGeometry(H * 0.035, H * 0.06, H, 10, 6).translate(0, H / 2, 0), tp = tr.attributes.position;
+  for (let i = 0; i < tp.count; i++) { const f = 1 + 1.3 * Math.exp(-tp.getY(i) / (H * 0.06)); tp.setX(i, tp.getX(i) * f); tp.setZ(i, tp.getZ(i) * f); } tr.computeVertexNormals(); P.push([tr, I4]);
+  for (let k = 0; k < 12; k++) { const a = k * 2.4 + r() * 0.3, el = 0.35 + 0.45 * r(), d = V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), b0 = V3(0, H * 0.98, 0), l = H * (0.22 + 0.08 * r()), b1 = b0.clone().addScaledVector(d, l);
+    P.push(between(b0, b1, H * 0.009, 2));
+    for (let f = 0; f < 3; f++) { const d2 = d.clone().applyAxisAngle(V3(0, 1, 0), (f - 1) * 0.35).add(V3(0, -0.25, 0)).normalize(), b2 = b1.clone().addScaledVector(d2, l * 0.6); P.push(between(b1, b2, H * 0.005, 1));
+      const s1 = d2.clone().cross(V3(0, 1, 0)).normalize(), s2 = d2.clone().cross(s1).normalize(); panel(Q, b1, d2, s1, l * 0.9, l * 0.55, 0.9 + r() * 0.2); panel(Q, b1, d2, s2, l * 0.9, l * 0.55, 0.9 + r() * 0.2); } }
+  return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "fern" }; };
+// a horsetail relative (sphenopsid): a jointed stem, a ring at each joint; the small ones carry a whorl of leaves at every joint, the tree
+// (Pseudobornia-type) a whorl of branches at its upper joints, with whorls of leaves along them
+BODY.sphenopsid = o => { const H = o.H, r = seeded(271 + (o.v ?? 0) * 13), P = [], Q = [], big = H > 3, up = V3(0, 1, 0), nodes = big ? 14 : 7, seg = H * 0.92 / nodes, rad = big ? H * 0.016 : 0.006;
+  const whorl = (c, n, dia, tint) => { const u = (n.y > 0.9 ? V3(1, 0, 0) : up.clone().cross(n)).normalize(), v = n.clone().cross(u).normalize(); panel(Q, c.clone().addScaledVector(u, -dia / 2), u, v, dia, dia, tint); };
+  if (!big) { for (let st = 0; st < 7; st++) { const a = st * 2.4, rr0 = Math.sqrt(st) * H * 0.09, hs = H * (0.6 + 0.4 * r()), sg = hs / nodes, b = V3(Math.cos(a) * rr0, 0, Math.sin(a) * rr0);   // a clump of stems
+      for (let k = 0; k < nodes; k++) { const y0 = k * sg; P.push([new THREE.CylinderGeometry(rad * 0.9, rad, sg, 4, 1, true), TM(b.x, y0 + sg / 2, b.z)]);   // (a clump of 7 stems: kept to a few hundred triangles)
+        if (k > 0) whorl(V3(b.x, y0 + sg, b.z), up, H * 0.34 * (1 - 0.45 * k / nodes), 0.9 + r() * 0.2); } }
+    return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "whorl" }; }
+  for (let k = 0; k < nodes; k++) { const y0 = k * seg, rr = rad * (1 - 0.45 * k / nodes); P.push([new THREE.CylinderGeometry(rr * 0.95, rr, seg, 7), TM(0, y0 + seg / 2, 0)], [new THREE.TorusGeometry(rr * 1.08, rr * 0.2, 4, 8).rotateX(Math.PI / 2), TM(0, y0 + seg, 0)]);
+    if (big && k >= nodes * 0.45) for (let b = 0; b < 5; b++) { const a = b / 5 * 6.2832 + k * 0.6, f = (k - nodes * 0.45) / (nodes * 0.55), l = H * (0.2 - 0.12 * f), d = V3(Math.cos(a) * 0.8, 0.45, Math.sin(a) * 0.8).normalize(), p0 = V3(0, y0 + seg, 0);
+      P.push(between(p0, p0.clone().addScaledVector(d, l), rr * 0.35, 1)); for (let w = 1; w <= 3; w++) whorl(p0.clone().addScaledVector(d, l * w / 3), d, H * 0.05, 0.9 + r() * 0.2); } }
+  if (big) whorl(V3(0, H * 0.93, 0), up, H * 0.06, 1);
+  return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "whorl" }; };
+// a barinophyte: a few slender stems, each hung with long, flattened spikes in which the spore sacs sit in two rows like strings of beads
+BODY.barinophyton = o => { const H = o.H, r = seeded(613 + (o.v ?? 0) * 7), P = [];
+  for (let k = 0; k < 6; k++) { const a = k * 2.4, b0 = V3(Math.cos(a) * H * 0.07, 0, Math.sin(a) * H * 0.07), top = b0.clone().add(V3(Math.cos(a) * H * 0.14, H * (0.6 + 0.4 * r()), Math.sin(a) * H * 0.14)); P.push(between(b0, top, 0.005, 1));
+    for (let sp = 0; sp < 2; sp++) { let p = top.clone().lerp(b0, sp * 0.3), d = V3(Math.cos(a + sp), -0.2, Math.sin(a + sp)).normalize();
+      for (let q = 0; q < 10; q++) { d.y -= 0.09; d.normalize(); p = p.clone().addScaledVector(d, H * 0.035); P.push([SPH(3, 2), TM(p.x, p.y, p.z, 0.011, 0.006, 0.011)]); } } }   // each bead a pair of spore sacs
   return mergeG(P); };
 // a clump of leafless, forking green stems (Psilophyton-type early plants)
 BODY.psilophyte = o => { const H = o.H, P = []; const fork = (p, d, len, r, n) => { const q = p.clone().addScaledVector(d, len); P.push(between(p, q, r, 3)); if (n <= 0) return;
     for (const sd of [-1, 1]) fork(q, d.clone().applyAxisAngle(V3(Math.cos(n * 1.7), 0, Math.sin(n * 1.7)), sd * 0.4).normalize(), len * 0.75, r * 0.8, n - 1); };
   for (let k = 0; k < 6; k++) { const a = k * 2.4, rr = Math.sqrt(k) * H * 0.1; fork(V3(Math.cos(a) * rr, 0, Math.sin(a) * rr), V3(Math.cos(a) * 0.15, 1, Math.sin(a) * 0.15).normalize(), H * 0.35, H * 0.018, 2); } return mergeG(P); };
-// moss and liverwort mats: low, cushion-like green patches
-BODY.moss = o => { const H = o.H, P = []; for (let k = 0; k < 9; k++) { const a = k * 2.4, r = Math.sqrt(k) * H * 1.1, s = 1 - k * 0.06; P.push([new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), TM(Math.cos(a) * r, -H * 0.15, Math.sin(a) * r, H * 1.2 * s, H * 0.55 * s, H * 1.1 * s)]); } return mergeG(P); };   // low, rounded cushions
+// moss and liverwort mats: low, irregular patches of turf on damp ground (they were rounded green blobs, read as circles)
+BODY.moss = o => { const H = o.H, r = seeded(39 + (o.v ?? 0)), Q = [];
+  for (let k = 0; k < 3; k++) { const a = r() * 6.28, d = k ? H * 2 * r() : 0, sz = H * (4 + 3 * r()), c = V3(Math.cos(a) * d, 0.006 + k * 0.003, Math.sin(a) * d), u = V3(Math.cos(r() * 6.28), 0, 0); u.z = Math.sqrt(1 - u.x * u.x);
+    const b = 0.6 + 0.2 * r(); panel(Q, c.clone().addScaledVector(u, -sz / 2), u, V3(-u.z, 0, u.x), sz, sz, [b, b * 1.02, b * 0.8]); }
+  return { wood: mergeG([[new THREE.BoxGeometry(0.001, 0.001, 0.001), I4]]), leaf: panelsGeo(Q), kind: "moss" }; };
 // a fallen Archaeopteris log
 BODY.log = o => { const L = o.L, P = [[new THREE.CylinderGeometry(L * 0.025, L * 0.035, L, 8).rotateZ(Math.PI / 2), TM(0, L * 0.03, 0)]]; for (let k = 0; k < 4; k++) P.push(between(V3(L * (0.1 + k * 0.1) - L / 2, L * 0.03, 0), V3(L * (0.15 + k * 0.1) - L / 2, L * 0.08, L * 0.05 * (k % 2 ? 1 : -1)), L * 0.006, 3)); return mergeG(P); };
 // Prototaxites: a branchless trunk-like organism up to ~8 m, of uncertain kinship (long thought a giant fungus)
@@ -628,7 +695,7 @@ BODY.lowplants = o => { const H = o.H, P = []; for (let k = 0; k < 14; k++) { co
 // paint a body: counter-shaded (top colour above, belly colour below), optional bands along the body
 function paint(geo, sp) { const p = geo.attributes.position, n = geo.attributes.normal, col = new Float32Array(p.count * 3), a = new THREE.Color(sp.col), b = new THREE.Color(sp.col2 ?? sp.col), c = new THREE.Color();
   let z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.count; i++) { z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i)); }
-  const tall = sp.habit === "sessile" && ["sponge", "polyp", "cup", "alga", "archaeo", "bush", "clot", "chancellorid", "frond", "tubes", "stromatoporoid", "tabulate", "horncoral", "crinoid", "archaeopteris", "lycopsid", "cladoxylopsid", "lowplants", "fern", "psilophyte", "shrub", "moss", "prototaxites"].includes(sp.plan);
+  const tall = sp.habit === "sessile" && ["sponge", "polyp", "cup", "alga", "archaeo", "bush", "clot", "chancellorid", "frond", "tubes", "stromatoporoid", "tabulate", "horncoral", "crinoid", "archaeopteris", "lycopsid", "cladoxylopsid", "lowplants", "fern", "psilophyte", "shrub", "moss", "prototaxites", "sphenopsid", "barinophyton", "charophyte"].includes(sp.plan);
   for (let i = 0; i < p.count; i++) { const up = tall ? 0.5 + 0.5 * clampN(p.getY(i) / ((sp.o.H ?? 0.05) * 1.1), 0, 1) : clampN(0.5 + 0.7 * n.getY(i), 0, 1);
     c.copy(b).lerp(a, up); if (sp.bands) { const f = (p.getZ(i) - z0) / Math.max(1e-6, z1 - z0); if (Math.floor(f * 9) % 2) c.multiplyScalar(0.78); }
     col.set([c.r, c.g, c.b], i * 3); }
@@ -659,7 +726,7 @@ Object.assign(BIOMES, {
 // groups and their living relatives
 const PL = "Placoderms (armoured fishes)", AC = "Acanthodians", SH = "Chondrichthyes (sharks)", AP = "Actinopterygii (ray-finned fishes)", LF = "Dipnoi (lungfishes)", TP = "Tetrapodomorphs (the 'fishapods')",
   SA = "Other lobe-finned fishes", JL = "Jawless fishes", CD = "Conodonts", CE = "Cephalopods", TR = "Trilobites", CR = "Crustaceans", EU = "Eurypterids (sea scorpions)", BR2 = "Brachiopods & bryozoans",
-  CO = "Corals", EC = "Echinoderms (crinoids)", SP2 = "Sponges (stromatoporoids)", MI2 = "Calcimicrobes", LA = "Land arthropods", PT = "Plants", FD = "Things you come upon";
+  CO = "Corals", EC = "Echinoderms (crinoids)", SP2 = "Sponges (stromatoporoids)", MI2 = "Calcimicrobes", LA = "Land arthropods", PT = "Plants", FD = "Things you come upon", AL = "Algae", XI = "Horseshoe crab relatives", BV = "Bivalves";
 const GROUPS = {
   [PL]: { formal: "class Placodermi (extinct)", kin: "No living members: placoderms died out at the end of the Devonian. They were the first jawed vertebrates to dominate, and among the first with live birth; they sit near the base of all jawed animals, so their nearest living relatives are, in a sense, every shark, bony fish and land vertebrate.", col: "Colour unknown (no Devonian fish colour has been recovered): guessed with a dark back and pale belly, as in most living fish." },
   [AC]: { formal: "Acanthodii, 'spiny sharks' (a grade of early jawed fishes)", kin: "No living members; they are now thought to be early relatives of sharks and rays (stem chondrichthyans).", col: "Colour guessed: silvery, counter-shaded, like small schooling fish today." },
@@ -681,7 +748,10 @@ const GROUPS = {
   [MI2]: { formal: "not animals: calcified microbes (probably cyanobacteria)", kin: "Living relatives: cyanobacteria, which still build mats and stromatolites today.", col: "Colour guessed: dark green-brown when alive." },
   [LA]: { formal: "land arthropods: millipedes (Diplopoda), scorpions (Scorpiones), trigonotarbids", kin: "Living relatives: millipedes and scorpions alive today; trigonotarbids are extinct relatives of spiders.", col: "Colour guessed from living relatives: dark browns." },
   [PT]: { formal: "land plants", kin: "", col: "" },
-  [FD]: { formal: "the remains and traces of life: what you stumble on", kin: "", col: "" } };
+  [FD]: { formal: "the remains and traces of life: what you stumble on", kin: "", col: "" },
+  [AL]: { formal: "green algae: stoneworts (Charophyta)", kin: "Living relatives: stoneworts still grow in fresh and brackish water; they are among the closest algal relatives of land plants.", col: "Colour from living stoneworts: green." },
+  [XI]: { formal: "class Merostomata: xiphosurans", kin: "Living relatives: the four species of horseshoe crab, which still come ashore to spawn on tidal beaches; more distantly, spiders and scorpions.", col: "Colour guessed from living horseshoe crabs: olive-brown." },
+  [BV]: { formal: "class Bivalvia", kin: "Living relatives: clams, mussels and oysters; living freshwater mussels look much like these.", col: "Colour guessed: dark brown shells, as in living freshwater mussels." } };
 const at = (site, dens, depth, more) => ({ [site]: { dens, ...(depth ? { depth } : {}), ...(more || {}) } });
 const S = (genus, phylum, hint, plan, o, col, col2, habit, sites, speed, range, alt, text, extra = {}) => ({ genus, phylum, hint, plan, o, col, col2, habit, at: sites, depth: [0.5, 300], dens: 0, speed, range, alt, text, ...extra });
 const GO = (d, depth = [1, 60], more) => at("gogo", d, depth, more), MG = (d, depth = [0.6, 20], more) => at("miguasha", d, depth, more), FR = (d, depth = [0.4, 8], more) => at("fram", d, depth, more),
@@ -731,6 +801,16 @@ const FAUNA = [
   S("Euphanerops longaevus", JL, "a small jawless eel-like fish", "fish3", { L: 0.1, eel: true, H: 0.08, W: 0.045, head: 0.12, tail: "hypo", tailF: 0.2, tailH: 0.08, anal: [0.52, 0.26, 0.03, "long"], gills: 15, eye: 0.02, mouth: 0.2, skull: false }, 0x6a645a, 0xd0ccc0, "swim", MG(4), 0.15, 1.5, [0.1, 1.5], "A jawless, anaspid-like fish ~10 cm: over 3,500 fossils.", { cap: 60 }),
   S("Escuminaspis laticeps", JL, "a jawless fish with a shield-shaped head", "fish3", { L: 0.08, armour: "osteo", H: 0.12, W: 0.12, head: 0.36, tail: "epi", tailF: 0.25, tailH: 0.12, d1: [0.6, 0.12, 0.08], pec: [0.34, 0.12], flatBelly: true }, 0x5e5848, 0xbcb498, "crawl", MG(0.6), 0.03, 0.8, 0, "An osteostracan 5-10 cm with a horseshoe-shaped bony head shield, living on the bottom."),
   S("Asmusia membranacea", CR, "a clam shrimp", "brachiopod", { L: 0.008 }, 0xa89070, 0xd8c8a8, "crawl", MG(2), 0.002, 0.2, 0, "A clam shrimp: a small crustacean in a two-valved shell, living today in temporary pools."),
+  // more of Miguasha's fishes: some of the strangest to modern eyes
+  S("Homalacanthus concinnus", AC, "a small fish bristling with long spines", "fish3", { L: 0.12, H: 0.17, W: 0.08, head: 0.2, tail: "epi", tailF: 0.26, tailH: 0.12, d1: [0.36, 0.07, 0.05], d2: [0.64, 0.07, 0.05], anal: [0.66, 0.06, 0.05], pec: [0.24, 0.08], pel: [0.48, 0.05], spines: true, spineL: 2.6, inter: 1, eye: 0.04, skull: false }, 0x7a7a68, 0xe0ddd0, "swim", MG(0.8), 0.3, 2, [0.3, 3], "An acanthodian about 10-15 cm long, every fin fronted by a long, stiff spine, some nearly as long as the fish is deep: a fish no modern fish resembles. Acanthodians are the 'spiny sharks', early relatives of sharks."),
+  S("Endeiolepis aneri", JL, "an eel-like jawless fish with long belly fins", "fish3", { L: 0.15, eel: true, H: 0.09, W: 0.05, head: 0.12, tail: "hypo", tailF: 0.22, tailH: 0.08, anal: [0.3, 0.42, 0.035, "long"], gills: 12, eye: 0.02, mouth: 0.2, skull: false }, 0x5e584c, 0xc8c2b0, "swim", MG(0.4), 0.15, 1.5, [0.1, 1.5], "A jawless, anaspid-like fish about 15 cm long, with long fin-folds along its belly and a tail bent downward: a sucker-mouthed relative of lampreys rather than of any fish with jaws."),
+  S("Holoptychius jarviki", SA, "a deep-bodied lobe-finned fish with great round scales", "fish3", { L: 0.6, H: 0.19, W: 0.11, head: 0.2, tail: "epi", tailF: 0.2, tailH: 0.11, d1: [0.6, 0.07, 0.06, "round"], d2: [0.72, 0.06, 0.06, "round"], anal: [0.72, 0.06, 0.06, "round"], pec: [0.24, 0.15, "lobe"], pel: [0.53, 0.08, "lobe"], lobed: true, scales: "round", scaleSize: 0.06, mouth: 0.75, teeth: "fangs" }, 0x4e4a3a, 0xbcb098, "hunt", MG(0.05), 0.25, 3, [0.2, 2], "A porolepiform, a lobe-finned predator, known from Miguasha. Holoptychius is famous for its very large, rounded scales, ridged and thick with bone; its teeth were folded inside like a labyrinth, as in the first land vertebrates.", { cap: 6 }),
+  S("Levesquaspis patteni", JL, "a jawless fish with a horned head shield", "fish3", { L: 0.1, armour: "osteo", H: 0.11, W: 0.11, head: 0.4, tail: "epi", tailF: 0.25, tailH: 0.12, d1: [0.62, 0.12, 0.08], pec: [0.36, 0.12], flatBelly: true }, 0x5a5444, 0xb8ae94, "crawl", MG(0.3), 0.03, 0.8, 0, "An osteostracan about 10 cm long: a jawless fish whose head was a single bony shield, horned at the back corners, with its eyes on top. Osteostracans are the closest jawless relatives of jawed vertebrates."),
+  // stoneworts, and invertebrates that lived in waters like these (not found at Miguasha, where few invertebrates are preserved)
+  S("Stoneworts (charophytes)", AL, "underwater green whorls", "charophyte", { H: 0.35 }, 0x4e7a3a, 0x30502a, "sessile", MG(3, [0.3, 3]), 0, 0, 0, "Stoneworts: green algae with whorls of branchlets at each joint, growing in meadows on the bottom of fresh and brackish water. Their fossils go back to the Silurian; none has been found at Miguasha, but an estuary like this would have suited them.", { cap: 35 }),
+  S("Adelophthalmus-type eurypterid", EU, "a sea scorpion", "eurypterid", { L: 0.14 }, 0x6e5034, 0xc89c70, "crawl", MG(0.12, [0.5, 6]), 0.03, 1, 0, "A eurypterid (sea scorpion) about 14 cm long. Adelophthalmus and its relatives lived in brackish and fresh water from the Devonian onward; none has been found at Miguasha, but they are just the kind of animal that lived in estuaries like this.", { bands: true, cap: 8 }),
+  S("Horseshoe crab relative", XI, "a small horseshoe-shaped crawler", "xiphosuran", { L: 0.07 }, 0x5e5236, 0xa89870, "crawl", MG(0.25, [0.3, 4]), 0.01, 0.6, 0, "A small xiphosuran a few cm long, a relative of today's horseshoe crabs. Devonian ones, such as Kasibelinurus from the Late Devonian of Pennsylvania, lived in shallow, often brackish water; none is known from Miguasha.", { cap: 15 }),
+  S("Archanodon-type mussel", BV, "a mussel half-buried in the sand", "mussel", { L: 0.08 }, 0x3e3628, 0x7a6a50, "burrow", MG(1.2, [0.3, 4]), 0, 0, 0, "A freshwater mussel, half-buried, filtering the water. Archanodon, from Late Devonian river and lake rocks (the Old Red Sandstone, the Catskills), is one of the earliest freshwater bivalves and is sometimes found in its own burrows; it is not known from Miguasha.", { bury: 0.45, cap: 30 }),
   // --- Fram rivers (Tiktaalik)
   S("Tiktaalik roseae", TP, "the famous 'fishapod'", "fish3", { L: 1.8, flatHead: true, eyesTop: true, H: 0.09, W: 0.14, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8, teeth: "fangs" }, 0x5a4e36, 0xbcac8a, "hunt", FR(0.03, [0.3, 3]), 0.12, 3, [0.02, 0.3], "Tiktaalik, 1.25-2.75 m: a fish with a flat crocodile-like head, a mobile neck (no other fish has one), lungs and spiracles for gulping air, and sturdy fins with wrist-like joints for propping itself up in the shallows. Found in 2004 by searching rocks of just the right age.", { cap: 3 }),
   S("Qikiqtania wakei", TP, "a smaller elpistostegalian", "fish3", { L: 0.7, flatHead: true, eyesTop: true, H: 0.09, W: 0.12, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8, teeth: "fangs" }, 0x5e5238, 0xc0b090, "swim", FR(0.05, [0.5, 6]), 0.2, 3, [0.2, 1.5], "A relative of Tiktaalik under 1 m, apparently an open-water swimmer, its fins better for paddling than propping."),
@@ -746,30 +826,38 @@ const FAUNA = [
   // --- land animals (on land, near you)
   S("Zanclodesmus willetti", LA, "a millipede", "millipede", { L: 0.04 }, 0x3a2a1e, 0x6a5038, "crawl", both(at("miguasha", 6, [-40, 0], { land: 1 }), at("fram", 4, [-40, 0], { land: 1 }), at("scaat", 2, [-40, 0], { land: 1 }), at("lode", 3, [-40, 0], { land: 1 })), 0.01, 0.4, 0, "A millipede a few cm long: millipedes were among the first animals on land, eating rotting plant litter.", { cap: 30 }),
   S("Petaloscorpio bureaui", LA, "a scorpion", "scorpion", { L: 0.05 }, 0x3e2e22, 0x7a6048, "crawl", both(at("miguasha", 0.5, [-40, 0], { land: 1 }), at("fram", 0.4, [-40, 0], { land: 1 }), at("scaat", 0.3, [-40, 0], { land: 1 })), 0.01, 0.5, 0, "A scorpion a few cm long, a predator in the leaf litter.", { cap: 10 }),
-  S("Trigonotarbid", LA, "a spider-like arachnid", "arthropod", { L: 0.015, W: 0.012, segs: 5, head: 0.4, taper: 0.3 }, 0x2e241c, 0x5a4838, "crawl", both(at("miguasha", 2, [-40, 0], { land: 1 }), at("fram", 2, [-40, 0], { land: 1 }), at("lode", 1, [-40, 0], { land: 1 })), 0.008, 0.3, 0, "A trigonotarbid 1-2 cm: an extinct relative of spiders, without silk spinners.", { cap: 20 })];
+  S("Trigonotarbid", LA, "a spider-like arachnid", "arthropod", { L: 0.015, W: 0.012, segs: 5, head: 0.4, taper: 0.3 }, 0x2e241c, 0x5a4838, "crawl", both(at("miguasha", 2, [-40, 0], { land: 1 }), at("fram", 2, [-40, 0], { land: 1 }), at("lode", 1, [-40, 0], { land: 1 })), 0.008, 0.3, 0, "A trigonotarbid 1-2 cm: an extinct relative of spiders, without silk spinners.", { cap: 20 }),
+  S("Centipede", LA, "a fast, many-legged hunter", "centipede", { L: 0.05 }, 0x6a4a2a, 0xb08050, "crawl", both(at("miguasha", 0.6, [-40, 0], { land: 1 }), at("fram", 0.5, [-40, 0], { land: 1 })), 0.03, 0.8, 0, "A centipede, a predator with poison fangs, hunting in the litter. Devonian centipedes are known from Gilboa, New York (Devonobius, about 385 million years old) and earlier; none is known from Miguasha.", { cap: 10 }),
+  S("Attercopus-type arachnid", LA, "a tiny spider relative", "arthropod", { L: 0.01, W: 0.008, segs: 4, head: 0.45, taper: 0.3, antennae: 0.15 }, 0x3a2a20, 0x6a5040, "crawl", both(at("miguasha", 1, [-40, 0], { land: 1 }), at("fram", 1, [-40, 0], { land: 1 })), 0.008, 0.3, 0, "A tiny spider relative that could make silk but had no spinnerets like a true spider's: Attercopus, from Gilboa, New York (about 386 million years old). True spiders came later.", { cap: 12 })];
 FAUNA.forEach((s, k) => s.k = k * 7.3);
 // the plants
 const FLORA = [
   { genus: "Archaeopteris", phylum: PT, hint: "a tall tree with fern-like branches", role: "canopy", size: [0.45, 1.25, 1.3], plan: "archaeopteris", o: { H: 22 }, col: 0x8a7a66, col2: 0x5e5042, habit: "sessile", variants: 3, dens: 0.45, cap: 3500, biomes: { humid: 1, river: 1.4, plain: 0.12, tidal: 0.03, desert: 0.01, upland: 0.03 }, at: { miguasha: 1.3, fram: 1, lode: 0.12, scaat: 0.7, gogo: 0.02 },
     text: "Archaeopteris, the first modern tree: up to 24-30 m, a single straight trunk of conifer-like wood (known as Callixylon) up to 1.5 m across, and a crown of near-horizontal branches set in a spiral. Each branch carries its leaves in one flat, frond-like system - side branches in two rows, and on them small wedge- to fan-shaped leaves 1-3 cm long - which is why it was first taken for a fern. It reproduced by spores, not seeds (a progymnosperm), and shed whole branch systems, which carpet the ground beneath it. The most common plant fossil at Miguasha; it formed the first forests, often nearly single-species stands along rivers and coasts." },
-  { genus: "Tree lycopsid (Protolepidodendropsis-type)", phylum: PT, hint: "a scaly-stemmed tree of wet ground", role: "wet", plan: "lycopsid", o: { H: 5 }, col: 0x56683a, col2: 0x4c4a32, habit: "sessile", variants: 2, dens: 1.2, cap: 4000, wet: true, biomes: { tidal: 1, humid: 1.4, river: 1.1, plain: 0.5 }, at: { lode: 2.4, fram: 0.4, miguasha: 0.06, scaat: 0.05 },
+  { genus: "Tree lycopsid (Protolepidodendropsis-type)", phylum: PT, band: [0.75, 999], hint: "a scaly-stemmed tree of wet ground", role: "wet", plan: "lycopsid", o: { H: 5 }, col: 0x56683a, col2: 0x4c4a32, habit: "sessile", variants: 2, dens: 1.2, cap: 4000, wet: true, biomes: { tidal: 1, humid: 1.4, river: 1.1, plain: 0.5 }, at: { lode: 2.4, fram: 0.4, miguasha: 0.06, scaat: 0.05 },
     text: "A tree lycopsid a few metres tall, its trunk covered in a pattern of leaf bases and small spiralled leaves, forking near the top. In some equatorial wetlands and deltas (as in the Frasnian lycopsid forests of Svalbard) these, not Archaeopteris, made the forest. Relatives of today's clubmosses and quillworts." },
-  { genus: "Small lycopsids", phylum: PT, hint: "small leafy stems in wet places", role: "wet", plan: "lycopsid", o: { H: 1.6 }, col: 0x4e6230, col2: 0x4a4a2e, habit: "sessile", variants: 2, dens: 2, cap: 4000, wet: true, biomes: { tidal: 0.8, humid: 0.5, river: 0.8, plain: 0.1 }, at: { miguasha: 0.6, fram: 1, lode: 1, scaat: 0.5, gogo: 0.05 },
+  { genus: "Small lycopsids", phylum: PT, band: [0.75, 999], hint: "small leafy stems in wet places", role: "wet", plan: "lycopsid", o: { H: 1.6 }, col: 0x4e6230, col2: 0x4a4a2e, habit: "sessile", variants: 2, dens: 2, cap: 4000, wet: true, biomes: { tidal: 0.8, humid: 0.5, river: 0.8, plain: 0.1 }, at: { miguasha: 0.6, fram: 1, lode: 1, scaat: 0.5, gogo: 0.05 },
     text: "Small lycopsids in the wet places: relatives of clubmosses, with stems clothed in tiny leaves." },
-  { genus: "Cladoxylopsid", phylum: PT, hint: "a palm-like tree", plan: "cladoxylopsid", o: { H: 8 }, col: 0x5a6a34, col2: 0x6a5a3c, habit: "sessile", dens: 0.08, cap: 600, biomes: { humid: 0.4, river: 0.4 }, at: { miguasha: 1, fram: 1, lode: 0.5, scaat: 0.6, gogo: 0.1 },
-    text: "A cladoxylopsid (like Eospermatopteris/Wattieza): a palm-like tree ~8-10 m with a crown of branchlets and no true leaves; the trees of the oldest forests, declining by now." },
+  { genus: "Cladoxylopsid", phylum: PT, hint: "a palm-like tree", plan: "cladoxylopsid", variants: 2, role: "gap", o: { H: 8 }, col: 0x5a6a34, col2: 0x6a5a3c, habit: "sessile", dens: 0.12, cap: 600, biomes: { humid: 0.5, river: 0.8, plain: 0.3 }, at: { miguasha: 1, fram: 1, lode: 0.5, scaat: 0.6, gogo: 0.1 },
+    text: "A cladoxylopsid (like Eospermatopteris/Wattieza): a palm-like tree about 8-10 m tall, its trunk swollen at the foot, with a crown of branches dividing into fingers covered in fine twiglets, and no true leaves. These were the trees of the oldest known forests (Gilboa, New York, about 385 million years ago); they were giving way to Archaeopteris by now, but cladoxylopsids lived on into the Late Devonian. None is known from Miguasha itself." },
   { genus: "Early fern-like plants", phylum: PT, hint: "a clump of finely divided fronds", role: "gap", plan: "fern", o: { H: 0.9 }, col: 0x4e5a2c, col2: 0x46402a, habit: "sessile", variants: 2, dens: 3, cap: 5000, biomes: { humid: 1, river: 1, plain: 0.25, tidal: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.6, scaat: 0.6, gogo: 0.1 },
     text: "Early fern-like plants with divided fronds, growing in the forest shade and on damp ground: relatives of the ferns and horsetails, still primitive." },
   { genus: "Psilophyton-type plants", phylum: PT, hint: "clumps of leafless green stems", role: "gap", plan: "psilophyte", o: { H: 0.5 }, col: 0x6a8a3a, col2: 0x5a6a30, habit: "sessile", dens: 2.5, cap: 6000, biomes: { plain: 1, tidal: 0.6, river: 0.5, humid: 0.2, desert: 0.25, upland: 0.3 }, at: { miguasha: 0.8, fram: 0.8, lode: 0.6, scaat: 1, gogo: 0.3 },
     text: "Clumps of leafless, forking green stems: the old style of land plant, from before leaves and trees, now a relict on open ground. No grass existed: this patchy, stemmy cover, with bare soil between, was the 'meadow' of the Devonian." },
   { genus: "Shrubby progymnosperm", phylum: PT, hint: "a small woody bush", role: "gap", plan: "shrub", o: { H: 1.5 }, col: 0x5a5034, col2: 0x463a2a, habit: "sessile", variants: 2, dens: 0.25, cap: 2000, biomes: { plain: 1, river: 0.5, humid: 0.3, desert: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.5, scaat: 1, gogo: 0.2 },
     text: "A small woody shrub (an aneurophyte progymnosperm), relatives of Archaeopteris; they declined sharply during the Frasnian." },
-  { genus: "Mosses and liverworts", phylum: PT, hint: "green cushions on damp ground", role: "wet", plan: "moss", o: { H: 0.15 }, col: 0x4a6430, col2: 0x34481f, habit: "sessile", dens: 2, cap: 4000, wet: true, biomes: { humid: 1.2, river: 1.2, tidal: 0.8, plain: 0.2 }, at: { miguasha: 1, fram: 1, lode: 1.2, scaat: 0.5, gogo: 0.2 },
+  { genus: "Mosses and liverworts", phylum: PT, yOff: 0.01, band: [0.75, 999], hint: "green cushions on damp ground", role: "wet", plan: "moss", o: { H: 0.15 }, col: 0x4a6430, col2: 0x34481f, habit: "sessile", dens: 2, cap: 4000, wet: true, biomes: { humid: 1.2, river: 1.2, tidal: 0.8, plain: 0.2 }, at: { miguasha: 1, fram: 1, lode: 1.2, scaat: 0.5, gogo: 0.2 },
     text: "Cushions of mosses and liverworts on damp ground: almost certainly everywhere, though they hardly fossilize." },
   { genus: "Fallen log", phylum: PT, hint: "a fallen trunk", role: "canopy", plan: "log", o: { L: 9 }, col: 0x5a4430, col2: 0x4a3828, habit: "sessile", dens: 0.15, cap: 1500, biomes: { humid: 1, river: 1 }, at: { miguasha: 1, fram: 1, lode: 0.3, scaat: 0.6, gogo: 0.05 },
     text: "A fallen Archaeopteris trunk. Logs of its wood (Callixylon) up to 1.5 m across are found as fossils; decay by fungi, millipedes and other small animals returned it to the soil." },
   { genus: "Prototaxites", phylum: PT, hint: "a tall branchless trunk", plan: "prototaxites", o: { H: 7 }, col: 0xb8b0a0, col2: 0x8a8070, habit: "sessile", dens: 0.004, cap: 100, biomes: { plain: 1, river: 0.5, desert: 0.5 }, at: { miguasha: 1, fram: 1, lode: 1, scaat: 1, gogo: 1 },
     text: "Prototaxites: a branchless trunk-like organism up to ~8 m tall, the tallest living thing on land before trees. Long thought to be a giant fungus; recent work questions even that, so its kinship is uncertain. It was rare by now and soon gone." },
+  { genus: "Pseudobornia-type tree", phylum: PT, hint: "a jointed tree with whorled leaves", band: [1.3, 999], role: "wet", plan: "sphenopsid", o: { H: 12 }, col: 0x5a6a3e, col2: 0x4a4a32, habit: "sessile", variants: 2, size: [0.6, 1.3, 1], dens: 0.05, cap: 800, biomes: { humid: 0.6, river: 1, tidal: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.6, scaat: 0.3 },
+    text: "A horsetail relative (a sphenopsid) grown to a tree: a jointed trunk with a ring at each joint, branches in whorls, and whorls of deeply divided leaves. Pseudobornia, perhaps 15-20 m tall, is known from the Late Devonian of Bear Island in Svalbard. Nothing like it has been found at Miguasha, but horsetail relatives grew in wet ground at this time, so it is shown here as a plausible neighbour." },
+  { genus: "Small horsetail relatives", phylum: PT, hint: "jointed stems with whorls of leaves", band: [0.9, 999], role: "wet", plan: "sphenopsid", o: { H: 0.9 }, col: 0x4e6a30, col2: 0x3e5226, habit: "sessile", variants: 2, dens: 0.6, cap: 3000, biomes: { tidal: 0.4, river: 1, humid: 0.8, plain: 0.2 }, at: { miguasha: 1, fram: 1, lode: 1, scaat: 0.6 },
+    text: "Small sphenopsids: jointed green stems with a whorl of narrow, forked leaves at each joint, the forerunners of horsetails. Fossils like them are known from Middle and Late Devonian rocks elsewhere; they are shown here as plausible plants of the wet margins." },
+  { genus: "Barinophyton-type plant", phylum: PT, hint: "stems hung with bead-like spikes", band: [0.9, 999], role: "wet", plan: "barinophyton", o: { H: 0.7 }, col: 0x5a6a34, col2: 0x4e4a2e, habit: "sessile", variants: 2, dens: 0.25, cap: 1500, biomes: { river: 1, humid: 0.5, tidal: 0.2, plain: 0.3 }, at: { miguasha: 1, fram: 0.6, lode: 0.5, scaat: 0.5 },
+    text: "A barinophyte: a strange small plant of the Late Devonian, its spore-bearing spikes long, flattened chains with the spore sacs in two rows, like strings of beads. What it is related to is uncertain (perhaps the lycopsids). Not recorded at Miguasha; shown as a plausible plant of the time." },
   { genus: "Archaeopteris, young", phylum: PT, hint: "a young tree", plan: "archaeopteris", o: { H: 6, young: true }, col: 0x8a7a66, col2: 0x5e5042, habit: "sessile", variants: 2, role: "gap", size: [0.4, 1.2, 1], dens: 0.18, cap: 1500, biomes: { humid: 1, river: 1.2, plain: 0.1 }, at: { miguasha: 1.3, fram: 1, scaat: 0.7, lode: 0.12, gogo: 0.02 },
     text: "A young Archaeopteris. A natural forest has trees of every age: where an old tree falls and lets the light in, saplings crowd up to take its place, and only a few will reach the canopy." },
   { genus: "Archaeopteris, an old giant", phylum: FD, hint: "an enormous tree", find: true, near: 14, plan: "archaeopteris", o: { H: 30, giant: true }, col: 0x8a7a66, col2: 0x5a4c3e, habit: "sessile", role: "canopy", size: [0.95, 1.05, 1], dens: 0.0015, cap: 60, biomes: { humid: 1, river: 1 }, at: { miguasha: 1, fram: 1, scaat: 1 },
@@ -802,27 +890,32 @@ const BIOMES0 = JSON.parse(JSON.stringify(BIOMES));
 const SITES = {
   miguasha: { name: "Miguasha estuary, Quebec", where: "Gaspé, Quebec, Canada · then the south-east coast of Euramerica, in the tropics", age: "middle Frasnian, ~380 (to ~375) Ma",
     g: { ox: 0, oz: 0, wetBias: 0.12, carbonate: false, deep: 0.6, mud: [0.40, 0.38, 0.32], sand: [0.62, 0.56, 0.44], stroma: false, reef: false },
+    swell: 0.45, shallow: [0.17, 0.16, 0.09], deep: [0.05, 0.13, 0.13], 
     water: [0.16, 0.25, 0.20], murk: 0.09, seaT: 25, traces: 0.8, tubes: 0.4, sky: [[0.32, 0.52, 0.86], [0.80, 0.85, 0.88]],
     zones: { shoal: ["The estuary shallows", "Brackish, tidal water where a river meets the sea; the bottom is sand and mud. Here Bothriolepis grazes in thousands, Eusthenopteron hunts, and schools of tiny acanthodians shelter."], delta: ["The estuary channel", "The deeper, murkier channel of the estuary."], deep: ["The outer estuary", "Deeper water toward the open sea."] },
     arrival: "You arrive on the bank of a warm tropical estuary, about 380 million years ago, in what will become Quebec. Behind you rise the first forests: Archaeopteris trees up to 25 m tall, conifer-like trunks with fern-like leaves. In the brackish water ahead swim the fish of Miguasha: box-armoured Bothriolepis in thousands, the big lobe-finned predator Eusthenopteron, lungfish, an early coelacanth, schools of spiny acanthodians, and, very rarely, Elpistostege, a fish with finger bones. Walk the shore and the forest and keep your eyes open: there are things to come upon." },
   gogo: { name: "Gogo reef, Western Australia", where: "Kimberley, Western Australia · then the margin of Gondwana, ~30°S", age: "late Givetian-early Frasnian, ~384-382 Ma (a little older)",
     g: { ox: 120, oz: -80, wetBias: -0.45, carbonate: true, deep: 3, mud: [0.30, 0.30, 0.28], sand: [0.88, 0.85, 0.76], stroma: false, reef: true },
+    swell: 0.9, shallow: [0.08, 0.3, 0.3], deep: [0.01, 0.09, 0.2], 
     water: [0.08, 0.34, 0.46], murk: 0.035, seaT: 24, traces: 0.6, tubes: 0.3, sky: [[0.32, 0.52, 0.86], [0.80, 0.85, 0.88]],
     zones: { shoal: ["The reef and reef flat", "Clear, warm water over the reef: lumpy cream-grey domes of stromatoporoid sponges, finger thickets, crusts of calcified microbes, corals: part of a barrier reef system 1,400 km long."], delta: ["The fore-reef slope", "The reef front drops steeply down a slope of rubble and crinoid meadows into the basin."], deep: ["The Gogo basin", "Hundreds of metres deep and stagnant at the bottom: dead fish sank into black mud and were sealed in stone nodules, preserving even muscles and embryos."] },
     deepNote: "You are over the Gogo basin: its deep water had little or no oxygen at the bottom. The fish lived higher up, near the reef.",
     arrival: "You arrive on a dry, rocky shore of ancient Precambrian rock on the edge of Gondwana (today's Western Australia), almost bare of plants, beside one of the great barrier reefs of the Devonian, 1,400 km long, built by stromatoporoid sponges and microbes rather than modern corals. In the clear water: armoured placoderms like the 1.5 m predator Eastmanosteus, tusked Onychodus, lungfish, early sharks, coiled ammonoids, and Materpiscis, the oldest known mother. (This site is a little older, ~383 Ma.)" },
   fram: { name: "Fram rivers (Tiktaalik), Arctic Canada", where: "Ellesmere Island, Nunavut, Canada · then the north of Euramerica, near the equator", age: "Frasnian, ~375 Ma (loosely dated; a little younger)",
     g: { ox: 300, oz: 40, wetBias: 0.1, carbonate: false, deep: 0.25, mud: [0.38, 0.36, 0.30], sand: [0.60, 0.54, 0.42], stroma: false, reef: false },
+    swell: 0.12, shallow: [0.16, 0.15, 0.09], deep: [0.08, 0.12, 0.09], 
     water: [0.18, 0.25, 0.18], murk: 0.13, seaT: 24, traces: 0.6, tubes: 0.2, sky: [[0.32, 0.52, 0.86], [0.80, 0.85, 0.88]],
     zones: { shoal: ["Shallow river channels", "Warm, shallow, fresh water in streams winding across a coastal floodplain: the world of Tiktaalik. (The water here is drawn as broad channels and backwaters.)"], delta: ["The river", "Deeper fresh water in the main channels."], deep: ["Deep channel", "The deepest water of the river system."] },
     arrival: "You arrive on a tropical floodplain in what is now the Canadian Arctic. Streams wind through forests of Archaeopteris and lycopsid wetlands. In the warm shallows lurks Tiktaalik, a 2 m fish with a neck, lungs and wrist-like fins; with it the huge-mouthed ambusher Laccognathus, Holoptychius, Eusthenopteron and armoured Bothriolepis. (This site is a little younger, ~375 Ma.)" },
   lode: { name: "Lode delta, Latvia", where: "Gauja river, Latvia · then the Baltic part of Euramerica, in the tropics", age: "early Frasnian, ~380-383 Ma",
     g: { ox: -200, oz: 60, wetBias: 0.18, carbonate: false, deep: 0.35, mud: [0.42, 0.40, 0.34], sand: [0.64, 0.58, 0.46], stroma: false, reef: false },
+    swell: 0.2, shallow: [0.17, 0.16, 0.1], deep: [0.07, 0.11, 0.1], 
     water: [0.18, 0.26, 0.22], murk: 0.14, seaT: 25, traces: 0.7, tubes: 0.3, sky: [[0.32, 0.52, 0.86], [0.80, 0.85, 0.88]],
     zones: { shoal: ["Tidal delta channels", "Shallow, murky, brackish channels of a delta, littered with plant debris: the home of Panderichthys."] },
     arrival: "You arrive in a tropical delta of tidal channels on the Baltic coast of Euramerica, its wetlands forested not by Archaeopteris but by tree lycopsids a few metres tall, as in the Frasnian lycopsid forests known from Svalbard. In the shallow, murky, plant-strewn water lives Panderichthys, a 1 m flat-headed fish with eyes on top of its head, a step on the way to Tiktaalik; with it porolepiform ambushers and armoured antiarchs." },
   scaat: { name: "Scaat Craig rivers, Scotland", where: "near Elgin, Scotland · then the Old Red Sandstone continent (Euramerica)", age: "late Frasnian, ~375 Ma (a little younger)",
     g: { ox: 77, oz: 190, wetBias: -0.32, carbonate: false, deep: 0.2, mud: [0.46, 0.34, 0.28], sand: [0.70, 0.52, 0.40], stroma: false, reef: false },
+    swell: 0.1, shallow: [0.2, 0.17, 0.1], deep: [0.09, 0.11, 0.08], 
     water: [0.22, 0.25, 0.18], murk: 0.12, seaT: 24, traces: 0.5, tubes: 0.2, sky: [[0.32, 0.52, 0.86], [0.80, 0.85, 0.88]],
     zones: { shoal: ["River channel", "A sandy, pebbly river channel in the red Old Red Sandstone country."] },
     arrival: "You arrive by a river on the semi-arid Old Red Sandstone continent, in what will be Scotland: red soils and mostly bare ground with patchy low plants, and forest only in ribbons along the rivers. In the river live armoured Bothriolepis, acanthodians, porolepiforms, and Elginerpeton, one of the first animals with legs, known only from fragments. (This site is a little younger, ~375 Ma.)" } };
@@ -956,8 +1049,8 @@ const TEX_CRACKS = (() => { const W = 256, c = document.createElement("canvas");
   const img = g.createImageData(W, W);
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { let d1 = 1e9, d2 = 1e9;
     for (const [px, py] of P) for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const d = Math.hypot(x - px - ox, y - py - oy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
-    const e = d2 - d1, i = (y * W + x) * 4, crack = e < 2.4 ? 1 : 0, rim = e < 6 ? 1 - e / 6 : 0;   // the crack, and the curled, paler rim of each polygon
-    img.data[i] = crack ? 52 : 225; img.data[i + 1] = crack ? 42 : 215; img.data[i + 2] = crack ? 30 : 195; img.data[i + 3] = crack ? 150 : rim * 30; }
+    const e = d2 - d1, i = (y * W + x) * 4, crack = e < 1.7 ? 1 : 0, rim = e < 6 ? 1 - e / 6 : 0;   // the crack, and the curled, paler rim of each polygon
+    img.data[i] = crack ? 60 : 225; img.data[i + 1] = crack ? 50 : 215; img.data[i + 2] = crack ? 38 : 195; img.data[i + 3] = crack ? 115 : rim * 22; }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
 // each tile fades by the height of the ground under each point of it (a whole tile fading at once left hard square edges), and by
 // how muddy or sandy the shore is (carried in the tile's colour)
@@ -1025,10 +1118,88 @@ const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); scene.add(sun, sun.target
 const hemi = new THREE.HemisphereLight(0xc4d4e4, 0x6a5e48, 1.0); scene.add(hemi); const fill = new THREE.DirectionalLight(0xbfd4ff, 0.35); fill.position.set(-1, 0.6, -0.4); scene.add(fill);
 const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(420, 24), new THREE.MeshBasicMaterial({ color: 0xfff6e0, fog: false, toneMapped: false })); scene.add(sunDisc);
 const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(420 * ENV.moonScale, 32), new THREE.MeshBasicMaterial({ color: 0xe8e8e0, fog: false, transparent: true })); scene.add(moonDisc);
-// the sea surface, seen from above and from below; murky water under it
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x4a6a62, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false,
-  map: tex(256, 256, speckle("#ffffff", 1400, ["#d0dcd8", "#ffffff", "#b8c8c4"], 6, 1.2), [6000, 6000]) });
-const water = new THREE.Mesh(new THREE.PlaneGeometry(120000, 120000).rotateX(-Math.PI / 2), waterMat); water.renderOrder = 2; scene.add(water);
+// the water: real water, not a flat speckled sheet. Waves run across it, small in the sheltered shallows and growing into a swell over deep water;
+// they die in a line of surf on the beach. The surface takes the sky's colour at a glancing angle and throws back the sun; looking down into the
+// shallows you see the bottom through it. Its own colour runs from the murky brown-green of the estuary's shallows, thick with river mud, to the
+// clearer blue-green of deep water.
+// the ground's height anywhere near you, read from the terrain grids already made (cheap: no noise to work out again)
+function groundAt(x, z) { for (const L of LEVELS) { if (isNaN(L.ox)) continue; const n = GN + 1, fi = (x - L.ox) / L.c + GN / 2, fj = (z - L.oz) / L.c + GN / 2;
+    if (fi < 0 || fj < 0 || fi >= GN || fj >= GN) continue; const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, H = L.H, k = j * n + i;
+    return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + n] * (1 - u) + H[k + n + 1] * u) * v; }
+  return baseH(x, z); }
+const WAVES = `
+float waves(vec2 p, float amp, float t, int n, float px, out vec2 g) {   // a few long-crested waves from the open water, each moving at its own speed (px: the size of a pixel here: waves finer than it are left out, or they shimmer)
+  vec2 D[6]; D[0] = normalize(vec2(1.0, 0.3)); D[1] = normalize(vec2(0.8, -0.6)); D[2] = normalize(vec2(0.3, 1.0)); D[3] = normalize(vec2(-0.5, 0.9)); D[4] = normalize(vec2(0.9, 0.9)); D[5] = normalize(vec2(-0.9, 0.4));
+  float L[6]; L[0] = 11.0; L[1] = 6.3; L[2] = 3.1; L[3] = 1.7; L[4] = 0.9; L[5] = 0.55;
+  float A[6]; A[0] = 0.5; A[1] = 0.3; A[2] = 0.12; A[3] = 0.06; A[4] = 0.03; A[5] = 0.018;
+  float h = 0.0; g = vec2(0.0);
+  for (int i = 0; i < 6; i++) { if (i >= n) break; float k = 6.2832 / L[i], ph = k * dot(D[i], p) - sqrt(9.81 * k) * t, a = A[i] * amp * (1.0 - smoothstep(L[i] * 0.12, L[i] * 0.4, px)); h += a * sin(ph); g += a * k * cos(ph) * D[i]; }
+  return h; }
+float swellAt(float d, float s) { return s * smoothstep(0.0, 3.0, d) * (1.0 + 1.6 * smoothstep(8.0, 40.0, d)); }
+`;
+const WATER_U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uSea: { value: 0 }, uSwell: { value: 0.45 }, uSky: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
+  uSun: { value: V3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uUnder: { value: 0 }, uDay: { value: 1 } }]);
+const waterMat = new THREE.ShaderMaterial({ uniforms: WATER_U, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+  vertexShader: `#include <common>
+#include <fog_pars_vertex>
+#include <logdepthbuf_pars_vertex>
+attribute float gh; uniform float uT, uSea, uSwell; varying vec3 vW; varying float vDepth;
+${WAVES}
+void main() { vec4 wp = modelMatrix * vec4(position, 1.0); float d = uSea - gh; vec2 g; wp.y = uSea + waves(wp.xz, swellAt(d, uSwell), uT, 2, 0.0, g);
+  vW = wp.xyz; vDepth = d; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+  #include <fog_vertex>
+}`,
+  fragmentShader: `#include <common>
+#include <fog_pars_fragment>
+#include <logdepthbuf_pars_fragment>
+uniform float uT, uSea, uSwell, uUnder, uDay; uniform vec3 uSky, uHor, uSun, uSunC, uShallow, uDeep; varying vec3 vW; varying float vDepth;
+${WAVES}
+float n2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(n2(i), n2(i + vec2(1.0, 0.0)), f.x), mix(n2(i + vec2(0.0, 1.0)), n2(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() {
+  #include <logdepthbuf_fragment>
+  float d = vDepth; vec2 g; waves(vW.xz, max(swellAt(d, uSwell), 0.05), uT, 6, length(fwidth(vW.xz)), g);
+  vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), V = normalize(cameraPosition - vW);
+  if (uUnder > 0.5) { float rip = 0.75 + 0.6 * (vn(vW.xz * 0.7 + vec2(uT * 0.35, uT * 0.2)) - 0.5) + 6.0 * dot(g, g);   // from below: the surface glows with daylight, rippled by the waves
+    gl_FragColor = vec4(uShallow * 2.2 * (0.2 + 0.8 * uDay) * rip + uSunC * 0.4 * pow(max(dot(-V, uSun), 0.0), 8.0), 0.6);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+    return; }
+  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  vec3 R = reflect(-V, N); R.y = abs(R.y);
+  vec3 sky = mix(uHor, uSky, pow(R.y, 0.5));
+  vec3 body = mix(uShallow, uDeep, smoothstep(0.5, 14.0, d)) * (0.25 + 0.75 * uDay);
+  float sd = max(dot(R, uSun), 0.0), spec = pow(sd, 300.0) * 8.0 + pow(sd, 40.0) * 0.3;
+  vec3 col = mix(body, sky * 0.78, fres * 0.7) + uSunC * spec;   // (the full reflection of a pale sky turned the water milky white)
+  // surf: white water where the waves die on the beach, broken and moving
+  float foam = (1.0 - smoothstep(0.0, 0.12 + uSwell * 0.5, d)) * smoothstep(-0.05, 0.03, d);
+  foam *= smoothstep(0.35, 0.75, vn(vW.xz * 1.3 + vec2(uT * 0.4, uT * 0.15)) * 0.6 + 0.5 * (0.5 + 0.5 * sin(uT * 1.1 - d * 9.0)));
+  col = mix(col, vec3(0.9, 0.91, 0.88) * (0.3 + 0.7 * uDay), clamp(foam, 0.0, 1.0) * 0.9);
+  float a = max(max(mix(0.3, 0.94, smoothstep(0.15, 5.0, d)), fres), foam * 0.9);   // clear in the shallows, so you see the bottom
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}` });
+// near you, a fine grid that carries the waves and knows the depth under every point; beyond it, a ring out to the horizon
+const WGRID = IS_HEADSET ? 120 : 160, WSIZE = 600;
+const waterNear = new THREE.Mesh(new THREE.PlaneGeometry(WSIZE, WSIZE, WGRID, WGRID).rotateX(-Math.PI / 2), waterMat);
+waterNear.geometry.setAttribute("gh", new THREE.BufferAttribute(new Float32Array((WGRID + 1) * (WGRID + 1)), 1)); waterNear.frustumCulled = false; waterNear.renderOrder = 2; scene.add(waterNear);
+// the ring: rings of vertices spaced wider and wider out to the horizon, each knowing the depth under it (with one depth for the whole ring
+// the shallows turned deep blue at its inner edge, a visible circle 300 m out)
+const waterFar = (() => { const NA = 96, radii = [WSIZE / 2 - 1]; while (radii[radii.length - 1] < 60000) radii.push(radii[radii.length - 1] * 1.45);
+  const pos = [], idx = []; for (const R of radii) for (let a = 0; a < NA; a++) pos.push(Math.cos(a / NA * 6.2832) * R, 0, Math.sin(a / NA * 6.2832) * R);
+  for (let r = 0; r < radii.length - 1; r++) for (let a = 0; a < NA; a++) { const p = r * NA + a, q = r * NA + (a + 1) % NA; idx.push(p, q, p + NA, q, q + NA, p + NA); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute("gh", new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1));
+  const m = new THREE.Mesh(g, waterMat); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; })();
+let waterAt = null;
+function placeWater() { const cx = Math.round(P_.x / 30) * 30, cz = Math.round(P_.z / 30) * 30; if (waterAt && waterAt[0] === cx && waterAt[1] === cz) return; waterAt = [cx, cz];
+  waterNear.position.set(cx, 0, cz); waterFar.position.set(cx, 0, cz); const p = waterNear.geometry.attributes.position, gh = waterNear.geometry.attributes.gh;
+  for (let i = 0; i < p.count; i++) gh.setX(i, groundAt(cx + p.getX(i), cz + p.getZ(i))); gh.needsUpdate = true;
+  const fp = waterFar.geometry.attributes.position, fg = waterFar.geometry.attributes.gh; for (let i = 0; i < fp.count; i++) fg.setX(i, baseH(cx + fp.getX(i), cz + fp.getZ(i))); fg.needsUpdate = true; }
+const water = waterNear;   // (kept for anything that asks where the water is)
 let SEA = 0;                                                  // the sea level now (the tide)
 // particles drifting in the water: organic flecks, silt ("marine snow")
 const NSNOW = IS_HEADSET ? 500 : 1200, snowPos = new Float32Array(NSNOW * 3); for (let i = 0; i < NSNOW * 3; i++) snowPos[i] = (rnd() - 0.5) * 30;
@@ -1197,7 +1368,8 @@ function frame() {
   else { scene.fog.color.copy(hor); scene.fog.density = IS_HEADSET ? 0.00016 : 0.00011; sky.visible = true; }
   sunDisc.position.copy(rig.position).addScaledVector(sunDir, 45000); sunDisc.lookAt(rig.position); sunDisc.visible = el > -0.05 && !under; sunDisc.material.color.setRGB(1, 0.95 - 0.35 * dusk, 0.85 - 0.5 * dusk);
   const moonDir = V3(Math.cos(dayA + 2.4), Math.sin(dayA + 2.4) * 0.8 + 0.1, -0.25).normalize(); moonDisc.position.copy(rig.position).addScaledVector(moonDir, 45000); moonDisc.lookAt(rig.position); moonDisc.visible = moonDir.y > 0 && !under; moonDisc.material.opacity = 0.35 + 0.65 * (1 - day);
-  water.position.set(Math.round(P_.x / 100) * 100, SEA, Math.round(P_.z / 100) * 100); waterMat.opacity = under ? 0.55 : 0.78; waterMat.emissive.setRGB(...SITE.water).multiplyScalar(under ? 2.2 * (0.2 + 0.8 * day) : 0);   // from below, the surface glows with daylight
+  placeWater(); const U = WATER_U; U.uT.value = t; U.uSea.value = SEA; U.uSwell.value = SITE.swell ?? 0.45; U.uSky.value.copy(upC); U.uHor.value.copy(hor); U.uSun.value.copy(sunDir);
+  U.uSunC.value.copy(sun.color).multiplyScalar(clampN(el * 4, 0, 1)); U.uShallow.value.setRGB(...(SITE.shallow ?? [0.16, 0.16, 0.09])); U.uDeep.value.setRGB(...(SITE.deep ?? [0.04, 0.12, 0.14])); U.uUnder.value = under ? 1 : 0; U.uDay.value = day;   // from below, the surface glows with daylight
   snow.visible = under; if (under) { const cp = camera.getWorldPosition(V3(0, 0, 0)); snow.position.set(Math.round(cp.x / 30) * 30, cp.y, Math.round(cp.z / 30) * 30);
     const a = snow.geometry.attributes.position; for (let i = 0; i < NSNOW; i++) { let y = a.getY(i) - dt * 0.02; if (y < -15) y += 30; a.setY(i, y); } a.needsUpdate = true; }
   if (LENS.visible) { LENS.userData.piv.rotation.y += dt * 0.5; LENS.userData.piv.rotation.x = 0.5; lensT -= dt; if (lensT <= 0) LENS.visible = false; }
