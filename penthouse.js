@@ -80,7 +80,7 @@ const LBL = (() => { const G = new THREE.Group(); scene.add(G); const pool = [],
 // Heights follow a real skyline: most buildings 20-60 m, a few towers, and your own tower at the middle, 180 m to its roof.
 const CITY = new THREE.Group(); scene.add(CITY);
 const BLOCK = 80, STREET = 22, SPAN = BLOCK + STREET;          // one block and its street: the grid repeats every 102 m
-const TOWER = { w: 34, d: 28, floors: 48, fh: 3.6 };           // your building: 48 floors of 3.6 m = 172.8 m, and the penthouse on top
+const TOWER = { w: 34, d: 28, floors: 48, fh: 3.6, door: 1.8 }; // your building: 48 floors of 3.6 m = 172.8 m, and the penthouse on top; door: half the front door's width
 TOWER.H = TOWER.floors * TOWER.fh;
 const GROUND_Y = 0;
 // ---- materials: a handful, so a whole city is a few draw calls ----
@@ -132,7 +132,7 @@ const blocks = new Map();     // "i,j" -> THREE.Group
 function buildBlock(i, j) {
   const G = new THREE.Group(); G.userData.key = i + "," + j;
   const x0 = i * SPAN - BLOCK / 2, z0 = j * SPAN - BLOCK / 2;
-  const solids = [], faces = [], lamps = [];
+  const solids = [], faces = [], lamps = [], walls = [];     // walls: what you cannot walk through, one box per building
   const col = new THREE.Color();
   const push = (list, g, x, y, z, tint) => { const m = new THREE.Matrix4().makeTranslation(x, y, z); const q = g.clone().applyMatrix4(m);
     col.set(tint); const n = q.attributes.position.count, c = new Float32Array(n * 3);
@@ -145,7 +145,7 @@ function buildBlock(i, j) {
   if (isPark) {
     push(solids, new THREE.BoxGeometry(BLOCK, 0.2, BLOCK), i * SPAN, 0.18, j * SPAN, 0x3f5a35);
     for (let k = 0; k < 26; k++) { const x = x0 + 4 + rnd2(k, i * 13 + j) * (BLOCK - 8), z = z0 + 4 + rnd2(k + 50, i + j * 13) * (BLOCK - 8), h = 5 + rnd2(k, 7 + i) * 7;
-      push(solids, new THREE.CylinderGeometry(0.22, 0.3, h, 6), x, h / 2, z, 0x4a3a2c);
+      push(solids, new THREE.CylinderGeometry(0.22, 0.3, h, 6), x, h / 2, z, 0x4a3a2c); walls.push({ x, z, hw: 0.3, hd: 0.3, y1: h, what: "a tree" });
       push(solids, new THREE.IcosahedronGeometry(1, 0).scale(2.6 + rnd2(k, 3) * 1.6, 2.2 + rnd2(k, 4) * 1.4, 2.6 + rnd2(k, 5) * 1.6), x, h + 1.4, z, 0x3e6b34 + Math.floor(rnd2(k, 9) * 7) * 0x000800); }
   } else {
     // the block is cut into lots along its two axes, and each lot gets a building
@@ -158,7 +158,7 @@ function buildBlock(i, j) {
       const H = r < 0.08 ? 80 + rnd2(a, b + i) * 90 : 14 + Math.pow(rnd2(a + 3, b + j), 1.7) * 52;
       const w = lw - 4 - rnd2(a, b) * 3, d = ld - 4 - rnd2(b, a) * 3;
       const kind = Math.floor(rnd2(a * 5 + i, b * 3 + j) * FACTINT.length);
-      push(faces, facadeBox(w, H, d), cx, H / 2, cz, FACTINT[kind]);
+      push(faces, facadeBox(w, H, d), cx, H / 2, cz, FACTINT[kind]); walls.push({ x: cx, z: cz, hw: w / 2, hd: d / 2 + 0.15, y1: H });
       push(solids, new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), cx, H + 0.25, cz, 0x3b3d40);
       // the ground floor is a shop: a glazed front on the two street-facing sides only, with an awning over the pavement. (A lit box round the
       // whole ground floor turned every building into a glowing white plinth at night.)
@@ -189,6 +189,7 @@ function buildBlock(i, j) {
   const add = (list, mat, kind) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeos(list), mat); m.userData.kind = kind;
     m.castShadow = kind === "building"; m.receiveShadow = true; G.add(m); };
   add(solids, SOLID, "block"); add(faces, FACM, "building"); add(lamps, LAMPM, "lamp");
+  G.userData.solids = walls;
   return G;
 }
 // the roads: one big plane under everything, with the grid painted on it, so streets cost nothing
@@ -214,51 +215,87 @@ function cityStep(p, radius) {
 const TOWERG = new THREE.Group(); CITY.add(TOWERG);
 const TOW = new THREE.Group(); TOWERG.add(TOW);
 const LOB = { y: TOWER.H, w: TOWER.w, d: TOWER.d };     // the penthouse floor's level
-const LIFT = { x: 0, z: 0, w: 2.2, d: 2.4, y: TOWER.H, goal: TOWER.H, v: 0, aboard: false, doors: 0, open: 1 };
+const LIFT = { x: 0, z: 0, w: 2.2, d: 2.4, y: TOWER.H, goal: TOWER.H, v: 0, open: 1, phase: "idle", hold: 0 };
+// its two stops: the penthouse floor, and the lobby's marble floor, which stands 0.2 m over the street (the car used to stop 0.2 m below it)
+LIFT.P = TOWER.H; LIFT.G = GROUND_Y + 0.2;
+// where the shaft passes up through the building, in the tower's own coordinates. Every floor it passes through stops at this opening: the
+// penthouse floor, the slab under it, the lobby's floor and ceiling and the top of the base all ran solid across the shaft, so when the car
+// moved they swept up through it and you saw yourself drop through the floor. The +x edge stops just past the car's sill, so the landing's
+// floor runs up to the car and there is no slot down the shaft at your feet.
+const SHAFT = { x0: LIFT.x - LIFT.w / 2 - 0.35, x1: LIFT.x + LIFT.w / 2 + 0.05, z0: LIFT.z - LIFT.d / 2 - 0.35, z1: LIFT.z + LIFT.d / 2 + 0.35 };
+const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+// a slab of floor or ceiling, w by d round (cx, cz), with the shaft's opening left in it: four boxes round the hole
+function slabAround(g, mat, w, h, d, cx, y, cz) { const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, S = SHAFT, out = [];
+  const add = (a, b, c, e) => { if (b - a > 0.01 && e - c > 0.01) out.push(box(g, mat, b - a, h, e - c, (a + b) / 2, y, (c + e) / 2)); };
+  add(x0, S.x0, z0, z1); add(S.x1, x1, z0, z1); add(S.x0, S.x1, z0, S.z0); add(S.x0, S.x1, S.z1, z1); return out; }
+// The building is hundreds of boxes, and drawn one by one they were most of what a Quest can draw in a frame. Everything in a group that never
+// moves is merged into one mesh per material (and per kind, so clicking on it still names it); doors, buttons and the display stay as they are.
+function mergeStatic(G) {
+  const sets = new Map();
+  for (const m of [...G.children]) { if (!m.isMesh || m.children.length || m.userData.z0 !== undefined || m.userData.c || /liftcall|liftbtn/.test(m.userData.kind || "")) continue;
+    const key = m.material.uuid + "|" + (m.userData.kind || ""); if (!sets.has(key)) sets.set(key, []); sets.get(key).push(m); }
+  for (const list of sets.values()) { if (list.length < 2) continue;
+    const geos = list.map(m => { m.updateMatrix(); const g = m.geometry.clone().applyMatrix4(m.matrix); m.geometry.dispose(); G.remove(m); return g; });
+    const M = new THREE.Mesh(mergeGeos(geos), list[0].material); M.userData.kind = list[0].userData.kind; M.userData.pieces = list.length; G.add(M); } }
+// a box with no top and no bottom: an upright tube the shaft can run through
+function noLids(g) { const I = g.index.array, keep = [];
+  for (const gr of g.groups) if (gr.materialIndex !== 2 && gr.materialIndex !== 3) for (let k = gr.start; k < gr.start + gr.count; k++) keep.push(I[k]);
+  g.setIndex(keep); g.clearGroups(); return g; }
 { const G = TOW, H = TOWER.H, w = TOWER.w, d = TOWER.d;
-  // the shaft: the tower's body, with its windows, and a darker base at street level
-  const bodyG = facadeBox(w, H - 6, d);
+  // the tower's body, with its windows: open top and bottom, since the shaft runs up through it
+  const bodyG = noLids(facadeBox(w, H - 6, d));
   { const n = bodyG.attributes.position.count, c = new Float32Array(n * 3), t = new THREE.Color(0x5a6068);
     for (let k = 0; k < n; k++) { c[k * 3] = t.r; c[k * 3 + 1] = t.g; c[k * 3 + 2] = t.b; }
     bodyG.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
   const body = new THREE.Mesh(bodyG, FACM); body.position.y = 6 + (H - 6) / 2; body.castShadow = body.receiveShadow = true; body.userData.kind = "tower"; G.add(body);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 6, d + 1.2), MAT.stone); base.position.y = 3; base.castShadow = base.receiveShadow = true; base.userData.kind = "tower"; G.add(base);
-  // the way in at street level: a recessed glazed entrance on the +x side, with a canopy
-  const ent = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 7), new THREE.MeshStandardMaterial({ color: 0x9fd8e8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.35 }));
-  ent.position.set(w / 2 + 0.5, 2.3, 0); ent.userData.kind = "entrance"; G.add(ent);
+  // the base: a stone band round the lobby, 6 m high, with the way in cut through it on the +x side. It was one solid block, which from the
+  // street stood across the front door: you walked through stone to get in, and the walls you could not pass were a metre inside the ones you saw
+  const BX = w / 2 + 0.6, BZ = d / 2 + 0.6, IX = w / 2 - 0.75, IZ = d / 2 - 0.75, EW = TOWER.door, EH = 3.4;
+  const st = (sx, sy, sz, x, y, z) => { box(G, MAT.stone, sx, sy, sz, x, y, z).userData.kind = "tower"; };
+  st(BX - IX, 6, 2 * BZ, -(BX + IX) / 2, 3, 0);
+  for (const s of [-1, 1]) st(2 * BX, 6, BZ - IZ, 0, 3, s * (BZ + IZ) / 2);
+  for (const s of [-1, 1]) st(BX - IX, 6, IZ - EW, (BX + IX) / 2, 3, s * (EW + IZ) / 2);
+  st(BX - IX, 6 - EH, 2 * EW, (BX + IX) / 2, EH + (6 - EH) / 2, 0);
+  slabAround(G, MAT.stone, 2 * BX, 0.45, 2 * BZ, 0, 6 - 0.225, 0).forEach(m => m.userData.kind = "tower");
   const can = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 9), MAT.steel); can.position.set(w / 2 + 1.8, 4.6, 0); can.castShadow = true; G.add(can);
   // the penthouse floor on top: a slab, a parapet, and the glass wall round it
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 2, 0.5, d + 2), MAT.conc); slab.position.y = H - 0.25; slab.receiveShadow = true; slab.userData.kind = "floor"; G.add(slab);
+  slabAround(G, MAT.conc, w + 2, 0.5, d + 2, 0, H - 0.25, 0).forEach(m => m.userData.kind = "floor");
   const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 2, 0.4, d + 2), MAT.conc); roof.position.y = H + 3.2; roof.castShadow = true; G.add(roof);
   for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const len = sx ? d + 2 : w + 2;
     const par = new THREE.Mesh(new THREE.BoxGeometry(sx ? 0.35 : len, 1.1, sz ? 0.35 : len), MAT.conc);
     par.position.set(sx * (w / 2 + 0.9), H + 3.9, sz * (d / 2 + 0.9)); par.castShadow = true; G.add(par); }
-  // the lift shaft, running the whole height, in the middle of the floor plan
-  const sh = new THREE.Mesh(new THREE.BoxGeometry(LIFT.w + 1.0, H, LIFT.d + 1.0), MAT.conc); sh.position.set(LIFT.x, H / 2, LIFT.z); sh.userData.kind = "shaft"; G.add(sh);
-  // the shaft's inside: a lining seen from within, so riding the lift you see concrete passing, not the city through the walls
-  // it stops short of the two landings (the lobby below 6 m, the penthouse floor's top 3.2 m), or it stood across the lift doors where you get out
-  const linY0 = 6.0, linY1 = H - 3.2;
-  const lin = new THREE.Mesh(new THREE.BoxGeometry(LIFT.w + 0.4, linY1 - linY0, LIFT.d + 0.4), new THREE.MeshStandardMaterial({ color: 0x6e6b66, roughness: 0.92, side: THREE.BackSide }));
+  // the shaft's inside between the base and the top floor: concrete walls seen from within, open top and bottom (its lid and floor were
+  // two more planes for the car to pass through). The car is closed while it moves, so this is only what stands round it.
+  const linY0 = 6.0, linY1 = H - 0.5;
+  const lin = new THREE.Mesh(noLids(new THREE.BoxGeometry(LIFT.w + 0.4, linY1 - linY0, LIFT.d + 0.4)), new THREE.MeshStandardMaterial({ color: 0x6e6b66, roughness: 0.92, side: THREE.BackSide }));
   lin.position.set(LIFT.x, (linY0 + linY1) / 2, LIFT.z); lin.userData.kind = "shaft"; G.add(lin);
+  mergeStatic(G);
 }
 // ---------- the rest of the penthouse floor, beyond your door, and the lift ----------
-// Local coordinates here are the city's: the penthouse floor's own floor is at y = TOWER.H. Your room is placed against the hall, so that
+// Local coordinates here are the tower's: the penthouse floor's own floor is at y = TOWER.H. Your room is placed against the hall, so that
 // walking out of the light lock puts you in the hall with the lift lobby ahead.
 const FLOOR = new THREE.Group(); TOWERG.add(FLOOR);
 // The floor plan, in the tower's own coordinates (x -17 to 17, z -14 to 14). Your room is the apartment at the -x end, with the building's
 // outer wall as ITS outer wall - that is where its windows belong. Out of its door the hall runs east to the lift lobby in the middle, and
 // past that to a residents' lounge at the far end, so the floor is somewhere to be rather than a corridor.
-const HALLW = { x0: -13, x1: -3.2, w: 4.4 };
+// LOCKX is where the light lock's outer face lands, in the city's coordinates. The hall starts at that face, so in mixed reality, where the
+// tower is slid along to meet your room, the hall's start (HALLW.x0, in the tower's coordinates) moves with it and the floor is laid out again.
+// (It was fixed at -13 while the lock moved with your room: the wall by your door and the first two flats stood inside your room.)
+const LOCKX = -13;
+const HALLW = { x0: LOCKX, x1: -3.2, w: 4.4 };
 const DOORS = [];   // every door that swings, so walking into one opens it
 // One set of numbers for the flats, used by the walls you see and the walls you cannot walk through alike: where their doors are along the
 // hall, and how wide each flat is. They were set in two places and disagreed - the flats were wider apart than their doors, so one flat's
-// side wall stood across its neighbour's doorway and you could not get in.
-const FLAT = { xs: [-10.9, -5.6], hw: 2.5, gap: 0.75 };
+// side wall stood across its neighbour's doorway and you could not get in. layFlats() fits them to the hall that is there.
+const FLAT = { xs: [], hw: 2.5, gap: 0.75 };
+function layFlats() { const L = HALLW.x1 - HALLW.x0, n = L >= 8.6 ? 2 : L >= 3.6 ? 1 : 0; FLAT.xs = [];
+  FLAT.hw = n ? Math.min(2.5, L / (2 * n) - 0.1) : 2.5; for (let k = 0; k < n; k++) FLAT.xs.push(HALLW.x0 + (k + 0.5) * L / n); }
 const CARPET = new THREE.MeshStandardMaterial({ color: 0x5b4a4a, roughness: 0.98 });
 const WALLM = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 0.88 });
 const TRIM = new THREE.MeshStandardMaterial({ color: 0x2e2a26, roughness: 0.6, metalness: 0.3 });
 const GLASS = new THREE.MeshStandardMaterial({ color: 0xaad4e4, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.17, side: THREE.DoubleSide });
+const LIFTDOORM = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.3, metalness: 0.78 });
 // a door frame: two jambs and a head round an opening of width ow and height oh, along x (alongX) or along z. A single box here filled the
 // doorway with a dark slab - the door could stand open and you still saw a wall.
 function frameAt(g, mat, ow, oh, t, x, y0, z, alongX) { const jw = 0.08;
@@ -266,39 +303,54 @@ function frameAt(g, mat, ow, oh, t, x, y0, z, alongX) { const jw = 0.08;
     m.position.set(alongX ? x + s2 * (ow / 2 + jw / 2) : x, y0 + oh / 2, alongX ? z : z + s2 * (ow / 2 + jw / 2)); g.add(m); }
   const hd = new THREE.Mesh(new THREE.BoxGeometry(alongX ? ow + 2 * jw : t, 0.1, alongX ? t : ow + 2 * jw), mat);
   hd.position.set(x, y0 + oh + 0.05, z); g.add(hd); }
-const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-{ const G = FLOOR, Y = TOWER.H, H = 3.0, w = TOWER.w, d = TOWER.d;
-  box(G, CARPET, w, 0.06, d, 0, Y + 0.03, 0).userData.kind = "floor";
+// The shaft where it opens onto a landing. Y is the room's floor, H its height, stopY where the car's floor stops. Walls on three sides, and
+// on the hall side the door frame, the wall over it, and a wall either side of the doors wide enough to take them when they slide open
+// (there was a 25 cm slot there straight down the shaft, and the open doors stuck out past its corners). A call button beside the doors.
+LIFT.SX = LIFT.w / 2 + 0.5; LIFT.POCKET = LIFT.d / 2 + 1.4;   // the landing's front wall, and how far either side of the middle it runs
+function shaftAt(G, Y, H, stopY) {
+  const sx0 = LIFT.SX, sz0 = LIFT.d / 2 + 0.5, X = LIFT.x + sx0, DH = 2.26, jz = LIFT.d / 2 + 0.08;
+  box(G, WALLM, 0.3, H, LIFT.d + 1.0, LIFT.x - sx0, Y + H / 2, LIFT.z).userData.kind = "shaft";
+  for (const s of [-1, 1]) box(G, WALLM, LIFT.w + 1.0, H, 0.3, LIFT.x, Y + H / 2, LIFT.z + s * sz0).userData.kind = "shaft";
+  frameAt(G, TRIM, LIFT.d, DH, 0.14, X, stopY, LIFT.z, false);
+  box(G, WALLM, 0.3, Y + H - (stopY + DH), 2 * LIFT.POCKET, X, (stopY + DH + Y + H) / 2, LIFT.z).userData.kind = "shaft";
+  for (const s of [-1, 1]) box(G, WALLM, 0.3, stopY + DH - Y, LIFT.POCKET - jz, X, (Y + stopY + DH) / 2, LIFT.z + s * (jz + LIFT.POCKET) / 2).userData.kind = "shaft";
+  // and behind that wall, either side of the shaft, the pockets the car's own doors run into (they stuck out of the shaft's sides)
+  for (const s of [-1, 1]) box(G, WALLM, 0.7, H, LIFT.POCKET - sz0 - 0.15, X - 0.5, Y + H / 2, LIFT.z + s * (sz0 + 0.15 + LIFT.POCKET) / 2).userData.kind = "shaft";
+  const doors = [];
+  for (const s of [-1, 1]) { const dr = box(G, LIFTDOORM, 0.1, DH, LIFT.d / 2 + 0.12, X - 0.02, stopY + DH / 2, LIFT.z + s * (LIFT.d / 4 + 0.05));
+    dr.userData.kind = "liftdoor"; dr.userData.s = s; dr.userData.z0 = dr.position.z; doors.push(dr); }
+  // the call button: press it (point and pull the trigger, or touch it with a controller) and the car comes to this floor
+  box(G, TRIM, 0.06, 0.32, 0.2, X + 0.18, stopY + 1.15, LIFT.z - jz - 0.32);
+  const call = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
+  call.position.set(X + 0.22, stopY + 1.15, LIFT.z - jz - 0.32); call.userData.kind = "liftcall"; call.userData.floorY = stopY; G.add(call);
+  return { doors, call };
+}
+// the penthouse floor is laid out by buildPlan(), into PLAN, and laid out again when your room moves the hall's start
+const PLAN = new THREE.Group(); FLOOR.add(PLAN);
+// in a plain VR session or on a screen there is no room of yours at the -x end, so the penthouse there is furnished; in mixed reality it is hidden
+const YOURS = new THREE.Group(); PLAN.add(YOURS);
+function buildPlan() {
+  for (const c of [...PLAN.children]) if (c !== YOURS) { PLAN.remove(c); c.traverse(o => o.geometry?.dispose()); }
+  for (const c of [...YOURS.children]) { YOURS.remove(c); c.traverse(o => o.geometry?.dispose()); }
+  layFlats(); DOORS.length = 0;
+  const G = PLAN, Y = TOWER.H, H = 3.0, w = TOWER.w, d = TOWER.d;
+  slabAround(G, CARPET, w, 0.06, d, 0, Y + 0.03, 0).forEach(m => m.userData.kind = "floor");
   box(G, WALLM, w + 0.2, 0.2, d + 0.2, 0, Y + H + 0.1, 0);                      // the ceiling
   // the glass wall all round the floor, so wherever you stand you are looking out over the city
-  for (const [sx, sz] of [[1, 0], [0, 1], [0, -1]]) { const len = sx ? d : w;
+  for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const len = sx ? d : w;
     const gl = new THREE.Mesh(new THREE.BoxGeometry(sx ? 0.08 : len, H - 0.3, sz ? 0.08 : len), GLASS);
     gl.position.set(sx * (w / 2 - 0.1), Y + 0.15 + (H - 0.3) / 2, sz * (d / 2 - 0.1)); gl.userData.kind = "window"; G.add(gl);
-    for (let t = -0.5; t <= 0.51; t += 0.125) box(G, TRIM, sx ? 0.14 : 0.14, H, sz ? 0.14 : 0.14, sx ? sx * (w / 2 - 0.1) : t * len, Y + H / 2, sz ? sz * (d / 2 - 0.1) : t * len);
+    for (let t = -0.5; t <= 0.51; t += 0.125) box(G, TRIM, 0.14, H, 0.14, sx ? sx * (w / 2 - 0.1) : t * len, Y + H / 2, sz ? sz * (d / 2 - 0.1) : t * len);
     box(G, TRIM, sx ? 0.16 : len, 0.22, sz ? 0.16 : len, sx * (w / 2 - 0.1), Y + 0.2, sz * (d / 2 - 0.1)); }
-  // the lift lobby in the middle: the shaft's walls, two doors, a call plate, and a bench
-  const sx0 = LIFT.w / 2 + 0.5, sz0 = LIFT.d / 2 + 0.5;
-  box(G, WALLM, 0.3, H, LIFT.d + 1.0, LIFT.x - sx0, Y + H / 2, LIFT.z);
-  box(G, WALLM, LIFT.w + 1.0, H, 0.3, LIFT.x, Y + H / 2, LIFT.z - sz0);
-  box(G, WALLM, LIFT.w + 1.0, H, 0.3, LIFT.x, Y + H / 2, LIFT.z + sz0);
-  LIFT.DH = 2.3; frameAt(G, TRIM, LIFT.d, 2.26, 0.14, LIFT.x + sx0, Y, LIFT.z, false);   // the door frame, facing the hall (+x)
-  box(G, WALLM, 0.3, H - 2.3, LIFT.d + 1.0, LIFT.x + sx0, Y + 2.3 + (H - 2.3) / 2, LIFT.z);
-  // the two landing doors: they slide apart into the walls
-  LIFT.landing = [];
-  for (const s of [-1, 1]) { const dr = box(G, new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.3, metalness: 0.78 }), 0.1, 2.26, LIFT.d / 2 + 0.1, LIFT.x + sx0 - 0.02, Y + 1.13, LIFT.z + s * (LIFT.d / 4 + 0.05));
-    dr.userData.kind = "liftdoor"; dr.userData.s = s; dr.userData.z0 = dr.position.z; LIFT.landing.push(dr); }
-  // the call plate beside the doors
-  const plate = box(G, TRIM, 0.06, 0.3, 0.18, LIFT.x + sx0 + 0.06, Y + 1.15, LIFT.z - sz0 + 0.35);
-  LIFT.call = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x40e060 }));
-  LIFT.call.position.set(LIFT.x + sx0 + 0.1, Y + 1.15, LIFT.z - sz0 + 0.35); LIFT.call.userData.kind = "liftcall"; G.add(LIFT.call);
+  // the lift lobby in the middle: the shaft, its doors, the call button, and a light over them
+  const top = shaftAt(G, Y, H, LIFT.P); LIFT.landing = top.doors; LIFT.callP = top.call;
+  { const l5 = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
+    l5.position.set(LIFT.x + LIFT.w / 2 + 1.6, Y + H - 0.03, LIFT.z); G.add(l5);
+    const pl5 = new THREE.PointLight(0xffe8cc, 4.0, 16, 1.25); pl5.position.set(LIFT.x + LIFT.w / 2 + 1.6, Y + H - 0.4, LIFT.z); G.add(pl5); }
   // the wall between your room and the hall, with the light lock's doorway in it
   for (const s2 of [-1, 1]) box(G, WALLM, 0.25, H, (d - 1.6) / 2, HALLW.x0, Y + H / 2, s2 * (d + 1.6) / 4);
   // the hall from your door to the lobby: a runner on the floor and downlights
   box(G, CARPET, HALLW.x1 - HALLW.x0, 0.02, HALLW.w, (HALLW.x0 + HALLW.x1) / 2, Y + 0.07, 0).userData.kind = "floor";
-  // the lift lobby's own light: it was lit only by whatever spilled out of the hall, so the doors stood in the dark
-  { const l5 = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
-    l5.position.set(LIFT.x + LIFT.w / 2 + 1.6, Y + H - 0.03, LIFT.z); G.add(l5);
-    const pl5 = new THREE.PointLight(0xffe8cc, 4.0, 16, 1.25); pl5.position.set(LIFT.x + LIFT.w / 2 + 1.6, Y + H - 0.4, LIFT.z); G.add(pl5); }
   // the hall's lights: a fitting every couple of metres, bright enough to light the walls and the doors (they were dim pinpricks in a dark tunnel)
   for (let x = HALLW.x0 + 1.2; x < HALLW.x1; x += 2.2) {
     const l = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
@@ -307,32 +359,33 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
     const pl = new THREE.PointLight(0xffe8cc, 4.2, 16, 1.25); pl.position.set(x, Y + H - 0.35, 0); G.add(pl); }
   // the hall's own walls, with the doorways left in them: the doors were standing in open space
   for (const s2 of [-1, 1]) { const zw = s2 * (HALLW.w / 2 + 0.1);
-    let x = HALLW.x0; for (const dx of [FLAT.xs[0], FLAT.xs[1], 99]) { const stop = Math.min(dx - FLAT.gap - 0.15, HALLW.x1);
+    let x = HALLW.x0; for (const dx of [...FLAT.xs, 99]) { const stop = Math.min(dx - FLAT.gap - 0.15, HALLW.x1);
       if (stop > x + 0.05) box(G, WALLM, stop - x, H, 0.2, (x + stop) / 2, Y + H / 2, zw);
       x = Math.min(dx + FLAT.gap + 0.15, HALLW.x1); if (x >= HALLW.x1) break; }
-    box(G, WALLM, HALLW.w + 0.4, 0.5, 0.2, (HALLW.x0 + HALLW.x1) / 2, Y + H - 0.25, zw); }
-  // ---- the other four apartments: doors that open, and rooms behind them ----
+    box(G, WALLM, HALLW.x1 - HALLW.x0, 0.5, 0.2, (HALLW.x0 + HALLW.x1) / 2, Y + H - 0.25, zw); }
+  // ---- the other apartments: doors that open, and rooms behind them ----
   // Each is a real flat off the hall: a sitting room with the building's glass wall at its far end, a kitchen counter, a bed, and a bathroom
   // partition. The door swings on its hinge when you walk into it. (They were four door-shaped boxes with nothing behind them.)
-  DOORS.length = 0;
-  const APT = [[FLAT.xs[0], -1, "4A"], [FLAT.xs[0], 1, "4B"], [FLAT.xs[1], -1, "4C"], [FLAT.xs[1], 1, "4D"]];
+  const APT = []; FLAT.xs.forEach((x, k) => { for (const s of [-1, 1]) APT.push([x, s, `${4 + k}${s < 0 ? "A" : "B"}`]); });
   const WOOD = new THREE.MeshStandardMaterial({ color: 0x4a3a2e, roughness: 0.62 });
   const SOFT = new THREE.MeshStandardMaterial({ color: 0x47525e, roughness: 0.92 });
   const WOODL = new THREE.MeshStandardMaterial({ color: 0x8a6b4a, roughness: 0.7 });
   const WHITE = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.55 });
+  const RUG = new THREE.MeshStandardMaterial({ color: 0x6d5a4a, roughness: 0.96 }), WORK = new THREE.MeshStandardMaterial({ color: 0x3c4249, roughness: 0.4, metalness: 0.5 });
   for (const [dx, dz, name] of APT) {
     const zIn = dz * (HALLW.w / 2 + 0.1), zFar = dz * (d / 2 - 0.25), depth = Math.abs(zFar - zIn);
     // the door itself, hung on a hinge group so it can swing open
     const hinge = new THREE.Group(); hinge.position.set(dx - FLAT.gap, Y, zIn); G.add(hinge);
-    const leaf = box(hinge, WOOD, FLAT.gap * 2, 2.15, 0.06, FLAT.gap, 1.07, 0);
+    box(hinge, WOOD, FLAT.gap * 2, 2.15, 0.06, FLAT.gap, 1.07, 0);
     frameAt(G, TRIM, FLAT.gap * 2, 2.2, 0.12, dx, Y, zIn, true);
-    const kn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), MAT.steel); kn.position.set(dx + FLAT.gap * 0.78, Y + 1.0, zIn + dz * 0.06); G.add(kn);
-    // the number on the door
+    // a handle on both faces, on the leaf, so it swings with the door (it was left hanging in the doorway)
+    for (const f of [-1, 1]) { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), MAT.steel); kn.position.set(FLAT.gap * 1.78, 1.0, f * 0.06); hinge.add(kn); }
+    // the number on the door, on its hall side (it was on the side facing into the flat)
     { const c2 = document.createElement("canvas"); c2.width = 128; c2.height = 64; const g2 = c2.getContext("2d");
       g2.fillStyle = "#2a2622"; g2.fillRect(0, 0, 128, 64); g2.fillStyle = "#d8c9a8"; g2.font = "600 42px Georgia, serif"; g2.textAlign = "center";
       g2.fillText(name, 64, 46); const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace;
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshBasicMaterial({ map: t2 }));
-      pl.position.set(dx, Y + 1.75, zIn + dz * 0.05); pl.rotation.y = dz > 0 ? 0 : Math.PI; G.add(pl); }
+      pl.position.set(dx, Y + 1.75, zIn - dz * 0.05); pl.rotation.y = dz > 0 ? Math.PI : 0; G.add(pl); }
     DOORS.push({ hinge, open: 0, x: dx, z: zIn, dz, name });
     // the flat behind it: its own walls, a glazed far end, and its floor
     const w2 = FLAT.hw, cz2 = (zIn + zFar) / 2;
@@ -345,7 +398,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
       box(G, TRIM, w2 * 2 - 0.4, 0.2, 0.14, dx, Y + 0.2, zFar); box(G, TRIM, 0.14, H, 0.14, dx, Y + H / 2, zFar); }
     // what is in it: a sofa and a rug facing the window, a low table, a bed in the corner, a kitchen counter, a bathroom partition
     box(G, SOFT, 2.0, 0.4, 0.85, dx, Y + 0.3, cz2 + dz * 0.9); box(G, SOFT, 2.0, 0.5, 0.25, dx, Y + 0.68, cz2 + dz * 1.25);
-    box(G, new THREE.MeshStandardMaterial({ color: 0x6d5a4a, roughness: 0.96 }), 2.6, 0.02, 2.0, dx, Y + 0.1, cz2 + dz * 0.1);
+    box(G, RUG, 2.6, 0.02, 2.0, dx, Y + 0.1, cz2 + dz * 0.1);
     box(G, WOODL, 1.1, 0.06, 0.6, dx, Y + 0.42, cz2 - dz * 0.4);
     for (const sx2 of [-1, 1]) box(G, MAT.steel, 0.05, 0.4, 0.05, dx + sx2 * 0.45, Y + 0.2, cz2 - dz * 0.4);
     // the bed
@@ -354,7 +407,7 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
     box(G, WHITE, 1.1, 0.16, 0.45, dx - w2 + 0.95, Y + 0.6, zFar - dz * 0.55);
     // the kitchen: a run of counter with a sink and cupboards
     box(G, WHITE, 1.9, 0.9, 0.6, dx + w2 - 1.1, Y + 0.45, zIn + dz * 1.4);
-    box(G, new THREE.MeshStandardMaterial({ color: 0x3c4249, roughness: 0.4, metalness: 0.5 }), 2.0, 0.06, 0.66, dx + w2 - 1.1, Y + 0.93, zIn + dz * 1.4);
+    box(G, WORK, 2.0, 0.06, 0.66, dx + w2 - 1.1, Y + 0.93, zIn + dz * 1.4);
     box(G, MAT.steel, 0.45, 0.05, 0.4, dx + w2 - 1.6, Y + 0.97, zIn + dz * 1.4);
     box(G, WALLM, 1.9, 0.7, 0.35, dx + w2 - 1.1, Y + 1.85, zIn + dz * 1.4);
     // the bathroom, partitioned off beside the door
@@ -374,91 +427,165 @@ const box = (g, mat, w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new
       const pl3 = new THREE.PointLight(0xffd9a0, 1.1, 6, 1.6); pl3.position.set(dx - w2 + 0.95, Y + 0.8, zFar - dz * 0.45); G.add(pl3); } }
   // the residents' lounge at the far end, in front of the glass: chairs, a rug, a table, a planter
   { const LX = 9.5;
-    box(G, new THREE.MeshStandardMaterial({ color: 0x6d5a4a, roughness: 0.95 }), 7, 0.02, 6, LX, Y + 0.08, 0).userData.kind = "floor";
+    box(G, RUG, 7, 0.02, 6, LX, Y + 0.08, 0).userData.kind = "floor";
+    const chM = new THREE.MeshStandardMaterial({ color: 0x3f4a56, roughness: 0.9 });
     for (const [ax, az, ry] of [[LX - 2.2, -1.9, 0.5], [LX - 2.2, 1.9, -0.5], [LX + 2.0, -1.4, 2.5], [LX + 2.0, 1.4, -2.5]]) {
-      const chM = new THREE.MeshStandardMaterial({ color: 0x3f4a56, roughness: 0.9 });
       box(G, chM, 0.9, 0.4, 0.9, ax, Y + 0.32, az, ry); box(G, chM, 0.9, 0.55, 0.22, ax - 0.34 * Math.cos(ry), Y + 0.72, az + 0.34 * Math.sin(ry), ry); }
-    box(G, new THREE.MeshStandardMaterial({ color: 0x6b5641, roughness: 0.7 }), 1.5, 0.07, 0.9, LX, Y + 0.45, 0);
+    box(G, WOODL, 1.5, 0.07, 0.9, LX, Y + 0.45, 0);
     for (const s2 of [-1, 1]) { const l4 = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
       l4.position.set(LX, Y + H - 0.03, s2 * 2.4); G.add(l4);
       const pl4 = new THREE.PointLight(0xffe8cc, 4.4, 20, 1.25); pl4.position.set(LX, Y + H - 0.4, s2 * 2.4); G.add(pl4); }
     for (const s2 of [-1, 1]) { box(G, new THREE.MeshStandardMaterial({ color: 0x5a5e62, roughness: 0.9 }), 1.2, 0.5, 1.2, LX, Y + 0.25, s2 * 4.6);
       const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0x3e6b34, roughness: 1 }));
       bush.position.set(LX, Y + 0.85, s2 * 4.6); bush.castShadow = true; G.add(bush); } }
-  // a console table and two pictures on the hall wall
-  { const cx2 = (HALLW.x0 + HALLW.x1) / 2;
-    box(G, new THREE.MeshStandardMaterial({ color: 0x4a3f33, roughness: 0.6 }), 1.4, 0.06, 0.4, cx2, Y + 0.78, -HALLW.w / 2 + 0.25);
-    for (const dx of [-0.6, 0.6]) box(G, MAT.steel, 0.05, 0.75, 0.05, cx2 + dx, Y + 0.4, -HALLW.w / 2 + 0.25);
-    for (const [px, c] of [[cx2 - 2.2, 0x6b4a3a], [cx2 + 2.2, 0x3a4a5a]]) {
-      box(G, TRIM, 0.05, 1.0, 0.75, px, Y + 1.6, -HALLW.w / 2 + 0.06);
-      box(G, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), 0.02, 0.86, 0.61, px + 0.03, Y + 1.6, -HALLW.w / 2 + 0.06); } }
-  // a sofa and a low table by the glass, so the floor is lived in
-  box(G, new THREE.MeshStandardMaterial({ color: 0x3f4a56, roughness: 0.9 }), 2.4, 0.42, 0.9, -w / 4, Y + 0.3, d / 2 - 1.6);
-  box(G, new THREE.MeshStandardMaterial({ color: 0x3f4a56, roughness: 0.9 }), 2.4, 0.5, 0.3, -w / 4, Y + 0.68, d / 2 - 1.2);
-  box(G, new THREE.MeshStandardMaterial({ color: 0x6b5641, roughness: 0.7 }), 1.1, 0.06, 0.6, -w / 4, Y + 0.42, d / 2 - 2.7);
+  // a console table and two pictures on the hall wall, between the doorways (the pictures were hung across two of them)
+  { const zw = -HALLW.w / 2, cx2 = (HALLW.x0 + HALLW.x1) / 2, free = x => x > HALLW.x0 + 0.8 && x < HALLW.x1 - 0.6 && FLAT.xs.every(f => Math.abs(x - f) > FLAT.gap + 0.85);
+    const spots = [cx2, cx2 - 1.3, cx2 + 1.3, cx2 - 2.4, cx2 + 2.4, HALLW.x0 + 1.4, HALLW.x1 - 1.2].filter(free);
+    if (spots[0] !== undefined) { const cx = spots[0];
+      box(G, new THREE.MeshStandardMaterial({ color: 0x4a3f33, roughness: 0.6 }), 1.2, 0.06, 0.4, cx, Y + 0.78, zw + 0.25);
+      for (const dx of [-0.5, 0.5]) box(G, MAT.steel, 0.05, 0.75, 0.05, cx + dx, Y + 0.4, zw + 0.25); }
+    spots.slice(1, 3).forEach((px, k) => { box(G, TRIM, 0.75, 1.0, 0.05, px, Y + 1.6, zw + 0.06);
+      box(G, new THREE.MeshStandardMaterial({ color: [0x6b4a3a, 0x3a4a5a][k], roughness: 0.8 }), 0.61, 0.86, 0.02, px, Y + 1.6, zw + 0.09); }); }
+  // your own penthouse at the -x end, for when it is not your real room: a sitting area, a dining table, a bed, and lights
+  { const Ys = YOURS, x0 = -w / 2 + 0.2, cx = (x0 + HALLW.x0) / 2, room = HALLW.x0 - x0;
+    if (room > 2.5) {
+      box(Ys, RUG, Math.min(3.2, room - 0.6), 0.02, 4.2, cx, Y + 0.08, 4.6);
+      box(Ys, SOFT, 0.9, 0.42, 2.6, x0 + 0.55, Y + 0.3, 4.6); box(Ys, SOFT, 0.25, 0.5, 2.6, x0 + 0.2, Y + 0.7, 4.6);
+      box(Ys, WOODL, 0.7, 0.06, 1.3, x0 + 1.9, Y + 0.42, 4.6);
+      box(Ys, WOOD, Math.min(1.0, room - 1.4), 0.06, 2.0, cx, Y + 0.76, -4.2);
+      for (const s of [-1, 1]) for (const t of [-0.6, 0, 0.6]) box(Ys, SOFT, 0.45, 0.45, 0.45, cx + s * 0.85, Y + 0.25, -4.2 + t);
+      box(Ys, WOODL, 2.0, 0.3, 1.6, x0 + 1.1, Y + 0.2, -10.5); box(Ys, WHITE, 1.94, 0.22, 1.54, x0 + 1.1, Y + 0.44, -10.5);
+      box(Ys, WHITE, 0.45, 0.16, 1.2, x0 + 0.35, Y + 0.6, -10.5);
+      box(Ys, WHITE, 2.2, 0.9, 0.6, cx, Y + 0.45, 12.9); box(Ys, WORK, 2.3, 0.06, 0.66, cx, Y + 0.93, 12.9); }
+    for (const z of [-7, 5]) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0d8 }));
+      l.position.set(cx, Y + H - 0.03, z); Ys.add(l); const pl = new THREE.PointLight(0xffe8cc, 4.0, 18, 1.25); pl.position.set(cx, Y + H - 0.4, z); Ys.add(pl); } }
+  mergeStatic(PLAN); mergeStatic(YOURS);
+  SOLIDS.length = 0;   // the walls you cannot pass are gathered again
 }
+const SOLIDS = [];
+buildPlan();
 // ---- the lift car ----
+// A closed box while it moves: floor, ceiling, three walls, the doors and a panel over them. Nothing of the building passes through it.
 const CAR = new THREE.Group(); TOWERG.add(CAR);
 { const w = LIFT.w, d = LIFT.d, H = 2.5;
   box(CAR, new THREE.MeshStandardMaterial({ color: 0x6a6f76, roughness: 0.5, metalness: 0.6 }), w, 0.1, d, 0, -0.05, 0).userData.kind = "liftfloor";
   box(CAR, new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.35, metalness: 0.5 }), w, 0.08, d, 0, H, 0);
   const panelM = new THREE.MeshStandardMaterial({ color: 0x8a7f72, roughness: 0.55 });
   box(CAR, panelM, 0.08, H, d, -w / 2, H / 2, 0); box(CAR, panelM, w, H, 0.08, 0, H / 2, -d / 2); box(CAR, panelM, w, H, 0.08, 0, H / 2, d / 2);
+  box(CAR, panelM, 0.08, H - 2.26, d, w / 2 - 0.02, 2.26 + (H - 2.26) / 2, 0);     // over the doors: there was a gap there onto the shaft
+  box(CAR, MAT.steel, 0.04, 0.05, d - 0.16, -w / 2 + 0.1, 0.95, 0);                  // a handrail
   const lamp = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4e4 })); lamp.position.y = H - 0.05; CAR.add(lamp);
   { const pl = new THREE.PointLight(0xffeedd, 3.2, 9, 1.2); pl.position.set(0, H - 0.4, 0); CAR.add(pl); }
   // the car's own doors
   CAR.doors = [];
-  for (const s of [-1, 1]) { const dr = box(CAR, new THREE.MeshStandardMaterial({ color: 0xb6bcc4, roughness: 0.28, metalness: 0.8 }), 0.08, 2.26, d / 2 + 0.06, w / 2 - 0.02, 1.13, s * (d / 4 + 0.03));
+  for (const s of [-1, 1]) { const dr = box(CAR, new THREE.MeshStandardMaterial({ color: 0xb6bcc4, roughness: 0.28, metalness: 0.8 }), 0.08, 2.26, d / 2 + 0.08, w / 2 - 0.02, 1.13, s * (d / 4 + 0.03));   // they overlap where they meet: no seam
     dr.userData.z0 = dr.position.z; dr.userData.s = s; CAR.doors.push(dr); }
-  // the buttons: the top floor and the street
+  // the panel beside the doors, facing into the car: a display of the floor you are passing, and a button for each stop. Point at a button
+  // and pull the trigger, or touch it with a controller. (The two buttons there were 3.5 cm discs facing INTO the back wall: from inside the
+  // car they could be neither seen nor pressed.)
+  const PX = w / 2 - 0.42, PZ = d / 2 - 0.045;
+  box(CAR, TRIM, 0.34, 0.66, 0.02, PX, 1.3, PZ);
+  const dc = document.createElement("canvas"); dc.width = 256; dc.height = 96; const dt2 = new THREE.CanvasTexture(dc); dt2.colorSpace = THREE.SRGBColorSpace;
+  CAR.display = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.0975).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: dt2, toneMapped: false }));
+  CAR.display.position.set(PX, 1.5, PZ - 0.012); CAR.display.userData = { c: dc, t: dt2, txt: "" }; CAR.add(CAR.display);
   CAR.btn = [];
-  for (const [k, label, floorY] of [[0, "P", TOWER.H], [1, "G", GROUND_Y]]) {
-    const b = new THREE.Mesh(new THREE.CircleGeometry(0.035, 14).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3a4650 }));
-    b.position.set(-w / 2 + 0.05, 1.35 - k * 0.18, d / 2 - 0.3); b.userData.kind = "liftbtn"; b.userData.floorY = floorY; CAR.add(b); CAR.btn.push(b); }
+  for (const [k, label, floorY] of [[0, "P", LIFT.P], [1, "G", LIFT.G]]) {
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.beginPath(); g.arc(64, 64, 62, 0, 6.2832); g.fill(); g.fillStyle = "#20252b"; g.beginPath(); g.arc(64, 64, 50, 0, 6.2832); g.fill();
+    g.fillStyle = "#ffffff"; g.font = "700 66px -apple-system, Helvetica, sans-serif"; g.textAlign = "center"; g.fillText(label, 64, 88);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const b = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: t, color: 0x9aa4ae, toneMapped: false }));
+    b.position.set(PX, 1.3 - k * 0.14, PZ - 0.014); b.userData.kind = "liftbtn"; b.userData.floorY = floorY; CAR.add(b); CAR.btn.push(b); }
+  mergeStatic(CAR);
 }
-// a door swings open when you are close to it and in front of it, and falls shut behind you
+// a door swings open when you are close to it and in front of it, and falls shut behind you; the glass doors at the front of the building slide
+const LOBBYDOOR = { leaves: [], open: 0 };
 function doorStep(dt) {
   // taken from where your head actually is, not from the walking bookkeeping, which lags a frame or two in the headset and left doors shut
   const h = CITY.worldToLocal(camera.getWorldPosition(V3())), x = h.x - TOWERG.position.x, z = h.z;
-  for (const D of DOORS) { const near = Math.hypot(x - D.x, z - D.z) < 2.6;
+  for (const D of DOORS) { const near = Math.hypot(x - D.x, z - D.z) < 2.6 && Math.abs(h.y - TOWER.H - 1.5) < 2;
     D.open = clampN(D.open + (near ? 1 : -1) * dt * 2.2, 0, 1);
     D.hinge.rotation.y = D.dz > 0 ? -D.open * 1.5 : D.open * 1.5; }
+  const nearL = Math.abs(x - LOBBYDOOR.x) < 4 && Math.abs(z) < 3.5 && h.y < 6;
+  LOBBYDOOR.open = clampN(LOBBYDOOR.open + (nearL ? 1 : -1) * dt * 1.6, 0, 1);
+  for (const lf of LOBBYDOOR.leaves) lf.position.z = lf.userData.z0 + lf.userData.s * LOBBYDOOR.open * (TOWER.door - 0.05);
 }
-// the floors the lift serves, and how it moves between them
-function liftTo(y) { LIFT.goal = y; LIFT.open = 0; say(y > TOWER.H / 2 ? "Going up to the penthouse floor." : "Going down to the street.", 4); }
+// ---- the lift: it works as a lift does. Press a button and the doors close; only once they are shut does the car move, easing away, running
+// at 6 m/s and easing in; it stops level with the floor, waits a moment and opens. (It used to slam its doors shut in one frame and leave at
+// once with you still walking in, and pressing for the floor you were on sent nothing.) ----
+const LIFTA = 1.2, LIFTV = 6.0, DOORT = 1.5;       // its acceleration (m/s²), top speed (m/s), and how long its doors take
+function liftTo(y) {
+  if (Math.abs(y - LIFT.goal) < 0.01 && LIFT.phase !== "idle") return;                    // already on its way there
+  LIFT.goal = y;
+  if (Math.abs(LIFT.y - y) < 0.02 && LIFT.phase !== "moving") { if (LIFT.phase === "closing") LIFT.phase = "opening"; return; }   // it is here
+  if (LIFT.phase !== "moving") LIFT.phase = "closing";
+  say(y > LIFT.y ? "The lift: doors closing, going up." : "The lift: doors closing, going down.", 4);
+}
+const liftFloorWords = () => Math.abs(LIFT.y - LIFT.P) < 0.3 ? "P" : Math.abs(LIFT.y - LIFT.G) < 0.3 ? "G" : String(Math.max(1, Math.round(LIFT.y / TOWER.fh)));
 function liftStep(dt) {
-  const atGoal = Math.abs(LIFT.y - LIFT.goal) < 0.02;
-  if (!atGoal) { const d = LIFT.goal - LIFT.y, want = Math.sign(d) * Math.min(6.5, Math.abs(d) * 0.9 + 0.4);
-    LIFT.v += clampN(want - LIFT.v, -3.5 * dt, 3.5 * dt); LIFT.y += LIFT.v * dt;
-    if (Math.abs(LIFT.goal - LIFT.y) < 0.02) { LIFT.y = LIFT.goal; LIFT.v = 0; } }
-  else LIFT.v = 0;
-  LIFT.open = clampN(LIFT.open + (atGoal ? 1 : -1) * dt * 1.1, 0, 1);
-  CAR.position.set(LIFT.x, LIFT.y, LIFT.z);
-  const slide = LIFT.open * (LIFT.d / 2 - 0.12);
+  const L = LIFT, d = L.goal - L.y;
+  if (L.phase === "closing") { L.open = Math.max(0, L.open - dt / DOORT); if (L.open === 0) L.phase = Math.abs(d) < 0.005 ? "opening" : "moving"; }
+  else if (L.phase === "moving") {
+    // the speed it should be doing here: no more than it can brake from in the distance left, so it stops on the floor rather than past it
+    const vt = Math.sign(d) * Math.max(0.05, Math.min(LIFTV, Math.sqrt(2 * LIFTA * Math.abs(d))));
+    const rate = (Math.abs(vt) < Math.abs(L.v) || Math.sign(vt) !== Math.sign(L.v) ? 2 : 1) * LIFTA * dt;
+    L.v += clampN(vt - L.v, -rate, rate);
+    if (Math.sign(L.v) === Math.sign(d) && Math.abs(L.v * dt) >= Math.abs(d)) { L.y = L.goal; L.v = 0; L.phase = "arrived"; L.hold = 0.5; }
+    else L.y += L.v * dt; }
+  else if (L.phase === "arrived") { if ((L.hold -= dt) <= 0) { L.phase = "opening"; say(L.y > TOWER.H / 2 ? "The penthouse floor." : "The ground floor: out of the lobby to the street.", 4); } }
+  else if (L.phase === "opening") { L.open = Math.min(1, L.open + dt / DOORT); if (L.open === 1) L.phase = "idle"; }
+  CAR.position.set(L.x, L.y, L.z);
+  const slide = L.open * (L.d / 2 + 0.05);
   for (const dr of CAR.doors) dr.position.z = dr.userData.z0 + dr.userData.s * slide;
-  // the landing doors move with the car only when it is at this floor
-  const atTop = Math.abs(LIFT.y - TOWER.H) < 0.05, atBottom = Math.abs(LIFT.y - GROUND_Y) < 0.05;
-  for (const dr of LIFT.landing) dr.position.z = dr.userData.z0 + dr.userData.s * (atTop ? slide : 0);
-  for (const dr of (LIFT.ground || [])) dr.position.z = dr.userData.z0 + dr.userData.s * (atBottom ? slide : 0);
+  // the landing doors open with the car's only at the floor where it stands
+  const atTop = Math.abs(L.y - L.P) < 0.02, atBottom = Math.abs(L.y - L.G) < 0.02;
+  for (const dr of L.landing) dr.position.z = dr.userData.z0 + dr.userData.s * (atTop ? slide : 0);
+  for (const dr of L.ground) dr.position.z = dr.userData.z0 + dr.userData.s * (atBottom ? slide : 0);
+  // the button for where it is going is lit; the call buttons light while it is coming to them
+  const going = L.phase !== "idle" && L.phase !== "opening";
+  for (const b of CAR.btn) b.material.color.setHex(going && Math.abs(L.goal - b.userData.floorY) < 0.01 ? 0xffd27a : 0x9aa4ae);
+  for (const b of [L.callP, L.callG]) b.material.color.setHex(going && Math.abs(L.goal - b.userData.floorY) < 0.01 ? 0xffd27a : 0x2f8a46);
+  const txt = (L.v > 0.05 ? "▲ " : L.v < -0.05 ? "▼ " : "") + liftFloorWords(), D = CAR.display.userData;
+  if (txt !== D.txt) { D.txt = txt; const g = D.c.getContext("2d"); g.fillStyle = "#0b0d0f"; g.fillRect(0, 0, 256, 96);
+    g.fillStyle = "#ff9a3c"; g.font = "700 64px Menlo, monospace"; g.textAlign = "center"; g.fillText(txt, 128, 72); D.t.needsUpdate = true; }
+}
+// press a lift button by touching it: any controller within 6 cm of one presses it
+function pokeStep(dt, points) {
+  for (const b of [...CAR.btn, LIFT.callP, LIFT.callG]) { b.userData.cool = Math.max(0, (b.userData.cool || 0) - dt);
+    if (b.userData.cool > 0 || !b.parent) continue; const p = b.getWorldPosition(V3());
+    if (points.some(q => q.distanceTo(p) < 0.06)) { b.userData.cool = 1; liftTo(b.userData.floorY); } }
 }
 // ---- the lobby at the foot of the tower, so the lift lands somewhere you can walk out of ----
 { const G = FLOOR, Y = GROUND_Y, H = 5.4, w = TOWER.w - 1.2, d = TOWER.d - 1.2;
   const marble = new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.35, metalness: 0.05 });
-  box(G, marble, w, 0.2, d, 0, Y + 0.1, 0).userData.kind = "floor";
-  box(G, WALLM, w, 0.3, d, 0, Y + H, 0);
+  slabAround(G, marble, w, 0.2, d, 0, Y + 0.1, 0).forEach(m => m.userData.kind = "floor");
+  slabAround(G, WALLM, w, 0.3, d, 0, Y + H, 0);
   // walls, with the way out on the +x side
   box(G, WALLM, 0.3, H, d, -w / 2, Y + H / 2, 0);
   box(G, WALLM, w, H, 0.3, 0, Y + H / 2, -d / 2); box(G, WALLM, w, H, 0.3, 0, Y + H / 2, d / 2);
-  for (const s of [-1, 1]) box(G, WALLM, 0.3, H, d / 2 - 1.8, w / 2, Y + H / 2, s * (d / 4 + 0.9));
-  box(G, TRIM, 0.34, H - 3.2, 3.6, w / 2, Y + 3.2 + (H - 3.2) / 2, 0);
+  for (const s of [-1, 1]) box(G, WALLM, 0.3, H, d / 2 - TOWER.door, w / 2, Y + H / 2, s * (d / 2 + TOWER.door) / 2);
+  box(G, TRIM, 0.34, H - 3.2, 2 * TOWER.door, w / 2, Y + 3.2 + (H - 3.2) / 2, 0);
+  // the front doors: two glass leaves that slide apart as you come to them
   const doorM = new THREE.MeshStandardMaterial({ color: 0xaad4e4, roughness: 0.07, metalness: 0.15, transparent: true, opacity: 0.3 });
-  box(G, doorM, 0.1, 3.2, 3.5, w / 2, Y + 1.6, 0).userData.kind = "entrance";
-  // the lift's landing doors down here, and a desk
-  for (const s of [-1, 1]) { const dr = box(G, new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.3, metalness: 0.78 }), 0.1, 2.26, LIFT.d / 2 + 0.1, LIFT.x + LIFT.w / 2 + 0.48, Y + 1.33, LIFT.z + s * (LIFT.d / 4 + 0.05));
-    dr.userData.kind = "liftdoor"; dr.userData.s = s; dr.userData.z0 = dr.position.z; LIFT.ground = LIFT.ground || []; LIFT.ground.push(dr); }
+  LOBBYDOOR.x = w / 2;
+  for (const s of [-1, 1]) { const lf = box(G, doorM, 0.08, 3.0, TOWER.door + 0.04, w / 2, Y + 1.7, s * TOWER.door / 2); lf.userData.kind = "entrance";
+    lf.userData.z0 = lf.position.z; lf.userData.s = s; LOBBYDOOR.leaves.push(lf);
+    box(lf, TRIM, 0.1, 3.0, 0.05, 0, 0, -s * (TOWER.door / 2 - 0.02)).userData.kind = "entrance"; }   // a metal edge on each leaf, sliding with it
+  // the lift down here: the shaft, its landing doors and its call button
+  const gr = shaftAt(G, Y, H - 0.15, LIFT.G); LIFT.ground = gr.doors; LIFT.callG = gr.call;
   box(G, new THREE.MeshStandardMaterial({ color: 0x4a3f33, roughness: 0.6 }), 3.2, 1.1, 0.8, w / 4, Y + 0.75, -d / 4);
-  for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0dc }));
-    l.position.set(-4 + k * 5, Y + H - 0.2, 0); G.add(l); const pl = new THREE.PointLight(0xffe8cc, 7.0, 40, 1.15); pl.position.set(-4 + k * 5, Y + H - 0.6, 0); G.add(pl); } }
+  // somewhere to wait: two sofas facing each other over a rug and a low table, and planters along the walls (it was a bare marble hall)
+  { const sofaM = new THREE.MeshStandardMaterial({ color: 0x3c4652, roughness: 0.9 }), potM = new THREE.MeshStandardMaterial({ color: 0x5a5e62, roughness: 0.9 });
+    const leafM = new THREE.MeshStandardMaterial({ color: 0x3e6b34, roughness: 1 }), SX = -8, SZ = 6.5;
+    box(G, new THREE.MeshStandardMaterial({ color: 0x6d5a4a, roughness: 0.96 }), 5, 0.02, 4, SX, Y + 0.21, SZ);
+    for (const s of [-1, 1]) { box(G, sofaM, 3.0, 0.45, 0.9, SX, Y + 0.42, SZ + s * 1.5); box(G, sofaM, 3.0, 0.5, 0.25, SX, Y + 0.85, SZ + s * 1.85); }
+    box(G, new THREE.MeshStandardMaterial({ color: 0x6b5641, roughness: 0.7 }), 1.6, 0.08, 0.9, SX, Y + 0.6, SZ);
+    for (const [px, pz] of [[-14.5, -11.5], [-14.5, 11.5], [12, 11.5], [12, -11.5], [14, 3.2], [14, -3.2]]) {
+      box(G, potM, 1.0, 0.8, 1.0, px, Y + 0.6, pz); const b2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), leafM); b2.position.set(px, Y + 1.5, pz); G.add(b2); } }
+  // the lights, clear of the shaft (the middle one hung inside it, and the car rode up through it)
+  for (const lx of [-9, -4, 6]) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0dc }));
+    l.position.set(lx, Y + H - 0.2, 0); G.add(l); const pl = new THREE.PointLight(0xffe8cc, 7.0, 40, 1.15); pl.position.set(lx, Y + H - 0.6, 0); G.add(pl); }
+  mergeStatic(G); }
 // ---------- the light lock between your room and the rest of the floor ----------
 // Ported from melanoma.html, which took it from burgess.js: a fixed outer shell with two openings, one to your room and one to the floor
 // outside, and inside it a drum with a single opening that makes a half turn. The two are never open to each other at once.
@@ -470,7 +597,7 @@ const PORTAL = { mesh: null, on: false, mats: new Set() };
   PORTAL.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide,
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
   // the penthouse floor's own level (the melanoma port had this at the city's ground, 172.8 m below where it belongs)
-  PORTAL.mesh.position.set(HALLW.x0, TOWER.H - 0.3, 0); PORTAL.mesh.renderOrder = -100; PORTAL.mesh.visible = false; CITY.add(PORTAL.mesh); }
+  PORTAL.mesh.position.set(LOCKX, TOWER.H - 0.3, 0); PORTAL.mesh.renderOrder = -100; PORTAL.mesh.visible = false; CITY.add(PORTAL.mesh); }
 // gather every material the outside is made of, once it has all been built
 function portalMats() { PORTAL.mats.clear(); CITY.traverse(o => { if (!o.isMesh || o === PORTAL.mesh) return; const m = o.material; (Array.isArray(m) ? m : [m]).forEach(x => x && PORTAL.mats.add(x)); }); }
 // on: the outside shows only through the hatch. off: it shows everywhere (you are outside, or this is VR / a screen)
@@ -695,9 +822,12 @@ function placeWorldFromLock(C, inward) {
   const baseSide = inward.clone().negate(), ang = Math.atan2(baseSide.x, baseSide.z);
   CITY.rotation.set(0, ang - Math.PI / 2, 0); CITY.updateMatrixWorld(true);
   // the lock's base-side face lands at the hall's start; the tower is then slid along so its outer wall meets your room's far wall
-  const local = V3(HALLW.x0, 0, 0).applyEuler(CITY.rotation);
+  const local = V3(LOCKX, 0, 0).applyEuler(CITY.rotation);
   // the room's depth is measured from the lock's middle, and the hall starts at the lock's far FACE, so the shell's own width counts too
-  TOWERG.position.x = (HALLW.x0 - (LOCK.RO + (LOCK.back || 0.03)) - (LOCK.roomDepth || 4.0)) + TOWER.w / 2;
+  TOWERG.position.x = (LOCKX - (LOCK.RO + (LOCK.back || 0.03)) - (LOCK.roomDepth || 4.0)) + TOWER.w / 2;
+  // the hall begins at the lock's face: lay the floor out again from there, and gather the walls and the mask again
+  const x0 = LOCKX - TOWERG.position.x;
+  if (Math.abs(x0 - HALLW.x0) > 0.01) { HALLW.x0 = x0; buildPlan(); PORTAL.n = -1; }
   const face = C.clone().addScaledVector(baseSide, LOCK.RO + (LOCK.back || 0.03));
   // the penthouse floor is at y = TOWER.H in the city's own coordinates: drop the whole city so that floor is your own floor, 172.8 m up
   CITY.position.set(face.x - local.x, -TOWER.H, face.z - local.z); CITY.updateMatrixWorld(true);
@@ -805,7 +935,8 @@ function wristDraw() { const g = WRIST.c.getContext("2d"), W = 768, H = 620; g.c
     g.fillStyle = "#f4ece6"; g.font = `600 ${label.length > 22 ? 24 : 30}px -apple-system, Helvetica, sans-serif`; g.textAlign = "center"; g.fillText(label, x + w / 2, y + h / 2 + 10, w - 20); g.textAlign = "left"; });
   WRIST.t.needsUpdate = true; }
 function wristPress(id) {
-  if (id === "lift" || id === "pent") liftTo(TOWER.H); else if (id === "street") liftTo(GROUND_Y);
+  // calling it brings it to the floor you are on (it always went to the top, even when you were standing in the lobby)
+  if (id === "lift") liftTo(ME.y > TOWER.H / 2 ? LIFT.P : LIFT.G); else if (id === "pent") liftTo(LIFT.P); else if (id === "street") liftTo(LIFT.G);
   else if (id === "dawn") CLOCK.hour = 6.2; else if (id === "noon") CLOCK.hour = 12.5;
   else if (id === "dusk") CLOCK.hour = 19.1; else if (id === "night") CLOCK.hour = 22.5;
   else if (id === "timeslow") CLOCK.run = CLOCK.run > 1 / 500 ? 1 / 5000 : 1 / 240;
@@ -887,8 +1018,17 @@ function floorAt(x, z, y) {
 // ---------- what you cannot walk through ----------
 // A list of upright boxes in the city's own coordinates, each with the range of heights it blocks. Walking into one slides you along it rather
 // than stopping you dead. Without this you could walk out of the tower at 172 m and stroll through the buildings.
-const SOLIDS = [];
 function solid(x, z, hw, hd, y0, y1, what) { SOLIDS.push({ x, z, hw, hd, y0, y1, what }); }
+// the shaft where it opens onto a landing, as shaftAt() builds it: three walls, the walls either side of the doors and the pockets behind them,
+// and the landing doors themselves, which hold you unless the car is standing at this floor with its doors open
+function shaftSolids(T, Y, H, stopY) {
+  const sx0 = LIFT.SX, sz0 = LIFT.d / 2 + 0.5, X = T + LIFT.x + sx0, jz = LIFT.d / 2 + 0.08, P = LIFT.POCKET;
+  solid(T + LIFT.x - sx0, LIFT.z, 0.15, sz0 + 0.15, Y, Y + H, "the lift shaft");
+  for (const s of [-1, 1]) { solid(T + LIFT.x, LIFT.z + s * sz0, sx0 + 0.15, 0.15, Y, Y + H, "the lift shaft");
+    solid(X, LIFT.z + s * (jz + P) / 2, 0.15, (P - jz) / 2, Y, Y + H, "the wall by the lift");
+    solid(X - 0.5, LIFT.z + s * (sz0 + 0.15 + P) / 2, 0.35, (P - sz0 - 0.15) / 2, Y, Y + H, "the wall by the lift"); }
+  SOLIDS.push({ x: X, z: LIFT.z, hw: 0.08, hd: jz, y0: Y, y1: Y + H, what: "the lift's doors", liftStop: stopY });
+}
 function buildSolids() {
   SOLIDS.length = 0; const T = towX(), Y = TOWER.H, w = TOWER.w, d = TOWER.d;
   // the penthouse floor: its outside walls, with the glass counted as solid, and the lift shaft in the middle
@@ -898,37 +1038,37 @@ function buildSolids() {
   // the wall between your room and the hall, with its doorway left open; and, when there is no room of yours there, the building's own end wall
   for (const s2 of [-1, 1]) solid(T + HALLW.x0, s2 * (d + 1.6) / 4, 0.25, (d - 1.6) / 4, Y, Y + 3, "the wall by your door");
   if (!MRS.on) solid(T - w / 2, 0, t, d / 2, Y, Y + 3, "the end wall");
-  solid(T + LIFT.x - LIFT.w / 2 - 0.5, LIFT.z, 0.3, LIFT.d / 2 + 0.6, Y, Y + 3, "the lift shaft");
-  solid(T + LIFT.x, LIFT.z - LIFT.d / 2 - 0.5, LIFT.w / 2 + 0.6, 0.3, Y, Y + 3, "the lift shaft");
-  solid(T + LIFT.x, LIFT.z + LIFT.d / 2 + 0.5, LIFT.w / 2 + 0.6, 0.3, Y, Y + 3, "the lift shaft");
+  shaftSolids(T, Y, 3.0, LIFT.P);
   // the hall's walls, with the doorways left open
   for (const s2 of [-1, 1]) { const zw = s2 * (HALLW.w / 2 + 0.1);
-    let x = HALLW.x0; for (const dx of [FLAT.xs[0], FLAT.xs[1], 99]) { const stop = Math.min(dx - FLAT.gap - 0.15, HALLW.x1);
+    let x = HALLW.x0; for (const dx of [...FLAT.xs, 99]) { const stop = Math.min(dx - FLAT.gap - 0.15, HALLW.x1);
       if (stop > x + 0.05) solid(T + (x + stop) / 2, zw, (stop - x) / 2, 0.2, Y, Y + 3, "the hall wall");
       x = Math.min(dx + FLAT.gap + 0.15, HALLW.x1); if (x >= HALLW.x1) break; } }
   // the doors of the other flats: solid while they are shut, open when they have swung
   // a door is solid while it is shut. The list is only rebuilt when the city changes, so the door itself is carried along and read each time
-  for (const D of (typeof DOORS !== "undefined" ? DOORS : [])) { const S = { x: T + D.x, z: D.z, hw: 0.55, hd: 0.1, y0: Y, y1: Y + 2.2, what: "a neighbour's door", door: D }; SOLIDS.push(S); }
+  for (const D of DOORS) SOLIDS.push({ x: T + D.x, z: D.z, hw: 0.55, hd: 0.1, y0: Y, y1: Y + 2.2, what: "a neighbour's door", door: D });
   // each flat's own walls, with its doorway left open, and the glass at its far end
-  for (const D of (typeof DOORS !== "undefined" ? DOORS : [])) { const w2 = FLAT.hw, zFar = D.dz * (TOWER.d / 2 - 0.25), cz2 = (D.z + zFar) / 2, depth = Math.abs(zFar - D.z);
+  for (const D of DOORS) { const w2 = FLAT.hw, zFar = D.dz * (TOWER.d / 2 - 0.25), cz2 = (D.z + zFar) / 2, depth = Math.abs(zFar - D.z);
     solid(T + D.x - w2, cz2, 0.2, depth / 2, Y, Y + 3, "the flat's wall"); solid(T + D.x + w2, cz2, 0.2, depth / 2, Y, Y + 3, "the flat's wall");
     for (const sx2 of [-1, 1]) solid(T + D.x + sx2 * (w2 + FLAT.gap) / 2, D.z, (w2 - FLAT.gap) / 2, 0.2, Y, Y + 3, "the wall by the door");
     solid(T + D.x, zFar, w2, 0.15, Y, Y + 3, "the flat's window"); }
-  // the ground lobby's walls, with the way out left open
-  const lw = w - 1.2, ld = d - 1.2;
-  solid(T - lw / 2, 0, 0.3, ld / 2, 0, 5.4, "the lobby wall");
-  solid(T, -ld / 2, lw / 2, 0.3, 0, 5.4, "the lobby wall"); solid(T, ld / 2, lw / 2, 0.3, 0, 5.4, "the lobby wall");
-  for (const s2 of [-1, 1]) solid(T + lw / 2, s2 * (ld / 4 + 0.9), 0.3, ld / 4 - 0.9, 0, 5.4, "the lobby wall");
+  // the lobby's walls are the stone base you see from the street, from the plaster inside to the stone outside (the walls that held you
+  // were a metre inside the ones you saw), with the front door's opening left in them
+  const IX = w / 2 - 0.75, BX = w / 2 + 0.6, IZ = d / 2 - 0.75, BZ = d / 2 + 0.6, E = TOWER.door;
+  solid(T - (IX + BX) / 2, 0, (BX - IX) / 2, BZ, 0, 6, "the lobby wall");
+  for (const s2 of [-1, 1]) { solid(T, s2 * (IZ + BZ) / 2, BX, (BZ - IZ) / 2, 0, 6, "the lobby wall");
+    solid(T + (IX + BX) / 2, s2 * (E + BZ) / 2, (BX - IX) / 2, (BZ - E) / 2, 0, 6, "the lobby wall"); }
+  SOLIDS.push({ x: T + LOBBYDOOR.x, z: 0, hw: 0.06, hd: E, y0: 0, y1: 3.2, what: "the front door", glass: LOBBYDOOR });
+  shaftSolids(T, GROUND_Y, 5.25, LIFT.G);
   // the tower itself, from the street up: you cannot walk into it except through the door
   solid(T, 0, w / 2 + 0.6, d / 2 + 0.6, 6.2, Y - 0.6, "your building");
   SOLIDS[SOLIDS.length - 1].tower = true;   // the lift shaft runs through it: riding the car you are inside this block, and must not be pushed out
 }
-// the buildings of whatever blocks are loaded, so you cannot walk through them in the street
+// the buildings of whatever blocks are loaded, so you cannot walk through them in the street: each building by itself. (It was one box round
+// every building in the block, so the alleys and gaps between them were walls you could not see.)
 function blockSolids() {
   const out = [];
-  for (const [, G] of blocks) for (const c of G.children) { if (c.userData.kind !== "building") continue;
-    c.geometry.computeBoundingBox(); const b = c.geometry.boundingBox;
-    out.push({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, y0: 0, y1: b.max.y, what: "a building", block: true }); }
+  for (const [, G] of blocks) for (const S of G.userData.solids || []) out.push({ ...S, y0: 0, what: S.what || "a building", block: true });
   return out;
 }
 // slide along anything you walk into, instead of going through it
@@ -936,10 +1076,15 @@ function collide(from, to, y) {
   const p = { x: to.x, z: to.z };
   const riding = inCar(to.x, to.z) && Math.abs(y - LIFT.y) < 3.5;
   for (const S of SOLIDS) { if (y < S.y0 - 0.1 || y > S.y1) continue; if (S.door && S.door.open > 0.35) continue; if (S.tower && riding) continue;
+    if (S.glass && S.glass.open > 0.6) continue;
+    if (S.liftStop !== undefined && Math.abs(LIFT.y - S.liftStop) < 0.02 && LIFT.open > 0.7) continue;
     // the margin is how far your shoulders stand off a wall. It is taken off BOTH sides of a doorway, so a 0.9 m door left a 0.33 m gap
     // you could not fit through: the openings are wider now and the margin is a person's half-width, not a third of a metre.
     const M = 0.18, dx = p.x - S.x, dz = p.z - S.z, ox = S.hw + M - Math.abs(dx), oz = S.hd + M - Math.abs(dz);
     if (ox > 0 && oz > 0) { if (ox < oz) p.x = S.x + Math.sign(dx || 1) * (S.hw + M); else p.z = S.z + Math.sign(dz || 1) * (S.hd + M); } }
+  // in the car with its doors shut you stay in it: between floors there is nothing beyond them but the shaft
+  if (inCar(from.x, from.z) && Math.abs(y - LIFT.y) < 1 && LIFT.open < 0.7) { const cx = towX() + LIFT.x, lx = LIFT.w / 2 - 0.15, lz = LIFT.d / 2 - 0.15;
+    p.x = clampN(p.x, cx - lx, cx + lx); p.z = clampN(p.z, LIFT.z - lz, LIFT.z + lz); }
   return p;
 }
 function fitRoom(walls, ceil) { ROOM.walls = walls; ROOM.H = ceil && ceil > 2 ? ceil : 3.05; let cx = 0, cz = 0, n = 0;
@@ -989,7 +1134,7 @@ function pickRay(o, d) { const rc = new THREE.Raycaster(o, d, 0, 60); rc.camera 
   const h = hits[0]; if (!h) return;
   const k = h.object.userData.kind;
   if (k === "liftbtn") { liftTo(h.object.userData.floorY); return; }
-  if (k === "liftcall") { liftTo(TOWER.H); return; }
+  if (k === "liftcall") { liftTo(h.object.userData.floorY); return; }
   const names = { building: "a building", tower: "your building: 48 floors, 172.8 m to the roof", road: "the street", walk: "the pavement",
     tree: "a tree", park: "a park", window: "the penthouse floor's glass wall", floor: "the floor", liftdoor: "the lift's landing doors",
     shaft: "the lift shaft", liftfloor: "the lift car", roof: "a roof", entrance: "the way out to the street" };
@@ -1072,13 +1217,16 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), vr = renderer.xr.isPresenting; frame++;
   if (msgT > 0 && (msgT -= dt) <= 0) MSG.style.display = "none";
   if (vr && MRS.on && !MRS.fitted && (MRS.tryNow || frame % 36 === 0)) { MRS.tryNow = false; step("the room scan", tryFit); }
-  step("walking", () => moveMe(dt));
+  // the lift moves first and you with it, so you ride where the car is this frame, not where it was the frame before
   step("the lift", () => liftStep(dt));
+  step("walking", () => moveMe(dt));
+  YOURS.visible = !MRS.on;
   step("the doors", () => doorStep(dt));
   step("the sky", () => skyStep(dt));
   // the controllers: once you are out of your room the sticks carry you, as they do in the other programs. (They were never wired up here at
   // all, so going through the light lock left you with nothing but your own feet.)
   if (vr) step("the controllers", () => { window.__hasSticks = true;
+    pokeStep(dt, CTRL.filter(c => c.userData.hand).map(c => c.getWorldPosition(V3())));
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue;
       const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0], ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
       if (src.handedness === "left") {
@@ -1090,8 +1238,8 @@ renderer.setAnimationLoop(() => {
         if (canStick() && Math.abs(ax) > 0.7 && !prevB.turn) { prevB.turn = true; const h = camera.getWorldPosition(V3()), a3 = -Math.sign(ax) * Math.PI / 6;
           rig.position.sub(h); rig.position.applyAxisAngle(V3(0, 1, 0), a3); rig.position.add(h); rig.rotation.y += a3; }
         else if (Math.abs(ax) < 0.3) prevB.turn = false;
-        // standing in the lift, the right stick works it: push away to go down, pull back to come up
-        if (inCar(ME.x, ME.z) && Math.abs(ME.y - LIFT.y) < 1.4 && Math.abs(ay) > 0.5 && !prevB.lift) { prevB.lift = true; liftTo(ay > 0 ? GROUND_Y : TOWER.H); }
+        // standing in the lift, the right stick works it too: push it forward to go up, pull it back to go down
+        if (inCar(ME.x, ME.z) && Math.abs(ME.y - LIFT.y) < 1.4 && Math.abs(ay) > 0.7 && Math.abs(ax) < 0.4 && !prevB.lift) { prevB.lift = true; liftTo(ay > 0 ? LIFT.G : LIFT.P); }
         else if (Math.abs(ay) < 0.3) prevB.lift = false; } } });
   if (vr && MRS.on && MRS.placed) step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
     if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });

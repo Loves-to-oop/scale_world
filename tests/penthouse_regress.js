@@ -21,18 +21,71 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       let same = pa.length === pc.length; for (let k = 0; same && k < pa.length; k += 97) same = pa[k] === pc[k];
       a.traverse(o => o.geometry && o.geometry.dispose()); c.traverse(o => o.geometry && o.geometry.dispose()); return same; })());
     // the lift takes you the whole way down and you can get out
-    ME.x = towX() + LIFT.x; ME.z = LIFT.z; await run(10); liftTo(GROUND_Y); let worstGap = 0;
-    for (let k = 0; k < 1200 && Math.abs(LIFT.y - GROUND_Y) > 0.05; k++) { await run(2); worstGap = Math.max(worstGap, Math.abs(ME.y - LIFT.y)); }
-    ok("riding down you never drop away from the car floor", worstGap < 0.3, `worst gap ${worstGap.toFixed(2)} m`);
-    ok("the lift takes you the whole 172.8 m down to the street", Math.abs(LIFT.y - GROUND_Y) < 0.1, `${LIFT.y.toFixed(2)} m`);
+    ME.x = towX() + LIFT.x; ME.z = LIFT.z; await run(10); const y0 = LIFT.y; liftTo(LIFT.G); let worstGap = 0, movedOpen = 0, vmax = 0, amax = 0, vPrev = 0;
+    // what is inside the car as it rides: from your eyes, in every direction, the first thing you meet must be the car itself. The floors of
+    // the building ran solid across the shaft and swept up through the car: "the elevator shoots you through the floor"
+    const intr = { n: 0, what: "" }, dirs = []; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const c of [-1, 0, 1]) if (a || b || c) dirs.push(V3(a, b, c).normalize());
+    let tryOut = 0;
+    for (let k = 0; k < 1500 && !(Math.abs(LIFT.y - LIFT.G) < 0.01 && LIFT.phase === "idle"); k++) {
+      if (k === 200) { yaw = -Math.PI / 2; keys.KeyW = true; } if (k === 260) keys.KeyW = false;     // try to walk out through its doors on the way
+      if (k > 200 && k < 260 && !inCar(ME.x, ME.z)) tryOut++;
+      await run(1); worstGap = Math.max(worstGap, Math.abs(ME.y - LIFT.y));
+      if (LIFT.open > 0.02 && Math.abs(LIFT.y - y0) > 0.001 && Math.abs(LIFT.y - LIFT.G) > 0.001) movedOpen++;
+      vmax = Math.max(vmax, Math.abs(LIFT.v)); if (LIFT.phase === "moving" && vPrev) amax = Math.max(amax, Math.abs(LIFT.v - vPrev) * 30); vPrev = LIFT.phase === "moving" ? LIFT.v : 0;
+      if (k % 4 === 0 && LIFT.phase === "moving") { CITY.updateMatrixWorld(true); const eye = toWorld(V3(towX() + LIFT.x, LIFT.y + 1.6, LIFT.z));
+        for (const dv of dirs) { const rc = new THREE.Raycaster(eye, dv, 0.0, 3.5); rc.camera = camera;
+          const h = rc.intersectObject(CITY, true).filter(x => x.object.visible && x.object.material && x.object.material.colorWrite !== false && !x.object.isSprite)[0];
+          let inCarObj = false; if (h) h.object.traverseAncestors(a => { if (a === CAR) inCarObj = true; });
+          if (!h || !inCarObj) { intr.n++; if (!intr.what) intr.what = h ? `${h.object.userData.kind || h.object.geometry.type} at ${LIFT.y.toFixed(1)} m, ${h.distance.toFixed(2)} m away` : `nothing at all at ${LIFT.y.toFixed(1)} m`; } } } }
+    ok("nothing of the building passes through the car as it rides (you saw the floor go up through it)", intr.n === 0, intr.n ? `${intr.n} looks met ${intr.what}` : "you see only the car round you the whole way");
+    ok("its doors close before it moves, and open only once it has stopped", movedOpen === 0, movedOpen ? `moved ${movedOpen} frames with its doors open` : "");
+    ok("it rides like a lift: no more than 6 m/s, and gentle starting and stopping", vmax <= 6.05 && amax < 1.6, `top speed ${vmax.toFixed(2)} m/s, hardest change ${amax.toFixed(2)} m/s²`);
+    ok("you cannot walk out of the car between floors", tryOut === 0, tryOut ? `${tryOut} frames out of it` : "held in by its doors");
+    ok("riding down you never drop away from the car floor", worstGap < 0.05, `worst gap ${worstGap.toFixed(2)} m`);
+    ok("the lift takes you the whole way down, level with the lobby floor", Math.abs(LIFT.y - LIFT.G) < 0.01 && Math.abs(LIFT.G - floorAt(towX() + 8, 0, 1)) < 0.01, `${LIFT.y.toFixed(2)} m, the lobby floor ${floorAt(towX() + 8, 0, 1).toFixed(2)} m`);
     ok("you ride it: you are standing on its floor, not left in the air", Math.abs(ME.y - LIFT.y) < 0.4, `you ${ME.y.toFixed(2)} m, the car ${LIFT.y.toFixed(2)} m`);
     ok("and you stay in the car the whole way (the tower's own block pushed you out through the wall)", inCar(ME.x, ME.z), `you are at ${(ME.x - towX()).toFixed(2)},${ME.z.toFixed(2)}`);
-    await run(60);
+    await run(10);
     ok("its doors open when it arrives", LIFT.open > 0.9, `${(LIFT.open * 100).toFixed(0)}% open`);
     { // walk out: nothing solid between the car and the street
       const o = V3(LIFT.x + 0.2, GROUND_Y + 1.2, LIFT.z), rc = new THREE.Raycaster(o, V3(1, 0, 0), 0.05, TOWER.w / 2 + 12); rc.camera = camera;
-      const hit = rc.intersectObject(CITY, true).filter(h => h.object.visible && h.object.material && h.object.material.colorWrite !== false && h.object.material.opacity > 0.5);
+      // the front doors are left out: they slide open as you come to them (walked through below)
+      const hit = rc.intersectObject(CITY, true).filter(h => h.object.visible && h.object.material && h.object.material.colorWrite !== false && h.object.material.opacity > 0.5 && h.object.userData.kind !== "entrance");
       ok("you can walk out of the lift and out of the building", hit.length === 0, hit.length ? `${hit[0].object.userData.kind || hit[0].object.geometry.type} at ${hit[0].distance.toFixed(1)} m` : "clear to the street"); }
+    { // from the lobby you look into the car through its open doors (a concrete face stood across them down here)
+      const o = toWorld(V3(towX() + LIFT.x + 4, LIFT.G + 1.5, LIFT.z)), rc = new THREE.Raycaster(o, V3(-1, 0, 0).transformDirection(CITY.matrixWorld), 0.05, 6); rc.camera = camera;
+      const h = rc.intersectObject(CITY, true).filter(x => x.object.visible && x.object.material && x.object.material.colorWrite !== false && !(x.object.material.transparent && x.object.material.opacity < 0.5))[0];
+      let inC = false; if (h) h.object.traverseAncestors(a => { if (a === CAR) inC = true; });
+      ok("from the lobby, the open lift doors show the inside of the car", inC, h ? `${inC ? "the car" : h.object.userData.kind || h.object.geometry.type} at ${h.distance.toFixed(2)} m` : "nothing"); }
+    { // the buttons in the car face into it, and pointing at one and pulling the trigger presses it
+      const eye = toWorld(V3(towX() + LIFT.x - 0.3, LIFT.y + 1.6, LIFT.z - 0.3)), bp = CAR.btn[0].getWorldPosition(V3());
+      const rc = new THREE.Raycaster(eye, bp.clone().sub(eye).normalize(), 0, 3); rc.camera = camera;
+      const h = rc.intersectObject(CITY, true).filter(x => x.object.visible)[0];
+      ok("the car's buttons can be seen and pointed at from inside it (they faced into the wall)", h && h.object === CAR.btn[0], h ? `first thing: ${h.object.userData.kind || h.object.geometry.type}` : "nothing");
+      pickRay(eye, bp.clone().sub(eye).normalize()); await run(2);
+      ok("pressing P sends the car up: its doors close first", LIFT.goal === LIFT.P && LIFT.phase === "closing" && Math.abs(LIFT.y - LIFT.G) < 0.01, `${LIFT.phase}, goal ${LIFT.goal.toFixed(1)}`);
+      liftTo(LIFT.G); await run(60);
+      ok("and pressing G again before it leaves opens them again", LIFT.phase === "idle" && LIFT.open > 0.99 && Math.abs(LIFT.y - LIFT.G) < 0.01, `${LIFT.phase}, ${(LIFT.open * 100).toFixed(0)}% open`);
+      // touching a button with a controller presses it
+      pokeStep(1 / 30, [CAR.btn[0].getWorldPosition(V3()).add(V3(0, 0, -0.02))]); await run(1);
+      ok("touching a button with a controller presses it", LIFT.goal === LIFT.P, `goal ${LIFT.goal.toFixed(1)}`);
+      liftTo(LIFT.G); await run(60); }
+    { // the street: walk in through the front door from outside, past the stone base
+      const T = towX(); ME.y = GROUND_Y + 0.16; ME.x = T + 30; ME.z = 0; await run(4);
+      const o = toWorld(V3(T + 30, 1.7, 0.4)), rc = new THREE.Raycaster(o, V3(-1, 0, 0).transformDirection(CITY.matrixWorld), 0.05, 20); rc.camera = camera;
+      const h = rc.intersectObject(TOWERG, true).filter(x => x.object.visible && x.object.material && x.object.material.colorWrite !== false)[0];
+      ok("from the street you see the front door, not a wall of stone across it", h && h.object.userData.kind === "entrance", h ? `${h.object.userData.kind || h.object.geometry.type} at ${h.distance.toFixed(1)} m` : "nothing");
+      yaw = Math.PI / 2; keys.KeyW = true; await run(240); keys.KeyW = false; await run(2);
+      ok("and you can walk in through it: its doors slide open", ME.x - T < TOWER.w / 2 - 2, `you got to ${(ME.x - T).toFixed(1)} m from the middle of the tower, the doors ${(LOBBYDOOR.open * 100).toFixed(0)}% open`);
+      ME.x = T + 30; ME.z = 9; await run(4); yaw = Math.PI / 2; keys.KeyW = true; await run(150); keys.KeyW = false; await run(2);
+      ok("the stone base holds you where you can see it", ME.x - T > TOWER.w / 2 + 0.6, `stopped ${(ME.x - T - TOWER.w / 2 - 0.6).toFixed(2)} m off its face`); }
+    { // no invisible walls in the street: the gaps between buildings are open
+      let gaps = 0, blocked = 0, where = "";
+      for (const [key, G] of blocks) { const W = G.userData.solids.filter(S => !S.what); if (W.length < 2) continue;
+        for (const A of W) { const B = W.filter(B => Math.abs(A.z - B.z) < 0.5 && B.x > A.x).sort((p, q) => p.x - q.x)[0]; if (!B) continue;   // its neighbour along the row
+          const gx0 = A.x + A.hw, gx1 = B.x - B.hw; if (gx1 - gx0 < 1.2) continue; gaps++;
+          const q = { x: (gx0 + gx1) / 2, z: A.z }; for (const S of SOLIDS) if (S.block && Math.abs(q.x - S.x) < S.hw && Math.abs(q.z - S.z) < S.hd) { blocked++; if (!where) where = `block ${key}`; break; } } }
+      ok("the alleys between buildings are open, not invisible walls", gaps > 20 && blocked === 0, `${gaps} gaps, ${blocked} blocked${where ? " (" + where + ")" : ""}`); }
     ME.x = TOWER.w / 2 + 20; await run(30);
     ok("the city goes on: walking away builds more of it", blocks.size > 20, `${blocks.size} blocks`);
     { let worstC = 0, worstT = 0; ME.x = 0; ME.z = 0; ME.y = TOWER.H; await run(20);
@@ -56,6 +109,18 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
         if ([].concat(o.material).some(m => m.colorWrite !== false && !(m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc))) unmasked++; });
       ok("standing in your room, nothing of the city is painted over it", unmasked === 0, `${unmasked} unmasked meshes`); }
     ok("the sky is masked with the city (it filled the headset with a red dome)", SKY.material.stencilWrite === true);
+    { const face = () => LOCK.C.clone().addScaledVector(LOCK.n, LOCK.RO + (LOCK.back || 0.03)), wallAt = () => toWorld(V3(towX() + HALLW.x0, TOWER.H, 0));
+      const chk = (tag) => { const gap = face().sub(wallAt()).setY(0).length();
+        const inRoom = FLAT.xs.filter(x => x - FLAT.hw < HALLW.x0 - 0.01).length;
+        ok(`the hall starts at the light lock, where you step out (${tag})`, gap < 0.05, `the wall by your door is ${gap.toFixed(2)} m from the lock's face`);
+        ok(`no other flat stands inside your room (${tag})`, inRoom === 0 && DOORS.length >= 2, `${DOORS.length} doors, ${inRoom} flats reaching into your room`); };
+      chk(`a ${LOCK.roomDepth.toFixed(1)} m room`);
+      const keep = LOCK.roomDepth; LOCK.roomDepth = 6.0; placeWorldFromLock(LOCK.C, LOCK.n.clone().negate()); await run(4);
+      chk("a 6 m room");
+      LOCK.roomDepth = keep; placeWorldFromLock(LOCK.C, LOCK.n.clone().negate()); await run(4);
+      let unmasked = 0; CITY.traverse(o => { if (!o.isMesh || !o.visible) return;
+        if ([].concat(o.material).some(m => m.colorWrite !== false && !(m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc))) unmasked++; });
+      ok("laid out again, still nothing of the city is painted over your room", unmasked === 0, `${unmasked} unmasked meshes`); }
     ok("the portal sits at the penthouse floor, not at the city's ground", Math.abs(PORTAL.mesh.position.y - (TOWER.H - 0.3)) < 0.01, `${PORTAL.mesh.position.y.toFixed(1)} m`);
     { // out through the lock, down the hall, and back again
       LOCK.bst = "open"; LOCK.outOpen = 0; MRS.mode = "inside";
@@ -79,7 +144,7 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       const outer = toWorld(V3(TOWERG.position.x - TOWER.w / 2, TOWER.H, 0));              // the building's outer wall
       const gap = Math.abs(far.clone().sub(outer).dot(LOCK.n));
       ok("your windows are on the OUTSIDE of the building, not an inside wall", gap < 0.6, `your far wall and the building's outer wall are ${gap.toFixed(2)} m apart`); }
-    { let things = 0; FLOOR.traverse(o => { if (o.isMesh) things++; });
+    { let things = 0; FLOOR.traverse(o => { if (o.isMesh) things += o.userData.pieces || 1; });
       ok("the floor is furnished, not an empty box", things > 60, `${things} pieces`); }
     { // you cannot walk through walls or out of the building (back to screen mode: in the headset your feet move you, not the keys)
       renderer.xr.isPresenting = false; MRS.on = false; MRS.mode = "outside"; setPortal(false); buildSolids(); for (const b of blockSolids()) SOLIDS.push(b); await run(4);
@@ -89,14 +154,14 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       ok("there is something to walk into", SOLIDS.length > 50, `${SOLIDS.length} solids`);
       let p = await walk(T + 7, 0, 0, 1, 6, TOWER.H);
       ok("you cannot walk out through the penthouse's glass wall", Math.abs(p.z) < TOWER.d / 2, `stopped at z ${p.z.toFixed(2)}, the wall is at ${(TOWER.d / 2).toFixed(1)}`);
-      p = await walk(T - 8, 3.5, -1, 0, 7, TOWER.H);
-      ok("you cannot walk through the wall beside your door", p.x - T > HALLW.x0 - 0.8, `x ${(p.x - T).toFixed(2)}, the wall is at ${HALLW.x0}`);
+      p = await walk(T - 8, 1.5, -1, 0, 7, TOWER.H);
+      ok("you cannot walk through the wall beside your door", p.x - T > HALLW.x0 && p.x - T < HALLW.x0 + 0.6, `x ${(p.x - T).toFixed(2)}, the wall is at ${HALLW.x0.toFixed(2)}`);
       p = await walk(T - 8, 0, -1, 0, 7, TOWER.H);
       ok("but the doorway is still a doorway", p.x - T < HALLW.x0, `x ${(p.x - T).toFixed(2)}`);
       ME.y = GROUND_Y + 0.16; p = await walk(T + 60, 40, 1, 0, 8);
       let inside = null; for (const S of SOLIDS) if (S.block && Math.abs(p.x - S.x) < S.hw && Math.abs(p.z - S.z) < S.hd) inside = S;
       ok("you cannot walk into the buildings in the street", !inside, inside ? "walked into one" : "held");
-      ME.y = GROUND_Y + 0.2; p = await walk(T, 0, 1, 0, 8);
+      ME.y = GROUND_Y + 0.2; p = await walk(T + 4, 0, 1, 0, 8);
       ok("and the way out of the lobby is still open", p.x - T > TOWER.w / 2 + 1, `${(p.x - T).toFixed(1)} m out`);
       ME.x = towX(); ME.z = 0; ME.y = TOWER.H; await run(4); }
     { // the city's colours must survive being merged into one mesh: they were being dropped, so every building was black in daylight
@@ -122,7 +187,7 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       ok("and you can walk into the flat behind it", Math.abs(ME.z) > Math.abs(D.z) + 2, `you are ${Math.abs(ME.z).toFixed(1)} m out, the door is at ${Math.abs(D.z).toFixed(1)}`);
       const far = Math.abs(TOWER.d / 2 - 0.25);
       ok("the flat has its own window wall, and you cannot walk out of it", Math.abs(ME.z) < far, `you stopped ${(far - Math.abs(ME.z)).toFixed(2)} m short of it`);
-      let things = 0; FLOOR.traverse(o => { if (o.isMesh) things++; });
+      let things = 0; FLOOR.traverse(o => { if (o.isMesh) things += o.userData.pieces || 1; });
       ok("the flats are furnished, not empty shells", things > 180, `${things} pieces on the floor`);
       ME.x = T; ME.z = 0; await run(4); }
     { // in the headset: an open door you can actually walk through, and a lit floor
@@ -139,6 +204,14 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       for (let k = 0; k < 90; k++) { const q2 = camera.getWorldQuaternion(new THREE.Quaternion()), f2 = V3(0, 0, -1).applyQuaternion(q2).setY(0).normalize();
         rig.position.addScaledVector(f2, 3.0 / 30); await run(1); }
       ok("and you can walk through an open door instead of being stuck in it", Math.abs(ME.z) > Math.abs(D2.z) + 1.5, `you reached z ${ME.z.toFixed(2)}, the door is at ${D2.z.toFixed(2)}`);
+      // ride the lift in the headset: your eyes stay at standing height over the car's floor the whole way, and nothing of the building comes through
+      liftTo(LIFT.P); for (let k = 0; k < 2000 && !(LIFT.phase === "idle" && Math.abs(LIFT.y - LIFT.P) < 0.01); k++) await run(1);
+      await standAt(T2 + LIFT.x, LIFT.z, T2 + LIFT.x + 5, LIFT.z);
+      ok("in the headset you can walk into the lift", inCar(ME.x, ME.z), `you are at ${(ME.x - T2).toFixed(2)},${ME.z.toFixed(2)}`);
+      liftTo(LIFT.G); let worst = 0, n = 0;
+      for (let k = 0; k < 2000 && !(LIFT.phase === "idle" && Math.abs(LIFT.y - LIFT.G) < 0.01); k++) { await run(1);
+        const eye = camera.getWorldPosition(V3()).y, floor = CAR.getWorldPosition(V3()).y; worst = Math.max(worst, Math.abs(eye - floor - 1.6)); n++; }
+      ok("riding it in the headset your eyes stay 1.6 m over the car's floor the whole way down", worst < 0.02 && Math.abs(LIFT.y - LIFT.G) < 0.01, `worst ${(worst * 100).toFixed(1)} cm out over ${n} frames`);
       renderer.xr.isPresenting = false; MRS.on = false; }
     { let lights = 0; CITY.traverse(o => { if (o.isLight && o.intensity > 0.5) lights++; });
       ok("the floor is lit: there are fittings in the ceilings that work", lights >= 18, `${lights} lights on`); }
