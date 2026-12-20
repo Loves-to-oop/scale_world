@@ -100,6 +100,8 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     { CAB.y = CAB.stops[1][1]; const eye = -(CAB.y + 1.6) / 10;
       ok("at the junction stop the readout gives the depth at your eyes, not the floor", Math.abs(eye - 0.112) < 0.02 && /junction/.test(depthWords(CAB.y + 1.6)), `${eye.toFixed(2)} mm, ${depthWords(CAB.y + 1.6)}`);
       ok("the lymph vessel stop puts the vessel at eye level", Math.abs(CAB.stops[4][1] + 1.6 - LYMPH.y) < 0.05); }
+    { let top = -99; TIS.g.traverse(o => { if (o.isMesh && o.userData.kind === "cutface") { o.geometry.computeBoundingBox(); top = Math.max(top, o.geometry.boundingBox.max.y + o.position.y); } });
+      ok("the shaft's skin wall stops at the skin surface (it rose 0.8 m above it, so the skin looked twice as thick)", top <= 0.05, `top of the wall ${top.toFixed(2)} m, skin surface 0`); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
