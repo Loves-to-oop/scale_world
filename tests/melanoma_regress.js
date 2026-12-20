@@ -27,10 +27,27 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       const out = LOCK.C.clone().addScaledVector(LOCK.n, 0.2).setY(1.0), rc = new THREE.Raycaster(out, LOCK.n.clone(), 0.05, 2.6);
       const hit = [MRFIT, LOCK.g].flatMap(g => rc.intersectObject(g, true)).filter(h => h.object !== LOCK.portal);
       ok("you can walk out of the lock without walking through steel", hit.length === 0, hit.length ? `blocked by ${hit[0].object.geometry.type} at ${hit[0].distance.toFixed(2)} m` : "clear"); }
+    { // a body's width of rays, shin to head, walking out of the turned lock and down the hall
+      const solids = [WORLD, LOCK.g, MRFIT]; let first = null;
+      for (let lat = -0.3; lat <= 0.301; lat += 0.03) for (const h of [0.15, 0.5, 1.0, 1.4, 1.8]) {
+        const rc = new THREE.Raycaster(LOCK.C.clone().addScaledVector(LOCK.t2, lat).setY(h), LOCK.n.clone(), 0.02, 7.5);
+        const hs = solids.flatMap(g => rc.intersectObject(g, true)).filter(x => x.object.visible && x.object !== LOCK.portal && x.object.material && x.object.material.colorWrite !== false);
+        for (const x of hs) if (!first || x.distance < first.distance) first = x; }
+      ok("no bars: a whole body walks out of the lock and down the hall", !first, first ? `${first.object.geometry.type} at ${first.distance.toFixed(2)} m` : "clear for 7.5 m"); }
     ok("the base is out through the lock's opening, not behind you", hall.dot(bs) > 0.9 && shaft.dot(bs) > 0.9, `hall ${hall.dot(bs).toFixed(2)}, shaft ${shaft.dot(bs).toFixed(2)}`);
     ok("your room has an outside when you leave it", !!(MRFIT.userData.mod && MRFIT.userData.mod.children.length > 6), `${MRFIT.userData.mod ? MRFIT.userData.mod.children.length : 0} parts`);
     MRS.mode = "outside"; await run(6); ok("that module shows only once you are out in the base", MRFIT.userData.mod.visible);
     MRS.mode = "inside"; await run(6); ok("and is hidden while you are in your room", !MRFIT.userData.mod.visible);
+    { // the round trip, walked: into the lock, out into the hall, back into the lock
+      if (!TIS.built) buildTissue(); LOCK.bst = "open"; LOCK.outOpen = 0; MRS.mode = "inside";
+      camera.position.copy(LOCK.C.clone().setY(1.6)); camera.updateMatrixWorld(true); for (let k = 0; k < 400 && LOCK.bst !== "sealed"; k++) await run(2);
+      camera.position.copy(LOCK.C.clone().addScaledVector(LOCK.n, 2.0).setY(1.6)); camera.updateMatrixWorld(true); await run(20);
+      camera.position.copy(LOCK.C.clone().setY(1.6)); camera.updateMatrixWorld(true); for (let k = 0; k < 500 && MRS.mode !== "inside"; k++) await run(2);
+      ok("you can get back into your own room through the lock", MRS.mode === "inside" && LOCK.outOpen < 0.05, `${LOCK.bst}, drum at ${(LOCK.outOpen * 180).toFixed(0)} degrees`);
+      await run(6); let leak = 0; WORLD.traverse(o => { if (!o.isMesh || !o.visible) return;
+        if ([].concat(o.material).some(m => m.colorWrite !== false && !(m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc))) leak++; });
+      ok("home again, nothing of the base is drawn into your room", leak === 0, `${leak} unmasked meshes`);
+      camera.position.set(0, 1.6, 0); camera.updateMatrixWorld(true); }
     renderer.xr.isPresenting = false; MRS.on = false; MRS.mode = "outside";
     // the melanoma
     startTumor(); await run(4);

@@ -53428,8 +53428,12 @@ function cellTexPlate() { const c = document.createElement("canvas"); c.width = 
     for (let k = 0; k <= 5; k++) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.0, 0.03), YELL); b2.position.set(wdt * k / 5, 0.6, 0); gm.add(b2); }
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), STEEL); post.position.set(0, 0.55, 0); gm.add(post); }
   for (let k = 0; k < 4; k++) { const a = start + arc * (k + 0.5) / 4; box(G, STEEL, 0.05, 2.1, 0.05, Math.cos(a) * (R - 0.1), 1.05, Math.sin(a) * (R - 0.1)); }
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.07, 48), STEEL); roof.position.y = 2.12; G.add(roof);
-  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4e2 })); lamp.position.y = 2.07; G.add(lamp);
+  // the top is open, as a construction hoist's is: a ring tying the four posts together and two cross-members carrying a small lamp, so
+  // looking up you see the shaft and the sky. (A solid lid sat here: in daylight you did not notice it, but going down it turned black over
+  // your head and seemed to materialise as the light faded, and it hid the shaft above you.)
+  const topRing = new THREE.Mesh(new THREE.TorusGeometry(R - 0.1, 0.035, 6, 48).rotateX(Math.PI / 2), STEEL); topRing.position.y = 2.12; G.add(topRing);
+  for (const a of [0.4, 0.4 + Math.PI / 2]) { const cb = new THREE.Mesh(new THREE.BoxGeometry(2 * (R - 0.1), 0.05, 0.05), STEEL); cb.position.y = 2.12; cb.rotation.y = a; G.add(cb); }
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.08, 16), new THREE.MeshBasicMaterial({ color: 0xfff4e2 })); lamp.position.y = 2.07; G.add(lamp);
   // the control box on the railing beside the way on
   const ca = GAP_A - GAP_H - 0.34, cpos = V3(Math.cos(ca) * (R - 0.22), 1.0, Math.sin(ca) * (R - 0.22));
   const bx = box(G, YELL, 0.3, 0.44, 0.22, cpos.x, cpos.y, cpos.z); bx.lookAt(0, cpos.y, 0); bx.userData.kind = "controls";
@@ -53488,7 +53492,10 @@ const PORTAL = { mesh: null, on: false, mats: new Set() };
 function portalMats() { PORTAL.mats.clear(); WORLD.traverse(o => { if (!o.isMesh || o === PORTAL.mesh) return; const m = o.material; (Array.isArray(m) ? m : [m]).forEach(x => x && PORTAL.mats.add(x)); }); }
 // on: the outside shows only through the hatch. off: it shows everywhere (you are outside, or this is VR / a screen)
 function setPortal(on) {
-  if (PORTAL.on === on && PORTAL.mats.size) return; PORTAL.on = on; if (!PORTAL.mats.size) portalMats();
+  // the world is built in stages (the tissue only once you are in the headset), so the list of what to mask is gathered again whenever the
+  // world has grown: anything added after the first gathering was being drawn straight into your room, unmasked
+  let n = 0; WORLD.traverse(o => { if (o.isMesh) n++; });
+  if (PORTAL.on === on && PORTAL.mats.size && n === PORTAL.n) return; PORTAL.on = on; PORTAL.n = n; portalMats();
   PORTAL.mesh.visible = on;
   for (const m of PORTAL.mats) { m.stencilWrite = on; m.stencilRef = 1; m.stencilFunc = THREE.EqualStencilFunc; m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.KeepStencilOp; m.needsUpdate = true; }
 }
@@ -53546,7 +53553,9 @@ function buildLock(C, n, t2) {
 function lockStep(dt) {
   if (!LOCK.built) return;
   const h = camera.getWorldPosition(V3()), inB = inLock(h);
-  const want = LOCK.bst === "closing" || LOCK.bst === "sealed" || MRS.mode === "outside" ? 1 : 0;
+  // where the drum's opening should be: round to the base while you go out or are out, back round to your room when you come home.
+  // (The "home" turn used to fight this line - out-of-the-base said base, home said room - so the drum never turned and you could not get back.)
+  const want = LOCK.bst === "home" ? 0 : LOCK.bst === "closing" || LOCK.bst === "sealed" || MRS.mode === "outside" ? 1 : 0;
   LOCK.outOpen += clampN(want - LOCK.outOpen, -dt / 2.2, dt / 2.2);
   LOCK.drum.rotation.y = Math.PI + Math.PI * LOCK.outOpen;   // a half turn carries the opening from your room round to the base
   if (LOCK.bst === "open") { LOCK.inT = inB ? LOCK.inT + dt : 0;
@@ -53556,7 +53565,7 @@ function lockStep(dt) {
   else if (LOCK.bst === "sealed" && !inB) LOCK.bst = "out";
   else if (LOCK.bst === "out") { LOCK.inT = inB ? LOCK.inT + dt : 0;
     if (LOCK.inT > 0.9) { LOCK.bst = "home"; LOCK.inT = 0; } }
-  else if (LOCK.bst === "home") { LOCK.outOpen += clampN(0 - LOCK.outOpen, -dt / 2.2, dt / 2.2);
+  else if (LOCK.bst === "home") {
     if (LOCK.outOpen < 0.02) { LOCK.bst = inB ? "sealedIn" : "open"; MRS.mode = "inside"; say("Back in your own room.", 6); } }
   else if (LOCK.bst === "sealedIn" && !inB) LOCK.bst = "open";
   LOCK.light.material.color.set(LOCK.bst === "closing" || LOCK.bst === "home" ? 0xe8b818 : MRS.mode === "outside" ? 0x3a8ae0 : 0x40e060);
@@ -54134,7 +54143,10 @@ function mrFit(P) {
         sh.holes.push(new THREE.Path([new THREE.Vector2(a, c), new THREE.Vector2(b, c), new THREE.Vector2(b, d), new THREE.Vector2(a, d)])); }
       const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), SKIN);
       m.position.copy(w.pos).setY(0).addScaledVector(w.n, -0.07); m.rotation.y = alongR(w.t); MOD.add(m);
-      for (let u = lo + 0.22; u < hi; u += 0.44) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 0.06, 0.06), RIBM);
+      // the ribs stop either side of the doorway: built straight across it, they were bars you had to walk through
+      const door = B && Math.abs(B.n.dot(w.n)) > 0.7 && Math.abs(B.C.clone().sub(w.pos).dot(w.n)) < LOCK.RO + 0.8 ? B.C.clone().sub(w.pos).dot(w.t) : null;
+      for (let u = lo + 0.22; u < hi; u += 0.44) { if (door !== null && Math.abs(u - door) < LOCK.DW / 2 + 0.3) continue;
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 0.06, 0.06), RIBM);
         r.position.copy(w.pos).setY(H / 2).addScaledVector(w.t, u).addScaledVector(w.n, -0.1); r.rotation.y = alongR(w.t); MOD.add(r); } }
     // the roof, and a rail and a lamp on it, so from the walkway the module reads as a module
     if (walls.length) { const pts = walls.map(w => w.pos.clone().setY(0)); const c0 = pts.reduce((a, b) => a.add(b), V3()).multiplyScalar(1 / pts.length);
@@ -54406,7 +54418,7 @@ function goToMelanoma() {
   say(onCab ? `The elevator is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}.`
             : "The elevator is set for the melanoma, but you are not in it. Walk out along the walkway and step through the gate into the elevator, then it will take you down.", 11);
 }
-// the elevator on the left stick: it is a real hoist, so the stick sets how fast it runs, and it will take you the whole depth of the bore,
+// the elevator on the right stick (up and down; left and right still turns you): it is a real hoist, so the stick sets how fast it runs, and it will take you the whole depth of the bore,
 // from the surface down past the dermis into the fat of the back. Returns true if the stick was driving it rather than walking you.
 function elevatorStick(ay, dt) {
   CAB.driven = false;
@@ -54461,14 +54473,14 @@ function frameBody() {
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
       if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; }
       else { const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
-        // standing in the elevator, the left stick drives it: push it away from you to go down, pull it back to come up. You still step
-        // sideways with the same stick, so you can get off. Off the elevator it walks you about as before.
-        const drove = elevatorStick(ay, dt);
-        if (canStick() && Math.hypot(ax, drove ? 0 : ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(-f.z, 0, f.x);
-          rig.position.addScaledVector(f, drove ? 0 : -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
-    // right stick left/right: turn in steps of 30° about where you stand (no sweeping camera moves)
+        // left stick: walk, always - including off the elevator
+        if (canStick() && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(-f.z, 0, f.x);
+          rig.position.addScaledVector(f, -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
+    // right stick left/right: turn in steps of 30° about where you stand (no sweeping camera moves).
+    // right stick up/down: standing in the elevator, it drives it - push away to go down, pull back to come up
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp || src.handedness !== "right") continue;
-      const tx = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
+      const tx = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0], ty = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
+      elevatorStick(Math.abs(ty) > Math.abs(tx) ? ty : 0, dt);
       if (canStick() && Math.abs(tx) > 0.7 && !prevB.turn) { prevB.turn = true; const h = camera.getWorldPosition(V3()), a3 = -Math.sign(tx) * Math.PI / 6;
         rig.position.sub(h); rig.position.applyAxisAngle(V3(0, 1, 0), a3); rig.position.add(h); rig.rotation.y += a3; }
       else if (Math.abs(tx) < 0.3) prevB.turn = false; } }
@@ -54485,7 +54497,9 @@ function frameBody() {
     step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
       if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });   // your room, seen from the base, is a module with portholes
   } else if (PORTAL.on) setPortal(false);
-  step("the elevator", () => { CAB.aboard = onCab(ME.x, ME.z) && Math.abs(ME.y - CAB.y) < 1.4; CAB.step(dt); });
+  step("the elevator", () => { const was = CAB.aboard; CAB.aboard = onCab(ME.x, ME.z) && Math.abs(ME.y - CAB.y) < 1.4;
+    if (CAB.aboard && !was && vr) say("You are in the elevator. Right stick forward takes it down, back brings it up; the left stick still walks you off.", 7);
+    CAB.step(dt); });
 
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
   if (vr) { const want = floorAt(ME.x, ME.z) - BASE.deckY; rig.position.y += (want - rig.position.y) * Math.min(1, dt * 6); }
