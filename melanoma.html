@@ -53470,8 +53470,10 @@ CAB.step = function (dt) {
   const moving = Math.abs(CAB.goal - CAB.y) > 0.03;
   CAB.gateT = clampN((CAB.gateT === undefined ? 1 : CAB.gateT) + (moving ? 1 : -1) * dt * 2.2, 0, 1);
   if (CAB.gateInner) CAB.gateInner.rotation.y = -(1 - CAB.gateT) * 2.1;
-  const d = CAB.goal - CAB.y, want = Math.sign(d) * Math.min(1.1, Math.abs(d) * 1.4 + 0.08);
-  CAB.v += clampN(want - CAB.v, -1.6 * dt, 1.6 * dt); if (Math.abs(d) < 0.02) { CAB.v = 0; CAB.y = CAB.goal; } else CAB.y += CAB.v * dt;
+  // on the buttons it runs itself up to its own speed; on the stick you are the driver, and it runs as fast as you hold it
+  const top = CAB.driven ? 3.4 : 1.1, acc = CAB.driven ? 5.0 : 1.6;
+  const d = CAB.goal - CAB.y, want = Math.sign(d) * Math.min(top, Math.abs(d) * 1.4 + 0.08);
+  CAB.v += clampN(want - CAB.v, -acc * dt, acc * dt); if (Math.abs(d) < 0.02) { CAB.v = 0; CAB.y = CAB.goal; } else CAB.y += CAB.v * dt;
   CAB.g.position.set(BORE.x, CAB.y, BORE.z); drawCabPanel();
 };
 CAB.g.position.set(BORE.x, 0, BORE.z);
@@ -54324,6 +54326,22 @@ function goToMelanoma() {
   say(onCab ? `The elevator is going down to the melanoma${M.n > 1 ? "'s front" : ": the one cell"}.`
             : "The elevator is set for the melanoma, but you are not in it. Walk out along the walkway and step through the gate into the elevator, then it will take you down.", 11);
 }
+// the elevator on the left stick: it is a real hoist, so the stick sets how fast it runs, and it will take you the whole depth of the bore,
+// from the surface down past the dermis into the fat of the back. Returns true if the stick was driving it rather than walking you.
+function elevatorStick(ay, dt) {
+  CAB.driven = false;
+  if (!CAB.aboard || Math.abs(ay) < 0.2) return false;
+  CAB.driven = true;
+  const push = (Math.abs(ay) - 0.2) / 0.8;                       // how hard you are holding it: it runs at that fraction of full speed
+  CAB.goal = clampN(CAB.y - Math.sign(ay) * (0.5 + push * 3.4), BORE.bottom + 1.2, 0);
+  if (!CAB.said || performance.now() - CAB.said > 4000) { CAB.said = performance.now(); sayDepth(); }
+  return true;
+}
+const sayDepth = () => { const mm = (-CAB.y + 0) / 10; say(`${mm.toFixed(2)} mm down \u2014 ${depthWords(CAB.y)}`, 2.5); };
+function depthWords(y) { const d = -y;
+  if (d < 1.15) return "the epidermis"; if (d < 1.6) return "the junction: where the melanoma starts";
+  if (d < 6) return "the papillary dermis"; if (d < 11) return "the reticular dermis, among the lymph vessels";
+  if (d < 20) return "the deep dermis"; return "below the dermis: the fat of the back"; }
 // ---------- the headset ----------
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1.6)]), new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.6 })); c.add(ray);
@@ -54363,9 +54381,11 @@ function frameBody() {
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
       if (src.handedness === "right") { const bA = gp.buttons[4]?.pressed, bB = gp.buttons[5]?.pressed; if (bA && !prevB.a) CLOCK.on = !CLOCK.on; if (bB && !prevB.b) VIEW.labels = !VIEW.labels; prevB.a = bA; prevB.b = bB; }
       else { const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1];
-        // left stick: walk where you are looking (a real room is only a few metres across; the shaft is further than that)
-        if (canStick() && Math.hypot(ax, ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(-f.z, 0, f.x);
-          rig.position.addScaledVector(f, -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
+        // standing in the elevator, the left stick drives it: push it away from you to go down, pull it back to come up. You still step
+        // sideways with the same stick, so you can get off. Off the elevator it walks you about as before.
+        const drove = elevatorStick(ay, dt);
+        if (canStick() && Math.hypot(ax, drove ? 0 : ay) > 0.15) { const q = camera.getWorldQuaternion(new THREE.Quaternion()), f = V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(), r = V3(-f.z, 0, f.x);
+          rig.position.addScaledVector(f, drove ? 0 : -ay * dt * 2.2).addScaledVector(r, ax * dt * 2.2); } } }
     // right stick left/right: turn in steps of 30° about where you stand (no sweeping camera moves)
     for (const src of renderer.xr.getSession()?.inputSources || []) { const gp = src.gamepad; if (!gp || src.handedness !== "right") continue;
       const tx = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
@@ -54385,7 +54405,7 @@ function frameBody() {
     step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
       if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });   // your room, seen from the base, is a module with portholes
   } else if (PORTAL.on) setPortal(false);
-  step("the elevator", () => CAB.step(dt));
+  step("the elevator", () => { CAB.aboard = onCab(ME.x, ME.z) && Math.abs(ME.y - CAB.y) < 1.4; CAB.step(dt); });
 
   // in the headset your real steps carry you: the rig only rises and falls with the floor you are standing on (the walkway, or the cab going down)
   if (vr) { const want = floorAt(ME.x, ME.z) - BASE.deckY; rig.position.y += (want - rig.position.y) * Math.min(1, dt * 6); }

@@ -47,6 +47,12 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     for (const a of [0, 1.57, 3.14, 4.71]) { yaw = a; await run(3); renderer.info.reset(); renderer.render(scene, camera);
       worstC = Math.max(worstC, renderer.info.render.calls); worstT = Math.max(worstT, renderer.info.render.triangles); }
     ok("it can run on a Quest", worstC < 300 && worstT < 1.2e6, `worst view ${worstC} draw calls, ${(worstT/1e6).toFixed(2)}M triangles`);
+    // the elevator on the left stick
+    goToCab(); await run(10); ok("the stick does nothing unless you are standing in the elevator", (() => { const was = CAB.aboard; CAB.aboard = false; const r = elevatorStick(1, 1/30); CAB.aboard = was; return r === false; })());
+    const y0 = CAB.y; for (let i = 0; i < 900; i++) { elevatorStick(1, 1/30); await run(1); }
+    ok("held down, it takes you the whole depth of the bore", CAB.y < BORE.bottom + 2.0, `${CAB.y.toFixed(1)} m of ${BORE.bottom} (${(-CAB.y/10).toFixed(2)} mm into the back)`);
+    for (let i = 0; i < 1200 && CAB.y < -0.05; i++) { elevatorStick(-1, 1/30); await run(1); }
+    ok("and brings you back to the surface", CAB.y > -0.2, `${CAB.y.toFixed(2)} m`);
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
