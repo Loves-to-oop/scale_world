@@ -516,6 +516,9 @@ const BMM = new THREE.MeshStandardMaterial({ color: 0x9fd8c4, transparent: true,
 const COLM = new THREE.MeshStandardMaterial({ color: 0xe3c3b0, roughness: 0.74 });
 const VESM = new THREE.MeshStandardMaterial({ color: 0xcf7a74, roughness: 0.45, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
 const LYMM = new THREE.MeshStandardMaterial({ color: 0xc4e4dc, roughness: 0.4, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+// an arteriole carries bright oxygenated blood and has a thicker muscular wall; a venule is wider, thinner-walled and duskier
+const ARTM = new THREE.MeshStandardMaterial({ color: 0xc8453c, roughness: 0.42, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+const VEINM = new THREE.MeshStandardMaterial({ color: 0x8e4a60, roughness: 0.5, transparent: true, opacity: 0.66, side: THREE.DoubleSide });
 const RBCM = new THREE.MeshStandardMaterial({ color: 0xc0271f, roughness: 0.45 });
 const cellGeo = new THREE.SphereGeometry(1, 10, 7);
 // where the melanoma has reached, as a picture the cut face can read: across is the way round the shaft, down is depth
@@ -575,21 +578,60 @@ function buildTissue() {
     }
     const m = new THREE.Mesh(mergeGeos(geos), COLM); m.userData.kind = "collagen"; TIS.g.add(m);
     const e = new THREE.Mesh(mergeGeos(el), new THREE.MeshStandardMaterial({ color: 0xa08a6a, roughness: 0.6 })); e.userData.kind = "elastic"; TIS.g.add(e); }
+// A vessel crossing the bore would run through the open shaft. In the tissue it is whole; where the bore cuts it, it stops at the wall and
+// its cut end is capped, as a real bore through tissue would leave it.
+const VBUF = [];   // geometries waiting to be merged, one bucket per material
+function vAdd(geo, mat, kind) { let b = VBUF.find(x => x.mat === mat && x.kind === kind); if (!b) { b = { mat, kind, g: [] }; VBUF.push(b); } b.g.push(geo); }
+function vFlush() { for (const b of VBUF) { if (!b.g.length) continue; const m = new THREE.Mesh(mergeGeos(b.g), b.mat); m.userData.kind = b.kind; TIS.g.add(m); } VBUF.length = 0; }
+function vesselOutsideBore(cu, rad, mat, kind, seg) {
+  const N = seg || 160, out = [];
+  let runPts = [];
+  for (let i = 0; i <= N; i++) { const p = cu.getPointAt(i / N), inside = Math.hypot(p.x - BORE.x, p.z - BORE.z) < BORE.r + rad * 0.95;
+    if (inside) { if (runPts.length > 2) out.push(runPts); runPts = []; } else runPts.push(p); }
+  if (runPts.length > 2) out.push(runPts);
+  for (const pts of out) { const c2 = new THREE.CatmullRomCurve3(pts);
+    vAdd(new THREE.TubeGeometry(c2, Math.max(8, pts.length), rad, 14), mat, kind);
+    // cap each end that was cut by the bore
+    for (const [q, t] of [[pts[0], c2.getTangentAt(0)], [pts[pts.length - 1], c2.getTangentAt(1)]]) {
+      if (Math.abs(Math.hypot(q.x - BORE.x, q.z - BORE.z) - BORE.r) > 0.9) continue;
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(rad, 16), mat);
+      cap.position.copy(q); cap.lookAt(q.clone().add(t)); cap.updateMatrix();
+      vAdd(cap.geometry.clone().applyMatrix4(cap.matrix), mat, kind); } }
+  return out.length;
+}
   // ---- capillary loops rising into the ridges, with red cells in them
   TIS.caps = [];
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.2832 + rnd2(k, 44) * 0.2, rr = BORE.r + 0.1 + rnd2(k, 42) * 0.5, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, top = ybm(x, z) - 0.12, w = 0.17;
     const rr2 = BORE.r + 0.45 + 0.12 * Math.sin(a * 3), bx = BORE.x + Math.cos(a) * rr2, bz = BORE.z + Math.sin(a) * rr2, by = -3.4 + 0.15 * Math.sin(a * 2);
     const cu = new THREE.CatmullRomCurve3([V3(bx, by, bz), V3((bx + x) / 2 - w * 0.5, (by + top) / 2, (bz + z) / 2), V3(x - w * 0.3, top, z), V3(x + w * 0.3, top, z), V3((bx + x) / 2 + w * 0.5, (by + top) / 2, (bz + z) / 2), V3(bx + 0.14, by, bz)]);
-    const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 36, 0.05, 7), VESM); m.userData.kind = "capillary"; TIS.g.add(m); TIS.caps.push(cu); }
-  // the plexus they rise from and return to: a vessel running round the shaft just under the papillae
-  { const pts = []; for (let k = 0; k <= 48; k++) { const a2 = k / 48 * 6.2832, rr = BORE.r + 0.45 + 0.12 * Math.sin(a2 * 3);
-      pts.push(V3(BORE.x + Math.cos(a2) * rr, -3.4 + 0.15 * Math.sin(a2 * 2), BORE.z + Math.sin(a2) * rr)); }
-    const cu = new THREE.CatmullRomCurve3(pts, true); TIS.plexus = cu;
-    const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 160, 0.11, 9), VESM); m.userData.kind = "capillary"; TIS.g.add(m); }
+    vAdd(new THREE.TubeGeometry(cu, 36, 0.05, 7), VESM, "capillary"); TIS.caps.push(cu); }
+  // the plexus they rise from and return to. It is not a ring joined to itself: it runs in arcs, fed from below by ascending arterioles and
+  // drained by descending venules that reach down to the deeper dermal vessels - which in turn run past the bore and are cut by it.
+  { const RAD = (a2) => BORE.r + 0.45 + 0.12 * Math.sin(a2 * 3), YP = a2 => -3.4 + 0.15 * Math.sin(a2 * 2);
+    const pts = []; for (let k = 0; k <= 48; k++) { const a2 = k / 48 * 6.2832; pts.push(V3(BORE.x + Math.cos(a2) * RAD(a2), YP(a2), BORE.z + Math.sin(a2) * RAD(a2))); }
+    TIS.plexus = new THREE.CatmullRomCurve3(pts, true);
+    // three arcs with gaps between them, so no vessel closes on itself
+    for (let seg = 0; seg < 3; seg++) { const a0 = seg / 3 * 6.2832 + 0.16, a1 = (seg + 1) / 3 * 6.2832 - 0.16, q = [];
+      for (let k = 0; k <= 20; k++) { const a2 = a0 + (a1 - a0) * k / 20; q.push(V3(BORE.x + Math.cos(a2) * RAD(a2), YP(a2), BORE.z + Math.sin(a2) * RAD(a2))); }
+      vAdd(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 70, 0.11, 9), VESM, "capillary"); }
+    // the deeper dermal vessels: an artery and a vein running past the bore, cut where it crosses them
+    const DEEP = -11.2;
+    for (const [dz, rad, mat] of [[-1.6, 0.26, ARTM], [1.9, 0.34, VEINM]]) {
+      const cu2 = new THREE.CatmullRomCurve3([V3(BORE.x - 26, DEEP - 0.6, BORE.z + dz - 2), V3(BORE.x - 7, DEEP, BORE.z + dz), V3(BORE.x + 7, DEEP + 0.3, BORE.z + dz + 0.7), V3(BORE.x + 26, DEEP - 0.3, BORE.z + dz - 1.5)]);
+      vesselOutsideBore(cu2, rad, mat, "vessel", 180);
+      // the risers: up from the deep vessel to the arcs above, three of each, kept out of the shaft
+      for (let k = 0; k < 3; k++) { const a2 = (k / 3) * 6.2832 + (rad > 0.3 ? 0.9 : 0.2), rr = RAD(a2) + 0.1;
+        const topP = V3(BORE.x + Math.cos(a2) * rr, YP(a2), BORE.z + Math.sin(a2) * rr);
+        const botP = V3(BORE.x + Math.cos(a2) * (rr + 0.7), DEEP + 0.1, BORE.z + dz * 0.3 + Math.sin(a2) * (rr + 0.7));
+        if (Math.hypot(topP.x - BORE.x, topP.z - BORE.z) < BORE.r || Math.hypot(botP.x - BORE.x, botP.z - BORE.z) < BORE.r) continue;
+        const mid = topP.clone().lerp(botP, 0.5).add(V3(Math.cos(a2) * 0.35, 0, Math.sin(a2) * 0.35));
+        const cu3 = new THREE.CatmullRomCurve3([botP, mid, topP]);
+        vAdd(new THREE.TubeGeometry(cu3, 40, rad * 0.55, 8), mat, "vessel"); } } }
+  vFlush();
   const rbc = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.022, 12), RBCM, TIS.caps.length * 7); rbc.frustumCulled = false; rbc.userData.kind = "rbc"; TIS.g.add(rbc); TIS.rbc = rbc;
   // ---- the lymph vessel, running past the bore 1 mm down
   { const cu = new THREE.CatmullRomCurve3([V3(BORE.x - 26, LYMPH.y - 0.5, BORE.z + 3), V3(BORE.x - 6, LYMPH.y, BORE.z + 0.9), V3(BORE.x + 6, LYMPH.y + 0.2, BORE.z - 0.6), V3(BORE.x + 26, LYMPH.y - 0.4, BORE.z + 2)]);
-    TIS.lymph = cu; const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 110, LYMPH.r, 14), LYMM); m.userData.kind = "lymph"; TIS.g.add(m); }
+    TIS.lymph = cu; TIS.lymphRuns = vesselOutsideBore(cu, LYMPH.r, LYMM, "lymph", 180); }
   // ---- the bore's wall behind the cells: the cut face, so you never see through to nothing
   { const g = new THREE.CylinderGeometry(TIS.outer + 0.02, TIS.outer + 0.02, -BORE.bottom + 1, 96, 1, true);
     const mat = new THREE.MeshStandardMaterial({ color: 0xc8a08c, roughness: 0.88, side: THREE.BackSide });
@@ -676,8 +718,14 @@ MELAM.onBeforeCompile = sh => {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOP = position;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOP;\nfloat hh3(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat nn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
     .replace("#include <color_fragment>", "#include <color_fragment>\n{ float g = nn3(vOP * 26.0), c2 = nn3(vOP * 9.0);\n  float gran = smoothstep(0.58, 0.92, g);\n  diffuseColor.rgb *= 0.74 + 0.5 * c2;\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.28, gran * 0.85); }"); };
-{ const g = new THREE.SphereGeometry(1, 10, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i));
-  const n = 1 + 0.2 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9) + 0.1 * Math.sin(v.y * 7.3 + v.z * 5.1); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); TUMC.geo = g; }
+// A melanoma cell is epithelioid: an angular polygonal cell packed against its neighbours, with a large nucleus taking up much of it, not a
+// pebble. The body is built from a polyhedron with its faces kept flat and its corners knocked about, so it reads as a cell in a nest.
+{ const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position;
+  const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < p.count; i += 3) {                       // move each face as a whole, so the facets stay flat
+    const k = Math.floor(i / 3), f = 0.82 + hsh(k, 1) * 0.36, fy = 0.78 + hsh(k, 2) * 0.3;
+    for (let j = 0; j < 3; j++) { const v = V3(p.getX(i + j), p.getY(i + j), p.getZ(i + j)); p.setXYZ(i + j, v.x * f, v.y * fy, v.z * f); } }
+  g.computeVertexNormals(); TUMC.geo = g; }
 TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);
 TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), wmat(new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62 })), TUM.max); TUMC.nuc.count = 0; TUMC.nuc.frustumCulled = false; WORLD.add(TUMC.nuc);
 // the ultraviolet flash at the start, and a ring that marks cells as they divide
@@ -782,7 +830,7 @@ function tumorDraw() {
     // every melanoma cell is drawn: a tumour is a mass of cells pushing out of the tissue, not a stain painted on a wall
     m4.compose(V3(C.x, C.y, C.z), q, V3(s * sw, s / Math.sqrt(sw), s)); TUMC.body.setMatrixAt(n, m4);
     c.setRGB(0.50 - C.pig * 0.40, 0.36 - C.pig * 0.29, 0.30 - C.pig * 0.24); if (C.dead) c.multiplyScalar(0.5); TUMC.body.setColorAt(n, c);
-    if (dc < 4.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.62, s * 0.58, s * 0.62)); TUMC.nuc.setMatrixAt(nn++, m4); }
+    if (dc < 6.0) { m4.compose(V3(C.x, C.y, C.z), q, V3(s * 0.74, s * 0.68, s * 0.74)); TUMC.nuc.setMatrixAt(nn++, m4); }
     n++; if (n >= 1500) break;
   }
   TUMC.body.count = n; TUMC.nuc.count = nn;
@@ -928,31 +976,6 @@ function mrFit(P) {
         const bx = A[0] + (B2[0] - A[0]) * f, by = A[1] + (B2[1] - A[1]) * f;
         const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 6).rotateX(Math.PI / 2), FRAMEM2);
         bo.position.copy(w.pos).addScaledVector(w.t, bx).addScaledVector(w.n, 0.055); bo.position.y += by; bo.rotation.y = rt; MRFIT.add(bo); } } }
-  // ---- the module from outside: your room's own walls, given a ribbed steel skin with your windows cut out of it as portholes, and a roof.
-  // Shown only once you are out in the base; without it you stepped out and your room was not there, only its window frames hanging in the air. ----
-  { const MOD = new THREE.Group(); MOD.name = "usermodule"; MRFIT.add(MOD); MRFIT.userData.mod = MOD;
-    const SKIN = new THREE.MeshStandardMaterial({ color: 0xaeb5bc, metalness: 0.45, roughness: 0.55, side: THREE.DoubleSide });
-    const RIBM = new THREE.MeshStandardMaterial({ color: 0xc2c8ce, metalness: 0.5, roughness: 0.5 });
-    const H = Math.max(2.2, ROOM.H || 2.6);
-    for (const w of walls) {
-      const hv = w.poly.map(p => p[0]), lo = Math.min(...hv), hi = Math.max(...hv);
-      const sh = new THREE.Shape([new THREE.Vector2(lo, 0), new THREE.Vector2(hi, 0), new THREE.Vector2(hi, H), new THREE.Vector2(lo, H)]);
-      // any window on this wall becomes a hole in the skin, so from outside it is a porthole you can see your room through
-      for (const q of wins) { if (Math.abs(q.n.dot(w.n)) < 0.85) continue; if (Math.abs(q.pos.clone().sub(w.pos).dot(w.n)) > 0.35) continue;
-        const u0 = q.pos.clone().sub(w.pos).dot(w.t), vv = q.poly.map(p => p[1]), uu = q.poly.map(p => p[0]);
-        const a = u0 + Math.min(...uu), b = u0 + Math.max(...uu), c = q.pos.y + Math.min(...vv), d = q.pos.y + Math.max(...vv);
-        sh.holes.push(new THREE.Path([new THREE.Vector2(a, c), new THREE.Vector2(b, c), new THREE.Vector2(b, d), new THREE.Vector2(a, d)])); }
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), SKIN);
-      m.position.copy(w.pos).setY(0).addScaledVector(w.n, -0.07); m.rotation.y = alongR(w.t); MOD.add(m);
-      for (let u = lo + 0.22; u < hi; u += 0.44) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 0.06, 0.06), RIBM);
-        r.position.copy(w.pos).setY(H / 2).addScaledVector(w.t, u).addScaledVector(w.n, -0.1); r.rotation.y = alongR(w.t); MOD.add(r); } }
-    // the roof, and a rail and a lamp on it, so from the walkway the module reads as a module
-    if (walls.length) { const pts = walls.map(w => w.pos.clone().setY(0)); const c0 = pts.reduce((a, b) => a.add(b), V3()).multiplyScalar(1 / pts.length);
-      let rx = 0, rz = 0; for (const w of walls) { rx = Math.max(rx, Math.abs(w.pos.x - c0.x) + w.W / 2); rz = Math.max(rz, Math.abs(w.pos.z - c0.z) + w.W / 2); }
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(rx * 2 + 0.3, 0.12, rz * 2 + 0.3), SKIN); roof.position.set(c0.x, H + 0.06, c0.z); MOD.add(roof);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a40 })); lamp.position.set(c0.x, H + 0.3, c0.z); MOD.add(lamp);
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), FRAMEM2); mast.position.set(c0.x, H + 0.15, c0.z); MOD.add(mast); }
-    MOD.visible = false; }
   MRFIT.userData.wins = wins.length;
   // the lock: on the wall facing your largest window, clear of furniture, windows and your door
   const big = wins.slice().sort((a, b) => b.W * b.H - a.W * a.H)[0], BW = 2 * LOCK.RO + 0.1, BD = 2 * LOCK.RO + 0.1;
@@ -982,6 +1005,35 @@ function mrFit(P) {
   if (!B) return false;
   // how much of your floor is left between the lock's shell and your wall: the collar closes it, so the lock reads as a door through the wall
   { let nd = 1e9; for (const w of walls) nd = Math.min(nd, B.C.clone().sub(w.pos.clone().setY(0)).dot(w.n)); LOCK.gap = clampN(nd - LOCK.RO, 0, 0.8); }
+  // ---- the module from outside: your room's own walls, given a ribbed steel skin with your windows cut out of it as portholes, and a roof.
+  // Shown only once you are out in the base; without it you stepped out and your room was not there, only its window frames hanging in the air. ----
+  { const MOD = new THREE.Group(); MOD.name = "usermodule"; MRFIT.add(MOD); MRFIT.userData.mod = MOD;
+    const SKIN = new THREE.MeshStandardMaterial({ color: 0xaeb5bc, metalness: 0.45, roughness: 0.55, side: THREE.DoubleSide });
+    const RIBM = new THREE.MeshStandardMaterial({ color: 0xc2c8ce, metalness: 0.5, roughness: 0.5 });
+    const H = Math.max(2.2, ROOM.H || 2.6);
+    for (const w of walls) {
+      const hv = w.poly.map(p => p[0]), lo = Math.min(...hv), hi = Math.max(...hv);
+      const sh = new THREE.Shape([new THREE.Vector2(lo, 0), new THREE.Vector2(hi, 0), new THREE.Vector2(hi, H), new THREE.Vector2(lo, H)]);
+      // the lock's opening is a doorway in the skin: without it the module walls you in and you have to walk through steel
+      if (B && Math.abs(B.n.dot(w.n)) > 0.7 && Math.abs(B.C.clone().sub(w.pos).dot(w.n)) < LOCK.RO + 0.8) {
+        const u0 = B.C.clone().sub(w.pos).dot(w.t), hw2 = LOCK.DW / 2 + 0.22;
+        sh.holes.push(new THREE.Path([new THREE.Vector2(u0 - hw2, 0), new THREE.Vector2(u0 + hw2, 0), new THREE.Vector2(u0 + hw2, LOCK.DH + 0.2), new THREE.Vector2(u0 - hw2, LOCK.DH + 0.2)])); }
+      // any window on this wall becomes a hole in the skin, so from outside it is a porthole you can see your room through
+      for (const q of wins) { if (Math.abs(q.n.dot(w.n)) < 0.85) continue; if (Math.abs(q.pos.clone().sub(w.pos).dot(w.n)) > 0.35) continue;
+        const u0 = q.pos.clone().sub(w.pos).dot(w.t), vv = q.poly.map(p => p[1]), uu = q.poly.map(p => p[0]);
+        const a = u0 + Math.min(...uu), b = u0 + Math.max(...uu), c = q.pos.y + Math.min(...vv), d = q.pos.y + Math.max(...vv);
+        sh.holes.push(new THREE.Path([new THREE.Vector2(a, c), new THREE.Vector2(b, c), new THREE.Vector2(b, d), new THREE.Vector2(a, d)])); }
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), SKIN);
+      m.position.copy(w.pos).setY(0).addScaledVector(w.n, -0.07); m.rotation.y = alongR(w.t); MOD.add(m);
+      for (let u = lo + 0.22; u < hi; u += 0.44) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 0.06, 0.06), RIBM);
+        r.position.copy(w.pos).setY(H / 2).addScaledVector(w.t, u).addScaledVector(w.n, -0.1); r.rotation.y = alongR(w.t); MOD.add(r); } }
+    // the roof, and a rail and a lamp on it, so from the walkway the module reads as a module
+    if (walls.length) { const pts = walls.map(w => w.pos.clone().setY(0)); const c0 = pts.reduce((a, b) => a.add(b), V3()).multiplyScalar(1 / pts.length);
+      let rx = 0, rz = 0; for (const w of walls) { rx = Math.max(rx, Math.abs(w.pos.x - c0.x) + w.W / 2); rz = Math.max(rz, Math.abs(w.pos.z - c0.z) + w.W / 2); }
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(rx * 2 + 0.3, 0.12, rz * 2 + 0.3), SKIN); roof.position.set(c0.x, H + 0.06, c0.z); MOD.add(roof);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a40 })); lamp.position.set(c0.x, H + 0.3, c0.z); MOD.add(lamp);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), FRAMEM2); mast.position.set(c0.x, H + 0.15, c0.z); MOD.add(mast); }
+    MOD.visible = false; }
   buildLock(B.C, B.n.clone().negate(), B.t);   // its outer door faces the wall; local +x (into the room) is B.n
   placeWorldFromLock(B.C, B.n);
   return true;
@@ -995,7 +1047,7 @@ function placeWorldFromLock(C, inward) {
   const local = V3(BASE.hatchX, 0, 0).applyEuler(WORLD.rotation);
   // the hall meets the lock's outer face, not its middle, or it runs through the lock
   const face = C.clone().addScaledVector(inward, -(LOCK.RO + (LOCK.back || 0.03)));   // the hall meets the lock's base-side opening, the one beyond your wall
-  WORLD.position.set(face.x - local.x, 0, face.z - local.z); WORLD.updateMatrixWorld(true);
+  WORLD.position.set(face.x - local.x, -BASE.deckY, face.z - local.z); WORLD.updateMatrixWorld(true);   // so the hall's deck is level with your own floor, not a step up from the lock
   BASE.placed = true;
 }
 // ---------- the clock, what is happening, the station's controls, the labels ----------

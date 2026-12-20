@@ -20,6 +20,13 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     ok("the light lock stands in YOUR room, not next door", Math.abs(C.x) < 2.1 && Math.abs(C.z) < 1.8, `at ${C.x.toFixed(2)},${C.z.toFixed(2)}`);
     ok("it is up against a wall, the collar closing the gap", (LOCK.gap ?? 9) <= 0.25, `gap ${(LOCK.gap ?? -1).toFixed(2)} m`);
     const bs = LOCK.n.clone(), hall = toWorld(V3((HALL.x0+HALL.x1)/2,0,0)).sub(C).setY(0).normalize(), shaft = toWorld(V3(BORE.x,0,BORE.z)).sub(C).setY(0).normalize();
+    { const fl = []; BASE.g.traverse(o => { if (o.isMesh && o.userData.kind === "deck") fl.push(o.getWorldPosition(V3()).y); });
+      const deck = fl.length ? Math.max(...fl) : 99;
+      ok("the base's deck is level with your own floor, not a step up", Math.abs(deck) < 0.15, `deck at ${deck.toFixed(2)} m, your floor at 0.00`); }
+    { LOCK.bst = "closing"; for (let k = 0; k < 300 && LOCK.outOpen < 0.99; k++) await run(2); await run(6);   // the drum turned, as it is when you step out
+      const out = LOCK.C.clone().addScaledVector(LOCK.n, 0.2).setY(1.0), rc = new THREE.Raycaster(out, LOCK.n.clone(), 0.05, 2.6);
+      const hit = [MRFIT, LOCK.g].flatMap(g => rc.intersectObject(g, true)).filter(h => h.object !== LOCK.portal);
+      ok("you can walk out of the lock without walking through steel", hit.length === 0, hit.length ? `blocked by ${hit[0].object.geometry.type} at ${hit[0].distance.toFixed(2)} m` : "clear"); }
     ok("the base is out through the lock's opening, not behind you", hall.dot(bs) > 0.9 && shaft.dot(bs) > 0.9, `hall ${hall.dot(bs).toFixed(2)}, shaft ${shaft.dot(bs).toFixed(2)}`);
     ok("your room has an outside when you leave it", !!(MRFIT.userData.mod && MRFIT.userData.mod.children.length > 6), `${MRFIT.userData.mod ? MRFIT.userData.mod.children.length : 0} parts`);
     MRS.mode = "outside"; await run(6); ok("that module shows only once you are out in the base", MRFIT.userData.mod.visible);
