@@ -53134,7 +53134,7 @@ const washW = (x, z) => Math.abs(fbm(x / 2200 + 70, z / 2200 - 30, 3) - 0.5);
 // the shore changes as you walk along it: stretches of sandy beach with bars offshore, and stretches of broad, nearly level mud flats cut by
 // tidal creeks (an estuary's shores are both, by turns). 0 = sand, 1 = mud.
 const shoreMud = (x, z) => sstepN(fbm(x / 900 + 61 + SG.ox, z / 900 - 23 + SG.oz, 3), 0.42, 0.6);
-function baseH(x, z) { const c = landMask(x, z); return creek(x, z, baseH0(x, z, c), c); }
+function baseH(x, z) { const c = landMask(x, z); let h = creek(x, z, baseH0(x, z, c), c); if (c > -0.03 && c < 0.012) h -= 0.6 * tidePool(x, z, h); return h; }
 // tidal creeks: meandering channels the ebbing tide scours through the flats and a little way inland, more and wider on the muddy stretches;
 // they hold water at every tide, so fish come up them
 function creek(x, z, h, c) { const zone = 1 - sstepN(Math.abs(c + 0.002), 0.004, 0.016); if (zone <= 0) return h;
@@ -53151,10 +53151,26 @@ function baseH0(x, z, c) {
   let h = 0.6 + 40 * sstepN(c, 0.0, 0.25) * (0.6 + 0.8 * fbm(x / 2500 + 9, z / 2500, 3)) + 140 * sstepN(c, 0.2, 0.5) * fbm(x / 6000, z / 6000 + 3, 4);
   h += Math.pow(1 - Math.abs(2 * fbm(x / 700 + 2, z / 700 - 5, 4) - 1), 4) * 22 * sstepN(c, 0.006, 0.06) + 6 * Math.pow(fbm(x / 140 + 9, z / 140, 3), 3) * sstepN(c, 0.004, 0.03);   // rocky ridges, knolls and outcrops
   h += (2.2 + 9 * dry) * Math.max(0, Math.sin((x * 0.8 + z * 0.6) / (18 + 30 * dry) + 3 * fbm(x / 300, z / 300, 2))) * Math.max(dry * sstepN(fbm(x / 2500 + 50, z / 2500, 3), 0.42, 0.55), sstepN(fbm(x / 1800 + 50, z / 1800, 3), 0.55, 0.7)) * sstepN(c, 0.01, 0.05);   // dune fields, big in the dry country
-  if (wet > 0.58) h -= 1.4 * sstepN(fbm(x / 90 + 40, z / 90, 3), 0.55, 0.7) * sstepN(c, 0.01, 0.04);                                // wet hollows in the humid lowlands
-  const w = washW(x, z), ww = 0.05 + 0.03 * (1 - dry);                              // braided river washes: wide, flat, shallow beds
-  if (w < ww) h = lerpN(h, Math.min(h, 0.3 + 6 * sstepN(c, 0, 0.15)), sstepN(ww - w, 0, 0.02));
+  h -= 1.4 * sstepN(fbm(x / 90 + 40, z / 90, 3), 0.55, 0.7) * sstepN(c, 0.01, 0.04) * sstepN(wet, 0.56, 0.6);                                // wet hollows in the humid lowlands (ponds: see freshLevel)
+  const w = washW(x, z), ww = 0.05 + 0.03 * (1 - dry);                              // the river's floodplain belt: a wide, flat bed of bars and banks
+  if (w < ww) { const B = 0.3 + 6 * sstepN(c, 0, 0.15); h = lerpN(h, Math.min(h, B), sstepN(ww - w, 0, 0.02));
+    // and down its middle the channel itself, cut below the bars, with water in it (it was a dry bed: rivers without rivers)
+    const wc = RIVER_W; if (w < wc) h = Math.min(h, B - 0.15 - 1.7 * Math.sqrt(1 - (w / wc) ** 2)); }
   return h * sstepN(c, 0, 0.004); }
+const RIVER_W = 0.0065;   // the channel's half-width in washW units (~20 m: a channel ~40 m across, meandering with the belt)
+// tidal pools: shallow hollows in the flats, between the tides' reach, that keep their water when the tide goes out - and whatever was in it
+const tidePool = (x, z, h) => sstepN(fbm(x / 34 + 17 + SG.ox, z / 34 - 9, 3), 0.6, 0.7) * sstepN(h, -0.9, -0.5) * (1 - sstepN(h, 0.7, 1.0));
+// Fresh water standing above the sea: the level of the river in its channel, of a pond in a hollow, of a pool left by the tide - or
+// -1e9 where there is none. The water you see, swim in and where fish live is the higher of this and the sea (the tide covers them all).
+function freshLevel(x, z) { const c = landMask(x, z);
+  // (each level runs on smoothly below the ground away from its water, never jumping: a jump showed as a stair-stepped shore on flat ground)
+  if (c > -0.03 && c < 0.012) { const h = creek(x, z, baseH0(x, z, c), c), p = tidePool(x, z, h); return h - 0.08 - 3.6 * Math.max(0, 0.15 - p); }   // a pool left by the tide: full nearly to its rim
+  if (c <= 0) return -1e9;
+  const wet = wetness(x, z), w = washW(x, z), k = sstepN(c, 0, 0.004); let L = -1e9;
+  if (w < RIVER_W * 3) L = (0.3 + 6 * sstepN(c, 0, 0.15) - 0.15) * k - 2 * Math.max(0, w - RIVER_W * 1.8) / RIVER_W;   // the river, at its level in the channel
+  const S = 1.4 * sstepN(fbm(x / 90 + 40, z / 90, 3), 0.55, 0.7) * sstepN(c, 0.01, 0.04) * sstepN(wet, 0.56, 0.6); if (S > 0.05) L = Math.max(L, baseH(x, z) + S - 0.45);   // a pond in a hollow
+  return L; }
+const waterLevel = (x, z) => Math.max(SEA, freshLevel(x, z));
 function biomeAt(x, z) { const c = landMask(x, z), h = baseH(x, z);
   if (c < 0) { if (h > -0.3) return "tidal"; if (h < -50) return "deep"; if (h > -8) return "shoal"; return "delta"; }
   if (h < 1.6 && c < 0.01) return "tidal"; if (h > 45) return "upland"; if (washW(x, z) < 0.06 + 0.02 * (wetness(x, z) > 0.45)) return "river";
@@ -53191,8 +53207,9 @@ function groundColor(x, z, h, c) { const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x
   c.lerp(_c1.setRGB(0.27 + 0.07 * n1, 0.21 + 0.05 * n1, 0.14 + 0.03 * n1), damp * 0.85 * above);
   c.lerp(_c1.setRGB(0.25 + 0.04 * n1, 0.27 + 0.04 * n1, 0.17), damp * 0.3 * above * sstepN(fbm(x / 23 + 7, z / 23, 3), 0.55, 0.75));
   c.lerp(_c1.setRGB(0.10 + 0.03 * n1, 0.075 + 0.02 * n1, 0.045 + 0.01 * n1), hum * 0.6 * above);   // under the forest, dark humus: roots and rotting litter were making the first deep soils
-  if (wet > 0.58 && fbm(x / 90 + 40, z / 90, 3) > 0.62) c.lerp(_c1.setRGB(0.20, 0.27, 0.27), 0.7);                    // standing water in hollows
+  if (wet > 0.58 && fbm(x / 90 + 40, z / 90, 3) > 0.6) c.lerp(_c1.setRGB(0.16, 0.15, 0.11), 0.75);                    // the dark, organic mud of a pond's floor (the pond itself is real water now)
   const w = washW(x, z), G0 = SG.gravel ?? [0.58, 0.56, 0.50]; if (w < 0.08) c.lerp(_c1.setRGB(G0[0] + 0.08 * n1, G0[1] + 0.06 * n1, G0[2]), 0.7 * sstepN(0.08 - w, 0, 0.03) * (0.5 + 0.5 * sstepN(n1, 0.4, 0.6)));   // river gravel bars
+  if (m > 0 && w < RIVER_W * 1.05) c.lerp(_c1.setRGB(0.2 + 0.03 * n1, 0.19 + 0.03 * n1, 0.15), 0.8 * sstepN(RIVER_W * 1.05 - w, 0, 0.0015));   // the river channel's bed: dark wet silt (seen through the water near you; far off, it reads as the river)
   if (h > 0.8 && h < 1.6 && m < 0.012) c.lerp(_c1.setRGB(0.22 + 0.04 * n1, 0.17, 0.11), 0.45 * sstepN(h, 0.85, 1.0) * (1 - sstepN(h, 1.3, 1.55)));   // the drift line: a dark band of plant debris left at the top of the tide
   const B0 = SG.bedrock ?? [0.47, 0.45, 0.43]; if (h > 25) c.lerp(_c1.setRGB(B0[0] + 0.08 * n1, B0[1] + 0.06 * n1, B0[2]), sstepN(h, 25, 80));   // bedrock showing on the uplands (each site's own)
   return c; }
@@ -53836,6 +53853,16 @@ BODY.moss = o => { const H = o.H, r = seeded(39 + (o.v ?? 0)), Q = [];
   return { wood: mergeG([[new THREE.BoxGeometry(0.001, 0.001, 0.001), I4]]), leaf: panelsGeo(Q), kind: "moss" }; };
 // a fallen Archaeopteris log
 BODY.log = o => { const L = o.L, P = [[new THREE.CylinderGeometry(L * 0.025, L * 0.035, L, 8).rotateZ(Math.PI / 2), TM(0, L * 0.03, 0)]]; for (let k = 0; k < 4; k++) P.push(between(V3(L * (0.1 + k * 0.1) - L / 2, L * 0.03, 0), V3(L * (0.15 + k * 0.1) - L / 2, L * 0.08, L * 0.05 * (k % 2 ? 1 : -1)), L * 0.006, 3)); return mergeG(P); };
+// a log jam: Archaeopteris trunks carried down by a flood and dropped in a heap where the channel bends - lying roughly with the current,
+// crossing, propped on each other, the lowest half in the water. The wood is rotting: pale bleached streaks of white rot, the work of
+// wood-decaying fungi, whose threads are preserved in fossil Archaeopteris wood itself (Stubblefield, Taylor and Beck 1985).
+BODY.logjam = o => { const r = seeded(4421 + (o.v ?? 0) * 31), B = [], R = [], S = [];
+  for (let k = 0; k < 7; k++) { const L = 5 + r() * 9, rad = 0.18 + r() * 0.24, a = (r() - 0.5) * 1.1 + (k % 3 === 2 ? 1.2 : 0), y = rad + (k > 2 ? r() * 0.6 : 0), ox = (r() - 0.5) * 4, oz = (r() - 0.5) * 3;
+    const g = new THREE.CylinderGeometry(rad * 0.75, rad, L, 7, 1).rotateZ(Math.PI / 2), m = TM(ox, y, oz, 1, 1, 1, (r() - 0.5) * 0.15, a, (r() - 0.5) * 0.12); B.push([g, m]);
+    // bleached, rotting patches along it, and stubs of broken branches
+    for (let q = 0; q < (r() < 0.5 ? 1 : 2); q++) { const t = (r() - 0.5) * L * 0.8; R.push([new THREE.CylinderGeometry(rad * 1.01, rad * 1.01, L * (0.05 + r() * 0.1), 7, 1, true).rotateZ(Math.PI / 2), m.clone().multiply(TM(t, 0, 0, 1, 1, 1, r() * 6.28, 0, 0)).multiply(TM(0, 0, 0, 1, 1, 1, 0, 0, 0))]); }
+    for (let q = 0; q < 3; q++) { const t = (r() - 0.5) * L * 0.9; S.push([new THREE.CylinderGeometry(rad * 0.15, rad * 0.25, rad * 2.2, 4, 1), m.clone().multiply(TM(t, rad * 1.1, 0, 1, 1, 1, (r() - 0.5) * 1.4, 0, (r() - 0.5) * 0.8))]); } }
+  return { wood: colourParts([[B, 0x3c3226], [R, 0x766c5a], [S, 0x4a3e30]]), painted: true }; };
 // Prototaxites: a branchless trunk-like organism up to ~8 m, of uncertain kinship (long thought a giant fungus)
 BODY.prototaxites = o => { const H = o.H, P = [[new THREE.CylinderGeometry(H * 0.06, H * 0.08, H, 12), TM(0, H / 2, 0)], [new THREE.SphereGeometry(1, 10, 6), TM(0, H, 0, H * 0.06, H * 0.04, H * 0.06)]]; return mergeG(P); };
 BODY.lowplants = o => { const H = o.H, P = []; for (let k = 0; k < 14; k++) { const a = k * 2.4, r = Math.sqrt(k) * H * 0.12; let p = V3(Math.cos(a) * r, 0, Math.sin(a) * r);
@@ -54083,6 +54110,8 @@ const FLORA = [
     text: "A dead Archaeopteris, its bark weathered grey and its top broken off. Dead wood already fed a whole community: fungi rotting it, and mites, millipedes and other small animals living in it, returning it to the soil." },
   { genus: "A fallen giant", phylum: FD, hint: "a great fallen tree", find: true, near: 12, plan: "windthrow", o: { H: 4, L: 22 }, col: 0x5e5042, habit: "sessile", role: "canopy", size: [0.8, 1.1, 1], yOff: 0, dens: 0.0015, cap: 60, biomes: { humid: 1, river: 1 }, at: { miguasha: 1, fram: 1, scaat: 1 },
     text: "A big tree thrown down by a storm, its roots torn up with the soil. Archaeopteris had deep, spreading roots like a modern tree's: fossil root systems at Cairo, New York (a little older, about 386 million years) spread several metres around each trunk (Stein et al. 2020). Roots like these broke up rock and built the first deep soils, and the weathering they caused may have changed the chemistry of the seas." },
+  { genus: "A log jam", phylum: FD, hint: "trunks piled up by a flood", find: true, near: 10, plan: "logjam", variants: 3, o: { L: 10 }, col: 0x3c3226, habit: "sessile", size: [0.8, 1.2, 1], yOff: -0.25, dens: 0.1, cap: 120, riverEdge: true, biomes: { river: 1, humid: 1, plain: 1 }, at: { miguasha: 1, fram: 1, lode: 0.4, scaat: 0.8 },
+    text: "A heap of trunks the river dropped where its current slackened, on the inside of a bend: whole Archaeopteris trees carried down in a flood, stripped of their branches, now lying half in the water and rotting. Pale streaks are white rot: fungi digesting the wood (fungal threads are preserved in fossil Archaeopteris wood). Jams like this shelter small fish, and on the bank they are the home of millipedes, mites and spider relatives. Floods like the ones that piled them also washed the plant debris found in the Miguasha rocks into the estuary." },
   { genus: "A fertile branch of Archaeopteris", phylum: FD, hint: "a fallen branch with tiny beads", find: true, near: 4, plan: "fertile", o: { H: 0.2 }, col: 0x7a5a36, col2: 0x5a4228, habit: "sessile", role: "canopy", yOff: 0.01, dens: 0.01, cap: 150, biomes: { humid: 1, river: 1 }, at: { miguasha: 1, fram: 1, scaat: 1 },
     text: "A fertile branch, fallen from the canopy: among its leaves, rows of spore sacs (sporangia), each a millimetre or two long (drawn a little larger here so you can see them). Archaeopteris made spores of two sizes, small microspores and much bigger megaspores. This heterospory was a step toward the seed, which it did not yet have." },
   { genus: "The drift line", phylum: FD, hint: "debris at the top of the shore", plan: "wrack", o: { H: 0.3 }, col: 0x5e4a34, col2: 0x4a3a28, habit: "sessile", wet: true, band: [0.85, 1.5], yOff: 0, dens: 0.35, cap: 600, biomes: { tidal: 1 }, at: { miguasha: 1, fram: 0.6, scaat: 0.5 },
@@ -54207,7 +54236,7 @@ function floraAt(x, z) { const b = biomeAt(x, z); if (["shoal", "delta", "deep"]
 // lycopsids take the wet hollows where Archaeopteris will not grow. canopyAt is 0 in a clearing, 1 under closed forest.
 const canopyAt = (x, z) => sstepN(fbm(x / 110 + 17 + SG.ox, z / 110 - 5, 3), 0.3, 0.45);
 const hollowAt = (x, z) => wetness(x, z) > 0.58 ? sstepN(fbm(x / 90 + 40, z / 90, 3), 0.5, 0.66) : 0;
-const ROLE = { canopy: (can, hol) => can * (1 - 0.9 * hol), gap: (can, hol) => 0.35 + 2.2 * (1 - can), wet: (can, hol) => 1 + 4 * hol };
+const ROLE = { canopy: (can, hol) => can * (1 - 0.9 * hol), gap: (can, hol) => 0.35 + 2.2 * (1 - can), wet: (can, hol, riv = 0) => 1 + 4 * hol + 3 * riv };   // (wet-ground plants crowd the ponds' edges and the river banks)
 let floraAt0 = null;
 function refreshFlora() { const ci = Math.floor(P_.x / FCELL), cj = Math.floor(P_.z / FCELL), n = Math.ceil(FRAD / FCELL), cnt = FLIFE.map(() => 0), cells = [];
   for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const d = Math.hypot(i - ci, j - cj) * FCELL; if (d <= FRAD) cells.push([d, i, j]); }
@@ -54216,13 +54245,15 @@ function refreshFlora() { const ci = Math.floor(P_.x / FCELL), cj = Math.floor(P
   for (const [dc, i, j] of cells) { const x0 = i * FCELL, z0 = j * FCELL, b = floraAt(x0 + FCELL / 2, z0 + FCELL / 2); if (!b) continue;
     const patch = 0.4 + 1.2 * fbm(x0 / 220 + 13 + SG.ox, z0 / 220, 3), gap = sstepN(fbm(x0 / 60 + 4 + SG.ox, z0 / 60, 3), 0.35, 0.6);   // open ground is patchy: bare soil between
     const can = canopyAt(x0 + FCELL / 2, z0 + FCELL / 2), hol = hollowAt(x0 + FCELL / 2, z0 + FCELL / 2);
+    const riv = landMask(x0 + FCELL / 2, z0 + FCELL / 2) > 0.005 ? sstepN(RIVER_W * 2.4 - washW(x0 + FCELL / 2, z0 + FCELL / 2), 0, RIVER_W) : 0;   // near a river's banks
     // each kind has its own random numbers in each cell, so where one stands never depends on whether another was drawn (small plants are
     // left out far from you; sharing one sequence, everything after them moved as you walked - trees, logs and finds jumped about)
     FLIFE.forEach((F, k) => { const fl = F.fl; if ((fl.o.H ?? 3) < 2 && dc > NEAR) return; const w = (fl.biomes[b] ?? 0) * (fl.at?.[SITE_KEY] ?? (fl.at ? 0 : 1)); if (!w) return;
       const r = seeded(i * 6151 + j * 9133 + 77 + k * 7919);
-      let lam = F.share * fl.dens * w * patch * (fl.o.H < 2 && b !== "humid" ? gap : 1) * (fl.role ? ROLE[fl.role](can, hol) : 1) * FCELL * FCELL / 100, m = Math.floor(lam) + (r() < lam % 1 ? 1 : 0);
-      while (m-- > 0 && cnt[k] < F.im.instanceMatrix.count) { const x = x0 + r() * FCELL, z = z0 + r() * FCELL, h = baseH(x, z); if (h < ENV.tideAmp + 0.15 && !fl.wet) continue;   // land plants grow above high water (by the tide of the moment, they came and went with it)
+      let lam = F.share * fl.dens * w * patch * (fl.o.H < 2 && b !== "humid" ? gap : 1) * (fl.role ? ROLE[fl.role](can, hol, riv) : 1) * (fl.riverEdge ? 8 * riv : 1) * FCELL * FCELL / 100, m = Math.floor(lam) + (r() < lam % 1 ? 1 : 0);
+      while (m-- > 0 && cnt[k] < F.im.instanceMatrix.count) { const x = x0 + r() * FCELL, z = z0 + r() * FCELL, h = baseH(x, z); if (h < ENV.tideAmp + 0.15 && !fl.wet) continue; if (h < freshLevel(x, z) + (fl.wet ? -0.35 : 0.1)) continue;   // not in the river or pond (marsh plants stand in its edge)   // land plants grow above high water (by the tide of the moment, they came and went with it)
         if (fl.band && (h < fl.band[0] || h > fl.band[1])) continue;                   // things that lie only at one level of the shore (the drift line)
+        if (fl.riverEdge) { const ww2 = washW(x, z); if (ww2 < RIVER_W * 0.75 || ww2 > RIVER_W * 1.12) continue; }   // only at the river's edge, half in the water
         const [s0, s1, sp] = fl.size ?? [0.6, 1.3, 1], s = s0 + (s1 - s0) * Math.pow(r(), sp);   // sizes: most trees middling, a few big, giants rare
         O3.position.set(x, h + (fl.yOff ?? -0.05), z); O3.rotation.set((r() - 0.5) * 0.08, r() * 6.28, (r() - 0.5) * 0.08); O3.scale.setScalar(s); O3.updateMatrix(); F.im.setMatrixAt(cnt[k], O3.matrix); F.lf?.setMatrixAt(cnt[k], O3.matrix); cnt[k]++; } }); }
   FLIFE.forEach((F, k) => { F.im.count = cnt[k]; F.im.instanceMatrix.needsUpdate = true; if (F.lf) { F.lf.count = cnt[k]; F.lf.instanceMatrix.needsUpdate = true; } }); }
@@ -54246,7 +54277,7 @@ for (const sp of FAUNA) { const fish = sp.plan === "fish3", geo = fish ? paintFi
   if (sp.plan === "ctenophore") { L.comb = new THREE.InstancedMesh(BODY.combs(sp.o), new THREE.MeshBasicMaterial({ color: 0x88ffee, transparent: true, opacity: 0.8, toneMapped: false }), cap); L.comb.count = 0; L.comb.frustumCulled = false; scene.add(L.comb); }
   LIFE.push(L); }
 function cellAnimals(ci, cj) { const r = seeded(ci * 92821 + cj * 68917 + 3), out = [], x0 = ci * LCELL, z0 = cj * LCELL;
-  const d = -baseH(x0 + LCELL / 2, z0 + LCELL / 2), onLand = d < 0.3;                            // sea animals in the sea; land animals on land
+  const hc = baseH(x0 + LCELL / 2, z0 + LCELL / 2), d = Math.max(-hc, freshLevel(x0 + LCELL / 2, z0 + LCELL / 2) - hc), onLand = d < 0.3;   // water animals in the water (sea, river, pond, pool); land animals on land
   const reef = SG.reef ? reefAt(x0 + LCELL / 2, z0 + LCELL / 2) : 0;
   for (const L of LIFE) { const sp = L.sp, at = sp.at?.[SITE_KEY]; if (!at || !!at.land !== onLand) continue; const [d0, d1] = at.depth ?? sp.depth; if (!onLand && (d < d0 || d > d1)) continue;
     // now and then a place where one kind gathers in numbers (a crowd of Bothriolepis, a nursery of young acanthodians): rare, so you stumble on them
@@ -54263,7 +54294,7 @@ function refreshLife() { const ci = Math.floor(P_.x / LCELL), cj = Math.floor(P_
   for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const k = i + "," + j; keep.add(k); if (!CELLS.has(k)) CELLS.set(k, cellAnimals(i, j)); }
   for (const k of CELLS.keys()) if (!keep.has(k)) CELLS.delete(k);
   for (const L of LIFE) L.act = [];
-  const all = []; for (const k of keep) for (const a of CELLS.get(k)) { a.d = Math.hypot(a.x - P_.x, a.z - P_.z); if (a.d < LR && (a.L.sp.at[SITE_KEY].land || (a.floor ?? baseH(a.x, a.z)) < SEA - 0.3)) all.push(a); }   // none stranded by a low tide
+  const all = []; for (const k of keep) for (const a of CELLS.get(k)) { a.d = Math.hypot(a.x - P_.x, a.z - P_.z); if (a.d < LR && (a.L.sp.at[SITE_KEY].land || (a.floor ?? baseH(a.x, a.z)) < Math.max(SEA, a.fresh ?? (a.fresh = freshLevel(a.x, a.z))) - 0.3)) all.push(a); }   // none stranded by a low tide
   all.sort((a, b) => a.d - b.d);
   // as many of a kind are drawn as usual, unless you are at one of its gatherings: then the crowd is drawn in full
   for (const L of LIFE) if (L.sp.agg) L.cap = all.some(a => a.L === L && a.g && a.d < 30) ? L.sp.capBig : L.sp.cap;
@@ -54322,7 +54353,7 @@ function refreshLitter() { const C = 4, ci = Math.floor(P_.x / C), cj = Math.flo
   const w = FLORA[0].at?.[SITE_KEY] ?? 0;   // as much litter as there are Archaeopteris trees here
   for (let i = ci - n; i <= ci + n && k < 1800; i++) for (let j = cj - n; j <= cj + n && k < 1800; j++) { const x0 = i * C, z0 = j * C, b = biomeAt(x0 + 2, z0 + 2), f = (FLORA[0].biomes[b] ?? 0) * w; if (f < 0.3) continue;
     const r = seeded(i * 3917 + j * 7121 + 41), m = Math.min(6, 2.2 * f + r());
-    for (let q = 0; q < m && k < 1800; q++) { const x = x0 + r() * C, z = z0 + r() * C, h = baseH(x, z); if (h < SEA + 0.2) continue; const s = 0.35 + r() * 0.6;
+    for (let q = 0; q < m && k < 1800; q++) { const x = x0 + r() * C, z = z0 + r() * C, h = baseH(x, z); if (h < waterLevel(x, z) + 0.2) continue; const s = 0.35 + r() * 0.6;
       // lying on the ground as it slopes (laid flat on a slope, each piece was half buried, a dark sliver edge-on)
       const gn = V3(baseH(x - 0.5, z) - baseH(x + 0.5, z), 1, baseH(x, z - 0.5) - baseH(x, z + 0.5)).normalize();
       O3.position.set(x, h + 0.02 + 0.002 * (k % 7), z); O3.quaternion.setFromUnitVectors(UP_, gn).multiply(_ql.setFromAxisAngle(UP_, r() * 6.28)); O3.scale.set(s, 1, s); O3.updateMatrix(); LITTER.setMatrixAt(k, O3.matrix);
@@ -54418,12 +54449,13 @@ function simStep(t, dt, cam) { dt = Math.min(dt, 0.1); SIMG.clear();
     const k = simKey(a.sv.x, a.sv.z); let b = SIMG.get(k); if (!b) SIMG.set(k, b = []); b.push(a); }
   const near = (x, z, f) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const b = SIMG.get((Math.floor(x / 2) + i) * 100003 + Math.floor(z / 2) + j); if (b) for (const o of b) f(o); } };
   for (const a of ACTIVE) { const s = a.sv; if (!s || a.dead) continue; const sp = a.L.sp, role = roleOf(sp), land = !!sp.at[SITE_KEY]?.land, Ls = (sp.o.L ?? 0.3) * a.s, cruise = Math.max(0.02, sp.speed ?? 0.2);
-    if (Math.hypot(s.x - s.fx, s.z - s.fz) > 0.4) { s.fl = groundAt(s.x, s.z); s.fx = s.x; s.fz = s.z; }   // the floor under it, read from the ground grids as it moves (cheap)
+    if (Math.hypot(s.x - s.fx, s.z - s.fz) > 0.4) { s.fl = groundAt(s.x, s.z); s.fw = freshLevel(s.x, s.z); s.fx = s.x; s.fz = s.z; }
+    const Wl = Math.max(SEA, s.fw);   // the surface of the water it is in: sea, river, pond or pool   // the floor under it, read from the ground grids as it moves (cheap)
     let dx = 0, dy = 0, dz = 0, spd = cruise, agil = 2;   // the velocity it wants
     const hx = a.x - s.x, hz = a.z - s.z, hd = Math.hypot(hx, hz), R = Math.max(2, (sp.range ?? 1) * 2.5);
     // you: anything near you gets out of the way - the small ones from further off - unless you are well up out of the water
     const cx = s.x - cam.x, cy = s.y - cam.y, cz = s.z - cam.z, cd = Math.hypot(cx, cy, cz), FD = land ? 0.5 : clampN(2.2 - Ls * 0.8, 0.7, 2.2);
-    if (cd < FD && s.st !== "flee" && (land || cam.y < SEA + 1.2 || cd < FD * 0.6)) { s.st = "flee"; s.tt = t + 0.6 + Math.random() * 0.8; s.ax = cx / cd; s.az = cz / cd; }
+    if (cd < FD && s.st !== "flee" && (land || cam.y < Wl + 1.2 || cd < FD * 0.6)) { s.st = "flee"; s.tt = t + 0.6 + Math.random() * 0.8; s.ax = cx / cd; s.az = cz / cd; }
     if (s.st === "flee" && t < (s.react ?? 0)) { dx = s.vx; dz = s.vz; spd = Math.hypot(s.vx, s.vz); }   // (a moment before it reacts)
     else if (s.st === "flee") { dx = s.ax; dz = s.az; spd = role === "bottom" || role === "walker" ? clampN(3 * Ls, 0.08, 0.8) : clampN(10 * Ls, 0.25, 2.5); agil = 8; if (t > s.tt) { s.st = role === "bottom" || role === "walker" ? "rest" : "go"; s.tt = t + 2 + Math.random() * 6; } }
     else if (role === "school") {   // stay with the shoal, match its heading, keep a little apart, drift about together
@@ -54433,7 +54465,7 @@ function simStep(t, dt, cam) { dt = Math.min(dt, 0.1); SIMG.clear();
     else if (role === "ambush" || role === "cruiser") {
       if (s.st === "strike") { const p = s.prey; if (!p || p.dead || !p.sv || t > s.tt) { s.st = "rest"; s.tt = t + 25 + Math.random() * 40; s.prey = null; }
         else { const px = p.sv.x - s.x, py = p.sv.y - s.y, pz = p.sv.z - s.z, pd = Math.hypot(px, py, pz); dx = px; dy = py; dz = pz; spd = Math.min(3.5, 4 * Ls + 0.5); agil = 14;
-          if (pd < Ls * 0.3 + 0.08) { const got = Math.random() < 0.45; if (s.y > SEA - 0.6) SOUND.splash(s.x, SEA, s.z, clampN(Ls, 0.2, 1)); if (got) p.dead = t; s.st = "rest"; s.tt = t + (got ? 150 + Math.random() * 200 : 25 + Math.random() * 40); s.prey = null; } } }   // most lunges miss; after a meal it rests a long while
+          if (pd < Ls * 0.3 + 0.08) { const got = Math.random() < 0.45; if (s.y > Wl - 0.6) SOUND.splash(s.x, Wl, s.z, clampN(Ls, 0.2, 1)); if (got) p.dead = t; s.st = "rest"; s.tt = t + (got ? 150 + Math.random() * 200 : 25 + Math.random() * 40); s.prey = null; } } }   // most lunges miss; after a meal it rests a long while
       else if (s.st === "rest") { spd = cruise * 0.08; dx = Math.sin(t * 0.2 + a.ph); dz = Math.cos(t * 0.17 + a.ph); agil = 1; if (t > s.tt) { s.st = "go"; s.tt = t + 3 + Math.random() * 8; } }
       else { // lying in wait (ambush) or patrolling (cruiser), watching for something small enough to take, close and in front
         const w = t * (role === "cruiser" ? 0.25 : 0.06) + a.ph; dx = Math.sin(w) + hx / R * (hd > R ? 2 : 0.3); dz = Math.cos(w * 0.9) + hz / R * (hd > R ? 2 : 0.3); spd = role === "cruiser" ? cruise : cruise * 0.25; agil = 1.5;
@@ -54442,17 +54474,17 @@ function simStep(t, dt, cam) { dt = Math.min(dt, 0.1); SIMG.clear();
             const ox = o.sv.x - s.x, oy = o.sv.y - s.y, oz = o.sv.z - s.z, d = Math.hypot(ox, oy, oz); if (d < bd && (ox * fwx + oz * fwz) / (d + 1e-3) > 0.2) { bd = d; best = o; } });
           if (best && Math.random() < (role === "ambush" ? 0.3 : 0.15)) { s.st = "strike"; s.prey = best; s.tt = t + 0.8; if (best.sv) { best.sv.st = "flee"; best.sv.tt = t + 1.2; best.sv.react = t + 0.12; const ex = best.sv.x - s.x, ez = best.sv.z - s.z, ed = Math.hypot(ex, ez) + 1e-3; best.sv.ax = ex / ed; best.sv.az = ez / ed; } } } } }
     else if (role === "bottom" || role === "walker" || role === "swim") {   // rest or feed a while, then move on a little
-      if (s.st === "air") { dy = 1; spd = cruise * 3; agil = 3; if (s.y > SEA - 0.12) { s.st = "go"; s.tt = t + 3; SOUND.splash(s.x, SEA, s.z, 0.25); } }   // a gulp of air at the surface
+      if (s.st === "air") { dy = 1; spd = cruise * 3; agil = 3; if (s.y > Wl - 0.12) { s.st = "go"; s.tt = t + 3; SOUND.splash(s.x, Wl, s.z, 0.25); } }   // a gulp of air at the surface
       else if (s.st === "rest") { spd = role === "swim" ? cruise * 0.15 : 0; dx = Math.sin(t * 0.3 + a.ph); dz = Math.cos(t * 0.3 + a.ph); agil = 2; if (t > s.tt) { s.st = "go"; s.tt = t + 1 + Math.random() * (role === "swim" ? 10 : 4); } }
       else { const w = t * 0.15 + a.ph; dx = Math.sin(w) + hx / R * (hd > R ? 2 : 0.4); dz = Math.cos(w * 1.3) + hz / R * (hd > R ? 2 : 0.4); spd = cruise * (role === "swim" ? 1 : 2.5); agil = 2.5;
         if (t > s.tt) { s.st = sp.air && Math.random() < 0.12 ? "air" : "rest"; s.tt = t + (role === "swim" ? 2 + Math.random() * 6 : 3 + Math.random() * 15); } } }
     // keep to water (or land): heading into the shallows (or the water) turns it back toward home
-    const tooShallow = !land && s.fl > SEA - 0.3, wet = land && s.fl < SEA + 0.05; if (tooShallow || wet) { dx = hx; dz = hz; if (s.st === "flee") s.st = "go"; }
+    const tooShallow = !land && s.fl > Wl - 0.3, wet = land && s.fl < Wl + 0.05; if (tooShallow || wet) { dx = hx; dz = hz; if (s.st === "flee") s.st = "go"; }
     const dl = Math.hypot(dx, dz) || 1, tvx = dx / dl * spd, tvz = dz / dl * spd, k = Math.min(1, dt * agil);
     s.vx += (tvx - s.vx) * k; s.vz += (tvz - s.vz) * k; s.x += s.vx * dt; s.z += s.vz * dt;
     // height: crawlers on the floor; swimmers at their usual height over it, never above the surface
-    if (role === "bottom" || role === "walker") { if (s.st === "air" || (role === "bottom" && sp.habit !== "crawl")) { const ty = s.st === "air" ? SEA - 0.06 : s.fl + 0.08 + Ls * 0.2; s.y += (ty - s.y) * Math.min(1, dt * 1.5); } else s.y = s.fl + 0.002; }
-    else { const [h0, h1] = sp.alt ?? [0.3, 2], ty = Math.min(s.fl + h0 + (h1 - h0) * a.lift + (role === "school" ? dy * 0.3 : 0), SEA - 0.3); s.y += (ty - s.y) * Math.min(1, dt * 0.8); s.y = Math.max(s.y, s.fl + 0.04); }
+    if (role === "bottom" || role === "walker") { if (s.st === "air" || (role === "bottom" && sp.habit !== "crawl")) { const ty = s.st === "air" ? Wl - 0.06 : s.fl + 0.08 + Ls * 0.2; s.y += (ty - s.y) * Math.min(1, dt * 1.5); } else s.y = s.fl + 0.002; }
+    else { const [h0, h1] = sp.alt ?? [0.3, 2], ty = Math.min(s.fl + h0 + (h1 - h0) * a.lift + (role === "school" ? dy * 0.3 : 0), Wl - 0.3); s.y += (ty - s.y) * Math.min(1, dt * 0.8); s.y = Math.max(s.y, s.fl + 0.04); }
     const v = Math.hypot(s.vx, s.vz); if (v > 0.004) s.h = Math.atan2(s.vx, s.vz); s.v = v; } }
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _sc = V3(1, 1, 1), _mm = new THREE.Matrix4(), _cc = new THREE.Color(), _cw = V3(0, 0, 0);
 function updateLife(t, dt) { FISHT.value = t; if (!decalAt || Math.hypot(P_.x - decalAt[0], P_.z - decalAt[1]) > 6) { refreshDecals(); decalAt = [P_.x, P_.z]; }
@@ -54504,23 +54536,24 @@ const waterMat = new THREE.ShaderMaterial({ uniforms: WATER_U, transparent: true
   vertexShader: `#include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
-attribute float gh; uniform float uT, uSea, uSwell; varying vec3 vW; varying float vDepth;
+attribute float gh, lv; uniform float uT, uSea, uSwell; varying vec3 vW; varying float vDepth, vFresh;
 ${WAVES}
-void main() { vec4 wp = modelMatrix * vec4(position, 1.0); float d = uSea - gh; vec2 g; wp.y = uSea + waves(wp.xz, swellAt(d, uSwell), uT, 2, 0.0, g);
-  vW = wp.xyz; vDepth = d; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+void main() { vec4 wp = modelMatrix * vec4(position, 1.0); float surf = max(uSea, lv), fr = step(uSea + 0.03, lv), d = surf - gh; vec2 g;
+  wp.y = surf + (1.0 - fr) * waves(wp.xz, swellAt(d, uSwell), uT, 2, 0.0, g);   // (a river or pond above the sea: calm, its own level)
+  vW = wp.xyz; vDepth = d; vFresh = fr; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
   #include <fog_vertex>
 }`,
   fragmentShader: `#include <common>
 #include <fog_pars_fragment>
 #include <logdepthbuf_pars_fragment>
-uniform float uT, uSea, uSwell, uUnder, uDay; uniform vec3 uSky, uHor, uSun, uSunC, uShallow, uDeep; varying vec3 vW; varying float vDepth;
+uniform float uT, uSea, uSwell, uUnder, uDay; uniform vec3 uSky, uHor, uSun, uSunC, uShallow, uDeep; varying vec3 vW; varying float vDepth, vFresh;
 ${WAVES}
 float n2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(n2(i), n2(i + vec2(1.0, 0.0)), f.x), mix(n2(i + vec2(0.0, 1.0)), n2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   #include <logdepthbuf_fragment>
-  float d = vDepth; vec2 g; waves(vW.xz, max(swellAt(d, uSwell), 0.05), uT, 6, length(fwidth(vW.xz)), g);
+  float d = vDepth; vec2 g; waves(vW.xz, mix(max(swellAt(d, uSwell), 0.05), 0.025, vFresh), uT, 6, length(fwidth(vW.xz)), g);
   vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), V = normalize(cameraPosition - vW);
   if (uUnder > 0.5) { float rip = 0.75 + 0.6 * (vn(vW.xz * 0.7 + vec2(uT * 0.35, uT * 0.2)) - 0.5) + 6.0 * dot(g, g);   // from below: the surface glows with daylight, rippled by the waves
     gl_FragColor = vec4(uShallow * 2.2 * (0.2 + 0.8 * uDay) * rip + uSunC * 0.4 * pow(max(dot(-V, uSun), 0.0), 8.0), 0.6);
@@ -54531,14 +54564,14 @@ void main() {
   float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 sky = mix(uHor, uSky, pow(R.y, 0.5));
-  vec3 body = mix(uShallow, uDeep, smoothstep(0.5, 14.0, d)) * (0.25 + 0.75 * uDay);
+  vec3 body = mix(mix(uShallow, uDeep, smoothstep(0.5, 14.0, d)), vec3(0.13, 0.13, 0.07), vFresh * 0.8) * (0.25 + 0.75 * uDay);   // rivers and ponds: turbid, olive-brown with silt and the tannins of rotting plants
   float sd = max(dot(R, uSun), 0.0), spec = pow(sd, 300.0) * 8.0 + pow(sd, 40.0) * 0.3;
   vec3 col = mix(body, sky * 0.78, fres * 0.7) + uSunC * spec;   // (the full reflection of a pale sky turned the water milky white)
   // surf: white water where the waves die on the beach, broken and moving
-  float foam = (1.0 - smoothstep(0.0, 0.12 + uSwell * 0.5, d)) * smoothstep(-0.05, 0.03, d);
+  float foam = (1.0 - smoothstep(0.0, 0.12 + uSwell * 0.5, d)) * smoothstep(-0.05, 0.03, d) * (1.0 - vFresh);   // (no surf on a river or pond)
   foam *= smoothstep(0.35, 0.75, vn(vW.xz * 1.3 + vec2(uT * 0.4, uT * 0.15)) * 0.6 + 0.5 * (0.5 + 0.5 * sin(uT * 1.1 - d * 9.0)));
   col = mix(col, vec3(0.9, 0.91, 0.88) * (0.3 + 0.7 * uDay), clamp(foam, 0.0, 1.0) * 0.9);
-  float a = max(max(mix(0.3, 0.94, smoothstep(0.15, 5.0, d)), fres), foam * 0.9);   // clear in the shallows, so you see the bottom
+  float a = max(max(mix(mix(0.3, 0.94, smoothstep(0.15, 5.0, d)), mix(0.6, 0.97, smoothstep(0.05, 0.9, d)), vFresh), fres), foam * 0.9);   // clear in the sea's shallows, so you see the bottom; murky in the rivers
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -54547,21 +54580,27 @@ void main() {
 // near you, a fine grid that carries the waves and knows the depth under every point; beyond it, a ring out to the horizon
 const WGRID = IS_HEADSET ? 120 : 160, WSIZE = 600;
 const waterNear = new THREE.Mesh(new THREE.PlaneGeometry(WSIZE, WSIZE, WGRID, WGRID).rotateX(-Math.PI / 2), waterMat);
-waterNear.geometry.setAttribute("gh", new THREE.BufferAttribute(new Float32Array((WGRID + 1) * (WGRID + 1)), 1)); waterNear.frustumCulled = false; waterNear.renderOrder = 2; scene.add(waterNear);
+waterNear.geometry.setAttribute("gh", new THREE.BufferAttribute(new Float32Array((WGRID + 1) * (WGRID + 1)), 1)); waterNear.geometry.setAttribute("lv", new THREE.BufferAttribute(new Float32Array((WGRID + 1) * (WGRID + 1)).fill(-1e9), 1)); waterNear.frustumCulled = false; waterNear.renderOrder = 2; scene.add(waterNear);
 // the ring: rings of vertices spaced wider and wider out to the horizon, each knowing the depth under it (with one depth for the whole ring
 // the shallows turned deep blue at its inner edge, a visible circle 300 m out)
 const waterFar = (() => { const NA = 96, radii = [WSIZE / 2 - 1]; while (radii[radii.length - 1] < 60000) radii.push(radii[radii.length - 1] * 1.45);
   const pos = [], idx = []; for (const R of radii) for (let a = 0; a < NA; a++) pos.push(Math.cos(a / NA * 6.2832) * R, 0, Math.sin(a / NA * 6.2832) * R);
   for (let r = 0; r < radii.length - 1; r++) for (let a = 0; a < NA; a++) { const p = r * NA + a, q = r * NA + (a + 1) % NA; idx.push(p, q, p + NA, q, q + NA, p + NA); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute("gh", new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1));
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute("gh", new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setAttribute("lv", new THREE.BufferAttribute(new Float32Array(pos.length / 3).fill(-1e9), 1));
   const m = new THREE.Mesh(g, waterMat); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; })();
 let waterAt = null;
-function placeWater() { const cx = Math.round(P_.x / 30) * 30, cz = Math.round(P_.z / 30) * 30; if (waterAt && waterAt[0] === cx && waterAt[1] === cz) return; waterAt = [cx, cz];
-  waterNear.position.set(cx, 0, cz); waterFar.position.set(cx, 0, cz); const p = waterNear.geometry.attributes.position, gh = waterNear.geometry.attributes.gh;
-  for (let i = 0; i < p.count; i++) gh.setX(i, groundAt(cx + p.getX(i), cz + p.getZ(i))); gh.needsUpdate = true;
-  const fp = waterFar.geometry.attributes.position, fg = waterFar.geometry.attributes.gh; for (let i = 0; i < fp.count; i++) fg.setX(i, baseH(cx + fp.getX(i), cz + fp.getZ(i))); fg.needsUpdate = true; }
+// The near grid is re-centred every 30 m. Working out the fresh water's level at each of its ~15,000 points is slow (it is the land's own
+// noise), so it is done a slice at a time over the next frames, into a spare copy, and the grid moves only when the copy is complete.
+let waterJob = null;
+function placeWater() { const cx = Math.round(P_.x / 30) * 30, cz = Math.round(P_.z / 30) * 30, p = waterNear.geometry.attributes.position, gh = waterNear.geometry.attributes.gh, lv = waterNear.geometry.attributes.lv;
+  if ((!waterAt || waterAt[0] !== cx || waterAt[1] !== cz) && (!waterJob || waterJob.cx !== cx || waterJob.cz !== cz)) waterJob = { cx, cz, i: 0, G: new Float32Array(p.count), V: new Float32Array(p.count) };
+  if (!waterJob) return; const J = waterJob, end = waterAt ? Math.min(p.count, J.i + 2500) : p.count;   // (all at once the first time)
+  for (; J.i < end; J.i++) { const x = cx + p.getX(J.i), z = cz + p.getZ(J.i); J.G[J.i] = groundAt(x, z); J.V[J.i] = freshLevel(x, z); }
+  if (J.i < p.count) return;
+  waterAt = [J.cx, J.cz]; waterJob = null; waterNear.position.set(J.cx, 0, J.cz); waterFar.position.set(J.cx, 0, J.cz); gh.array.set(J.G); lv.array.set(J.V); gh.needsUpdate = true; lv.needsUpdate = true;
+  const fp = waterFar.geometry.attributes.position, fg = waterFar.geometry.attributes.gh; for (let i = 0; i < fp.count; i++) fg.setX(i, baseH(J.cx + fp.getX(i), J.cz + fp.getZ(i))); fg.needsUpdate = true; }
 const water = waterNear;   // (kept for anything that asks where the water is)
-let SEA = 0;                                                  // the sea level now (the tide)
+let SEA = 0, WL = 0;                                          // the sea level now (the tide); the water level where you are
 // particles drifting in the water: organic flecks, silt ("marine snow")
 const NSNOW = IS_HEADSET ? 500 : 1200, snowPos = new Float32Array(NSNOW * 3); for (let i = 0; i < NSNOW * 3; i++) snowPos[i] = (rnd() - 0.5) * 30;
 const snow = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(snowPos, 3)), new THREE.PointsMaterial({ color: 0xc8c8b0, size: 0.03, transparent: true, opacity: 0.6 }));
@@ -54583,7 +54622,7 @@ function say(t, secs = 14) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.st
 // A Devonian soundscape has no birdsong, no frogs and no insect song: nothing yet sang or called (stridulating insects, frogs and
 // birds are all far later; whether fishes grunted, as many do today, is unknown, so none is invented). What there was: wind, the
 // rustle of leafy branch systems, surf and lapping water, splashes, your own steps. All made here from filtered noise, no recordings.
-const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0;
+const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0, shoreFresh = false;
   const noiseBuf = () => { const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let p = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = 0.97 * p + 0.03 * w; d[i] = w * 0.5 + p * 2.5; } return b; };   // white with some weight below
   const bed = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
@@ -54611,15 +54650,15 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
       level(beds.wind, under ? 0 : 0.05 + 0.16 * gust * (0.5 + 0.7 * high) * (1 - 0.5 * forest), 1.2); beds.wind.fl.frequency.setTargetAtTime(300 + 260 * gust, ctx.currentTime, 1);
       level(beds.rustle, under ? 0 : 0.11 * forest * gust * gust, 0.8);
       // the shore: how far to the nearest water, looked up now and then; surf rises and falls with the swell
-      shoreT -= dt; if (shoreT < 0) { shoreT = 0.6; shoreR = 120; for (const r of [1.5, 4, 9, 18, 35, 70, 120]) { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; if (groundAt(P_.x + Math.cos(a) * r, P_.z + Math.sin(a) * r) < SEA) { shoreR = r; break; } } if (shoreR <= r) break; } }
+      shoreT -= dt; if (shoreT < 0) { shoreT = 0.6; shoreR = 120; for (const r of [1.5, 4, 9, 18, 35, 70, 120]) { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; const qx = P_.x + Math.cos(a) * r, qz = P_.z + Math.sin(a) * r; if (groundAt(qx, qz) < waterLevel(qx, qz)) { shoreR = r; shoreFresh = freshLevel(qx, qz) > SEA; break; } } if (shoreR <= r) break; } }
       const sw = SITE.swell ?? 0.3, wave = 0.55 + 0.45 * Math.sin(t * 2 * Math.PI / 8) * Math.sin(t * 2 * Math.PI / 21 + 1), near = shoreR >= 120 ? 0 : clampN(1 - shoreR / 160, 0, 1) ** 1.5;   // (surf carries a long way)
-      level(beds.surf, under ? 0.05 : (0.03 + 0.4 * sw) * near * wave, 0.4);
-      lapT -= dt; if (!under && shoreR < 5 && lapT < 0) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, SEA, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: 0.12 + 0.2 * sw }); }   // water lapping at the edge
+      level(beds.surf, under ? 0.05 : shoreFresh ? 0 : (0.03 + 0.4 * sw) * near * wave, 0.4);   // (a river or pond has no surf, only lapping)
+      lapT -= dt; if (!under && shoreR < 5 && lapT < 0) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, WL, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: shoreFresh ? 0.08 : 0.12 + 0.2 * sw }); }   // water lapping at the edge
       // under water: the world above goes dull and distant, a low hum of moving water instead
       uw.frequency.setTargetAtTime(under ? 420 : 18000, ctx.currentTime, 0.15); level(beds.under, under ? 0.35 : 0, 0.3);
       // your steps: every ~0.7 m when walking on the ground - dry sand and gravel, crackling litter under trees, wet mud, splashing in shallows
       if (!lastStep) lastStep = [P_.x, P_.z]; const md = Math.hypot(P_.x - lastStep[0], P_.z - lastStep[1]);
-      if (md > 3) lastStep = [P_.x, P_.z]; else if (md > 0.7 && !under && !flying) { lastStep = [P_.x, P_.z]; const wade = g0 < SEA, wet = g0 < SEA + 0.6;
+      if (md > 3) lastStep = [P_.x, P_.z]; else if (md > 0.7 && !under && !flying) { lastStep = [P_.x, P_.z]; const wade = g0 < WL, wet = g0 < WL + 0.6;
         steps++; burst(P_.x, g0 + 0.05, P_.z, wade ? { f: 900, q: 0.5, dur: 0.35, vol: 0.35 } : forest > 0.5 && !wet ? { f: 2600, q: 0.7, dur: 0.12, vol: 0.28 } : wet ? { f: 380, q: 1.1, dur: 0.18, vol: 0.4 } : { f: 1500, q: 0.6, dur: 0.11, vol: 0.22 }); } } }; })();
 function start() { SOUND.init(); if (started) return; started = true; intro?.classList.add("gone"); say(ENV.arrival, 22); }
 addEventListener("keydown", e => { keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyM") say(SOUND.toggle() ? "Sound on (M to turn off)." : "Sound off (M to turn on).", 3); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "KeyH") { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on (H to hide)." : "Field guide labels off (H to show).", 4); } if (e.code === "Minus") fast = Math.max(0, fast - 1); });
@@ -54652,7 +54691,7 @@ function drawJournal() { const byP = {}; for (const s of ALLSP) if (s.at[SITE_KE
     Object.entries(byP).map(([p, L]) => `<div style="margin-top:5px;color:#9ae8de;font-weight:600">${p} <span style="color:#6a8a88;font-weight:400">${L.filter(s => LOGGED.has(s)).length}/${L.length}</span></div>` +
       L.map(s => LOGGED.has(s) ? `<div data-g="${ALLSP.indexOf(s)}" style="padding-left:8px;cursor:pointer">✦ <i>${s.genus}</i></div>` : `<div style="padding-left:8px;color:#5a7a78">· ${s.hint}</div>`).join("")).join(""); }
 // travel between the places of this moment (the time machine hops across the globe, not through time)
-function goSite(key) { applySite(key); START = findStart(); P_.x = START.x; P_.z = START.z; P_.y = baseH(P_.x, P_.z); yaw = START.yaw; if (renderer.xr.isPresenting) vrTurn = yaw; flying = false;
+function goSite(key) { waterAt = null; waterJob = null; applySite(key); START = findStart(); P_.x = START.x; P_.z = START.z; P_.y = baseH(P_.x, P_.z); yaw = START.yaw; if (renderer.xr.isPresenting) vrTurn = yaw; flying = false;
   for (const L of LEVELS) { L.ox = NaN; L.oz = NaN; } CELLS.clear(); lifeAt = null; floraAt0 = null; rocksAt = null; tracesAt = null; decalAt = null; litterAt = null; biomeNow = null; TANK.bar = 200; updateGround(P_.x, P_.z, 99); drawJournal();
   say(`<b>${SITE.name}</b> · ${SITE.where} · ${SITE.age}<br>${SITE.arrival}`, 30); }
 // the travel panel: jump to any of the places, or click anywhere on the map of the land and sea around you
@@ -54675,8 +54714,8 @@ function toggleTravel() { if (TRAVEL.style.display !== "none") { TRAVEL.style.di
 TRAVEL.addEventListener("click", e => { e.stopPropagation(); const s = e.target.closest("[data-s]"); if (s) { TRAVEL.style.display = "none"; goSite(s.dataset.s); return; }
   if (e.target.dataset.z) { mapSpan = +e.target.dataset.z; drawTravelMap(); return; } if (e.target.dataset.x) { TRAVEL.style.display = "none"; return; }
   if (e.target === TMAP) { const r = TMAP.getBoundingClientRect(), x = P_.x + ((e.clientX - r.left) / r.width - 0.5) * mapSpan, z = P_.z + ((e.clientY - r.top) / r.height - 0.5) * mapSpan; TRAVEL.style.display = "none"; jumpTo(x, z); } });
-function jumpTo(x, z) { P_.x = x; P_.z = z; const g = baseH(x, z); P_.y = g < SEA - 1.3 ? SEA + 0.3 - camera.position.y : g; flying = false; lifeAt = null; rocksAt = null; tracesAt = null; decalAt = null; litterAt = null; updateGround(P_.x, P_.z, 99);
-  floraAt0 = null; say(g < SEA - 1.3 ? `You are floating at the surface, over ${(-g).toFixed(0)} m of water. Dive with C (or look down and swim).` : "You arrive on land.", 8); }
+function jumpTo(x, z) { waterAt = null; waterJob = null; P_.x = x; P_.z = z; const g = baseH(x, z), wl = waterLevel(x, z); P_.y = g < wl - 1.3 ? wl + 0.3 - camera.position.y : g; flying = false; lifeAt = null; rocksAt = null; tracesAt = null; decalAt = null; litterAt = null; updateGround(P_.x, P_.z, 99);
+  floraAt0 = null; say(g < wl - 1.3 ? `You are floating at the surface, over ${(-g).toFixed(0)} m of water. Dive with C (or look down and swim).` : "You arrive on land.", 8); }
 // the hand lens: an examined animal floats in front of you, magnified, turning slowly, until you look away or press E again
 const LENS = new THREE.Group(); LENS.visible = false; camera.add(LENS); let lensT = 0;
 const lensLight = new THREE.PointLight(0xffffff, 1.2, 2, 1); lensLight.position.set(0.2, 0.3, 0.2); LENS.add(lensLight);
@@ -54792,6 +54831,7 @@ RANGES["A dead tree, still standing"] = RANGES["Archaeopteris"];
 RANGES["A fallen giant"] = RANGES["Archaeopteris"];
 RANGES["Fallen log"] = RANGES["Archaeopteris"];
 RANGES["The drift line"] = RANGES["Archaeopteris"];
+RANGES["A log jam"] = RANGES["Archaeopteris"];
 const FOSSILS = {
   "Eusthenopteron foordi": "Named by J. F. Whiteaves in 1881 from Miguasha, where many complete specimens have been found since. Erik Jarvik spent decades grinding fossil skulls away thin slice by thin slice and drawing each one, rebuilding its head bone by bone; it became one of the best-known fossil animals in the world. The bones of its fins - one bone, then two, then more - match the arm bones of land vertebrates, yours included.",
   "Elpistostege watsoni": "First known only from part of a skull roof, described by T. S. Westoll in 1938. In 2010 a complete fish 1.57 m long was found at Miguasha, and its description in 2020 (Cloutier and colleagues, in Nature) showed bones in its pectoral fin arranged like the digits of a hand, still inside a fin.",
@@ -54958,12 +54998,12 @@ function frame() {
     rig.rotation.y = vrTurn; fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).applyQuaternion(rig.quaternion); }
   else { camera.rotation.set(pitch, yaw, 0, "YXZ"); camera.getWorldDirection(fwd); if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1; if (keys.KeyD) mx += 1; if (keys.KeyA) mx -= 1;
     if (keys.ShiftLeft || keys.ShiftRight) run = 2.5; if (keys.ArrowLeft) yaw += 1.6 * dt; if (keys.ArrowRight) yaw -= 1.6 * dt; up = (keys.Space ? 1 : 0) - (keys.KeyC ? 1 : 0); }
-  const floorY = baseH(P_.x, P_.z), eyeY = P_.y + 1.6, waterD = SEA - floorY;
+  WL = waterLevel(P_.x, P_.z); const floorY = baseH(P_.x, P_.z), eyeY = P_.y + 1.6, waterD = WL - floorY;   // (WL: the sea, or the river or pond you are in)
   swimming = !flying && waterD > Math.min(1.3, Math.max(0.9, camera.position.y * 0.8));                                                   // deeper than chest height: you swim
   const look = fwd.clone(); side.crossVectors(V3(fwd.x, 0, fwd.z).normalize(), UP).normalize();
   if (swimming) { const sp = (0.9 * run) * PACE[fast], f = V3(look.x, look.y, look.z).normalize();   // swim where you look; fins
     P_.x += (f.x * -my + side.x * mx) * sp * dt; P_.z += (f.z * -my + side.z * mx) * sp * dt; P_.y += (f.y * -my + up * 0.8) * sp * dt;
-    P_.y = clampN(P_.y, baseH(P_.x, P_.z) + 0.25, SEA + 0.3 - camera.position.y); }   // up to floating at the surface, your head (at its real height) out of the water                        // between the floor and floating at the surface
+    P_.y = clampN(P_.y, baseH(P_.x, P_.z) + 0.25, WL + 0.3 - camera.position.y); }   // up to floating at the surface, your head (at its real height) out of the water                        // between the floor and floating at the surface
   else { fwd.y = 0; fwd.normalize(); const sp = (waterD > 0.4 ? 0.8 : 1.4) * run * PACE[fast];
     P_.x += (fwd.x * -my + side.x * mx) * sp * dt; P_.z += (fwd.z * -my + side.z * mx) * sp * dt; const g = baseH(P_.x, P_.z);
     if (flying) P_.y = Math.max(g, P_.y + up * Math.max(4, sp) * dt); else P_.y = g > P_.y ? Math.min(g, P_.y + 4 * dt) : Math.max(g, P_.y - 6 * dt); }
@@ -54971,11 +55011,11 @@ function frame() {
   updateGround(P_.x, P_.z); updateLife(t, dt); if (!floraAt0 || Math.hypot(P_.x - floraAt0[0], P_.z - floraAt0[1]) > 40) { refreshFlora(); floraAt0 = [P_.x, P_.z]; }
   biomeT -= dt; if (biomeT <= 0 && started) { biomeT = 0.5; const b = biomeAt(P_.x, P_.z); if (b !== biomeNow) { biomeNow = b; const first = !PLACES_SEEN.has(b); PLACES_SEEN.add(b); drawJournal(); if (first) say(`<b>${BIOMES[b][0]}</b> · ${BIOMES[b][1]}`, 18); } }
   // the scuba: air used faster the deeper you are; refilled when you are back on land
-  const camY = camera.getWorldPosition(V3(0, 0, 0)).y; depthNow = Math.max(0, SEA - camY);
+  const camY = camera.getWorldPosition(V3(0, 0, 0)).y; depthNow = Math.max(0, WL - camY);
   if (depthNow > 0.2) { TANK.bar = Math.max(0, TANK.bar - 20 * (1 + depthNow / 10) / TANK.litres / 60 * dt); diveMin += dt / 60; maxDepth = Math.max(maxDepth, depthNow); }
   else if (waterD < 0.1 && TANK.bar < 200) { TANK.bar = Math.min(200, TANK.bar + 40 * dt); if (TANK.bar >= 200) { diveMin = 0; maxDepth = 0; } }
   if (depthNow > 50 && !frame.deepSaid) { frame.deepSaid = true; say(ENV.deepNote, 14); } if (depthNow < 40) frame.deepSaid = false;
-  if (TANK.bar <= 0 && depthNow > 0.2) { P_.y = Math.min(P_.y + 1.2 * dt, SEA + 0.3 - camera.position.y); if (msgT <= 0) say("Your tank is empty: you are rising to the surface. Swim back to shore to swap tanks.", 8); }
+  if (TANK.bar <= 0 && depthNow > 0.2) { P_.y = Math.min(P_.y + 1.2 * dt, WL + 0.3 - camera.position.y); if (msgT <= 0) say("Your tank is empty: you are rising to the surface. Swim back to shore to swap tanks.", 8); }
   // sun, moon and sky through the day; the light dims and turns green-blue underwater
   const dayA = (clockH / ENV.dayH * 24 - 6) / 12 * Math.PI, el = Math.sin(dayA), sunDir = V3(-Math.cos(dayA), Math.max(el, -0.3), 0.3).normalize();
   sun.position.copy(rig.position).addScaledVector(sunDir, 800); sun.target.position.copy(rig.position);
