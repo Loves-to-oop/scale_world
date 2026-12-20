@@ -509,6 +509,7 @@ function floorAt(x, z) {
 // Below the membrane: the dermis, collagen bundles 2-15 µm thick (2-15 cm), capillary loops rising into its ridges, and 1 mm down (9.5 m here) a
 // lymph vessel. Only a shell about 2 m deep round the bore is built: that is as far as you can see into tissue anyway.
 const TIS = { g: new THREE.Group(), built: false, outer: BORE.r + 0.78 };
+const WALLR = BORE.r + 0.14;   // the tissue's cut face: everything is sliced at BORE.r, and the painted tissue stands just behind, so nothing has air behind it
 WORLD.add(TIS.g);
 const ybm = (x, z) => -1.15 + 0.42 * Math.sin(x * 1.5 + 1.3 * Math.sin(z * 0.9)) * Math.sin(z * 1.4 + 1.1 * Math.sin(x * 0.8));
 const LYMPH = { y: -9.5, r: 0.35 };
@@ -566,29 +567,33 @@ function buildTissue() {
     const sheets = 34;                                           // layer on layer, each lying at its own angle
     for (let L = 0; L < sheets; L++) {
       const y0 = -1.25 - Math.pow(L / sheets, 0.85) * (-BORE.bottom - 1.6), fine = y0 > -4;
-      const dir0 = L * 1.07 + rnd2(L, 7) * 0.5, n = fine ? 420 : 340;
+      const dir0 = L * 1.07 + rnd2(L, 7) * 0.5, n = fine ? 200 : 150;
       for (let k = 0; k < n; k++) {
-        const a = rnd2(k, L * 13 + 1) * 6.2832, rr = BORE.r + 0.04 + rnd2(k, L * 17 + 3) * (TIS.outer - BORE.r - 0.08);
+        const a = rnd2(k, L * 13 + 1) * 6.2832, rr = BORE.r + 0.04 + rnd2(k, L * 17 + 3) * 0.12;
         const x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, y = y0 + (rnd2(k, L * 19) - 0.5) * 0.3;
         const th = fine ? 0.006 + rnd2(k, L * 23) * 0.018 : 0.022 + rnd2(k, L * 29) * 0.048;
         const dir = dir0 + (rnd2(k, L * 31) - 0.5) * 0.7, Ln = 1.6 + rnd2(k, L * 37) * 2.6, pts = [];
         for (let q = 0; q <= 7; q++) { const t = (q / 7 - 0.5) * Ln, wob = Math.sin(t * 2.6 + k) * (fine ? 0.05 : 0.09);
           pts.push(V3(x + Math.cos(dir) * t, y + wob, z + Math.sin(dir) * t + Math.cos(t * 1.9 + k) * (fine ? 0.04 : 0.07))); }
-        // nothing may hang into the open shaft: a bundle that would cross it is left out
+        // a bundle that would run into the shaft is left out: sliced, the ends stuck out of the wall like stubs
         if (pts.some(q2 => dBore(q2.x, q2.z) < BORE.r + th + 0.02)) continue;
         geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 7, th, 4));
       }
       // elastic fibres: thin, dark, winding between the bundles
-      for (let k = 0; k < (fine ? 10 : 7); k++) { const a = rnd2(k, L * 41) * 6.2832, rr = BORE.r + 0.05 + rnd2(k, L * 43) * (TIS.outer - BORE.r - 0.1);
+      for (let k = 0; k < (fine ? 10 : 7); k++) { const a = rnd2(k, L * 41) * 6.2832, rr = BORE.r + 0.05 + rnd2(k, L * 43) * 0.08;
         const x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, y = y0 + (rnd2(k, L * 47) - 0.5) * 0.3, dir = rnd2(k, L * 53) * 6.2832, pts = [];
         for (let q = 0; q <= 9; q++) { const t = (q / 9 - 0.5) * 3.0; pts.push(V3(x + Math.cos(dir) * t + Math.sin(t * 3.4 + k) * 0.16, y + Math.cos(t * 4.1 + k) * 0.12, z + Math.sin(dir) * t + Math.cos(t * 3.1 + k) * 0.16)); }
         if (pts.some(q2 => dBore(q2.x, q2.z) < BORE.r + 0.03)) continue;
         el.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 9, 0.006, 4)); }
     }
     const m = new THREE.Mesh(mergeGeos(geos), COLM); m.userData.kind = "collagen"; TIS.g.add(m);
-    const e = new THREE.Mesh(mergeGeos(el), new THREE.MeshStandardMaterial({ color: 0xa08a6a, roughness: 0.6 })); e.userData.kind = "elastic"; TIS.g.add(e); }
+    const elm = new THREE.MeshStandardMaterial({ color: 0xa08a6a, roughness: 0.6, side: THREE.DoubleSide }); cutTissue(elm);
+    const e = new THREE.Mesh(mergeGeos(el), elm); e.userData.kind = "elastic"; TIS.g.add(e); }
 // A vessel crossing the bore would run through the open shaft. In the tissue it is whole; where the bore cuts it, it stops at the wall and
 // its cut end is capped, as a real bore through tissue would leave it.
+function cutTissue(m) { m.side = THREE.DoubleSide; m.onBeforeCompile = sh => cutShader(sh, `
+  if (!gl_FrontFacing) gl_FragColor.rgb = diffuseColor.rgb * 0.86;`); return m; }
+[VESM, ARTM, VEINM, LYMM, COLM, RBCM].forEach(cutTissue);   // red cells too: one in a capillary the cut has opened must not hang in the air
 const VBUF = [];   // geometries waiting to be merged, one bucket per material
 function vAdd(geo, mat, kind) { let b = VBUF.find(x => x.mat === mat && x.kind === kind); if (!b) { b = { mat, kind, g: [] }; VBUF.push(b); } b.g.push(geo); }
 function vFlush() { for (const b of VBUF) { if (!b.g.length) continue; const m = new THREE.Mesh(mergeGeos(b.g), b.mat); m.userData.kind = b.kind; TIS.g.add(m); } VBUF.length = 0; }
@@ -610,13 +615,13 @@ function vesselOutsideBore(cu, rad, mat, kind, seg) {
 }
   // ---- capillary loops rising into the ridges, with red cells in them
   TIS.caps = [];
-  for (let k = 0; k < 26; k++) { const a = k / 26 * 6.2832 + rnd2(k, 44) * 0.2, rr = BORE.r + 0.1 + rnd2(k, 42) * 0.5, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, top = ybm(x, z) - 0.12, w = 0.17;
-    const rr2 = BORE.r + 0.45 + 0.12 * Math.sin(a * 3), bx = BORE.x + Math.cos(a) * rr2, bz = BORE.z + Math.sin(a) * rr2, by = -3.4 + 0.15 * Math.sin(a * 2);
+  for (let k = 0; k < 26; k++) { const a = k / 26 * 6.2832 + rnd2(k, 44) * 0.2, rr = BORE.r - 0.01 + rnd2(k, 42) * 0.1, x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, top = ybm(x, z) - 0.12, w = 0.17;
+    const rr2 = BORE.r + 0.07 + 0.03 * Math.sin(a * 3), bx = BORE.x + Math.cos(a) * rr2, bz = BORE.z + Math.sin(a) * rr2, by = -3.4 + 0.15 * Math.sin(a * 2);
     const cu = new THREE.CatmullRomCurve3([V3(bx, by, bz), V3((bx + x) / 2 - w * 0.5, (by + top) / 2, (bz + z) / 2), V3(x - w * 0.3, top, z), V3(x + w * 0.3, top, z), V3((bx + x) / 2 + w * 0.5, (by + top) / 2, (bz + z) / 2), V3(bx + 0.14, by, bz)]);
     vAdd(new THREE.TubeGeometry(cu, 36, 0.05, 7), VESM, "capillary"); TIS.caps.push(cu); }
   // the plexus they rise from and return to. It is not a ring joined to itself: it runs in arcs, fed from below by ascending arterioles and
   // drained by descending venules that reach down to the deeper dermal vessels - which in turn run past the bore and are cut by it.
-  { const RAD = (a2) => BORE.r + 0.45 + 0.12 * Math.sin(a2 * 3), YP = a2 => -3.4 + 0.15 * Math.sin(a2 * 2);
+  { const RAD = (a2) => BORE.r + 0.07 + 0.03 * Math.sin(a2 * 3), YP = a2 => -3.4 + 0.15 * Math.sin(a2 * 2);
     const pts = []; for (let k = 0; k <= 48; k++) { const a2 = k / 48 * 6.2832; pts.push(V3(BORE.x + Math.cos(a2) * RAD(a2), YP(a2), BORE.z + Math.sin(a2) * RAD(a2))); }
     TIS.plexus = new THREE.CatmullRomCurve3(pts, true);
     // three arcs with gaps between them, so no vessel closes on itself
@@ -629,11 +634,11 @@ function vesselOutsideBore(cu, rad, mat, kind, seg) {
       const cu2 = new THREE.CatmullRomCurve3([V3(BORE.x - 26, DEEP - 0.6, BORE.z + dz - 2), V3(BORE.x - 7, DEEP, BORE.z + dz), V3(BORE.x + 7, DEEP + 0.3, BORE.z + dz + 0.7), V3(BORE.x + 26, DEEP - 0.3, BORE.z + dz - 1.5)]);
       vesselOutsideBore(cu2, rad, mat, "vessel", 180);
       // the risers: up from the deep vessel to the arcs above, three of each, kept out of the shaft
-      for (let k = 0; k < 3; k++) { const a2 = (k / 3) * 6.2832 + (rad > 0.3 ? 0.9 : 0.2), rr = RAD(a2) + 0.1;
+      for (let k = 0; k < 3; k++) { const a2 = (k / 3) * 6.2832 + (rad > 0.3 ? 0.9 : 0.2), rr = RAD(a2);
         const topP = V3(BORE.x + Math.cos(a2) * rr, YP(a2), BORE.z + Math.sin(a2) * rr);
-        const botP = V3(BORE.x + Math.cos(a2) * (rr + 0.7), DEEP + 0.1, BORE.z + dz * 0.3 + Math.sin(a2) * (rr + 0.7));
+        const botP = V3(BORE.x + Math.cos(a2) * (rr + 0.05), DEEP + 0.1, BORE.z + Math.sin(a2) * (rr + 0.05));
         if (Math.hypot(topP.x - BORE.x, topP.z - BORE.z) < BORE.r || Math.hypot(botP.x - BORE.x, botP.z - BORE.z) < BORE.r) continue;
-        const mid = topP.clone().lerp(botP, 0.5).add(V3(Math.cos(a2) * 0.35, 0, Math.sin(a2) * 0.35));
+        const mid = topP.clone().lerp(botP, 0.5).add(V3(Math.cos(a2) * 0.03, 0, Math.sin(a2) * 0.03));
         const cu3 = new THREE.CatmullRomCurve3([botP, mid, topP]);
         vAdd(new THREE.TubeGeometry(cu3, 40, rad * 0.55, 8), mat, "vessel"); } } }
   vFlush();
@@ -642,7 +647,7 @@ function vesselOutsideBore(cu, rad, mat, kind, seg) {
   { const cu = new THREE.CatmullRomCurve3([V3(BORE.x - 26, LYMPH.y - 0.5, BORE.z + 3), V3(BORE.x - 6, LYMPH.y, BORE.z + 0.9), V3(BORE.x + 6, LYMPH.y + 0.2, BORE.z - 0.6), V3(BORE.x + 26, LYMPH.y - 0.4, BORE.z + 2)]);
     TIS.lymph = cu; TIS.lymphRuns = vesselOutsideBore(cu, LYMPH.r, LYMM, "lymph", 180); }
   // ---- the bore's wall behind the cells: the cut face, so you never see through to nothing
-  { const g = new THREE.CylinderGeometry(TIS.outer + 0.02, TIS.outer + 0.02, -BORE.bottom + 1, 96, 1, true);
+  { const g = new THREE.CylinderGeometry(WALLR, WALLR, -BORE.bottom + 1, 96, 1, true);
     const mat = new THREE.MeshStandardMaterial({ color: 0xc8a08c, roughness: 0.88, side: THREE.BackSide });
     mat.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;");
@@ -679,7 +684,8 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
     // a melanocyte here and there along the bottom row, and where the melanoma has spread, nests of big pigmented cells
     float basal = 1.0 - smoothstep(0.0, 0.22, up);
     float melano = step(0.90, C.w) * basal;
-    float nest = smoothstep(0.12, 0.45, tum) * step(0.12, C.w);
+    // the real cells are drawn in front, cut in section; the wall only carries a faint stain of their pigment, or it reads as a pit behind them
+    float nest = smoothstep(0.12, 0.45, tum) * step(0.12, C.w) * 0.28;
     vec3 pigment = mix(vec3(0.40, 0.26, 0.17), vec3(0.17, 0.10, 0.07), C.z);
     cyto = mix(cyto, pigment, max(melano * 0.85, nest * (0.55 + 0.4 * C.z)));
     c = cyto * mix(0.55, 1.0, C.x);                                  // the junctions between cells, darker
@@ -745,15 +751,16 @@ MELAM.onBeforeCompile = sh => cutShader(sh, `
       vec3 cyt = vec3(0.86, 0.72, 0.68);
       gl_FragColor.rgb = mix(cyt, vec3(0.36, 0.22, 0.14), gran * 0.9);
     } else {
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45, gran * 0.8);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.62, gran * 0.45);
     } }`);
 // A melanoma cell is epithelioid: an angular polygonal cell packed against its neighbours, with a large nucleus taking up much of it, not a
 // pebble. The body is built from a polyhedron with its faces kept flat and its corners knocked about, so it reads as a cell in a nest.
-{ const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position;
-  const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-  for (let i = 0; i < p.count; i += 3) {                       // move each face as a whole, so the facets stay flat
-    const k = Math.floor(i / 3), f = 0.82 + hsh(k, 1) * 0.36, fy = 0.78 + hsh(k, 2) * 0.3;
-    for (let j = 0; j < 3; j++) { const v = V3(p.getX(i + j), p.getY(i + j), p.getZ(i + j)); p.setXYZ(i + j, v.x * f, v.y * fy, v.z * f); } }
+{ const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+  // every corner is pushed in or out by an amount fixed by where the corner is, so the faces that share it move together: the surface stays
+  // closed. (Moving each face on its own opened cracks between them and the cells looked like crumpled paper.)
+  const hsh = (x, y, z) => { const v = Math.sin(Math.round(x * 1000) * 12.9898 + Math.round(y * 1000) * 78.233 + Math.round(z * 1000) * 37.719) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 0.86 + hsh(x, y, z) * 0.26;
+    p.setXYZ(i, x * f, y * f * 0.86, z * f); }
   g.computeVertexNormals(); TUMC.geo = g; }
 TUMC.body = new THREE.InstancedMesh(TUMC.geo, MELAM, TUM.max); TUMC.body.setColorAt(0, new THREE.Color(0.8, 0.66, 0.6)); TUMC.body.count = 0; TUMC.body.frustumCulled = false; TUMC.body.userData.kind = "melanoma"; WORLD.add(TUMC.body);   // the colour buffer exists from the start, so the shader that reads it compiles
 TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = 1 + 0.22 * Math.sin(v.x * 5.3 + v.y * 3.1) * Math.cos(v.z * 4.7); p.setXYZ(i, v.x * n, v.y * n, v.z * n); } g.computeVertexNormals(); return g; })(), (() => { const m = new THREE.MeshStandardMaterial({ color: 0x3a2140, roughness: 0.62, side: THREE.DoubleSide });

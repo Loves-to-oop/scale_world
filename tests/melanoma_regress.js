@@ -51,6 +51,7 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     renderer.xr.isPresenting = false; MRS.on = false; MRS.mode = "outside";
     // the melanoma
     startTumor(); await run(4);
+    ok("the tissue's wall stands right behind the cut, not 80 cm back with air in between", WALLR - BORE.r <= 0.2, `${((WALLR - BORE.r) * 100).toFixed(0)} cm`);
     const c0 = TUM.cells[0], d0 = Math.hypot(c0.x - BORE.x, c0.z - BORE.z);
     ok("the first cell is held in the cut face, not hanging in the shaft", d0 >= BORE.r - 0.001, `${d0.toFixed(2)} m from the shaft's axis, wall at ${BORE.r}`);
     goToCab(); await run(10); goToMelanoma();
