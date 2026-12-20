@@ -123,6 +123,23 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       let things = 0; FLOOR.traverse(o => { if (o.isMesh) things++; });
       ok("the flats are furnished, not empty shells", things > 180, `${things} pieces on the floor`);
       ME.x = T; ME.z = 0; await run(4); }
+    { // in the headset: an open door you can actually walk through, and a lit floor
+      renderer.xr.isPresenting = true; MRS.on = true; MRS.mode = "outside"; await run(6);
+      const T2 = towX(), D2 = DOORS[0];
+      // put the head where it belongs FIRST, then move the rig to carry it there: doing it the other way used the camera's old offset
+      const standAt = async (lx, lz, atx, atz) => { camera.position.set(0, 1.6, 0); camera.quaternion.identity(); camera.updateMatrixWorld(true);
+        const w = toWorld(V3(lx, TOWER.H, lz)), head = camera.getWorldPosition(V3());
+        rig.position.add(w.clone().sub(head).setY(0)); rig.updateMatrixWorld(true);
+        const at = toWorld(V3(atx, TOWER.H + 1.6, atz)), p2 = camera.getWorldPosition(V3());
+        camera.lookAt(at.clone().sub(p2).add(camera.position)); camera.updateMatrixWorld(true); await run(14); };
+      await standAt(T2 + D2.x, D2.dz * 1.4, T2 + D2.x, D2.dz * 9);
+      ok("in the headset the door opens as you come to it", D2.open > 0.9, `${(D2.open * 100).toFixed(0)}% open`);
+      for (let k = 0; k < 90; k++) { const q2 = camera.getWorldQuaternion(new THREE.Quaternion()), f2 = V3(0, 0, -1).applyQuaternion(q2).setY(0).normalize();
+        rig.position.addScaledVector(f2, 3.0 / 30); await run(1); }
+      ok("and you can walk through an open door instead of being stuck in it", Math.abs(ME.z) > Math.abs(D2.z) + 1.5, `you reached z ${ME.z.toFixed(2)}, the door is at ${D2.z.toFixed(2)}`);
+      renderer.xr.isPresenting = false; MRS.on = false; }
+    { let lights = 0; CITY.traverse(o => { if (o.isLight && o.intensity > 0.5) lights++; });
+      ok("the floor is lit: there are fittings in the ceilings that work", lights >= 18, `${lights} lights on`); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
