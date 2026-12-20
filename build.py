@@ -362,7 +362,7 @@ DEV = DEV[:i0] + """<div id="intro"><div class="card">
 </div></div>
 """ + DEV[i1:]
 out10 = HERE / "devonian.html"
-out10.write_text(DEV.replace("__THREE__", three).replace("__SCENE__", (HERE / "devonian.js").read_text(encoding="utf-8")), encoding="utf-8")
+out10.write_text(DEV.replace("__THREE__", three).replace("__SCENE__", (HERE / "devonian_pics.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian.js").read_text(encoding="utf-8")), encoding="utf-8")
 print(f"  wrote {out10.name}, {out10.stat().st_size // 1024} KB")
 
 
