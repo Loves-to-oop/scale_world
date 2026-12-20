@@ -563,32 +563,8 @@ function buildTissue() {
   // ---- the dermis: collagen in dense woven sheets, not loose sticks. Real dermis is packed solid with bundles lying mostly parallel to the
   // surface, layer crossing layer; the papillary dermis at the top is fine (fibres 1-5 µm: 1-5 cm here), the reticular below it coarser
   // (bundles 4-14 µm: 4-14 cm), with elastic fibres 1 µm thick threaded through and ground substance filling every gap.
-  { const geos = [], el = [];
-    const sheets = 34;                                           // layer on layer, each lying at its own angle
-    for (let L = 0; L < sheets; L++) {
-      const y0 = -1.25 - Math.pow(L / sheets, 0.85) * (-BORE.bottom - 1.6), fine = y0 > -4;
-      const dir0 = L * 1.07 + rnd2(L, 7) * 0.5, n = fine ? 200 : 150;
-      for (let k = 0; k < n; k++) {
-        const a = rnd2(k, L * 13 + 1) * 6.2832, rr = BORE.r + 0.04 + rnd2(k, L * 17 + 3) * 0.12;
-        const x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, y = y0 + (rnd2(k, L * 19) - 0.5) * 0.3;
-        const th = fine ? 0.006 + rnd2(k, L * 23) * 0.018 : 0.022 + rnd2(k, L * 29) * 0.048;
-        const dir = dir0 + (rnd2(k, L * 31) - 0.5) * 0.7, Ln = 1.6 + rnd2(k, L * 37) * 2.6, pts = [];
-        for (let q = 0; q <= 7; q++) { const t = (q / 7 - 0.5) * Ln, wob = Math.sin(t * 2.6 + k) * (fine ? 0.05 : 0.09);
-          pts.push(V3(x + Math.cos(dir) * t, y + wob, z + Math.sin(dir) * t + Math.cos(t * 1.9 + k) * (fine ? 0.04 : 0.07))); }
-        // a bundle that would run into the shaft is left out: sliced, the ends stuck out of the wall like stubs
-        if (pts.some(q2 => dBore(q2.x, q2.z) < BORE.r + th + 0.02)) continue;
-        geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 7, th, 4));
-      }
-      // elastic fibres: thin, dark, winding between the bundles
-      for (let k = 0; k < (fine ? 10 : 7); k++) { const a = rnd2(k, L * 41) * 6.2832, rr = BORE.r + 0.05 + rnd2(k, L * 43) * 0.08;
-        const x = BORE.x + Math.cos(a) * rr, z = BORE.z + Math.sin(a) * rr, y = y0 + (rnd2(k, L * 47) - 0.5) * 0.3, dir = rnd2(k, L * 53) * 6.2832, pts = [];
-        for (let q = 0; q <= 9; q++) { const t = (q / 9 - 0.5) * 3.0; pts.push(V3(x + Math.cos(dir) * t + Math.sin(t * 3.4 + k) * 0.16, y + Math.cos(t * 4.1 + k) * 0.12, z + Math.sin(dir) * t + Math.cos(t * 3.1 + k) * 0.16)); }
-        if (pts.some(q2 => dBore(q2.x, q2.z) < BORE.r + 0.03)) continue;
-        el.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 9, 0.006, 4)); }
-    }
-    const m = new THREE.Mesh(mergeGeos(geos), COLM); m.userData.kind = "collagen"; TIS.g.add(m);
-    const elm = new THREE.MeshStandardMaterial({ color: 0xa08a6a, roughness: 0.6, side: THREE.DoubleSide }); cutTissue(elm);
-    const e = new THREE.Mesh(mergeGeos(el), elm); e.userData.kind = "elastic"; TIS.g.add(e); }
+  // (The dermis was 34 stacked sheets of straight 3D sticks - platforms all the way down, which is not what it is. It is drawn on the cut face
+  // instead, as a woven mass of wavy bundles: see the wall's shader below.)
 // A vessel crossing the bore would run through the open shaft. In the tissue it is whole; where the bore cuts it, it stops at the wall and
 // its cut end is capped, as a real bore through tissue would leave it.
 function cutTissue(m) { m.side = THREE.DoubleSide; m.onBeforeCompile = sh => cutShader(sh, `
@@ -696,12 +672,42 @@ float ybmF(vec3 p) { return -1.15 + 0.42 * sin(p.x * 1.5 + 1.3 * sin(p.z * 0.9))
     if (up > 0.93 && nest < 0.3) { vec4 P = cells(vec2(u, y) / 0.34, 5.0, 0.0); c = vec3(0.80, 0.68, 0.59) * (0.84 + 0.3 * P.z) * mix(0.6, 1.0, P.x); }
     c = mix(c, vec3(0.42, 0.50, 0.46), onBM * 0.75);   // the basement membrane, as fine a line as it really is
   } else {
-    // the dermis: a felt of fibres, pinker and coarser with depth
-    float fib = 0.0, amp = 1.0, f = 150.0; for (int i2 = 0; i2 < 5; i2++) { fib += amp * h2(floor(vec2(a2 * f * 0.35, y * f))); amp *= 0.55; f *= 2.0; }
-    c = mix(vec3(0.88, 0.74, 0.67), vec3(0.64, 0.43, 0.39), smoothstep(-1.05, -16.0, y));
-    c *= 0.74 + 0.46 * fib;
-    float pap = 1.0 - smoothstep(0.0, 1.6, yb - y);                  // the papillary dermis just under the membrane is finer and paler
-    c = mix(c, c * 1.1, pap);
+    // The dermis as a cut face shows it (Sci Rep 2019, PMC6650477; Galway Open Histology): in the reticular dermis, large WAVY collagen
+    // bundles (2-15 um fibres in bundles 10-40 um: 10-40 cm here) densely packed and intertwining, lying roughly parallel to the surface but
+    // crossing one another - a woven mass, not stacked platforms. In the papillary dermis under the membrane, fine fibres (1-3 um) in a loose,
+    // unorganized mesh with more ground substance between them. Upper-back dermis is about 2.9 mm thick (29 m here).
+    float u = a2 * 2.44, dep = yb - y;                                     // along the wall (m) and depth below the membrane (m)
+    float pap = 1.0 - smoothstep(1.2, 3.2, dep);                          // papillary dermis: the top 0.1-0.3 mm
+    vec3 gsub = mix(vec3(0.80, 0.62, 0.58), vec3(0.70, 0.50, 0.47), smoothstep(2.0, 20.0, dep));   // ground substance between the bundles
+    vec3 coll = mix(vec3(0.93, 0.83, 0.77), vec3(0.88, 0.74, 0.68), smoothstep(2.0, 20.0, dep));   // collagen: pale, faintly pink
+    // two families of bundles crossing at shallow angles; which lies uppermost changes from place to place, so they interlace
+    float bestB = 0.0, bestS = 0.0;
+    for (int fam = 0; fam < 2; fam++) {
+      float ang = fam == 0 ? 0.16 : -0.21, ca = cos(ang), sa = sin(ang);
+      vec2 q = vec2(ca * u - sa * y, sa * u + ca * y);
+      float T = 0.24 + 0.1 * float(fam);                                    // bundle spacing: 24-34 cm
+      float wob = 0.6 + 0.8 * h2(floor(vec2(q.x * 0.7, q.y * 1.3)) + 0.5);   // the crimp is stronger in some places than others
+      float w = q.y + wob * (0.055 * sin(q.x * 9.0 + float(fam) * 2.1) + 0.03 * sin(q.x * 23.0 + q.y * 4.0)) + 0.06 * sin(q.x * 1.7 + q.y * 0.9 + float(fam));
+      float id = floor(w / T), f = fract(w / T);
+      float th = 0.55 + 0.35 * h2(vec2(id, float(fam) * 7.0));               // each bundle its own thickness
+      float edge = smoothstep(0.0, 0.08, f) * smoothstep(th, th - 0.08, f);  // inside a bundle
+      float sp = w * 140.0 + h2(vec2(id, 3.0)) * 6.0, fw = fwidth(sp);
+      float str = 0.88 + 0.12 * sin(sp) * (1.0 - smoothstep(0.6, 2.0, fw));   // the fibres within it - fading out with distance rather than shimmering
+      float top = step(0.5, fract(sin(dot(floor(vec2(q.x * 1.6, id)), vec2(12.9, 78.2))) * 43758.5));   // over or under, in patches
+      float score = edge * (fam == 0 ? (0.6 + 0.4 * top) : (1.0 - 0.4 * top));
+      if (score > bestB) { bestB = score; bestS = str; } }
+    // a few bundles run across the cut instead of along it: there the face shows them end-on, a cluster of fibre ends
+    vec2 cell = floor(vec2(u, y) / 0.55), cf = fract(vec2(u, y) / 0.55) - 0.5;
+    float endOn = step(0.82, h2(cell + 3.0)) * smoothstep(0.32, 0.26, length(cf * vec2(1.0, 1.6)));
+    vec2 dc = cf * 26.0, di = floor(dc), dfr = fract(dc) - 0.5 + (h22b(di + cell * 13.0) - 0.5) * 0.5;
+    float dots = 0.84 + 0.16 * smoothstep(0.42, 0.18, length(dfr)) * (1.0 - smoothstep(0.6, 2.0, fwidth(dc.x)));   // fibre ends, irregularly packed
+    vec3 ret = mix(gsub, coll * bestS, bestB);
+    ret = mix(ret, coll * dots, endOn);
+    // the papillary mesh: fine fibres every which way, with plenty of ground substance showing between them
+    float fine = 0.0; for (int k3 = 0; k3 < 3; k3++) { float an = float(k3) * 1.05 + 0.3; vec2 r = vec2(cos(an) * u + sin(an) * y, -sin(an) * u + cos(an) * y);
+      float ww = r.y + 0.02 * sin(r.x * 31.0 + float(k3)); fine = max(fine, smoothstep(0.35, 0.0, abs(fract(ww / 0.07) - 0.5) * 7.0)); }
+    vec3 papC = mix(gsub * 1.04, coll, fine * 0.75);
+    c = mix(ret, papC, pap);
     c = mix(c, vec3(0.42, 0.50, 0.46), onBM * 0.75);
     c = mix(c, mix(vec3(0.26, 0.17, 0.12), vec3(0.11, 0.07, 0.06), h2(floor(vec2(a2 * 60.0, y * 60.0)))), smoothstep(0.1, 0.5, tum) * 0.3);
   }
@@ -1392,7 +1398,7 @@ function goToMelanoma() {
             : "The elevator is set for the melanoma, but you are not in it. Walk out along the walkway and step through the gate into the elevator, then it will take you down.", 11);
 }
 // the elevator on the right stick (up and down; left and right still turns you): it is a real hoist, so the stick sets how fast it runs, and it will take you the whole depth of the bore,
-// from the surface down past the dermis into the fat of the back. Returns true if the stick was driving it rather than walking you.
+// from the surface down to 2.1 mm, still in the reticular dermis (the upper back's dermis is about 2.9 mm thick). Returns true if the stick was driving it rather than walking you.
 function elevatorStick(ay, dt) {
   CAB.driven = false;
   if (!CAB.aboard || Math.abs(ay) < 0.2) return false;
@@ -1403,10 +1409,10 @@ function elevatorStick(ay, dt) {
   return true;
 }
 const sayDepth = () => { const mm = (-CAB.y + 0) / 10; say(`${mm.toFixed(2)} mm down \u2014 ${depthWords(CAB.y)}`, 2.5); };
-function depthWords(y) { const d = -y;
+function depthWords(y) { const d = -y;   // m here = tenths of a mm. Upper-back dermis is about 2.9 mm thick: the fat begins below the bottom of this shaft
   if (d < 1.15) return "the epidermis"; if (d < 1.6) return "the junction: where the melanoma starts";
-  if (d < 6) return "the papillary dermis"; if (d < 11) return "the reticular dermis, among the lymph vessels";
-  if (d < 20) return "the deep dermis"; return "below the dermis: the fat of the back"; }
+  if (d < 4) return "the papillary dermis: fine collagen, loosely woven"; if (d < 11) return "the reticular dermis, among the lymph vessels";
+  return "the reticular dermis: thick wavy collagen bundles, interwoven (the fat starts about 2.9 mm down on the upper back)"; }
 // ---------- the headset ----------
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
   const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1.6)]), new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.6 })); c.add(ray);

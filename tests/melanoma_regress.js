@@ -89,6 +89,9 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       renderer.xr.isPresenting = false; scene.remove(WRIST.m); }
     ok("the immunotherapy button is labelled immunotherapy", /immuno/.test(btnLabel(ACTIONS.findIndex(a => a[0] === "immunotherapy"))));
     { const nm = TUMC.nuc.material.color; ok("living nuclei are grey-brown, not the purple of a stain", !(nm.b > nm.r), "#" + nm.getHexString()); }
+    { let sticks = 0; TIS.g.traverse(o => { if (o.isMesh && o.userData.kind === "collagen") sticks++; });
+      ok("the dermis is not stacked platforms of sticks", sticks === 0, `${sticks} stick meshes`); }
+    ok("2.1 mm down on the upper back is still dermis, not fat (dermis there is ~2.9 mm)", !/fat of the back|below the dermis/.test(depthWords(BORE.bottom + 1.2)), depthWords(BORE.bottom + 1.2));
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
