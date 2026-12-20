@@ -97,6 +97,17 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       ME.y = GROUND_Y + 0.2; p = await walk(T, 0, 1, 0, 8);
       ok("and the way out of the lobby is still open", p.x - T > TOWER.w / 2 + 1, `${(p.x - T).toFixed(1)} m out`);
       ME.x = towX(); ME.z = 0; ME.y = TOWER.H; await run(4); }
+    { // the city's colours must survive being merged into one mesh: they were being dropped, so every building was black in daylight
+      let withC = 0, total = 0;
+      for (const [, G] of blocks) for (const c of G.children) { if (c.userData.kind !== "building" && c.userData.kind !== "block") continue; total++; if (c.geometry.attributes.color) withC++; }
+      ok("the buildings keep their colour through the merge", total > 0 && withC === total, `${withC} of ${total} merged meshes have colour`); }
+    ok("there is traffic in the streets", CARS.mesh.count > 100 && CARS.list.some(c => c.v > 0), `${CARS.n} cars`);
+    ok("there are people on the pavements", PEOPLE.mesh.count > 80, `${PEOPLE.n} people`);
+    { CLOCK.run = 0; CLOCK.hour = 12.5; await run(6);
+      const noon = SUN.intensity; CLOCK.hour = 23.0; await run(6);
+      ok("the sun actually sets: it is bright at midday and dark at night", noon > 2.5 && SUN.intensity < 0.3, `${noon.toFixed(2)} at midday, ${SUN.intensity.toFixed(2)} at 11 pm`);
+      ok("and the windows and street lamps come on at night", FACM.emissiveIntensity > 0.8 && LAMPM.emissiveIntensity > 0.5, `windows ${FACM.emissiveIntensity.toFixed(2)}, lamps ${LAMPM.emissiveIntensity.toFixed(2)}`);
+      CLOCK.hour = 19.1; }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);

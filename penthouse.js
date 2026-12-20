@@ -12,13 +12,17 @@ function mergeGeos(list) {
   // some of three's shapes come with an index and some (the polyhedra, used for the trees) do not: give the bare ones one, then merge
   const L = list.map(g => { if (g.index) return g; const n = g.attributes.position.count, idx = new Uint32Array(n);
     for (let k = 0; k < n; k++) idx[k] = k; g.setIndex(new THREE.BufferAttribute(idx, 1)); return g; });
-  let nv = 0, ni = 0; for (const g of L) { nv += g.attributes.position.count; ni += g.index.count; }
-  const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let ov = 0, oi = 0;
+  let nv = 0, ni = 0, anyC = false; for (const g of L) { nv += g.attributes.position.count; ni += g.index.count; if (g.attributes.color) anyC = true; }
+  const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni);
+  // the colour each piece carries must come through the merge: dropping it left every building black in daylight, lit only by its own windows
+  const C = anyC ? new Float32Array(nv * 3).fill(1) : null; let ov = 0, oi = 0;
   for (const g of L) { P.set(g.attributes.position.array, ov * 3); Nn.set(g.attributes.normal.array, ov * 3);
     if (g.attributes.uv) U.set(g.attributes.uv.array, ov * 2);
+    if (C && g.attributes.color) C.set(g.attributes.color.array, ov * 3);
     const gi = g.index.array; for (let k = 0; k < gi.length; k++) I[oi + k] = gi[k] + ov; ov += g.attributes.position.count; oi += gi.length; g.dispose(); }
   const m = new THREE.BufferGeometry(); m.setAttribute("position", new THREE.BufferAttribute(P, 3));
   m.setAttribute("normal", new THREE.BufferAttribute(Nn, 3)); m.setAttribute("uv", new THREE.BufferAttribute(U, 2));
+  if (C) m.setAttribute("color", new THREE.BufferAttribute(C, 3));
   m.setIndex(new THREE.BufferAttribute(I, 1)); m.computeBoundingSphere(); return m; }
 // ---------- the frame: coordinates, the clock, messages ----------
 // World coordinates are the city's, in metres, y up, the street at y 0. Your penthouse is on the top floor of the tower at the origin.
@@ -119,6 +123,8 @@ function facadeBox(w, h, d) {
   uv.needsUpdate = true; return g;
 }
 const SOLID = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
+// anything that gives off its own light - street lamps, traffic lights, shop windows - so it shows at night without being a real light
+const LAMPM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.9 });
 const FACM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, map: facadeTex(false), emissiveMap: facadeTex(true), emissive: 0xffffff, emissiveIntensity: 0 });
 function facadeLight(v) { FACM.emissiveIntensity = v; }
 // ---- one block: its buildings, pavement and trees, built from its own coordinates ----
@@ -126,7 +132,7 @@ const blocks = new Map();     // "i,j" -> THREE.Group
 function buildBlock(i, j) {
   const G = new THREE.Group(); G.userData.key = i + "," + j;
   const x0 = i * SPAN - BLOCK / 2, z0 = j * SPAN - BLOCK / 2;
-  const solids = [], faces = [];
+  const solids = [], faces = [], lamps = [];
   const col = new THREE.Color();
   const push = (list, g, x, y, z, tint) => { const m = new THREE.Matrix4().makeTranslation(x, y, z); const q = g.clone().applyMatrix4(m);
     col.set(tint); const n = q.attributes.position.count, c = new Float32Array(n * 3);
@@ -154,15 +160,35 @@ function buildBlock(i, j) {
       const kind = Math.floor(rnd2(a * 5 + i, b * 3 + j) * FACTINT.length);
       push(faces, facadeBox(w, H, d), cx, H / 2, cz, FACTINT[kind]);
       push(solids, new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), cx, H + 0.25, cz, 0x3b3d40);
+      // the ground floor is a shop: a glazed front on the two street-facing sides only, with an awning over the pavement. (A lit box round the
+      // whole ground floor turned every building into a glowing white plinth at night.)
+      { const sh = 3.3, lit = rnd2(a * 11 + i, b * 7 + j) < 0.75;
+        for (const sz2 of [-1, 1]) {
+          push(lit ? lamps : solids, new THREE.BoxGeometry(w * 0.82, sh - 0.9, 0.12), cx, (sh - 0.9) / 2 + 0.2, cz + sz2 * (d / 2 + 0.07), lit ? 0xffdca8 : 0x2a2e33);
+          const aw = 0xb8402e + Math.floor(rnd2(a, b + 5) * 5) * 0x001a22;
+          push(solids, new THREE.BoxGeometry(w * 0.86, 0.12, 1.4), cx, sh - 0.25, cz + sz2 * (d / 2 + 0.72), aw); }
+        push(solids, new THREE.BoxGeometry(w + 0.25, 0.28, d + 0.25), cx, sh + 0.05, cz, 0x33373c); }
       // roof things: a tank, a stair head, an aerial
       if (H > 30) { push(solids, new THREE.CylinderGeometry(1.6, 1.6, 3.4, 10), cx + w * 0.22, H + 2, cz - d * 0.2, 0x8e949c);
         push(solids, new THREE.BoxGeometry(3.4, 2.6, 3), cx - w * 0.25, H + 1.3, cz + d * 0.22, 0x3b3d40); }
       if (H > 90) push(solids, new THREE.CylinderGeometry(0.2, 0.3, 14, 6), cx, H + 7, cz, 0x8e949c);
     }
   }
+  // street lamps along the kerb, and a traffic light at the corner: part of the block's own mesh, so they cost nothing
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.2832, lx = i * SPAN + Math.cos(a) * (BLOCK / 2 + 3.2), lz = j * SPAN + Math.sin(a) * (BLOCK / 2 + 3.2);
+    push(solids, new THREE.CylinderGeometry(0.1, 0.14, 7, 6), lx, 3.5, lz, 0x44484d);
+    push(solids, new THREE.BoxGeometry(1.5, 0.16, 0.3), lx + 0.6, 7.0, lz, 0x44484d);
+    push(lamps, new THREE.BoxGeometry(0.7, 0.1, 0.26), lx + 1.0, 6.93, lz, 0xfff0d0); }
+  { const cx2 = i * SPAN + BLOCK / 2 + 6, cz2 = j * SPAN + BLOCK / 2 + 6;
+    push(solids, new THREE.CylinderGeometry(0.09, 0.11, 4.2, 6), cx2, 2.1, cz2, 0x3a3f44);
+    push(solids, new THREE.BoxGeometry(0.34, 0.9, 0.3), cx2, 4.3, cz2, 0x24282c);
+    const phase = Math.floor(rnd2(i, j) * 3);
+    push(lamps, new THREE.CircleGeometry(0.1, 8).rotateY(Math.PI / 2).translate(0.17, 0, 0), cx2, 4.6, cz2, phase === 0 ? 0xff3020 : 0x3a1a16);
+    push(lamps, new THREE.CircleGeometry(0.1, 8).rotateY(Math.PI / 2).translate(0.17, 0, 0), cx2, 4.3, cz2, phase === 1 ? 0xffc020 : 0x3a2f16);
+    push(lamps, new THREE.CircleGeometry(0.1, 8).rotateY(Math.PI / 2).translate(0.17, 0, 0), cx2, 4.0, cz2, phase === 2 ? 0x30e050 : 0x163a1e); }
   const add = (list, mat, kind) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeos(list), mat); m.userData.kind = kind;
     m.castShadow = kind === "building"; m.receiveShadow = true; G.add(m); };
-  add(solids, SOLID, "block"); add(faces, FACM, "building");
+  add(solids, SOLID, "block"); add(faces, FACM, "building"); add(lamps, LAMPM, "lamp");
   return G;
 }
 // the roads: one big plane under everything, with the grid painted on it, so streets cost nothing
@@ -586,6 +612,74 @@ function placeWorldFromLock(C, inward) {
   CITY.position.set(face.x - local.x, -TOWER.H, face.z - local.z); CITY.updateMatrixWorld(true);
   MRS.placed = true;
 }
+// ---------- the street: traffic, people, lights and shopfronts ----------
+// Cars run in lanes down the middle of each street, people walk the pavements round each block, and the lights at the crossings change. All of
+// it is drawn as a handful of instanced meshes, so a city full of traffic costs a few draw calls.
+const LIFE = new THREE.Group(); CITY.add(LIFE);
+const LANE = STREET / 4;                       // how far a lane sits from the middle of the street
+const CARS = { n: 180, list: [] };
+const PEOPLE = { n: 150, list: [] };
+// ---- the cars: a body, a cabin, and two pairs of lights ----
+{ const body = new THREE.BoxGeometry(1.8, 0.75, 4.3), cab = new THREE.BoxGeometry(1.64, 0.62, 2.1).translate(0, 0.66, -0.2);
+  const car = mergeGeos([body, cab]);
+  CARS.mesh = new THREE.InstancedMesh(car, new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.35 }), CARS.n);
+  CARS.mesh.castShadow = true; CARS.mesh.frustumCulled = false; CARS.mesh.userData.kind = "car"; LIFE.add(CARS.mesh);
+  // headlights and tail lights, as flat discs that do not light the world (a hundred real lights would not run)
+  const lampG = mergeGeos([new THREE.CircleGeometry(0.16, 8).translate(-0.62, 0.18, -2.17), new THREE.CircleGeometry(0.16, 8).translate(0.62, 0.18, -2.17)]);
+  CARS.head = new THREE.InstancedMesh(lampG, new THREE.MeshBasicMaterial({ color: 0xfff4d8 }), CARS.n); CARS.head.frustumCulled = false; LIFE.add(CARS.head);
+  const tailG = mergeGeos([new THREE.CircleGeometry(0.14, 8).rotateY(Math.PI).translate(-0.62, 0.22, 2.17), new THREE.CircleGeometry(0.14, 8).rotateY(Math.PI).translate(0.62, 0.22, 2.17)]);
+  CARS.tail = new THREE.InstancedMesh(tailG, new THREE.MeshBasicMaterial({ color: 0xd02a18 }), CARS.n); CARS.tail.frustumCulled = false; LIFE.add(CARS.tail);
+  const col = new THREE.Color();
+  for (let i = 0; i < CARS.n; i++) { CARS.list.push({ axis: 0, line: 0, dir: 1, s: 0, v: 0, seed: i });
+    col.setHSL(hash(i, 3, 7), 0.1 + hash(i, 5, 7) * 0.5, 0.22 + hash(i, 9, 7) * 0.5); CARS.mesh.setColorAt(i, col); } }
+// ---- the people: a body and a head, walking the pavements ----
+{ const p = mergeGeos([new THREE.CylinderGeometry(0.17, 0.2, 1.1, 6).translate(0, 0.55, 0), new THREE.SphereGeometry(0.13, 7, 5).translate(0, 1.26, 0)]);
+  PEOPLE.mesh = new THREE.InstancedMesh(p, new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false }), PEOPLE.n);
+  PEOPLE.mesh.castShadow = true; PEOPLE.mesh.frustumCulled = false; PEOPLE.mesh.userData.kind = "person"; LIFE.add(PEOPLE.mesh);
+  const col = new THREE.Color();
+  for (let i = 0; i < PEOPLE.n; i++) { PEOPLE.list.push({ bi: 0, bj: 0, u: hash(i, 2, 4), dir: hash(i, 7, 4) < 0.5 ? 1 : -1, v: 0.9 + hash(i, 11, 4) * 0.6 });
+    col.setHSL(hash(i, 13, 4), 0.25 + hash(i, 17, 4) * 0.4, 0.2 + hash(i, 19, 4) * 0.4); PEOPLE.mesh.setColorAt(i, col); } }
+// ---- put a car in a lane near you, going somewhere ----
+function placeCar(c, cx, cz, far) {
+  const R = 170, i = Math.round(cx / SPAN), j = Math.round(cz / SPAN);
+  c.axis = hash(c.seed, far | 0, 21) < 0.5 ? 0 : 1;
+  c.line = (c.axis ? j : i) + Math.floor((hash(c.seed, far | 0, 23) - 0.5) * 7);
+  c.dir = hash(c.seed, far | 0, 27) < 0.5 ? 1 : -1;
+  c.v = 7 + hash(c.seed, far | 0, 29) * 7;                      // 25-50 km/h
+  const along = (c.axis ? cx : cz) + (hash(c.seed, far | 0, 31) - 0.5) * 2 * R;
+  c.s = along;
+}
+function carMatrix(c, m4, q, v3) {
+  const across = c.line * SPAN + (BLOCK / 2 + LANE) * (c.dir > 0 ? 1 : -1) * (c.axis ? -1 : 1);
+  const x = c.axis ? c.s : across, z = c.axis ? across : c.s;
+  const ang = c.axis ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
+  q.setFromAxisAngle(V3(0, 1, 0), ang); m4.compose(v3.set(x, GROUND_Y + 0.45, z), q, V3(1, 1, 1)); return m4;
+}
+const _m4C = new THREE.Matrix4(), _qC = new THREE.Quaternion(), _v3C = V3();
+function lifeStep(dt, px, pz) {
+  // cars
+  for (let i = 0; i < CARS.n; i++) { const c = CARS.list[i];
+    if (!c.v) placeCar(c, px, pz, i);
+    c.s += c.dir * c.v * dt * (c.axis ? 1 : 1);
+    const dx = (c.axis ? c.s : c.line * SPAN) - px, dz = (c.axis ? c.line * SPAN : c.s) - pz;
+    if (Math.abs(dx) > 190 || Math.abs(dz) > 190) placeCar(c, px, pz, i + 1000 * Math.floor(performance.now() / 1000));
+    CARS.mesh.setMatrixAt(i, carMatrix(c, _m4C, _qC, _v3C)); CARS.head.setMatrixAt(i, _m4C); CARS.tail.setMatrixAt(i, _m4C); }
+  CARS.mesh.instanceMatrix.needsUpdate = CARS.head.instanceMatrix.needsUpdate = CARS.tail.instanceMatrix.needsUpdate = true;
+  const night = clampN(1.3 - (SUN.intensity / 2.3) * 1.6, 0, 1);
+  CARS.head.material.opacity = CARS.tail.material.opacity = night; CARS.head.material.transparent = CARS.tail.material.transparent = true;
+  // people, walking round the edge of whichever block they belong to
+  const bi = Math.round(px / SPAN), bj = Math.round(pz / SPAN), per = 4 * (BLOCK + 8);
+  for (let i = 0; i < PEOPLE.n; i++) { const p = PEOPLE.list[i];
+    if (!p.set || Math.abs(p.bi - bi) > 2 || Math.abs(p.bj - bj) > 2) { p.set = true; p.bi = bi + Math.floor((hash(i, 31, 6) - 0.5) * 5); p.bj = bj + Math.floor((hash(i, 37, 6) - 0.5) * 5); }
+    p.u = (p.u + p.dir * p.v * dt / per + 1) % 1;
+    const t = p.u * 4, side = Math.floor(t), f = t - side, L = BLOCK + 8, h = L / 2;
+    let x, z; if (side === 0) { x = -h + f * L; z = -h; } else if (side === 1) { x = h; z = -h + f * L; } else if (side === 2) { x = h - f * L; z = h; } else { x = -h; z = h - f * L; }
+    _qC.setFromAxisAngle(V3(0, 1, 0), [0, -Math.PI / 2, Math.PI, Math.PI / 2][side] * (p.dir > 0 ? 1 : 1));
+    const bob = Math.sin(performance.now() / 260 + i) * 0.03;
+    _m4C.compose(_v3C.set(p.bi * SPAN + x, GROUND_Y + 0.17 + bob, p.bj * SPAN + z), _qC, V3(1, 1, 1));
+    PEOPLE.mesh.setMatrixAt(i, _m4C); }
+  PEOPLE.mesh.instanceMatrix.needsUpdate = true;
+}
 // ---------- the readout, and the wrist menu ----------
 const hourWords = () => { const h = Math.floor(CLOCK.hour), m = Math.floor((CLOCK.hour - h) * 60); return `${((h + 11) % 12 + 1)}:${m < 10 ? "0" : ""}${m} ${h < 12 ? "am" : "pm"}`; };
 const whereWords = () => {
@@ -803,15 +897,26 @@ SKY.material.color.set(0x1b2740); SKY.renderOrder = -900; SKY.userData.kind = "s
 // (it filled the headset with a dusk-red dome and you never saw the room at all)
 function skyStep(dt) {
   CLOCK.hour = (CLOCK.hour + dt * 24 * CLOCK.run) % 24;
-  const h = CLOCK.hour, day = clampN((h - 5.5) / 1.6, 0, 1) * clampN((19.5 - h) / 1.6, 0, 1);
-  const dusk = clampN(1 - Math.abs(h - 19.0) / 1.8, 0, 1) + clampN(1 - Math.abs(h - 6.4) / 1.8, 0, 1);
-  SUN.intensity = 2.3 * day; HEMI.intensity = 0.35 + 1.0 * day;
-  const a = (h / 24) * 6.2832 - 1.57; SUN.position.set(Math.cos(a) * 300, Math.max(0.05, Math.sin(a)) * 420, 160);
-  const nightC = new THREE.Color(0x0a1020), dayC = new THREE.Color(0x9fc4e8), duskC = new THREE.Color(0xd98b55);
-  const c = nightC.clone().lerp(dayC, day).lerp(duskC, dusk * 0.55 * (1 - day * 0.6));
-  SKY.material.color.copy(c); scene.background = MRS.on ? null : c; if (scene.fog) scene.fog.color.copy(c);
-  SKY.position.set(ME.x, 0, ME.z);   // it follows you, so the horizon is always far off
-  facadeLight(clampN(1.15 - day * 1.1, 0.06, 1.15));     // the windows come on as the daylight goes
+  const h = CLOCK.hour;
+  // the sun's height through the day, and how red it is near the horizon
+  const alt = Math.sin((h - 6) / 12 * Math.PI);                     // +1 at midday, 0 at 6 and 18, below 0 at night
+  const day = clampN(alt * 3.2, 0, 1), low = clampN(1 - Math.abs(alt) * 4.5, 0, 1) * clampN(alt * 12 + 1.2, 0, 1);
+  // daylight: a strong sun and a bright sky, so the city is not grey mush at noon
+  SUN.intensity = 3.1 * day + 0.05;
+  SUN.color.setHSL(0.09, 0.55 * low, 0.5 + 0.5 * (1 - low));
+  HEMI.intensity = 0.3 + 1.9 * day;   // daylight bounces off the streets and the buildings opposite: without it the shaded faces are black
+  HEMI.color.set(day > 0.2 ? 0xdceeff : 0x2a3850); HEMI.groundColor.set(0x5a5348);
+  renderer.toneMappingExposure = 1.0 + 0.25 * day;
+  const az = (h / 24) * 6.2832 + 1.0;
+  SUN.position.set(Math.cos(az) * 420, Math.max(0.03, alt) * 520, Math.sin(az) * 420);
+  // the sky: deep blue overhead at noon, orange along the horizon at dawn and dusk, near black at night
+  const night = new THREE.Color(0x0a1020), noon = new THREE.Color(0x7fb2e8), fire = new THREE.Color(0xe08a4a);
+  const c = night.clone().lerp(noon, day).lerp(fire, low * 0.75);
+  SKY.material.color.copy(c); scene.background = MRS.on ? null : c;
+  if (scene.fog) { scene.fog.color.copy(c).lerp(new THREE.Color(0xffffff), day * 0.12); scene.fog.near = 260; scene.fog.far = 1500 + 900 * day; }
+  SKY.position.set(ME.x, 0, ME.z);
+  facadeLight(clampN(1.15 - day * 1.15, 0.04, 1.15));
+  LAMPM.emissiveIntensity = clampN(0.95 - day * 0.92, 0.02, 0.95);
 }
 scene.fog = new THREE.Fog(0x1b2740, 220, 1700);
 // ---------- the headset ----------
@@ -869,6 +974,7 @@ renderer.setAnimationLoop(() => {
   if (vr && MRS.on && MRS.placed) step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
     if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });
   else if (PORTAL.on) step("the mask", () => setPortal(false));
+  step("the street", () => lifeStep(dt, ME.x, ME.z));
   step("the city", () => { const n0 = blocks.size; cityStep(V3(ME.x, 0, ME.z), ME.y > TOWER.H - 20 ? 7 : 4);
     if (blocks.size !== n0 || !SOLIDS.length) { buildSolids(); for (const b of blockSolids()) SOLIDS.push(b); } });
   step("the wrist menu", () => wristStep(dt));
