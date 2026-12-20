@@ -70,6 +70,15 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       camera.position.copy(LOCK.C.clone().setY(1.6)); camera.updateMatrixWorld(true);
       for (let k = 0; k < 500 && MRS.mode !== "inside"; k++) await run(2);
       ok("and you can get back into your own room", MRS.mode === "inside" && LOCK.outOpen < 0.05, `${LOCK.bst}, drum at ${(LOCK.outOpen * 180).toFixed(0)} degrees`); }
+    // the four he found in the headset
+    ok("the sticks carry you once you are out of your room", /inputSources/.test(renderer.setAnimationLoop.toString()) || window.__hasSticks === true);
+    ok("the night sky is solid, not something you can see your real room through", SKY.material.depthWrite === true && SKY.material.transparent === false);
+    { const far = LOCK.C.clone().addScaledVector(LOCK.n, -(LOCK.roomDepth || 4));          // your room's far wall, the one with your windows
+      const outer = toWorld(V3(TOWERG.position.x - TOWER.w / 2, TOWER.H, 0));              // the building's outer wall
+      const gap = Math.abs(far.clone().sub(outer).dot(LOCK.n));
+      ok("your windows are on the OUTSIDE of the building, not an inside wall", gap < 0.6, `your far wall and the building's outer wall are ${gap.toFixed(2)} m apart`); }
+    { let things = 0; FLOOR.traverse(o => { if (o.isMesh) things++; });
+      ok("the floor is furnished, not an empty box", things > 60, `${things} pieces`); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
