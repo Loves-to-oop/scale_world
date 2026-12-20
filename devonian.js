@@ -388,11 +388,12 @@ function paintFish(geo, sp) { const p = geo.attributes.position, n = geo.attribu
 // its scales: round, overlapping scales on most of the lobe-finned fishes, small rhombic (diamond) scales on the early ray-fins and the
 // cosmine-covered osteolepiforms, none drawn on naked skin and armour (where bony tubercles are drawn instead)
 const FISHT = { value: 0 };
-function fishMaterial(sp) { const o = sp.o, swim = sp.habit === "swim" || sp.habit === "hunt";
+function fishMaterial(sp, map) { const o = sp.o, swim = sp.habit === "swim" || sp.habit === "hunt";
   const U = { uT: FISHT, uL: { value: o.L }, uAmp: { value: o.eel ? 0.09 : swim ? 0.07 : 0.03 }, uRigid: { value: o.rigid ?? (o.eel ? 0.05 : o.armour === "antiarch" ? 0.5 : o.armour ? 0.42 : 0.3) },
     uWave: { value: o.eel ? 0.6 : 1.0 }, uFreq: { value: 6.2832 * clampN(0.9 / Math.sqrt(o.L), 0.6, 4) * (swim ? 1 : 0.5) },
-    uScale: { value: o.scales ? o.L * (o.scaleSize ?? 0.03) : 0 }, uRound: { value: o.scales === "round" ? 1 : 0 }, uArm: { value: o.L * 0.012 } };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.scales || !o.armour ? 0.42 : 0.55, metalness: 0.05, side: THREE.DoubleSide });
+    uScale: { value: o.scales && !map ? o.L * (o.scaleSize ?? 0.03) : 0 }, uRound: { value: o.scales === "round" ? 1 : 0 }, uArm: { value: o.L * 0.012 } };
+  const m = map ? new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.55, metalness: 0.03, side: THREE.DoubleSide })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.scales || !o.armour ? 0.42 : 0.55, metalness: 0.05, side: THREE.DoubleSide }); m.customProgramCacheKey = () => map ? "fishmap" : "fish";
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
     s.vertexShader = "attribute float part;\nvarying float vPart; varying vec3 vLoc; varying vec3 vLocN;\nuniform float uT, uL, uAmp, uRigid, uWave, uFreq;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       vPart = part; vLoc = position; vLocN = objectNormal;
@@ -461,6 +462,31 @@ BODY.xiphosuran = o => { const L = o.L, P = [[new THREE.SphereGeometry(1, 16, 6,
   P.push([new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), TM(0, 0, -L * 0.12, L * 0.2, L * 0.07, L * 0.14)]);
   for (let k = 0; k < 5; k++) for (const sd of [-1, 1]) P.push([CONE(3), TM(sd * L * 0.2, L * 0.01, -L * (0.04 + k * 0.045), L * 0.012, L * 0.06, L * 0.01, 0, 0, -sd * 1.4)]);
   P.push(between(V3(0, L * 0.02, -L * 0.24), V3(0, L * 0.015, -L * 0.62), L * 0.018, 3)); return mergeG(P); };
+// Attercopus, a spider relative (an uraraneid: Selden, Shear & Sutton 2008), drawn after its reconstruction: a smooth rounded carapace
+// bearing the eyes, chelicerae and a pair of leg-like pedipalps in front; four pairs of long legs, each jointed (femur arching up to a
+// knee above the body, then down to the foot), pale at the joints; a long abdomen of separate plates, pale-banded (a true spider's is a
+// soft, unsegmented bag); and, behind, a long thin jointed tail, the flagellum - a spider has none. Coloured here part by part.
+BODY.attercopus = o => { const L = o.L, B = [], J = [], E = [], seg = (a, b, r0, r1) => { const p = between(a, b, 1, 4); p[1].compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize()), V3(1, 1, 1));
+    const g = new THREE.CylinderGeometry(r1, r0, a.distanceTo(b), 5, 1, true); return [g, p[1]]; }, joint = (p, r) => J.push([SPH(4, 3), TM(p.x, p.y, p.z, r, r, r)]);
+  B.push([SPH(10, 7), TM(0, L * 0.16, L * 0.27, L * 0.23, L * 0.1, L * 0.25)]);                                           // the carapace
+  B.push([SPH(5, 4), TM(0, L * 0.245, L * 0.41, L * 0.03, L * 0.022, L * 0.03)]); for (const sd of [-1, 1]) for (const dz of [0, 0.03]) E.push([SPH(3, 2), TM(sd * L * 0.022, L * 0.25, L * (0.43 - dz), L * 0.011, L * 0.011, L * 0.011)]);
+  for (const sd of [-1, 1]) { B.push([SPH(6, 4), TM(sd * L * 0.035, L * 0.1, L * 0.48, L * 0.03, L * 0.035, L * 0.045, 0.4)]);   // chelicerae
+    const a = V3(sd * L * 0.07, L * 0.12, L * 0.43), k1 = V3(sd * L * 0.12, L * 0.2, L * 0.56), k2 = V3(sd * L * 0.15, L * 0.08, L * 0.68);   // a pedipalp
+    B.push(seg(a, k1, L * 0.028, L * 0.024)); B.push(seg(k1, k2, L * 0.024, L * 0.02)); joint(k1, L * 0.027); joint(k2, L * 0.022); }
+  // the legs, front pair reaching forward, back pair back: from the side of the carapace up to the knee, down, and out to the foot
+  [[0.4, 1.0, 0.85], [0.31, 0.4, 0.72], [0.21, -0.2, 0.72], [0.12, -0.8, 0.9]].forEach(([z, az, ln]) => { for (const sd of [-1, 1]) { const len = L * ln;
+    const dir = (h, y) => V3(sd * Math.cos(az) * h, y, Math.sin(az) * h), base = V3(sd * L * 0.18, L * 0.13, L * z);
+    const pts = [base, base.clone().add(dir(len * 0.3, L * 0.16)), base.clone().add(dir(len * 0.44, L * 0.15)), base.clone().add(dir(len * 0.7, L * 0.02)), base.clone().add(dir(len * 0.95, -L * 0.13))];
+    for (let i = 0; i < 4; i++) { B.push(seg(pts[i], pts[i + 1], L * (0.045 - i * 0.007), L * (0.04 - i * 0.007))); if (i) joint(pts[i], L * (0.044 - i * 0.007)); } } });
+  // the abdomen: overlapping plates, pale between, narrowing behind to the base of the flagellum
+  for (let k = 0; k < 9; k++) { const f = k / 8, z = L * (0.03 - k * 0.062), w = L * 0.215 * (0.86 + 0.14 * Math.sin(Math.PI * f)) * (1 - 0.45 * f ** 3), h = L * 0.11 * (1 - 0.35 * f * f), y = L * (0.15 - 0.02 * f);
+    B.push([SPH(9, 5), TM(0, y, z, w, h, L * 0.045)]); J.push([SPH(9, 3), TM(0, y, z - L * 0.031, w * 0.99, h * 0.975, L * 0.012)]); }
+  // the flagellum: a long whip of small joints, rising and curving away behind
+  let p = V3(0, L * 0.12, -L * 0.52); for (let k = 0; k < 12; k++) { const t = (k + 1) / 12, q = V3(Math.sin(t * 2.2) * L * 0.12, L * (0.12 + 0.3 * t * t), -L * (0.52 + 0.85 * t));
+    B.push(seg(p, q, L * (0.016 - 0.008 * t), L * (0.015 - 0.008 * t))); joint(q, L * (0.017 - 0.008 * t)); p = q; }
+  const g = colourParts([[B, 0x8c4a2a], [J, 0xd8a47c], [E, 0x1c1210]]), n = g.attributes.normal, c = g.attributes.color;
+  for (let i = 0; i < n.count; i++) { const s = 0.72 + 0.28 * clampN(n.getY(i) * 0.5 + 0.5, 0, 1); c.setXYZ(i, c.getX(i) * s, c.getY(i) * s, c.getZ(i) * s); }   // darker beneath
+  return g; };
 // a centipede: a flattened body of segments, one pair of long legs to each, long feelers, and poison fangs at the front
 BODY.centipede = o => { const L = o.L, P = [];
   for (let k = 0; k < 16; k++) { const z = L / 2 - k * L / 16, x = Math.sin(k * 0.4) * L * 0.03; P.push([SPH(6, 3), TM(x, L * 0.025, z, L * 0.045, L * 0.018, L * 0.03)]);
@@ -555,22 +581,34 @@ function panelsGeo(Q) { const n = Q.length * 6, pos = new Float32Array(n * 3), n
 // set in a spiral, near-horizontal, longest at the bottom, each bearing its leaves in one flat, frond-like branch system (the 'fern'
 // in its name: it was first described as a fern). They were deciduous: whole branch systems were shed, and lie on the ground below.
 // (These replaced flat green boxes two to three metres square, one per branch.)
+const BRANCH_G = new THREE.CylinderGeometry(1, 1, 1, 3, 1, true);
 BODY.archaeopteris = o => { const H = o.H, r = seeded(911 + (o.v ?? 0) * 37), P = [], Q = [], up = V3(0, 1, 0);
   // a sapling has a slim trunk and branches nearly to the ground; an old giant, a massive trunk and a broad crown
-  const tr = new THREE.CylinderGeometry(H * 0.0035, H * (o.giant ? 0.025 : o.young ? 0.016 : 0.02), H * 0.99, 9, 10).translate(0, H * 0.495, 0), tp = tr.attributes.position;
+  const tr = new THREE.CylinderGeometry(H * 0.0035, H * (o.giant ? 0.025 : o.young ? 0.016 : 0.02), H * 0.99, 8, 6, true).translate(0, H * 0.495, 0), tp = tr.attributes.position;
   for (let i = 0; i < tp.count; i++) { const f = 1 + 0.9 * Math.exp(-tp.getY(i) / (H * 0.025)); tp.setX(i, tp.getX(i) * f); tp.setZ(i, tp.getZ(i) * f); }
   tr.computeVertexNormals(); P.push([tr, I4]);
-  for (let k = 0; k < 4; k++) { const y = H * (0.18 + 0.2 * r()), az = r() * 6.28; P.push(between(V3(0, y, 0), V3(Math.cos(az) * H * 0.03, y + H * 0.004, Math.sin(az) * H * 0.03), H * 0.003, 1)); }   // stubs of shed branches
-  const n = o.giant ? 28 : o.young ? 13 : 20 + (o.v ?? 0) * 2, cb = o.young ? 0.12 + 0.05 * r() : 0.4 + 0.06 * r(), bl = o.giant ? 0.27 : o.young ? 0.3 : 0.24;
-  for (let k = 0; k < n; k++) { const f = k / (n - 1), y = H * (cb + (0.97 - cb) * f + (r() - 0.5) * 0.015), az = k * 2.39996 + r() * 0.5;
-    const len = H * (bl * Math.pow(1 - f, 0.85) + 0.035) * (0.8 + r() * 0.4), el = lerpN(-0.1, 0.3, f) + (r() - 0.5) * 0.12;
-    const d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), a = V3(0, y, 0);
-    P.push(between(a, a.clone().addScaledVector(d, len * 0.92), H * 0.0032 * (1 - 0.5 * f) + 0.008, 1));
-    const side = d.clone().cross(up).normalize(), u = d.clone().applyAxisAngle(side, -0.06 - 0.1 * (1 - f)), v = side.clone().applyAxisAngle(u, (r() - 0.5) * 0.5);
-    panel(Q, a.clone().addScaledVector(d, H * 0.01), u, v, len, len * 0.5, 0.82 + r() * 0.3);
-    // an older, longer branch carries further frond-like systems along it, spreading to either side (Trivett 1993)
-    if (len > H * 0.12) for (const sd of [-1, 1]) { const b = a.clone().addScaledVector(d, len * (0.3 + 0.15 * r())), u2 = u.clone().applyAxisAngle(up, sd * (0.45 + 0.2 * r())), v2 = u2.clone().cross(up).normalize().applyAxisAngle(u2, (r() - 0.5) * 0.4);
-      panel(Q, b, u2, v2, len * 0.6, len * 0.3, 0.82 + r() * 0.3); } }
+  for (let k = 0; k < 2; k++) { const y = H * (0.18 + 0.2 * r()), az = r() * 6.28; P.push(between(V3(0, y, 0), V3(Math.cos(az) * H * 0.03, y + H * 0.004, Math.sin(az) * H * 0.03), H * 0.003, 1)); }   // stubs of shed branches
+  // The crown in tiers, as Retallack draws it: whorl-like layers of branches, widest at the bottom, each a dense flat pad of foliage arching
+  // over at its edge, and from beneath them leafy shoots hanging down (the ultimate branches were pendulous). Each branch: the frond-like
+  // system in two parts, the outer one bent down; and along it, sprays hanging from it.
+  const nt = o.giant ? 10 : o.young ? 4 : 8 + (o.v ?? 0) % 2, per = o.young ? 3 : 5, cb = o.young ? 0.12 + 0.05 * r() : 0.36 + 0.06 * r(), bl = o.giant ? 0.27 : o.young ? 0.3 : 0.24;
+  for (let t = 0; t < nt; t++) { const f = t / (nt - 1), ty = H * (cb + (0.93 - cb) * Math.pow(f, 0.9)), az0 = t * 2.39996 + r();
+    for (let k = 0; k < per; k++) { const y = ty + H * (r() - 0.5) * 0.012, az = az0 + k * 6.2832 / per + (r() - 0.5) * 0.6;
+    const len = H * (bl * Math.pow(1 - f, 0.85) + 0.035) * (0.8 + r() * 0.4), el = lerpN(0.05, 0.35, f) + (r() - 0.5) * 0.1, droop = 0.55 + 0.25 * r();
+    const d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), a = V3(0, y, 0), side = d.clone().cross(up).normalize();
+    const mid = a.clone().addScaledVector(d, len * 0.5), d2 = d.clone().applyAxisAngle(side, -droop), tip = mid.clone().addScaledVector(d2, len * 0.5);
+    // the branch wood: one open, three-sided stick to where it bends (beyond, it is thin and hidden in its leaves)
+    { const bw = between(a, mid, H * 0.0032 * (1 - 0.5 * f) + 0.008, 1); bw[0] = BRANCH_G; P.push(bw); }
+    const tilt = (r() - 0.5) * 0.3, u1 = d.clone().applyAxisAngle(side, -0.12), v1 = side.clone().applyAxisAngle(u1, tilt), v2 = side.clone().applyAxisAngle(d2, tilt);
+    panel(Q, a.clone().addScaledVector(d, H * 0.01), u1, v1, len * 0.56, len * 0.62, 0.82 + r() * 0.3);
+    panel(Q, mid, d2, v2, len * 0.52, len * 0.58, 0.82 + r() * 0.3);
+    // the hanging sprays: tips down, a little outward, alternately across and along the branch so they show from every side
+    const nh = len > H * 0.1 ? 2 : 1; for (let h = 0; h < nh; h++) { const at = (nh > 1 ? 0.35 + 0.45 * h : 0.55) * (0.9 + 0.2 * r()), p = at < 0.5 ? a.clone().addScaledVector(d, len * at) : mid.clone().addScaledVector(d2, len * (at - 0.5));
+      const hl = len * (0.3 + 0.12 * r()), hu = V3(0, -1, 0).addScaledVector(d, 0.35).addScaledVector(side, (r() - 0.5) * 0.4).normalize();
+      panel(Q, p, hu, h % 2 ? d.clone().cross(hu) : d, hl, hl * 0.55, 0.8 + r() * 0.3); }
+    // an older, longer branch carries further frond-like systems along it, spreading to either side (Trivett 1993), and bending down too
+    if (len > H * 0.12) for (const sd of [-1, 1]) { const b = a.clone().addScaledVector(d, len * (0.3 + 0.15 * r())), u2 = u1.clone().applyAxisAngle(up, sd * (0.5 + 0.2 * r())).applyAxisAngle(side, -droop * 0.5), v3 = u2.clone().cross(up).normalize().applyAxisAngle(u2, (r() - 0.5) * 0.4);
+      panel(Q, b, u2, v3, len * 0.55, len * 0.3, 0.82 + r() * 0.3); } } }
   for (let k = 0; k < 3; k++) { const az = k * 2.1 + r(), d = V3(Math.cos(az) * 0.45, 0.9, Math.sin(az) * 0.45).normalize(); panel(Q, V3(0, H * 0.94, 0), d, d.clone().cross(up), H * 0.07, H * 0.035, 1); }
   return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "arch" }; };
 // a lycopsid: a stem forking at the top (a few metres tall in the tree forms), its crown - or, in the small ones, its whole stem - densely
@@ -694,8 +732,79 @@ BODY.prototaxites = o => { const H = o.H, P = [[new THREE.CylinderGeometry(H * 0
 BODY.lowplants = o => { const H = o.H, P = []; for (let k = 0; k < 14; k++) { const a = k * 2.4, r = Math.sqrt(k) * H * 0.12; let p = V3(Math.cos(a) * r, 0, Math.sin(a) * r);
     for (let s = 0; s < 3; s++) { const q = p.clone().add(V3((s - 1) * H * 0.05 * Math.cos(k), H * (0.3 + 0.05 * (k % 3)), (s - 1) * H * 0.05 * Math.sin(k))); P.push(between(p, q, H * 0.02, 3)); p = q; } } return mergeG(P); };
 
+// ---------- fish made from their reconstructions ----------
+// For a fish with a clean side-view reconstruction on its card, the 3D body is built from that picture: its outline is read from the image,
+// the fins are told from the body (they are the narrow parts that stick out), a body of that depth is lofted along it, and the painting is
+// wrapped on, with the fins as thin cut-outs. It then looks like its reconstruction by construction, which you can check on its card.
+// (Before, every fish was one hand-made spindle with flat fins, and did not look like its pictures.)
+const PICFISH = {
+  "Eusthenopteron foordi": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Eusthenopteron_BW.jpg/500px-Eusthenopteron_BW.jpg", headLeft: true, wid: 0.7 },
+  "Quebecius quebecensis": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Quebecius_quebecensis.png/500px-Quebecius_quebecensis.png", headLeft: true, wid: 0.7 },
+  "Miguashaia bureaui": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Miguashaia_DB112_%28cropped%29.jpg/500px-Miguashaia_DB112_%28cropped%29.jpg", headLeft: true, wid: 0.6 },
+  "Diplacanthus": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Diplacanthus.png/500px-Diplacanthus.png", headLeft: true, wid: 0.55 },
+  "Scaat Craig acanthodian": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Diplacanthus.png/500px-Diplacanthus.png", headLeft: true, wid: 0.55 },
+  "Holoptychius jarviki": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Holoptychius_sp._2.jpg/500px-Holoptychius_sp._2.jpg", headLeft: true, wid: 0.65, crop: [0.0, 0.12, 1.0, 1.0] },
+  "Holoptychius bergmanni": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Holoptychius_sp._2.jpg/500px-Holoptychius_sp._2.jpg", headLeft: true, wid: 0.65, crop: [0.0, 0.12, 1.0, 1.0] },
+  "Gogonasus andrewsae": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Gogonasus_BW.jpg/500px-Gogonasus_BW.jpg", headLeft: false, wid: 0.7 },
+  "Onychodus jandemarrai": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/OnychodusDB15.jpg/500px-OnychodusDB15.jpg", headLeft: true, wid: 0.7, crop: [0.0, 0.0, 1.0, 0.82] },
+  "Mcnamaraspis kaprios": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Mcnamaraspis_kaprios.png/500px-Mcnamaraspis_kaprios.png", headLeft: false, wid: 0.85 },
+  "Compagopiscis croucheri": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Compagopiscis_croucheri.png/500px-Compagopiscis_croucheri.png", headLeft: true, wid: 0.85 },
+  "Moythomasia durgaringa": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Moythomasia.jpg/500px-Moythomasia.jpg", headLeft: true, wid: 0.55, crop: [0.12, 0.0, 0.95, 0.36] },
+  "Incisoscutum ritchiei": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Incisoscutum_ritchiei.png/500px-Incisoscutum_ritchiei.png", headLeft: true, wid: 0.85 },
+  "Rolfosteus canningensis": { pic: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Rolfosteus_canningensis.png/500px-Rolfosteus_canningensis.png", headLeft: true, wid: 0.8 } };
+function fishFromPicture(sp, cfg, img) {
+  const [c0x, c0y, c1x, c1y] = cfg.crop ?? [0, 0, 1, 1], W0 = Math.round((c1x - c0x) * img.width), H0 = Math.round((c1y - c0y) * img.height), rot = cfg.rot ?? 0;
+  // a picture drawn at a slant is turned level first (or the fish swims nose-down), on a canvas big enough to hold it turned
+  const W = Math.ceil(W0 * Math.abs(Math.cos(rot)) + H0 * Math.abs(Math.sin(rot))) + 2, H = Math.ceil(W0 * Math.abs(Math.sin(rot)) + H0 * Math.abs(Math.cos(rot))) + 2;
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+  g.translate(W / 2, H / 2); g.rotate(-rot); if (!cfg.headLeft) g.scale(-1, 1);   // the head always at the left of the picture
+  g.drawImage(img, c0x * img.width, c0y * img.height, W0, H0, -W0 / 2, -H0 / 2, W0, H0); g.setTransform(1, 0, 0, 1, 0, 0);
+  const d = g.getImageData(0, 0, W, H), px = d.data, N = W * H, fg = new Uint8Array(N), lab = new Int32Array(N).fill(-1);
+  for (let i = 0; i < N; i++) { const r = px[4 * i], gg = px[4 * i + 1], b = px[4 * i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); fg[i] = mx < 228 || mx - mn > 30 ? 1 : 0; }
+  // the fish is the largest connected piece of the picture (labels, scale bars and other animals are left out)
+  let best = -1, bestN = 0; const q = new Int32Array(N);
+  for (let i = 0; i < N; i++) { if (!fg[i] || lab[i] >= 0) continue; let h = 0, t = 0, n = 0; q[t++] = i; lab[i] = i;
+    while (h < t) { const k = q[h++], x = k % W; n++; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= N || (m === k - 1 && x === 0) || (m === k + 1 && x === W - 1)) continue; if (fg[m] && lab[m] < 0) { lab[m] = i; q[t++] = m; } } }
+    if (n > bestN) { bestN = n; best = i; } }
+  // and its holes are filled: anything the background cannot reach from the edge is fish (a pale belly or eye is not a hole)
+  const out = new Uint8Array(N); let h = 0, t = 0;
+  for (let x = 0; x < W; x++) for (const y of [0, H - 1]) { const k = y * W + x; if (lab[k] !== best && !out[k]) { out[k] = 1; q[t++] = k; } }
+  for (let y = 0; y < H; y++) for (const x of [0, W - 1]) { const k = y * W + x; if (lab[k] !== best && !out[k]) { out[k] = 1; q[t++] = k; } }
+  while (h < t) { const k = q[h++], x = k % W; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= N || (m === k - 1 && x === 0) || (m === k + 1 && x === W - 1)) continue; if (!out[m] && lab[m] !== best) { out[m] = 1; q[t++] = m; } } }
+  for (let i = 0; i < N; i++) px[4 * i + 3] = out[i] ? 0 : 255; g.putImageData(d, 0, 0);
+  // its outline: for each column of the picture, the top and bottom of the fish
+  let xa = W, xb = 0; const top = new Float32Array(W).fill(-1), bot = new Float32Array(W).fill(-1);
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (!out[y * W + x]) { if (top[x] < 0) top[x] = y; bot[x] = y; xa = Math.min(xa, x); xb = Math.max(xb, x); }
+  const len = xb - xa + 1, win = Math.max(3, Math.round(len * 0.09));
+  // how much it slants: a line fitted through the middle of the fish, nose and tail left out
+  if (!cfg.rot) { let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0; for (let x = xa + Math.round(len * 0.12); x < xa + Math.round(len * 0.8); x++) { if (top[x] < 0) continue; const y = (top[x] + bot[x]) / 2; n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+    const m = (n * sxy - sx * sy) / Math.max(1e-6, n * sxx - sx * sx), ang = Math.atan(m); if (Math.abs(ang) > 0.05) return fishFromPicture(sp, { ...cfg, rot: ang }, img); }
+  // the body, without the fins: the outline with every narrow spike taken off (an opening: the least over a window, then the most)
+  const open = (f, sign) => { const e = new Float32Array(W), o = new Float32Array(W);
+    for (let x = xa; x <= xb; x++) { let v = Infinity; for (let k = Math.max(xa, x - win); k <= Math.min(xb, x + win); k++) v = Math.min(v, sign * f[k]); e[x] = v; }
+    for (let x = xa; x <= xb; x++) { let v = -Infinity; for (let k = Math.max(xa, x - win); k <= Math.min(xb, x + win); k++) v = Math.max(v, e[k]); o[x] = sign * v; } return o; };
+  const bt = open(top, 1), bb = open(bot, -1);
+  // where the tail fin begins: the narrowest point of the body in its last third; past it the body is only a thin axis inside the fin
+  let xt = xb, dmin = Infinity; for (let x = xa + Math.round(len * 0.6); x <= xa + Math.round(len * 0.92); x++) { const dd = bb[x] - bt[x]; if (dd < dmin) { dmin = dd; xt = x; } }
+  const L = sp.o.L, sc = L / len, cyRef = (bt[xa + Math.round(len * 0.3)] + bb[xa + Math.round(len * 0.3)]) / 2;
+  const build = (NC, M) => { const pos = [], uv = [], idx = [];
+    for (let i = 0; i <= NC; i++) { const f = i / NC, x = Math.min(xb, Math.round(xa + f * (len - 1))); let tt = bt[x], b = bb[x];
+      if (x > xt) { const k = 1 - (x - xt) / Math.max(1, xb - xt), cm = (bt[xt] + bb[xt]) / 2, hh = (bb[xt] - bt[xt]) / 2 * (0.25 + 0.6 * k); tt = cm - hh; b = cm + hh; }
+      if (i === 0 || i === NC) { const cm = (tt + b) / 2; tt = b = cm; }   // closed at the snout and the tail tip
+      const hh = (b - tt) / 2, cy = (tt + b) / 2, s = f, wr = cfg.wid * (s < 0.12 ? 0.75 + 2 * s : 1) * (s > 0.7 ? 1 - (s - 0.7) * 1.6 : 1), z = L / 2 - f * L;
+      for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, yy = cy - hh * Math.sin(a); pos.push(hh * wr * Math.cos(a) * sc, -(yy - cyRef) * sc, z); uv.push(x / W, 1 - yy / H); } }
+    for (let i = 0; i < NC; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b2 = i * M + (j + 1) % M; idx.push(a, b2, a + M, b2, b2 + M, a + M); }
+    // the fins: the whole outline on a thin sheet down the fish's middle, cut out by the picture's own edge (inside the body it is hidden)
+    const o = pos.length / 3, X0 = (xa - 1) / W, X1 = (xb + 1) / W, zA = L / 2 + sc, zB = -L / 2 - sc;
+    for (const [zz, u] of [[zA, X0], [zB, X1]]) for (const [yy, v] of [[0, 1], [H, 0]]) { pos.push(0, -(yy - cyRef) * sc, zz); uv.push(u, v); }
+    idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    geo.setAttribute("part", new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1)); if (sp.habit === "crawl") restOnBottom(geo); return geo; };
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return { near: build(60, 16), far: build(18, 8), mat: fishMaterial(sp, tex) }; }
 // paint a body: counter-shaded (top colour above, belly colour below), optional bands along the body
-function paint(geo, sp) { const p = geo.attributes.position, n = geo.attributes.normal, col = new Float32Array(p.count * 3), a = new THREE.Color(sp.col), b = new THREE.Color(sp.col2 ?? sp.col), c = new THREE.Color();
+function paint(geo, sp) { if (geo.attributes.color) return geo;   // (a body coloured part by part already)
+  const p = geo.attributes.position, n = geo.attributes.normal, col = new Float32Array(p.count * 3), a = new THREE.Color(sp.col), b = new THREE.Color(sp.col2 ?? sp.col), c = new THREE.Color();
   let z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.count; i++) { z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i)); }
   const tall = sp.habit === "sessile" && ["sponge", "polyp", "cup", "alga", "archaeo", "bush", "clot", "chancellorid", "frond", "tubes", "stromatoporoid", "tabulate", "horncoral", "crinoid", "archaeopteris", "lycopsid", "cladoxylopsid", "lowplants", "fern", "psilophyte", "shrub", "moss", "prototaxites", "sphenopsid", "barinophyton", "charophyte"].includes(sp.plan);
   for (let i = 0; i < p.count; i++) { const up = tall ? 0.5 + 0.5 * clampN(p.getY(i) / ((sp.o.H ?? 0.05) * 1.1), 0, 1) : clampN(0.5 + 0.7 * n.getY(i), 0, 1);
@@ -830,7 +939,7 @@ const FAUNA = [
   S("Petaloscorpio bureaui", LA, "a scorpion", "scorpion", { L: 0.05 }, 0x3e2e22, 0x7a6048, "crawl", both(at("miguasha", 0.5, [-40, 0], { land: 1 }), at("fram", 0.4, [-40, 0], { land: 1 }), at("scaat", 0.3, [-40, 0], { land: 1 })), 0.01, 0.5, 0, "A scorpion a few cm long, a predator in the leaf litter.", { cap: 10 }),
   S("Trigonotarbid", LA, "a spider-like arachnid", "arthropod", { L: 0.015, W: 0.012, segs: 5, head: 0.4, taper: 0.3 }, 0x2e241c, 0x5a4838, "crawl", both(at("miguasha", 2, [-40, 0], { land: 1 }), at("fram", 2, [-40, 0], { land: 1 }), at("lode", 1, [-40, 0], { land: 1 })), 0.008, 0.3, 0, "A trigonotarbid 1-2 cm: an extinct relative of spiders, without silk spinners.", { cap: 20 }),
   S("Centipede", LA, "a fast, many-legged hunter", "centipede", { L: 0.05 }, 0x6a4a2a, 0xb08050, "crawl", both(at("miguasha", 0.6, [-40, 0], { land: 1 }), at("fram", 0.5, [-40, 0], { land: 1 })), 0.03, 0.8, 0, "A centipede, a predator with poison fangs, hunting in the litter. Devonian centipedes are known from Gilboa, New York (Devonobius, about 385 million years old) and earlier; none is known from Miguasha.", { cap: 10 }),
-  S("Attercopus-type arachnid", LA, "a tiny spider relative", "arthropod", { L: 0.01, W: 0.008, segs: 4, head: 0.45, taper: 0.3, antennae: 0.15 }, 0x3a2a20, 0x6a5040, "crawl", both(at("miguasha", 1, [-40, 0], { land: 1 }), at("fram", 1, [-40, 0], { land: 1 })), 0.008, 0.3, 0, "A tiny spider relative that could make silk but had no spinnerets like a true spider's: Attercopus, from Gilboa, New York (about 386 million years old). True spiders came later.", { cap: 12 })];
+  S("Attercopus-type arachnid", LA, "a tiny spider relative", "attercopus", { L: 0.01 }, 0x8c4a2a, 0xd8a47c, "crawl", both(at("miguasha", 1, [-40, 0], { land: 1 }), at("fram", 1, [-40, 0], { land: 1 })), 0.008, 0.3, 0, "A tiny spider relative that could make silk but had no spinnerets like a true spider's: Attercopus, from Gilboa, New York (about 386 million years old). True spiders came later.", { cap: 12 })];
 FAUNA.forEach((s, k) => s.k = k * 7.3);
 // the plants
 const FLORA = [
@@ -974,7 +1083,10 @@ for (const sp of FAUNA) { const fish = sp.plan === "fish3", geo = fish ? paintFi
   im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); const L = { sp, im, cap, act: [] };
   // past a few metres a fish is drawn plainer - fewer facets, no teeth - so a sea full of them costs a fraction as much
   if (fish) { const gf = paintFish(BODY.fish3({ ...sp.o, lod: 1 }), sp); if (sp.habit === "crawl") restOnBottom(gf);
-    L.far = new THREE.InstancedMesh(gf, mat, sp.capBig ?? cap); L.far.count = 0; L.far.frustumCulled = false; L.far.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(L.far); }
+    L.far = new THREE.InstancedMesh(gf, mat, sp.capBig ?? cap); L.far.count = 0; L.far.frustumCulled = false; L.far.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(L.far);
+    const pf = PICFISH[sp.genus]; if (pf && typeof PIC_DATA !== "undefined" && PIC_DATA[pf.pic]) { const img = new Image();
+      img.onload = () => { try { const r = fishFromPicture(sp, pf, img); L.im.geometry = r.near; L.im.material = r.mat; L.far.geometry = r.far; L.far.material = r.mat; L.fromPicture = true; } catch (e) { console.error(e); } };
+      img.src = PIC_DATA[pf.pic]; } }
   if (sp.plan === "ctenophore") { L.comb = new THREE.InstancedMesh(BODY.combs(sp.o), new THREE.MeshBasicMaterial({ color: 0x88ffee, transparent: true, opacity: 0.8, toneMapped: false }), cap); L.comb.count = 0; L.comb.frustumCulled = false; scene.add(L.comb); }
   LIFE.push(L); }
 function cellAnimals(ci, cj) { const r = seeded(ci * 92821 + cj * 68917 + 3), out = [], x0 = ci * LCELL, z0 = cj * LCELL;
