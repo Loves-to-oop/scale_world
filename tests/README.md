@@ -22,3 +22,11 @@ It prints one line per check and ends with ALL CHECKS PASS or a count of failure
 | no cell hangs in the open shaft | cells were allowed to bulge 46 cm out of the wall, five times their own radius |
 | it can run on a Quest | 1.8M triangles and 16,480 calls in one view |
 | no errors anywhere in the run | silent exceptions swallowed by the per-subsystem try/catch |
+
+## melanoma_growth.js — how the tumour grows, against the literature
+
+Runs 1,100 days of growth with no rendering and prints, every 100 days: cells drawn, cells at the junction, how deep the
+front is, and where the top of the tumour is; then the thickening rate after invasion, against Liu et al. 2006
+(median 0.12 mm a month for superficial spreading melanoma), and how many times the junction part shrank.
+The junction part must never shrink — a real tumour thickens downward while the part in the epidermis stays.
+The build before this had 0 cells left at the junction by day 1,100: the whole tumour slid down.

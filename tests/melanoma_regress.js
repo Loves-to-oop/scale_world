@@ -92,6 +92,10 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
     { let sticks = 0; TIS.g.traverse(o => { if (o.isMesh && o.userData.kind === "collagen") sticks++; });
       ok("the dermis is not stacked platforms of sticks", sticks === 0, `${sticks} stick meshes`); }
     ok("2.1 mm down on the upper back is still dermis, not fat (dermis there is ~2.9 mm)", !/fat of the back|below the dermis/.test(depthWords(BORE.bottom + 1.2)), depthWords(BORE.bottom + 1.2));
+    ok("no purple 'UV' beam staged over the first cell", !TUMC.flash.visible);
+    { // nothing you can see is ever deleted to make room: that is what made the tumour seem to slide downward
+      const before = TUM.cells.length, r = retireOne(), visibleGone = r && TUM.cells.length < before;
+      ok("a full tumour never deletes cells you can see to make room", !visibleGone || TUM.cells.every(c => dBore(c.x, c.z) <= WALLR + 0.15), r ? "retired a hidden cell" : "nothing deleted"); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);

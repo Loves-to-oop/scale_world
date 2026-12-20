@@ -779,16 +779,13 @@ TUMC.nuc = new THREE.InstancedMesh((() => { const g = new THREE.SphereGeometry(1
 TUMC.flash = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8, 1, true), wmat(new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.8, depthWrite: false }))); TUMC.flash.visible = false; WORLD.add(TUMC.flash);
 // make room in the budget: of a few cells picked at random, the one farthest from the station's middle (not one in the lymph vessel, not one
 // down in the dermis, which is the front you want to watch) stops being followed individually
-function retireOne() { let best = -1, bs = -1e9;
-  for (let k = 0; k < 24; k++) { const i = Math.floor(rnd() * TUM.cells.length), C = TUM.cells[i]; if (!C || C.inLymph || C.dead) continue;
-    const depth = Math.max(0, ybm(C.x, C.z) - C.y);
-    if (depth > (TUM.deepest || 0) - 0.5) continue;                                        // the cells pushing down stay
-    if (Math.abs(C.y - LYMPH.y) < 1.6) continue;          // so do any that have reached the vessel
-    const s = dBore(C.x, C.z) - depth * 1.5;
-    if (s > bs) { bs = s; best = i; } }
-  if (best < 0) for (let k = 0; k < 24; k++) { const i = Math.floor(rnd() * TUM.cells.length), C = TUM.cells[i]; if (!C || C.inLymph || C.dead) continue;
-    const s = dBore(C.x, C.z); if (s > bs) { bs = s; best = i; } }
-  if (best < 0) return false; const C = TUM.cells[best]; C.retired = true; gridDel(C); TUM.cells.splice(best, 1); return true; }
+// When the drawn population is full, nothing you can see is deleted to make room: deleting the shallow cells to let the deep front advance made
+// the tumour look as if it slid downward, when a real one thickens downward while the part above it stays (the vertical growth phase: "the
+// lesion becomes thick and nodular"). Only a cell hidden behind the tissue's cut face may give up its place; if there is none, the drawn cells
+// stop dividing, and the counts in the readout carry on.
+function retireOne() { for (let i = 0; i < TUM.cells.length; i++) { const C = TUM.cells[i];
+    if (C.inLymph || C.dead) continue; if (dBore(C.x, C.z) > WALLR + 0.15) { C.retired = true; gridDel(C); TUM.cells.splice(i, 1); return true; } }
+  return false; }
 const gkeyT = (x, y, z) => `${Math.floor(x / TUM.gs)},${Math.floor(y / TUM.gs)},${Math.floor(z / TUM.gs)}`;
 function tooClose(x, y, z, min) { const i = Math.floor(x / TUM.gs), j = Math.floor(y / TUM.gs), k = Math.floor(z / TUM.gs); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = TUM.grid.get(`${i + a},${j + b},${k + c}`); if (!L) continue; for (const C of L) if (!C.dead && (C.x - x) ** 2 + (C.y - y) ** 2 + (C.z - z) ** 2 < min * min) return true; } return false; }
 const gridAdd = C => { const k = gkeyT(C.x, C.y, C.z); if (!TUM.grid.has(k)) TUM.grid.set(k, []); TUM.grid.get(k).push(C); C.key = k; };
@@ -796,7 +793,7 @@ const gridDel = C => { const L = TUM.grid.get(C.key); if (L) { const i = L.index
 // where a melanoma cell may be: at the base of the epidermis; higher up, a few (pagetoid); below the membrane once it has invaded, within the
 // invasive front (a dome deepening from under the first cell); in the lymph vessel, carried along
 function allowed(x, y, z) {
-  if (!inTissue(x, z)) return false;                                       // only where there is tissue, or bulging out of its cut face into the shaft
+  if (!inTissue(x, z) || dBore(x, z) > WALLR + 0.12) return false;        // in the tissue at the cut face, where you can see it - not hidden far behind the wall
   const yb = ybm(x, z);
   if (y > yb + 0.02 && y < yb + 0.4) return true;                          // along the bottom of the epidermis
   if (TUM.t > 140 && y > yb + 0.4 && y < -0.25) return "pagetoid";         // a few climb up between the cells above
@@ -806,12 +803,13 @@ function allowed(x, y, z) {
 function newCell(x, y, z, gen, born) { const C = { x, y, z, gen, born, next: born + cycleDays(), res: rnd() < 0.03, pig: Math.pow(hash(Math.floor(x * 97), Math.floor(z * 89), gen), 0.7), size: 0.075 + hash(Math.floor(z * 71), gen, 3) * 0.035, dead: false, dying: 0, inLymph: false, u: 0 }; gridAdd(C); TUM.cells.push(C); return C; }
 // the time to a cell's next division: about a month on average in the skin, varying from cell to cell
 const cycleDays = () => 26 * Math.exp(gauss() * 0.45);
+let FRONT_CYCLE = 4.0;   // days, at the invasive front: set so the thickening comes out at the measured median (see the regression test)
 function startTumor() {
   for (const C of TUM.cells) gridDel(C); TUM.cells = []; TUM.grid.clear(); TUM.t = 0; TUM.invaded = false; TUM.depth = 0.95; TUM.lymphIn = 0; TUM.carried = 0; TUM.killed = 0; TUM.tcells = []; TUM.immuno = false; TUM.gone = false; TUM.surgery = null; TUM.Rfar = 0; TUM.tCap = 0; TUM.allow = 0.95; TUM.alive = 1;
   // the first cell: one of the melanocytes nearest the station's middle... here, under it
   TUM.sx = BORE.x - BORE.r; TUM.sz = BORE.z;   // exactly on the cut face of the shaft wall: the cell is sectioned by it, half in the tissue, never hanging in the air                      // in the cut face of the shaft wall, straight ahead of the way into the elevator, with the drive rails moved aside so nothing stands in front of it
   const yb = ybm(TUM.sx, TUM.sz); newCell(TUM.sx, yb + 0.07, TUM.sz, 0, 0); TUM.events = [[0, "Day 0: ultraviolet light from a sunburn damages one melanocyte's DNA. A single change in its BRAF gene jams its signal to grow switched on."]];
-  TUMC.flash.visible = true; TUMC.flash.position.set(TUM.sx, yb + 0.6, TUM.sz); TUMC.flash.scale.set(1, 1.2, 1); TUMC.flashT = 0;
+  TUMC.flash.visible = false;   // (there was a purple 'UV' beam here: ultraviolet is invisible, and a sunburn is not a beam onto one cell)
 }
 // one step of days
 function tumorStep(dtDays) {
@@ -819,7 +817,8 @@ function tumorStep(dtDays) {
   TUM.t += dtDays; const t = TUM.t;
   if (!TUM.invaded && t >= TUM.tInv) { TUM.invaded = true; TUM.events.push([t, "More mutations (the CDKN2A brake lost): melanoma cells break through the basement membrane into the dermis. The vertical growth phase begins."]); }
   let alive = 0, deepest = 0; for (const C of TUM.cells) { if (C.dead || C.inLymph) continue; alive++; deepest = Math.max(deepest, ybm(C.x, C.z) - C.y); } TUM.alive = alive;
-  if (TUM.invaded && alive > 50 && !TUM.gone) TUM.allow = Math.min(24, TUM.allow + dtDays * 0.085 * Math.min(1, alive / 1500));
+  // the invasion deepens at the median rate measured for superficial spreading melanoma, 0.12 mm a month (Liu et al., Arch Dermatol 2006): 0.04 m a day here
+  if (TUM.invaded && alive > 50 && !TUM.gone) TUM.allow = Math.min(24, TUM.allow + dtDays * 0.04);
   TUM.depth = Math.max(0.95, Math.min(TUM.allow, deepest + 0.15)); TUM.deepest = deepest;
   // far off: the melanoma's spread along the skin, from its cells while they are all near, then about 1.5 mm a year (15 m here) further
   let farR = 0; for (const C of TUM.cells) if (!C.inLymph && !C.dead) farR = Math.max(farR, Math.hypot(C.x, C.z)); if (!TUM.tCap && (farR > TUM.cap - 0.35 || TUM.cells.length > TUM.max * 0.9)) TUM.tCap = t;
@@ -831,13 +830,22 @@ function tumorStep(dtDays) {
   // divisions
   const snap = TUM.cells.slice(); TUM.tries = TUM.born = TUM.noRoom = TUM.noSlot = 0;
   for (const C of snap) { if (C.retired || C.dead || C.inLymph || t < C.next) continue; TUM.tries++;
-    C.next = t + cycleDays(); if (TUM.cells.length >= TUM.max && (TUM.immuno || !retireOne())) { TUM.noSlot++; continue; }
+    // cells at the invasive front divide faster than the in-situ part above them (proliferation is highest in the vertical growth phase); this is
+    // what lets the tumour thicken at the measured median, 0.12 mm a month, rather than at the pace of an ordinary cycle
+    const atFront = TUM.invaded && ybm(C.x, C.z) - C.y > (TUM.deepest || 0) - 0.25;
+    C.next = t + (atFront ? FRONT_CYCLE * Math.exp(gauss() * 0.3) : cycleDays()); if (TUM.cells.length >= TUM.max && (TUM.immuno || !retireOne())) { TUM.noSlot++; continue; }
     // a daughter beside it: mostly along the junction; sometimes up (pagetoid), or down once it can invade
     for (let tries = 0; tries < 14; tries++) {
-      const front = TUM.invaded && ybm(C.x, C.z) - C.y > (TUM.deepest || 0) - 0.45, a = rnd() * 6.2832, up = TUM.invaded && rnd() < (front ? 0.8 : 0.45) ? -0.5 - rnd() : rnd() < 0.08 ? 1 : (rnd() - 0.5) * 0.9, d = V3(Math.cos(a), up, Math.sin(a)).normalize(), s = C.size * 1.9;
+      // at the very bottom of the tumour a daughter goes mostly straight down, into the dermis below: sideways, the cells beside it leave no room
+      const front = TUM.invaded && ybm(C.x, C.z) - C.y > (TUM.deepest || 0) - 0.25, a = rnd() * 6.2832;
+      const d = front && rnd() < 0.85 ? V3(Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35).normalize()
+        : V3(Math.cos(a), TUM.invaded && rnd() < 0.45 ? -0.5 - rnd() : rnd() < 0.08 ? 1 : (rnd() - 0.5) * 0.9, Math.sin(a)).normalize(), s = C.size * 1.9;
       const x = C.x + d.x * s, y = C.y + d.y * s, z = C.z + d.z * s; if (Math.hypot(x, z) > TUM.cap) continue;
       const ok = allowed(x, y, z); if (!ok || (ok === "pagetoid" && rnd() > 0.15)) continue; if (tooClose(x, y, z, 0.108)) continue;
-      newCell(x, y, z, C.gen + 1, t); C.divT = performance.now(); TUM.born++; break; } if (TUM.cells.length < TUM.max) TUM.noRoom++; }
+      const D = newCell(x, y, z, C.gen + 1, t); C.divT = performance.now(); TUM.born++;
+      // a daughter born at the front keeps the front's pace from its first division, not just its second
+      if (TUM.invaded && ybm(x, z) - y > (TUM.deepest || 0) - 0.25) D.next = t + FRONT_CYCLE * Math.exp(gauss() * 0.3);
+      break; } if (TUM.cells.length < TUM.max) TUM.noRoom++; }
   // into the lymph vessel: a cell at its wall may squeeze in; then the lymph carries it off toward the node
   if (TUM.invaded && TIS.lymph) for (const C of TUM.cells) { if (C.dead || C.inLymph) continue; if (Math.abs(C.y - LYMPH.y) < LYMPH.r + 0.25 && rnd() < dtDays * 0.05) { C.inLymph = true; C.u = clampN((C.x - (BORE.x - 26)) / 52, 0, 1); TUM.lymphIn++; if (TUM.lymphIn === 1) TUM.events.push([t, "A melanoma cell squeezes into a lymph vessel. The lymph carries it to the nearest lymph node: the cancer has begun to spread (metastasis)."]); } }
   if (TUM.lymphIn > 0) { const L = LYMPH; TUM.surfaceNote = true; }
