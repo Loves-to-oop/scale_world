@@ -79,6 +79,24 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       ok("your windows are on the OUTSIDE of the building, not an inside wall", gap < 0.6, `your far wall and the building's outer wall are ${gap.toFixed(2)} m apart`); }
     { let things = 0; FLOOR.traverse(o => { if (o.isMesh) things++; });
       ok("the floor is furnished, not an empty box", things > 60, `${things} pieces`); }
+    { // you cannot walk through walls or out of the building (back to screen mode: in the headset your feet move you, not the keys)
+      renderer.xr.isPresenting = false; MRS.on = false; MRS.mode = "outside"; setPortal(false); buildSolids(); for (const b of blockSolids()) SOLIDS.push(b); await run(4);
+      const walk = async (fx, fz, dx, dz, secs, y) => { ME.x = fx; ME.z = fz; if (y !== undefined) ME.y = y; await run(4);
+        yaw = Math.atan2(-dx, -dz); keys.KeyW = true; await run(Math.round(secs * 30)); keys.KeyW = false; await run(2); return { x: ME.x, z: ME.z }; };
+      const T = towX();
+      ok("there is something to walk into", SOLIDS.length > 50, `${SOLIDS.length} solids`);
+      let p = await walk(T + 7, 0, 0, 1, 6, TOWER.H);
+      ok("you cannot walk out through the penthouse's glass wall", Math.abs(p.z) < TOWER.d / 2, `stopped at z ${p.z.toFixed(2)}, the wall is at ${(TOWER.d / 2).toFixed(1)}`);
+      p = await walk(T - 8, 3.5, -1, 0, 7, TOWER.H);
+      ok("you cannot walk through the wall beside your door", p.x - T > HALLW.x0 - 0.8, `x ${(p.x - T).toFixed(2)}, the wall is at ${HALLW.x0}`);
+      p = await walk(T - 8, 0, -1, 0, 7, TOWER.H);
+      ok("but the doorway is still a doorway", p.x - T < HALLW.x0, `x ${(p.x - T).toFixed(2)}`);
+      ME.y = GROUND_Y + 0.16; p = await walk(T + 60, 40, 1, 0, 8);
+      let inside = null; for (const S of SOLIDS) if (S.block && Math.abs(p.x - S.x) < S.hw && Math.abs(p.z - S.z) < S.hd) inside = S;
+      ok("you cannot walk into the buildings in the street", !inside, inside ? "walked into one" : "held");
+      ME.y = GROUND_Y + 0.2; p = await walk(T, 0, 1, 0, 8);
+      ok("and the way out of the lobby is still open", p.x - T > TOWER.w / 2 + 1, `${(p.x - T).toFixed(1)} m out`);
+      ME.x = towX(); ME.z = 0; ME.y = TOWER.H; await run(4); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);

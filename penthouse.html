@@ -53773,6 +53773,52 @@ function floorAt(x, z, y) {
   if (inTower(x, z)) return GROUND_Y + 0.2;                                       // the tower's ground lobby
   return GROUND_Y + 0.16;                                                         // the street and its pavements
 }
+// ---------- what you cannot walk through ----------
+// A list of upright boxes in the city's own coordinates, each with the range of heights it blocks. Walking into one slides you along it rather
+// than stopping you dead. Without this you could walk out of the tower at 172 m and stroll through the buildings.
+const SOLIDS = [];
+function solid(x, z, hw, hd, y0, y1, what) { SOLIDS.push({ x, z, hw, hd, y0, y1, what }); }
+function buildSolids() {
+  SOLIDS.length = 0; const T = towX(), Y = TOWER.H, w = TOWER.w, d = TOWER.d;
+  // the penthouse floor: its outside walls, with the glass counted as solid, and the lift shaft in the middle
+  const t = 0.3;
+  solid(T, d / 2, w / 2, t, Y, Y + 3, "the glass wall"); solid(T, -d / 2, w / 2, t, Y, Y + 3, "the glass wall");
+  solid(T + w / 2, 0, t, d / 2, Y, Y + 3, "the glass wall");
+  // the wall between your room and the hall, with its doorway left open; and, when there is no room of yours there, the building's own end wall
+  for (const s2 of [-1, 1]) solid(T + HALLW.x0, s2 * (d + 1.6) / 4, 0.25, (d - 1.6) / 4, Y, Y + 3, "the wall by your door");
+  if (!MRS.on) solid(T - w / 2, 0, t, d / 2, Y, Y + 3, "the end wall");
+  solid(T + LIFT.x - LIFT.w / 2 - 0.5, LIFT.z, 0.3, LIFT.d / 2 + 0.6, Y, Y + 3, "the lift shaft");
+  solid(T + LIFT.x, LIFT.z - LIFT.d / 2 - 0.5, LIFT.w / 2 + 0.6, 0.3, Y, Y + 3, "the lift shaft");
+  solid(T + LIFT.x, LIFT.z + LIFT.d / 2 + 0.5, LIFT.w / 2 + 0.6, 0.3, Y, Y + 3, "the lift shaft");
+  // the hall's walls, with the doorways left open
+  for (const s2 of [-1, 1]) { const zw = s2 * (HALLW.w / 2 + 0.1);
+    let x = HALLW.x0; for (const dx of [-9.5, -6.0, 99]) { const stop = Math.min(dx - 0.6, HALLW.x1);
+      if (stop > x + 0.05) solid(T + (x + stop) / 2, zw, (stop - x) / 2, 0.2, Y, Y + 3, "the hall wall");
+      x = Math.min(dx + 0.6, HALLW.x1); if (x >= HALLW.x1) break; } }
+  // the ground lobby's walls, with the way out left open
+  const lw = w - 1.2, ld = d - 1.2;
+  solid(T - lw / 2, 0, 0.3, ld / 2, 0, 5.4, "the lobby wall");
+  solid(T, -ld / 2, lw / 2, 0.3, 0, 5.4, "the lobby wall"); solid(T, ld / 2, lw / 2, 0.3, 0, 5.4, "the lobby wall");
+  for (const s2 of [-1, 1]) solid(T + lw / 2, s2 * (ld / 4 + 0.9), 0.3, ld / 4 - 0.9, 0, 5.4, "the lobby wall");
+  // the tower itself, from the street up: you cannot walk into it except through the door
+  solid(T, 0, w / 2 + 0.6, d / 2 + 0.6, 6.2, Y - 0.6, "your building");
+}
+// the buildings of whatever blocks are loaded, so you cannot walk through them in the street
+function blockSolids() {
+  const out = [];
+  for (const [, G] of blocks) for (const c of G.children) { if (c.userData.kind !== "building") continue;
+    c.geometry.computeBoundingBox(); const b = c.geometry.boundingBox;
+    out.push({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, y0: 0, y1: b.max.y, what: "a building", block: true }); }
+  return out;
+}
+// slide along anything you walk into, instead of going through it
+function collide(from, to, y) {
+  const p = { x: to.x, z: to.z };
+  for (const S of SOLIDS) { if (y < S.y0 - 0.1 || y > S.y1) continue;
+    const dx = p.x - S.x, dz = p.z - S.z, ox = S.hw + 0.28 - Math.abs(dx), oz = S.hd + 0.28 - Math.abs(dz);
+    if (ox > 0 && oz > 0) { if (ox < oz) p.x = S.x + Math.sign(dx || 1) * (S.hw + 0.28); else p.z = S.z + Math.sign(dz || 1) * (S.hd + 0.28); } }
+  return p;
+}
 function fitRoom(walls, ceil) { ROOM.walls = walls; ROOM.H = ceil && ceil > 2 ? ceil : 3.05; let cx = 0, cz = 0, n = 0;
   for (const w of walls) { cx += w.a[0] + w.b[0]; cz += w.a[1] + w.b[1]; n += 2; } if (n) { ROOM.cx = cx / n; ROOM.cz = cz / n; } }
 function settle() {
@@ -53803,8 +53849,13 @@ function moveMe(dt) {
   const vr = renderer.xr.isPresenting;
   if (!vr) { const f = V3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = V3(-f.z, 0, f.x);
     const mv = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), st = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), sp = keys.ShiftLeft ? 9 : 3.2;
-    ME.x += (f.x * mv + r.x * st) * sp * dt; ME.z += (f.z * mv + r.z * st) * sp * dt; }
-  else { const h = toLocal(camera.getWorldPosition(V3())); ME.x = h.x; ME.z = h.z; }
+    const want = { x: ME.x + (f.x * mv + r.x * st) * sp * dt, z: ME.z + (f.z * mv + r.z * st) * sp * dt };
+    const got = collide({ x: ME.x, z: ME.z }, want, ME.y); ME.x = got.x; ME.z = got.z; }
+  else { // in the headset your own steps are yours: the rig is pushed back out of anything you walk into
+    const h = toLocal(camera.getWorldPosition(V3())); const got = collide({ x: ME.x, z: ME.z }, { x: h.x, z: h.z }, ME.y);
+    if (canStick() && (Math.abs(got.x - h.x) > 0.001 || Math.abs(got.z - h.z) > 0.001)) {
+      const push = toWorld(V3(got.x, 0, got.z)).sub(toWorld(V3(h.x, 0, h.z))); rig.position.add(push); }
+    ME.x = got.x; ME.z = got.z; }
   const fl = floorAt(ME.x, ME.z, ME.y);
   ME.y += (fl - ME.y) * Math.min(1, dt * 9);      // you ride what you stand on, including the lift
 }
@@ -53892,7 +53943,8 @@ renderer.setAnimationLoop(() => {
   if (vr && MRS.on && MRS.placed) step("the way through", () => { lockStep(dt); setPortal(MRS.mode === "inside");
     if (MRFIT.userData.mod) MRFIT.userData.mod.visible = MRS.mode === "outside"; });
   else if (PORTAL.on) step("the mask", () => setPortal(false));
-  step("the city", () => cityStep(V3(ME.x, 0, ME.z), ME.y > TOWER.H - 20 ? 7 : 4));
+  step("the city", () => { const n0 = blocks.size; cityStep(V3(ME.x, 0, ME.z), ME.y > TOWER.H - 20 ? 7 : 4);
+    if (blocks.size !== n0 || !SOLIDS.length) { buildSolids(); for (const b of blockSolids()) SOLIDS.push(b); } });
   step("the wrist menu", () => wristStep(dt));
   if (vr) { const want = floorAt(ME.x, ME.z, ME.y); rig.position.y += (want - ME.y > 0.001 ? 0 : 0) + ((toWorld(V3(ME.x, want, ME.z)).y) - rig.position.y) * Math.min(1, dt * 9); }
   else { const p = toWorld(V3(ME.x, ME.y + 1.65, ME.z)); camera.position.copy(p); camera.rotation.set(pitch, yaw + CITY.rotation.y, 0, "YXZ"); }
