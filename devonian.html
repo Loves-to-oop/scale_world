@@ -54295,9 +54295,10 @@ document.body.append(HUD, MSG, JOURNAL, WRISTC);
 let msgT = 0, msgText = "", vrDirty = true;
 function say(t, secs = 14) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.style.display = "block"; vrDirty = true; }
 function start() { if (started) return; started = true; intro?.classList.add("gone"); say(ENV.arrival, 22); }
-addEventListener("keydown", e => { keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "Minus") fast = Math.max(0, fast - 1); });
+addEventListener("keydown", e => { keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "KeyH") { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on (H to hide)." : "Field guide labels off (H to show).", 4); } if (e.code === "Minus") fast = Math.max(0, fast - 1); });
 addEventListener("keyup", e => keys[e.code] = false);
-renderer.domElement.addEventListener("pointerdown", () => { dragging = true; start(); }); addEventListener("pointerup", () => dragging = false);
+let downAt = null; renderer.domElement.addEventListener("pointerdown", e => { dragging = true; downAt = [e.clientX, e.clientY]; start(); });
+addEventListener("pointerup", e => { dragging = false; if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 5 && e.target === renderer.domElement) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); guideRay(rc.ray.origin, rc.ray.direction); } downAt = null; });
 addEventListener("pointermove", e => { if (!dragging) return; yaw -= e.movementX * 0.004; pitch = clampN(pitch - e.movementY * 0.004, -1.5, 1.5); });
 intro?.addEventListener("click", start);
 // the wrist computer: date and time, the air (on land) or depth, water and tank (in the sea), and your species count
@@ -54372,11 +54373,158 @@ function nearestFind() { const c = camera.getWorldPosition(V3(0, 0, 0)), m = new
   for (const F of FLIFE) { if (!F.fl.find) continue; const R = F.fl.near ?? 5; for (let i = 0; i < F.im.count; i++) { F.im.getMatrixAt(i, m); p.setFromMatrixPosition(m); const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < R && d < bd) { bd = d; best = F.fl; } } }
   return best ? { sp: best } : null; }
 const NOTICED = new Set();
-function interact() { if (!started) return start(); if (LENS.visible) { LENS.visible = false; return; } const nf = swimming ? null : nearestFind();   // something you have come upon and not yet looked at comes first
+function interact() { if (!started) return start(); if (CARD.G.visible) { closeCard(); return; } if (LENS.visible) { LENS.visible = false; return; } const nf = swimming ? null : nearestFind();   // something you have come upon and not yet looked at comes first
   const s = (nf && !LOGGED.has(nf.sp) ? nf : null) || nearestAnimal(swimming ? 3.5 : 2.5) || nf || (!swimming ? nearestPlant(4) : null);
   if (s) { const first = !LOGGED.has(s.sp); LOGGED.add(s.sp); drawJournal(); showLens(s.sp); say(speciesCard(s.sp, first), 32); return; }
   say(swimming ? "No animal close enough to examine. Look along the seafloor and in the water around you; many are only a few centimetres long." : ENV.landNote, 14); }
 
+// ---------- the field guide: labels on the plants and animals around you ----------
+// The nearest of each kind in front of you gets corner brackets sized to it, a leader line, and a card: its name, its group, what it is
+// and how big. Anything not yet in your journal is marked NEW, so finding and examining things (E) is still yours to do. Labels are not
+// drawn through hills. H turns the guide off and on (in the headset: click the right thumbstick).
+const GUIDE = { on: localStorage.getItem("devonian_huide") !== "off", slots: [], t: 0 };
+const FISHG = [PL, AC, SH, AP, LF, TP, SA, JL, CD];
+const guideColour = ph => ph === PT || ph === AL ? "#a6ec8a" : ph === FD ? "#ffe07a" : ph === LA ? "#ffb070" : FISHG.includes(ph) ? "#8fe4ff" : "#ffcf7a";
+const BRT = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.strokeStyle = "#ffffff"; g.lineWidth = 10; g.lineCap = "round";
+  g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowBlur = 8;
+  for (const [x, y, sx, sy] of [[14, 14, 1, 1], [242, 14, -1, 1], [14, 242, 1, -1], [242, 242, -1, -1]]) { g.beginPath(); g.moveTo(x, y + sy * 54); g.lineTo(x, y); g.lineTo(x + sx * 54, y); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const sizeWords = m => m >= 1 ? `${m < 10 ? m.toFixed(1) : Math.round(m)} m` : m >= 0.01 ? `${Math.round(m * 100)} cm` : `${Math.max(1, Math.round(m * 1000))} mm`;
+function guideSlot() { const c = document.createElement("canvas"); c.width = 1024; c.height = 300; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const mk = m => { const o = new THREE.Sprite(m); o.visible = false; scene.add(o); return o; }, sm = map => new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+  const card = mk(sm(t)); card.center.set(0, 0.5); card.renderOrder = 31;
+  const br = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3)), new THREE.LineBasicMaterial({ transparent: true, depthTest: false, fog: false, toneMapped: false }));
+  br.renderOrder = 30; br.frustumCulled = false; br.visible = false; scene.add(br);   // the corner brackets: thin lines (a stretched texture made thick bars up close)
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(0, 0, 0)]), new THREE.LineBasicMaterial({ transparent: true, depthTest: false, fog: false, toneMapped: false }));
+  ln.renderOrder = 30; ln.frustumCulled = false; ln.visible = false; scene.add(ln);
+  return { c, t, card, br, ln, key: "", a: 0, it: null, on: false }; }
+// the card: name (in italics when it is a Latin name), its group in the group's colour, what it is and its size; a NEW badge until examined
+function drawCard(S, it) { const sp = it.sp, isNew = !LOGGED.has(sp), key = sp.genus + "|" + isNew + "|" + it.sizeTxt; if (S.key === key) return; S.key = key;
+  const g = S.c.getContext("2d"), col = guideColour(sp.phylum), latin = /^[A-Z][a-z]+( [a-z]+)?$/.test(sp.genus), det = sp.hint + (it.sizeTxt ? "  ·  " + it.sizeTxt : ""), grp = sp.phylum || "";
+  const nameFont = `${latin ? "italic " : ""}600 64px Georgia, serif`, small = "500 34px -apple-system, Helvetica, sans-serif";
+  g.clearRect(0, 0, 1024, 300); g.font = nameFont; const w1 = g.measureText(sp.genus).width + (isNew ? 230 : 0); g.font = small; const w2 = Math.max(g.measureText(grp).width, g.measureText(det).width);
+  const W = Math.min(1012, Math.max(w1, w2) + 76);
+  g.fillStyle = "rgba(6,14,18,0.78)"; g.beginPath(); g.roundRect(6, 22, W, 256, 24); g.fill(); g.strokeStyle = col + "99"; g.lineWidth = 3; g.stroke();
+  g.fillStyle = col; g.beginPath(); g.roundRect(6, 22, 14, 256, [24, 0, 0, 24]); g.fill();
+  g.fillStyle = "#fff3da"; g.font = nameFont; g.fillText(sp.genus, 42, 104, isNew ? 700 : 960);
+  if (isNew) { const x = 42 + Math.min(g.measureText(sp.genus).width, 700) + 22; g.fillStyle = col; g.beginPath(); g.roundRect(x, 56, 196, 56, 28); g.fill();
+    g.fillStyle = "#081418"; g.font = "700 28px -apple-system, Helvetica, sans-serif"; g.fillText("NEW · press E", x + 14, 94); }
+  g.fillStyle = col; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText(grp, 42, 168, 960);
+  g.fillStyle = "#d6e2e0"; g.font = small; g.fillText(det, 42, 232, 960); S.t.needsUpdate = true; }
+// not through a hill: a few points along the sight line must be clear of the ground
+const guideClear = (cam, p) => { for (const f of [0.25, 0.5, 0.75]) { const x = cam.x + (p.x - cam.x) * f, y = cam.y + (p.y - cam.y) * f, z = cam.z + (p.z - cam.z) * f; if (baseH(x, z) > y + 0.2) return false; } return true; };
+// which to label: the nearest individual of each kind within its reach (bigger things are labelled from farther off), in front of you
+function guidePick() { const cam = camera.getWorldPosition(V3(0, 0, 0)), fwd = camera.getWorldDirection(V3(0, 0, 0)), best = new Map(), m = new THREE.Matrix4(), p = V3(0, 0, 0), under = depthNow > 0.05;
+  const consider = (sp, x, y, z, size, w, h, ref, R, sizeTxt) => { const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, d = Math.hypot(dx, dy, dz); if (d > R || d < 0.25) return;
+    if ((dx * fwd.x + dy * fwd.y + dz * fwd.z) / d < 0.62) return; const sc = d / R, b = best.get(sp); if (!b || sc < b.sc) best.set(sp, { sp, pos: V3(x, y, z), size, w, h, ref, d, sc, sizeTxt }); };
+  for (const a of ACTIVE) { if (a.px === undefined) continue; const sp = a.L.sp, L = (sp.o.L ?? sp.o.H ?? sp.o.D ?? 0.1) * a.s; if (under && sp.at?.[SITE_KEY]?.land) continue;
+    consider(sp, a.px, a.py + (sp.habit === "crawl" || sp.habit === "sessile" || sp.habit === "burrow" ? L * 0.15 : 0), a.pz, L, L, L * 0.6, a, clampN(3 + L * 12, 3.5, under ? 14 : 9), `${sizeWords(L)} ${sp.o.L ? "long" : "tall"}`); }
+  if (!under) for (const F of FLIFE) { const fl = F.fl, H0 = fl.o.H ?? 1; for (let i = 0; i < F.im.count; i++) { F.im.getMatrixAt(i, m); p.setFromMatrixPosition(m); const s = Math.hypot(m.elements[4], m.elements[5], m.elements[6]), H = H0 * s;
+      consider(fl, p.x, p.y + H * 0.5, p.z, H, Math.max(H * (H > 3 ? 0.45 : 1), 0.5), Math.max(H, 0.4), null, clampN(6 + H * 1.6, 6, 50), fl.phylum === FD || H < 0.3 ? "" : `${sizeWords(H)} tall`); } }
+  return [...best.values()].filter(it => guideClear(cam, it.pos)).sort((a, b) => a.sc - b.sc).slice(0, IS_HEADSET ? 5 : 7); }
+const _hq = new THREE.Quaternion(), _hr = V3(0, 0, 0), _hu = V3(0, 0, 0), _hc = V3(0, 0, 0), _hp = V3(0, 0, 0);
+function guideStep(dt) { if (!GUIDE.slots.length) for (let k = 0; k < 8; k++) GUIDE.slots.push(guideSlot());
+  GUIDE.t -= dt; if (GUIDE.t <= 0) { GUIDE.t = 0.3; const pick = GUIDE.on && !CARD.G.visible ? guidePick() : [];   // (put away while a card is open)
+    for (const S of GUIDE.slots) S.on = false;
+    for (const it of pick) { let S = GUIDE.slots.find(S => S.it && S.it.sp === it.sp) || GUIDE.slots.find(S => !S.it) || GUIDE.slots.find(S => S.a < 0.05);   // a kind keeps its card
+      if (!S) continue; if (!S.it || S.it.sp !== it.sp) S.key = ""; S.it = it; S.on = true; drawCard(S, it); } }
+  const cam = camera.getWorldPosition(_hc), q = camera.getWorldQuaternion(_hq), right = _hr.set(1, 0, 0).applyQuaternion(q), up = _hu.set(0, 1, 0).applyQuaternion(q), vr = renderer.xr.isPresenting;
+  const P = camera.projectionMatrix.elements, placed = [];
+  for (const S of GUIDE.slots.slice().sort((a, b) => (a.it?.d ?? 1e9) - (b.it?.d ?? 1e9))) {
+    S.a = clampN(S.a + (S.on ? 1 : -1) * dt * 5, 0, 1); if (S.a <= 0 && !S.on) S.it = null; const show = !!S.it && S.a > 0.01;
+    S.card.visible = S.br.visible = S.ln.visible = show; if (!show) continue;
+    const it = S.it; if (it.ref) it.pos.set(it.ref.px, it.ref.py + (it.ref.L.sp.habit === "crawl" || it.ref.L.sp.habit === "sessile" || it.ref.L.sp.habit === "burrow" ? it.size * 0.15 : 0), it.ref.pz);
+    const d = it.pos.distanceTo(cam), ch = d * (vr ? 0.075 : 0.105), cw = ch * 1024 / 300, col = guideColour(it.sp.phylum);   // big enough to read
+    const bw = Math.min(Math.max(it.w * 0.58, d * 0.025), d * 0.4), bh = Math.min(Math.max(it.h * 0.58, d * 0.025), d * 0.4), arm = Math.min(bw, bh) * 0.4, bp = S.br.geometry.attributes.position; let bi = 0;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = it.pos.clone().addScaledVector(right, sx * bw).addScaledVector(up, sy * bh), ex = c.clone().addScaledVector(right, -sx * arm), ey = c.clone().addScaledVector(up, -sy * arm);
+      for (const p of [c, ex, c, ey]) bp.setXYZ(bi++, p.x, p.y, p.z); } bp.needsUpdate = true; S.br.material.color.set(col);
+    const anchor = _hp.copy(it.pos).addScaledVector(right, bw + ch * 0.45).addScaledVector(up, Math.min(bh, ch * 1.4) * 0.6 + ch * 0.3);
+    // keep the cards from lying on top of one another: compare them where they fall on the screen, and lift a card clear of any below it
+    for (let k = 0; k < 4; k++) { const v = anchor.clone().sub(cam), z = Math.max(0.1, -v.dot(right.clone().cross(up))), sx = v.dot(right) / z * P[0], sy = v.dot(up) / z * P[5], hw = cw / z * P[0], hh = ch / z * P[5];
+      const hit = placed.find(r => sx < r.x + r.w && sx + hw > r.x && Math.abs(sy - r.y) < (hh + r.h) * 0.55); if (!hit) { placed.push({ x: sx, y: sy, w: hw, h: hh }); break; }
+      anchor.addScaledVector(up, ((hit.y + (hh + hit.h) * 0.56) - sy) / P[5] * z); if (k === 3) placed.push({ x: sx, y: sy, w: hw, h: hh }); }
+    S.card.position.copy(anchor); S.card.scale.set(cw, ch, 1);
+    const a = S.ln.geometry.attributes.position, c0 = it.pos.clone().addScaledVector(right, bw * 0.92).addScaledVector(up, bh * 0.6);
+    a.setXYZ(0, c0.x, c0.y, c0.z); a.setXYZ(1, anchor.x, anchor.y, anchor.z); a.needsUpdate = true; S.ln.material.color.set(col);
+    S.card.material.opacity = S.a; S.br.material.opacity = S.a * 0.95; S.ln.material.opacity = S.a * 0.75; } }
+// ---------- the specimen card: click a label (or point at it and pull the trigger) to open it ----------
+// It stands still where it opened, in front of you, with the plant or animal turning slowly beside it: what it was, what fossils of it
+// have been found and what they showed, its living relatives, and what is guessed. Click it again, press E, or walk away, and it closes.
+// What the fossils are: who found or named them, where, and what they revealed. Where the details are uncertain the note says less, not more.
+const FOSSILS = {
+  "Eusthenopteron foordi": "Named by J. F. Whiteaves in 1881 from Miguasha, where many complete specimens have been found since. Erik Jarvik spent decades grinding fossil skulls away thin slice by thin slice and drawing each one, rebuilding its head bone by bone; it became one of the best-known fossil animals in the world. The bones of its fins - one bone, then two, then more - match the arm bones of land vertebrates, yours included.",
+  "Elpistostege watsoni": "First known only from part of a skull roof, described by T. S. Westoll in 1938. In 2010 a complete fish 1.57 m long was found at Miguasha, and its description in 2020 (Cloutier and colleagues, in Nature) showed bones in its pectoral fin arranged like the digits of a hand, still inside a fin.",
+  "Bothriolepis canadensis": "Named by Whiteaves in 1880 from Miguasha, where it is the commonest fish: thousands of specimens, many with the armour complete and uncrushed. Because there are so many, of every size, it is one of the best-studied placoderms; specimens even preserve traces of the soft body behind the armour.",
+  "Scaumenacia curta": "Named by Whiteaves in 1881 from Miguasha, where it is one of the common fishes; complete skeletons show the long second dorsal fin and the crushing tooth plates of a lungfish.",
+  "Fleurantia denticulata": "Described in 1937 (Graham-Smith and Westoll) from Miguasha, where it is rare: a long-snouted lungfish known from relatively few specimens.",
+  "Quebecius quebecensis": "Described from Miguasha in the late 1800s; a porolepiform lobe-finned fish, known from relatively few specimens there.",
+  "Miguashaia bureaui": "Described by H.-P. Schultze in 1973 from Miguasha: one of the earliest coelacanths, important because it shows features of the line before the coelacanth body plan was fixed. Coelacanths were thought extinct until a living one was caught in 1938.",
+  "Cheirolepis canadensis": "Named by Whiteaves in 1881 from Miguasha; one of the earliest well-known ray-finned fishes, the group to which almost all living fishes belong.",
+  "Triazeugacanthus affinis": "Named by Whiteaves in 1887 from Miguasha, where it is abundant. Specimens range from larvae to adults, so its growth can be followed step by step; this is much of why Miguasha is thought to have been a nursery.",
+  "Homalacanthus concinnus": "Named by Whiteaves in the 1880s from Miguasha; an acanthodian known from complete fish with their long fin spines in place.",
+  "Euphanerops longaevus": "Described by A. S. Woodward in 1900 from Miguasha, and known from thousands of specimens. Because it has no bone, what it was has long been argued; restudy of exceptionally preserved specimens shows a jawless, anaspid-like fish.",
+  "Endeiolepis aneri": "Described by E. Stensiö in 1939 from Miguasha: a jawless, anaspid-like fish, rare there.",
+  "Escuminaspis laticeps": "An osteostracan from Miguasha, known from its distinctive bony head shields; it takes its name from the Escuminac Formation, the rocks of Miguasha.",
+  "Levesquaspis patteni": "An osteostracan from Miguasha, known from its head shields; rarer than Escuminaspis.",
+  "Holoptychius jarviki": "Described in 1996 (Cloutier and Schultze) from Miguasha. Holoptychius fossils turn up in Late Devonian rocks across the world; its big, ridged scales are among the commonest Devonian fish fossils in places.",
+  "Plourdosteus canadensis": "Miguasha's only arthrodire, known from its head and chest armour; it was described in the late 1800s.",
+  "Asmusia membranacea": "Clam shrimp (conchostracans) are among the few invertebrates found at Miguasha: their small two-valved shells, often in numbers on a bedding plane.",
+  "Petaloscorpio bureaui": "A scorpion described from Miguasha in 1986, one of the rare land animals from the site, washed in with plant debris.",
+  "Archaeopteris": "Its leafy branches were named Archaeopteris by J. W. Dawson in 1871, and thought to be a fern. In 1960 Charles Beck found Archaeopteris foliage attached to wood long known as Callixylon, a conifer-like wood found as big logs: the 'fern' was a tree. At Miguasha, Archaeopteris halliana is the commonest plant fossil, washed into the estuary.",
+  "Archaeopteris, young": "Young Archaeopteris are known from small trunks and branch systems; the tree's growth from sapling to giant has been worked out from fossil wood and from the scars where branches were shed.",
+  "Archaeopteris, an old giant": "Fossil logs of Callixylon, the wood of Archaeopteris, reach about 1.5 m across and over 10 m long, from Late Devonian rocks in North America, Europe, Africa and elsewhere.",
+  "Cladoxylopsid": "The fossil stumps at Gilboa, New York, were found in the 1870s and exposed again after floods in the 1920s: the oldest known forest. Their tops were a mystery until 2007, when complete crowns (named Wattieza) were described; in 2012 the forest floor itself was uncovered, with the trees' root patterns still in place.",
+  "Tree lycopsid (Protolepidodendropsis-type)": "On Svalbard, rocks of this age preserve a forest of lycopsid trees still rooted where they grew, densely packed: described in 2015 (Berry and Marshall). Lycopsids are the relatives of today's clubmosses and quillworts.",
+  "Small lycopsids": "Small, herb-like lycopsids are common in Devonian rocks around the world; they are known from stems covered in tiny leaves and from cones of spore sacs.",
+  "Pseudobornia-type tree": "Pseudobornia ursina was described by A. G. Nathorst in 1894 from Bear Island (Svalbard), from jointed stems with whorls of deeply divided leaves: one of the oldest tree-sized horsetail relatives.",
+  "Small horsetail relatives": "Early horsetail relatives (sphenopsids) are known from Middle and Late Devonian rocks as jointed stems with whorls of small, forked leaves.",
+  "Barinophyton-type plant": "Barinophytes are known from Late Devonian rocks of North America and elsewhere, by their odd fertile spikes with the spore sacs in two rows; how they relate to other plants is still argued.",
+  "Psilophyton-type plants": "Psilophyton was named by J. W. Dawson in 1859 from Early Devonian rocks of the Gaspé Peninsula - not far from Miguasha, but about 20 million years older. Plants like it, leafless forking stems, were among the first land plants studied.",
+  "Early fern-like plants": "Early fern-like plants (such as the iridopterids and zygopterids) are known from Middle and Late Devonian rocks, often as three-dimensionally preserved stems with intricate inner anatomy.",
+  "Shrubby progymnosperm": "Aneurophytes such as Tetraxylopteris and Triloboxylon are known from Middle and Late Devonian rocks of New York and elsewhere, as shrubby, three-dimensional branching systems.",
+  "Mosses and liverworts": "Mosses and liverworts hardly fossilize; a few Devonian liverworts are known, but their record is far poorer than their importance.",
+  "Prototaxites": "Named by J. W. Dawson in 1859, also from Gaspé, and thought to be a rotting conifer. In 2001 it was argued to be a giant fungus; work since has argued it may be something else entirely, an extinct lineage. It is known from trunks over a metre across.",
+  "Stoneworts (charophytes)": "Stoneworts fossilize as their small, calcified reproductive bodies (gyrogonites) and stems, known from the Silurian onward.",
+  "Adelophthalmus-type eurypterid": "Adelophthalmus is the longest-lived eurypterid genus, from the Devonian to the Permian, mostly in brackish and fresh-water rocks.",
+  "Horseshoe crab relative": "Kasibelinurus, from the Late Devonian of Pennsylvania, is one of the oldest known horseshoe crab relatives; xiphosurans go back further still, to the Ordovician.",
+  "Archanodon-type mussel": "Archanodon is known from Late Devonian river rocks of the Old Red Sandstone and the Catskill Mountains, sometimes preserved in the burrows it dug.",
+  "Centipede": "Devonobius, a centipede, is known from Gilboa, New York (about 385 million years old); centipedes are known from the Silurian onward.",
+  "Attercopus-type arachnid": "Attercopus fimbriunguis, from Gilboa, New York, was first thought to be the oldest spider; its silk-producing spigots, without true spinnerets, showed it to be a close relative of spiders instead (described 2008)." };
+const fossilNote = sp => FOSSILS[sp.genus] ?? (sp.phylum === FD ? "" : `Known from ${Object.keys(sp.at || {}).map(k => SITES[k]?.name).filter(Boolean).join("; ") || "Devonian rocks"}.`);
+const CARD = (() => { const c = document.createElement("canvas"); c.width = 1024; c.height = 1280; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const G = new THREE.Group(), panel = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.8), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, toneMapped: false }));   // (drawn over everything, it hid the model on it)
+  panel.renderOrder = 40; G.add(panel); const light = new THREE.PointLight(0xffffff, 1.5, 3, 1); light.position.set(0.3, 0.4, 0.4); G.add(light); G.visible = false; scene.add(G);
+  return { c, t, G, panel, model: null, sp: null, at: V3(0, 0, 0) }; })();
+function cardWrap(g, txt, x, y, w, lh, maxY) { let line = ""; for (const word of txt.split(" ")) { if (g.measureText(line + word).width > w && line) { g.fillText(line.trim(), x, y); y += lh; line = ""; if (y > maxY) return y; } line += word + " "; } if (line) g.fillText(line.trim(), x, y); return y + lh; }
+function drawSpecimenCard(sp, sizeTxt) { const g = CARD.c.getContext("2d"), col = guideColour(sp.phylum), Gr = GROUPS[sp.phylum] || {}, latin = /^[A-Z][a-z]+( [a-z]+)?$/.test(sp.genus);
+  g.clearRect(0, 0, 1024, 1280); g.fillStyle = "rgba(8,16,20,0.97)"; g.beginPath(); g.roundRect(4, 4, 1016, 1272, 36); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
+  g.fillStyle = col; g.fillRect(4, 330, 1016, 4);
+  g.fillStyle = "#fff3da"; g.font = `${latin ? "italic " : ""}600 66px Georgia, serif`; let y = cardWrap(g, sp.genus, 48, 92, 600, 72, 300);   // (the model turns at the top right)
+  g.fillStyle = col; g.font = "600 32px -apple-system, Helvetica, sans-serif"; y = cardWrap(g, Gr.formal || sp.phylum, 48, y + 4, 560, 40, 310);
+  if (sizeTxt) { g.fillStyle = "#cfe0dc"; g.font = "500 32px -apple-system, Helvetica, sans-serif"; g.fillText(sizeTxt, 48, Math.min(y + 4, 312)); }
+  const sec = (title, body, y0) => { if (!body || y0 > 1180) return y0; g.fillStyle = col; g.font = "700 30px -apple-system, Helvetica, sans-serif"; g.fillText(title.toUpperCase(), 48, y0);
+    g.fillStyle = "#e4ecea"; g.font = "400 31px -apple-system, Helvetica, sans-serif"; return cardWrap(g, body, 48, y0 + 44, 928, 39, 1220) + 14; };
+  y = 392; y = sec("What it was", sp.text, y); y = sec("The fossils", fossilNote(sp), y); y = sec("Living relatives", Gr.kin, y); y = sec("Colour", Gr.col, y);
+  g.fillStyle = "#7f9a96"; g.font = "500 26px -apple-system, Helvetica, sans-serif"; g.fillText("click the card (or press E) to close", 48, 1250); CARD.t.needsUpdate = true; }
+function openCard(it) { const sp = it.sp, first = !LOGGED.has(sp); LOGGED.add(sp); drawJournal(); drawSpecimenCard(sp, it.sizeTxt);
+  // it opens in front of you and stays there: a card standing in the world, not stuck to your view
+  const cam = camera.getWorldPosition(V3(0, 0, 0)), f = camera.getWorldDirection(V3(0, 0, 0)); f.y = Math.max(-0.3, Math.min(0.3, f.y)); f.normalize();
+  CARD.G.position.copy(cam).addScaledVector(f, renderer.xr.isPresenting ? 1.0 : 0.85); CARD.G.position.y -= 0.05; CARD.G.lookAt(cam); CARD.at.copy(cam);
+  if (CARD.model) { CARD.G.remove(CARD.model); CARD.model = null; }
+  const L = LIFE.find(q => q.sp === sp), F = FLIFE.filter(q => q.fl === sp)[0], piv = new THREE.Group();
+  const parts = L ? [new THREE.Mesh(L.im.geometry, L.im.material.clone())] : F ? [new THREE.Mesh(F.im.geometry, F.im.material), ...(F.lf ? [new THREE.Mesh(F.lf.geometry, F.lf.material)] : [])] : [];
+  for (const m of parts) { m.material = m.material.clone ? m.material : m.material; piv.add(m); }
+  if (parts.length) { const box = new THREE.Box3().setFromObject(piv), size = box.getSize(V3(0, 0, 0)), k = 0.2 / Math.max(size.x, size.y, size.z, 1e-4), ctr = box.getCenter(V3(0, 0, 0));
+    for (const m of parts) { m.position.sub(ctr); m.material.fog = false; } piv.scale.setScalar(k); const hold = new THREE.Group(); hold.add(piv); hold.position.set(0.19, 0.27, 0.06); hold.renderOrder = 41; CARD.G.add(hold); CARD.model = hold; }
+  CARD.sp = sp; CARD.G.visible = true; if (first) say(`<b>${sp.genus}</b> · new to your journal.`, 5); }
+const closeCard = () => { CARD.G.visible = false; CARD.sp = null; };
+function cardStep(dt) { if (!CARD.G.visible) return; if (CARD.model) CARD.model.children[0].rotation.y += dt * 0.5;
+  if (camera.getWorldPosition(V3(0, 0, 0)).distanceTo(CARD.at) > 6) closeCard(); }   // walk away and it is put away
+// what a ray from your eye (a click) or your hand (the trigger) touches: the open card, or a label
+function guideRay(o, d) { const rc = new THREE.Raycaster(o, d, 0, 80); rc.camera = camera;
+  if (CARD.G.visible && rc.intersectObject(CARD.panel).length) { closeCard(); return true; }
+  const hits = rc.intersectObjects(GUIDE.slots.filter(S => S.card.visible && S.it).map(S => S.card)); if (!hits.length) return false;
+  const S = GUIDE.slots.find(S => S.card === hits[0].object); if (S) { openCard(S.it); return true; } return false; }
 // ---------- VR ----------
 const VRB = document.getElementById("vr"), prevB = {}; let snap = true, vrTurn = 0;
 const tap = (k, gp, i) => { const p = !!gp.buttons[i]?.pressed, was = prevB[k + i]; prevB[k + i] = p; return p && !was; };
@@ -54390,6 +54538,14 @@ function drawVR(txt) { const g = vrC.getContext("2d"); g.clearRect(0, 0, 1024, 3
   for (const w of words) { if (g.measureText(ln + w).width > 970) { g.fillText(ln, 26, y); y += 34; ln = ""; if (++n >= 9) break; } ln += w + " "; } g.fillText(ln, 26, y); vrT.needsUpdate = true; }
 const wristT = new THREE.CanvasTexture(WRISTC); wristT.colorSpace = THREE.SRGBColorSpace;
 const wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.125), new THREE.MeshBasicMaterial({ map: wristT, transparent: true, toneMapped: false, fog: false })); wrist.position.set(0, 0.05, 0.05); wrist.rotation.x = -1.0; wrist.visible = false;
+// in the headset, a thin pointer from your right hand; aim it at a label (it turns gold) and pull the trigger to open its card
+const HANDS = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; });
+  c.addEventListener("selectstart", () => { if (c.userData.hand === "right" && GUIDE.on) guideRay(c.getWorldPosition(V3(0, 0, 0)), V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()))); }); return c; });
+const BEAM = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 5).translate(0, -0.5, 0).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fe4ff, transparent: true, opacity: 0.55, depthTest: false, fog: false })); BEAM.renderOrder = 45; BEAM.visible = false;
+function handRay() { const c = HANDS.find(h => h.userData.hand === "right"); if (!renderer.xr.isPresenting || !c || !GUIDE.on) { BEAM.visible = false; return; } if (BEAM.parent !== c) c.add(BEAM);
+  const rc = new THREE.Raycaster(c.getWorldPosition(V3(0, 0, 0)), V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())), 0, 80); rc.camera = camera;
+  const on = rc.intersectObjects([...GUIDE.slots.filter(S => S.card.visible).map(S => S.card), ...(CARD.G.visible ? [CARD.panel] : [])])[0];
+  BEAM.visible = true; BEAM.scale.z = on ? on.distance : 3; BEAM.material.color.setHex(on ? 0xffd060 : 0x8fe4ff); }
 for (const i of [0, 1]) { const grip = renderer.xr.getControllerGrip(i); rig.add(grip); grip.addEventListener("connected", e => { if (e.data.handedness === "left") grip.add(wrist); }); }
 if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (!ok) return; VRB.style.display = "block";
   VRB.onclick = async () => { const s = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] });
@@ -54410,7 +54566,7 @@ function frame() {
   if (vr) { const s = renderer.xr.getSession();
     for (const src of s?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const [ax, ay] = stick(gp.axes);
       if (src.handedness === "left") { mx += ax; my += ay; if (tap("L", gp, 4)) fast = (fast + 1) % 6; if (tap("L", gp, 5)) flying = !flying; }
-      else { if (gp.buttons[0]?.value > 0.3) run = 2.5; if (tap("R", gp, 4)) interact(); if (swimming || flying) up = -ay * 0.8; if (tap("R", gp, 5)) up = 0;
+      else { if (gp.buttons[0]?.value > 0.3) run = 2.5; if (tap("R", gp, 4)) interact(); if (tap("R", gp, 3)) { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on." : "Field guide labels off.", 4); } if (swimming || flying) up = -ay * 0.8; if (tap("R", gp, 5)) up = 0;
         if (Math.abs(ax) > 0.7 && snap) { vrTurn -= Math.sign(ax) * Math.PI / 6; snap = false; } else if (Math.abs(ax) < 0.3) snap = true; } }
     rig.rotation.y = vrTurn; fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).applyQuaternion(rig.quaternion); }
   else { camera.rotation.set(pitch, yaw, 0, "YXZ"); camera.getWorldDirection(fwd); if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1; if (keys.KeyD) mx += 1; if (keys.KeyA) mx -= 1;
@@ -54455,8 +54611,9 @@ function frame() {
     // you come upon something: the first time, a word to say so (the world has things in it to stumble on, if you walk and look)
     if (nf && !NOTICED.has(nf.sp) && !LOGGED.has(nf.sp)) { NOTICED.add(nf.sp); say(`You have come upon something: ${nf.sp.hint}. Press E to look.`, 9); }
     HUD.innerHTML = `<b>${ENV.dateLabel}</b> · ${ENV.siteLabel}<br>${biomeNow ? `<span style="color:#ffe9a8">${BIOMES[biomeNow][0]}</span> · ` : ""}${swimming ? `diving · ${depthNow.toFixed(1)} m` : waterD > 0.3 ? "wading" : flying ? "flying (to look around)" : "on foot"}${fast ? ` · pace ×${PACE[fast]}` : ""}${near ? ` · nearby: ${LOGGED.has(near.sp) ? "<i>" + near.sp.genus + "</i>" : "an animal: press E to examine"}` : nf ? ` · nearby: ${LOGGED.has(nf.sp) ? nf.sp.genus : "something unusual: press E to look"}` : ""}<br>
-      <span style="color:#8ab0ac;font-size:12.5px">WASD move · drag to look · in the sea you swim where you look (space up, C down) · shift faster · − / = pace · E examine · F fly</span>`;
+      <span style="color:#8ab0ac;font-size:12.5px">WASD move · drag to look · in the sea you swim where you look (space up, C down) · shift faster · − / = pace · E examine · H labels · F fly</span>`;
     if (vr && (vrDirty || ((t * 3) | 0) % 3 === 0)) { drawVR(msgText); vrDirty = false; } }
+  guideStep(dt); cardStep(dt); handRay();
   renderer.render(scene, camera);
 }
 
