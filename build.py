@@ -355,7 +355,7 @@ DEV = DEV[:i0] + """<div id="intro"><div class="card">
   (Arctic Canada), a Baltic delta (Latvia) or Scotland, or click anywhere on the map. Dive with your scuba gear; press <kbd>E</kbd> by any animal or
   plant to examine it. The wrist computer shows the air (oxygen ~18%), the date and time, your depth and your air.</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; in the water you swim where you look, <kbd>space</kbd> up, <kbd>C</kbd> down &nbsp;&middot;&nbsp;
-  <kbd>shift</kbd> faster &nbsp;&middot;&nbsp; <kbd>&minus;</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp; <kbd>E</kbd> examine &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>T</kbd> travel<br>
+  <kbd>shift</kbd> faster &nbsp;&middot;&nbsp; <kbd>&minus;</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp; <kbd>E</kbd> examine &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>T</kbd> travel &nbsp;&middot;&nbsp; <kbd>H</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> sound<br>
   In VR: left stick move, right stick turn (and up / down while swimming), trigger faster, <b>A</b> examine, <b>X</b> pace, <b>Y</b> fly; the computer is on your left wrist</p>
   <p class="dim">The sites span about ±5 million years around 380 Ma, as noted on arrival. Plants, animals, air and climate follow the scientific literature;
   colours are unknown and are educated guesses, explained for each species. Click to begin.</p>

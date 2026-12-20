@@ -1172,7 +1172,11 @@ function cellAnimals(ci, cj) { const r = seeded(ci * 92821 + cj * 68917 + 3), ou
     // now and then a place where one kind gathers in numbers (a crowd of Bothriolepis, a nursery of young acanthodians): rare, so you stumble on them
     const gather = sp.agg && seeded(ci * 4409 + cj * 9601 + Math.round(sp.k * 10))() < 0.03;
     const lam = at.dens * DENS_X * LCELL * LCELL / 100 * (0.5 + fbm(x0 / 90 + sp.k, z0 / 90, 2)) * (at.reef === 1 ? reef : at.reef === -1 ? 1 - reef : 1) * (gather ? sp.agg : 1);   // patchy; reef builders only on the reefs
-    let n = Math.floor(lam) + (r() < lam % 1 ? 1 : 0); while (n-- > 0) out.push({ L, x: x0 + r() * LCELL, z: z0 + r() * LCELL, s: gather && sp.juv ? 0.3 + r() * 0.3 : 0.75 + r() * 0.5, ph: r() * 100, h: r() * 6.28, lift: r(), g: gather }); }
+    let n = Math.floor(lam) + (r() < lam % 1 ? 1 : 0);
+    // the schooling kinds come in shoals: a centre or two in the cell, each fish placed close round one (they were scattered evenly, alone)
+    const sch = roleOf(sp) === "school", cs = sch ? Array.from({ length: 1 + Math.floor(n / 40) }, () => [x0 + 3 + r() * (LCELL - 6), z0 + 3 + r() * (LCELL - 6)]) : null;
+    while (n-- > 0) { let x = x0 + r() * LCELL, z = z0 + r() * LCELL; if (sch) { const c = cs[Math.floor(r() * cs.length)], a2 = r() * 6.283, rr = Math.sqrt(r()) * 0.5; x = c[0] + Math.cos(a2) * rr; z = c[1] + Math.sin(a2) * rr; }
+      out.push({ L, x, z, s: gather && sp.juv ? 0.3 + r() * 0.3 : 0.75 + r() * 0.5, ph: r() * 100, h: r() * 6.28, lift: sch ? 0.5 : r(), g: gather }); } }
   return out; }
 const CELLS = new Map(); let lifeAt = null, ACTIVE = [];
 function refreshLife() { const ci = Math.floor(P_.x / LCELL), cj = Math.floor(P_.z / LCELL), n = Math.ceil(LR / LCELL), keep = new Set(); ACTIVE = [];
@@ -1313,16 +1317,73 @@ function animalPos(a, t, out) { const sp = a.L.sp, L = sp.o.L ?? sp.o.H ?? sp.o.
   else { const [h0, h1] = sp.alt ?? [0.3, 2]; y = floor + h0 + (h1 - h0) * a.lift + 0.15 * Math.sin(t * 0.7 + a.ph); y = Math.min(y, SEA - 0.4);
     if (sp.air) { const p = (t * 0.015 + a.ph * 0.37) % 1; if (p < 0.08) y = lerpN(y, SEA - 0.06, Math.sin(p / 0.08 * Math.PI)); } }   // a lungfish rising to gulp air
   out.set(x, y, z); return h; }
+// ---------- behaviour: the animals near you live, rather than trace fixed loops ----------
+// Each animal near you keeps its own position and velocity and acts by its kind - from what the fossils and their living analogues
+// suggest, not from anything observed: the small acanthodians school (Miguasha preserves them in hundreds, of every size); the big
+// lobe-finned fishes lie in wait and lunge, like pike or gars (their pike-like build, set-back fins and fangs); the active hunters
+// patrol; the armoured bottom-dwellers (antiarchs, osteostracans) and the lungfish rest on the bottom, feed, shuffle on, and bolt a
+// metre when disturbed; lungfish now and then rise to gulp air; sea scorpions and land arthropods walk and pause. All of them keep
+// their distance from you, the small ones most. Predators catch something now and then; most strikes miss.
+const ROLE_OF = { "Triazeugacanthus affinis": "school", "Diplacanthus": "school", "Homalacanthus concinnus": "school", "Mimipiscis toombsi": "school", "Moythomasia durgaringa": "school", "Conodont animal": "school",
+  "Eusthenopteron foordi": "ambush", "Elpistostege watsoni": "ambush", "Quebecius quebecensis": "ambush", "Holoptychius jarviki": "ambush", "Holoptychius bergmanni": "ambush", "Tiktaalik roseae": "ambush", "Laccognathus embryi": "ambush",
+  "Laccognathus panderi": "ambush", "Panderichthys rhombolepis": "ambush", "Elginerpeton pancheni": "ambush", "Onychodus jandemarrai": "ambush", "Gogonasus andrewsae": "ambush", "Qikiqtania wakei": "ambush",
+  "Cheirolepis canadensis": "cruiser", "Plourdosteus canadensis": "cruiser", "Eastmanosteus calliaspis": "cruiser", "Mcnamaraspis kaprios": "cruiser", "Gogoselachus lingyuani": "cruiser", "Rolfosteus canningensis": "cruiser",
+  "Scaumenacia curta": "bottom", "Fleurantia denticulata": "bottom", "Griphognathus whitei": "bottom", "Chirodipterus australis": "bottom", "Holonema westolli": "bottom", "Materpiscis attenboroughi": "bottom" };
+const roleOf = sp => sp._role ?? (sp._role = sp.habit === "sessile" || sp.habit === "burrow" || sp.habit === "drift" ? null : ROLE_OF[sp.genus] ?? (sp.habit === "crawl" ? (sp.plan === "fish3" ? "bottom" : "walker") : sp.habit === "hunt" ? "cruiser" : "swim"));
+const SIMG = new Map(), simKey = (x, z) => Math.floor(x / 2) * 100003 + Math.floor(z / 2);
+function simStep(t, dt, cam) { dt = Math.min(dt, 0.1); SIMG.clear();
+  for (const a of ACTIVE) { const sp = a.L.sp, role = roleOf(sp); if (!role) continue;
+    if (!a.sv) { const p = V3(0, 0, 0), h = animalPos(a, t, p); a.sv = { x: p.x, y: p.y, z: p.z, vx: Math.sin(h) * 0.01, vy: 0, vz: Math.cos(h) * 0.01, h, st: "go", tt: t + Math.random() * 4, fl: null, fx: 1e9, fz: 1e9 }; }
+    if (a.dead && t - a.dead > 120) { a.dead = 0; a.sv = null; continue; }   // (after a while another takes its place)
+    const k = simKey(a.sv.x, a.sv.z); let b = SIMG.get(k); if (!b) SIMG.set(k, b = []); b.push(a); }
+  const near = (x, z, f) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const b = SIMG.get((Math.floor(x / 2) + i) * 100003 + Math.floor(z / 2) + j); if (b) for (const o of b) f(o); } };
+  for (const a of ACTIVE) { const s = a.sv; if (!s || a.dead) continue; const sp = a.L.sp, role = roleOf(sp), land = !!sp.at[SITE_KEY]?.land, Ls = (sp.o.L ?? 0.3) * a.s, cruise = Math.max(0.02, sp.speed ?? 0.2);
+    if (Math.hypot(s.x - s.fx, s.z - s.fz) > 0.4) { s.fl = groundAt(s.x, s.z); s.fx = s.x; s.fz = s.z; }   // the floor under it, read from the ground grids as it moves (cheap)
+    let dx = 0, dy = 0, dz = 0, spd = cruise, agil = 2;   // the velocity it wants
+    const hx = a.x - s.x, hz = a.z - s.z, hd = Math.hypot(hx, hz), R = Math.max(2, (sp.range ?? 1) * 2.5);
+    // you: anything near you gets out of the way - the small ones from further off - unless you are well up out of the water
+    const cx = s.x - cam.x, cy = s.y - cam.y, cz = s.z - cam.z, cd = Math.hypot(cx, cy, cz), FD = land ? 0.5 : clampN(2.2 - Ls * 0.8, 0.7, 2.2);
+    if (cd < FD && s.st !== "flee" && (land || cam.y < SEA + 1.2 || cd < FD * 0.6)) { s.st = "flee"; s.tt = t + 0.6 + Math.random() * 0.8; s.ax = cx / cd; s.az = cz / cd; }
+    if (s.st === "flee" && t < (s.react ?? 0)) { dx = s.vx; dz = s.vz; spd = Math.hypot(s.vx, s.vz); }   // (a moment before it reacts)
+    else if (s.st === "flee") { dx = s.ax; dz = s.az; spd = role === "bottom" || role === "walker" ? clampN(3 * Ls, 0.08, 0.8) : clampN(10 * Ls, 0.25, 2.5); agil = 8; if (t > s.tt) { s.st = role === "bottom" || role === "walker" ? "rest" : "go"; s.tt = t + 2 + Math.random() * 6; } }
+    else if (role === "school") {   // stay with the shoal, match its heading, keep a little apart, drift about together
+      let n = 0, mx = 0, my = 0, mz = 0, ax = 0, az = 0, sx = 0, sz = 0;
+      near(s.x, s.z, o => { if (o === a || o.L !== a.L || !o.sv || o.dead) return; const ox = o.sv.x - s.x, oz = o.sv.z - s.z, d = Math.hypot(ox, oz); if (d > 1.2) return; n++; mx += ox; my += o.sv.y - s.y; mz += oz; ax += o.sv.vx; az += o.sv.vz; if (d < Ls * 1.3) { sx -= ox / (d + 1e-3); sz -= oz / (d + 1e-3); } });
+      const w = t * 0.3 + a.L.sp.k * 7; dx = Math.sin(w) * 0.25 + (n ? mx / n * 6 + ax / n * 4 + sx * 0.1 : 0); dz = Math.cos(w * 0.8) * 0.25 + (n ? mz / n * 6 + az / n * 4 + sz * 0.1 : 0); dy = n ? my / n * 0.5 : 0; agil = 3; if (hd > R) { dx += hx / hd * 1.5; dz += hz / hd * 1.5; } }
+    else if (role === "ambush" || role === "cruiser") {
+      if (s.st === "strike") { const p = s.prey; if (!p || p.dead || !p.sv || t > s.tt) { s.st = "rest"; s.tt = t + 25 + Math.random() * 40; s.prey = null; }
+        else { const px = p.sv.x - s.x, py = p.sv.y - s.y, pz = p.sv.z - s.z, pd = Math.hypot(px, py, pz); dx = px; dy = py; dz = pz; spd = Math.min(3.5, 4 * Ls + 0.5); agil = 14;
+          if (pd < Ls * 0.3 + 0.08) { const got = Math.random() < 0.45; if (s.y > SEA - 0.6) SOUND.splash(s.x, SEA, s.z, clampN(Ls, 0.2, 1)); if (got) p.dead = t; s.st = "rest"; s.tt = t + (got ? 150 + Math.random() * 200 : 25 + Math.random() * 40); s.prey = null; } } }   // most lunges miss; after a meal it rests a long while
+      else if (s.st === "rest") { spd = cruise * 0.08; dx = Math.sin(t * 0.2 + a.ph); dz = Math.cos(t * 0.17 + a.ph); agil = 1; if (t > s.tt) { s.st = "go"; s.tt = t + 3 + Math.random() * 8; } }
+      else { // lying in wait (ambush) or patrolling (cruiser), watching for something small enough to take, close and in front
+        const w = t * (role === "cruiser" ? 0.25 : 0.06) + a.ph; dx = Math.sin(w) + hx / R * (hd > R ? 2 : 0.3); dz = Math.cos(w * 0.9) + hz / R * (hd > R ? 2 : 0.3); spd = role === "cruiser" ? cruise : cruise * 0.25; agil = 1.5;
+        if (t > s.tt) { s.tt = t + 1 + Math.random() * 2; const reach = role === "ambush" ? 0.8 * Ls + 0.3 : 1.5 * Ls + 0.5, fwx = Math.sin(s.h), fwz = Math.cos(s.h); let best = null, bd = reach;
+          near(s.x, s.z, o => { if (o.dead || !o.sv || o.L === a.L || !roleOf(o.L.sp) || roleOf(o.L.sp) === "walker") return; const ol = (o.L.sp.o.L ?? 0.3) * o.s; if (ol > Ls * 0.45) return;
+            const ox = o.sv.x - s.x, oy = o.sv.y - s.y, oz = o.sv.z - s.z, d = Math.hypot(ox, oy, oz); if (d < bd && (ox * fwx + oz * fwz) / (d + 1e-3) > 0.2) { bd = d; best = o; } });
+          if (best && Math.random() < (role === "ambush" ? 0.3 : 0.15)) { s.st = "strike"; s.prey = best; s.tt = t + 0.8; if (best.sv) { best.sv.st = "flee"; best.sv.tt = t + 1.2; best.sv.react = t + 0.12; const ex = best.sv.x - s.x, ez = best.sv.z - s.z, ed = Math.hypot(ex, ez) + 1e-3; best.sv.ax = ex / ed; best.sv.az = ez / ed; } } } } }
+    else if (role === "bottom" || role === "walker" || role === "swim") {   // rest or feed a while, then move on a little
+      if (s.st === "air") { dy = 1; spd = cruise * 3; agil = 3; if (s.y > SEA - 0.12) { s.st = "go"; s.tt = t + 3; SOUND.splash(s.x, SEA, s.z, 0.25); } }   // a gulp of air at the surface
+      else if (s.st === "rest") { spd = role === "swim" ? cruise * 0.15 : 0; dx = Math.sin(t * 0.3 + a.ph); dz = Math.cos(t * 0.3 + a.ph); agil = 2; if (t > s.tt) { s.st = "go"; s.tt = t + 1 + Math.random() * (role === "swim" ? 10 : 4); } }
+      else { const w = t * 0.15 + a.ph; dx = Math.sin(w) + hx / R * (hd > R ? 2 : 0.4); dz = Math.cos(w * 1.3) + hz / R * (hd > R ? 2 : 0.4); spd = cruise * (role === "swim" ? 1 : 2.5); agil = 2.5;
+        if (t > s.tt) { s.st = sp.air && Math.random() < 0.12 ? "air" : "rest"; s.tt = t + (role === "swim" ? 2 + Math.random() * 6 : 3 + Math.random() * 15); } } }
+    // keep to water (or land): heading into the shallows (or the water) turns it back toward home
+    const tooShallow = !land && s.fl > SEA - 0.3, wet = land && s.fl < SEA + 0.05; if (tooShallow || wet) { dx = hx; dz = hz; if (s.st === "flee") s.st = "go"; }
+    const dl = Math.hypot(dx, dz) || 1, tvx = dx / dl * spd, tvz = dz / dl * spd, k = Math.min(1, dt * agil);
+    s.vx += (tvx - s.vx) * k; s.vz += (tvz - s.vz) * k; s.x += s.vx * dt; s.z += s.vz * dt;
+    // height: crawlers on the floor; swimmers at their usual height over it, never above the surface
+    if (role === "bottom" || role === "walker") { if (s.st === "air" || (role === "bottom" && sp.habit !== "crawl")) { const ty = s.st === "air" ? SEA - 0.06 : s.fl + 0.08 + Ls * 0.2; s.y += (ty - s.y) * Math.min(1, dt * 1.5); } else s.y = s.fl + 0.002; }
+    else { const [h0, h1] = sp.alt ?? [0.3, 2], ty = Math.min(s.fl + h0 + (h1 - h0) * a.lift + (role === "school" ? dy * 0.3 : 0), SEA - 0.3); s.y += (ty - s.y) * Math.min(1, dt * 0.8); s.y = Math.max(s.y, s.fl + 0.04); }
+    const v = Math.hypot(s.vx, s.vz); if (v > 0.004) s.h = Math.atan2(s.vx, s.vz); s.v = v; } }
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _sc = V3(1, 1, 1), _mm = new THREE.Matrix4(), _cc = new THREE.Color(), _cw = V3(0, 0, 0);
 function updateLife(t, dt) { FISHT.value = t; if (!decalAt || Math.hypot(P_.x - decalAt[0], P_.z - decalAt[1]) > 6) { refreshDecals(); decalAt = [P_.x, P_.z]; }
   if (!litterAt || Math.hypot(P_.x - litterAt[0], P_.z - litterAt[1]) > 8) { refreshLitter(); litterAt = [P_.x, P_.z]; }
   if (!rocksAt || Math.hypot(P_.x - rocksAt[0], P_.z - rocksAt[1]) > 40) { refreshRocks(); rocksAt = [P_.x, P_.z]; }
   if (!tracesAt || Math.hypot(P_.x - tracesAt[0], P_.z - tracesAt[1]) > 8) { refreshTraces(); tracesAt = [P_.x, P_.z]; } if (!lifeAt || Math.hypot(P_.x - lifeAt[0], P_.z - lifeAt[1]) > 4 || t - lifeAt[2] > 2) { refreshLife(); lifeAt = [P_.x, P_.z, t]; }
-  const cam = camera.getWorldPosition(_cw);
-  for (const L of LIFE) { const sp = L.sp; let nn = 0, nf = 0; L.act.forEach((a, i) => { const h = animalPos(a, t, _po); a.px = _po.x; a.py = _po.y; a.pz = _po.z;
+  const cam = camera.getWorldPosition(_cw); simStep(t, dt, cam);
+  for (const L of LIFE) { const sp = L.sp; let nn = 0, nf = 0; L.act.forEach((a, i) => { const S = a.sv, h = S ? (_po.set(S.x, S.y, S.z), S.h) : animalPos(a, t, _po); a.px = _po.x; a.py = _po.y; a.pz = _po.z;
       const sway = sp.habit === "sessile" || sp.habit === "burrow" ? 0.12 * Math.sin(t * 0.8 + a.ph) : 0, roll = sp.habit === "drift" ? t * 0.3 + a.ph : 0;
       _e.set(sway + (sp.habit === "swim" || sp.habit === "hunt" ? 0.08 * Math.sin(t * 2 + a.ph) : 0), sp.habit === "sessile" || sp.habit === "burrow" ? a.h : h, sway * 0.6, "YXZ"); _q.setFromEuler(_e);
-      if (roll) _q.multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), roll)); _sc.setScalar(a.s); _mm.compose(_po, _q, _sc);
+      if (roll) _q.multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), roll)); _sc.setScalar(a.dead ? 0 : a.s); _mm.compose(_po, _q, _sc);   // (one taken by a predator is gone)
       if (L.far && _po.distanceTo(cam) > 8) L.far.setMatrixAt(nf++, _mm); else L.im.setMatrixAt(nn++, _mm);
       if (L.comb) { L.comb.setMatrixAt(i, _mm); _cc.setHSL((t * 0.25 + a.ph * 0.1 + i * 0.07) % 1, 0.9, 0.6); L.comb.setColorAt(i, _cc); } });   // comb rows scatter light into moving rainbows
     L.im.count = L.far ? nn : L.act.length; L.im.instanceMatrix.needsUpdate = true; if (L.far) { L.far.count = nf; L.far.instanceMatrix.needsUpdate = true; } if (L.comb) { L.comb.count = L.act.length; L.comb.instanceMatrix.needsUpdate = true; if (L.comb.instanceColor) L.comb.instanceColor.needsUpdate = true; } } }
@@ -1438,8 +1499,50 @@ const WRISTC = document.createElement("canvas"); WRISTC.width = 512; WRISTC.heig
 document.body.append(HUD, MSG, JOURNAL, WRISTC);
 let msgT = 0, msgText = "", vrDirty = true;
 function say(t, secs = 14) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.style.display = "block"; vrDirty = true; }
-function start() { if (started) return; started = true; intro?.classList.add("gone"); say(ENV.arrival, 22); }
-addEventListener("keydown", e => { keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "KeyH") { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on (H to hide)." : "Field guide labels off (H to show).", 4); } if (e.code === "Minus") fast = Math.max(0, fast - 1); });
+// ---------- sound ----------
+// A Devonian soundscape has no birdsong, no frogs and no insect song: nothing yet sang or called (stridulating insects, frogs and
+// birds are all far later; whether fishes grunted, as many do today, is unknown, so none is invented). What there was: wind, the
+// rustle of leafy branch systems, surf and lapping water, splashes, your own steps. All made here from filtered noise, no recordings.
+const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0;
+  const noiseBuf = () => { const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let p = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = 0.97 * p + 0.03 * w; d[i] = w * 0.5 + p * 2.5; } return b; };   // white with some weight below
+  const bed = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(uw); s.start(0, Math.random() * 2); return { g, fl }; };
+  const level = (b, v, k = 0.08) => { b.v = v; b.g.gain.setTargetAtTime(v, ctx.currentTime, k); };
+  // a short burst of filtered noise at a place: a splash, a step
+  let steps = 0;
+  function burst(x, y, z, { f = 900, q = 0.8, type = "bandpass", dur = 0.25, vol = 0.5, at = 0.005, pos = true } = {}) { if (!ctx || !on) return;
+    const s = ctx.createBufferSource(); s.buffer = noise; s.playbackRate.value = 0.7 + Math.random() * 0.6; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = ctx.createGain(), t0 = ctx.currentTime; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + at); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    let out = g; if (pos) { const p = ctx.createPanner(); p.panningModel = "HRTF"; p.distanceModel = "inverse"; p.refDistance = 1.5; p.rolloffFactor = 1.2; p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; g.connect(p); out = p; }
+    s.connect(fl).connect(g); out.connect(uw); s.start(0, Math.random() * 2); s.stop(t0 + dur + 0.05); }
+  return {
+    get on() { return on; },
+    levels() { return ctx ? { state: ctx.state, shoreR, ...Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, +(b.v ?? 0).toFixed(3)])), steps }  : null; },   // (for checking)
+    init() { if (ctx) { ctx.resume(); return; } const AL = new THREE.AudioListener(); camera.add(AL); ctx = AL.context; ctx.resume(); noise = noiseBuf();
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); uw = ctx.createBiquadFilter(); uw.type = "lowpass"; uw.frequency.value = 18000; uw.connect(master);
+      beds.wind = bed("bandpass", 420, 0.6); beds.rustle = bed("highpass", 3200, 0.5); beds.surf = bed("lowpass", 650, 0.7); beds.under = bed("lowpass", 160, 0.7); },
+    toggle() { on = !on; if (master) master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.1); return on; },
+    splash(x, y, z, size = 0.3) { burst(x, y, z, { f: 1400 - size * 600, q: 0.6, dur: 0.25 + size * 0.5, vol: 0.25 + size * 0.6 }); },
+    step(dt, cam, under, t) { if (!ctx || !on || ctx.state !== "running") return;
+      // the wind: gusting, stronger on high open ground, softer down among trees; leafy branches rustle with it
+      gustT -= dt; if (gustT < 0) { gustT = 2 + Math.random() * 6; gust = 0.25 + Math.random() * 0.75; }
+      const g0 = groundAt(P_.x, P_.z), b = biomeAt(P_.x, P_.z), forest = b === "humid" || b === "river" ? 1 : b === "plain" ? 0.3 : 0, high = clampN((g0 - 2) / 30, 0, 1);
+      level(beds.wind, under ? 0 : 0.05 + 0.16 * gust * (0.5 + 0.7 * high) * (1 - 0.5 * forest), 1.2); beds.wind.fl.frequency.setTargetAtTime(300 + 260 * gust, ctx.currentTime, 1);
+      level(beds.rustle, under ? 0 : 0.11 * forest * gust * gust, 0.8);
+      // the shore: how far to the nearest water, looked up now and then; surf rises and falls with the swell
+      shoreT -= dt; if (shoreT < 0) { shoreT = 0.6; shoreR = 120; for (const r of [1.5, 4, 9, 18, 35, 70, 120]) { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; if (groundAt(P_.x + Math.cos(a) * r, P_.z + Math.sin(a) * r) < SEA) { shoreR = r; break; } } if (shoreR <= r) break; } }
+      const sw = SITE.swell ?? 0.3, wave = 0.55 + 0.45 * Math.sin(t * 2 * Math.PI / 8) * Math.sin(t * 2 * Math.PI / 21 + 1), near = shoreR >= 120 ? 0 : clampN(1 - shoreR / 160, 0, 1) ** 1.5;   // (surf carries a long way)
+      level(beds.surf, under ? 0.05 : (0.03 + 0.4 * sw) * near * wave, 0.4);
+      lapT -= dt; if (!under && shoreR < 5 && lapT < 0) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, SEA, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: 0.12 + 0.2 * sw }); }   // water lapping at the edge
+      // under water: the world above goes dull and distant, a low hum of moving water instead
+      uw.frequency.setTargetAtTime(under ? 420 : 18000, ctx.currentTime, 0.15); level(beds.under, under ? 0.35 : 0, 0.3);
+      // your steps: every ~0.7 m when walking on the ground - dry sand and gravel, crackling litter under trees, wet mud, splashing in shallows
+      if (!lastStep) lastStep = [P_.x, P_.z]; const md = Math.hypot(P_.x - lastStep[0], P_.z - lastStep[1]);
+      if (md > 3) lastStep = [P_.x, P_.z]; else if (md > 0.7 && !under && !flying) { lastStep = [P_.x, P_.z]; const wade = g0 < SEA, wet = g0 < SEA + 0.6;
+        steps++; burst(P_.x, g0 + 0.05, P_.z, wade ? { f: 900, q: 0.5, dur: 0.35, vol: 0.35 } : forest > 0.5 && !wet ? { f: 2600, q: 0.7, dur: 0.12, vol: 0.28 } : wet ? { f: 380, q: 1.1, dur: 0.18, vol: 0.4 } : { f: 1500, q: 0.6, dur: 0.11, vol: 0.22 }); } } }; })();
+function start() { SOUND.init(); if (started) return; started = true; intro?.classList.add("gone"); say(ENV.arrival, 22); }
+addEventListener("keydown", e => { keys[e.code] = true; start(); if (e.code === "KeyE") interact(); if (e.code === "KeyM") say(SOUND.toggle() ? "Sound on (M to turn off)." : "Sound off (M to turn on).", 3); if (e.code === "KeyF") flying = !flying; if (e.code === "Equal") fast = Math.min(5, fast + 1); if (e.code === "KeyT") toggleTravel(); if (e.code === "KeyH") { GUIDE.on = !GUIDE.on; localStorage.setItem("devonian_guide", GUIDE.on ? "on" : "off"); say(GUIDE.on ? "Field guide labels on (H to hide)." : "Field guide labels off (H to show).", 4); } if (e.code === "Minus") fast = Math.max(0, fast - 1); });
 addEventListener("keyup", e => keys[e.code] = false);
 let downAt = null; renderer.domElement.addEventListener("pointerdown", e => { dragging = true; downAt = [e.clientX, e.clientY]; start(); });
 addEventListener("pointerup", e => { dragging = false; if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 5 && e.target === renderer.domElement) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); guideRay(rc.ray.origin, rc.ray.direction); } downAt = null; });
@@ -1797,6 +1900,7 @@ function frame() {
   const dayA = (clockH / ENV.dayH * 24 - 6) / 12 * Math.PI, el = Math.sin(dayA), sunDir = V3(-Math.cos(dayA), Math.max(el, -0.3), 0.3).normalize();
   sun.position.copy(rig.position).addScaledVector(sunDir, 800); sun.target.position.copy(rig.position);
   const day = clampN(el * 3 + 0.3, 0, 1), dusk = clampN(1 - Math.abs(el) * 4, 0, 1) * (el > -0.15 ? 1 : 0), under = depthNow > 0.05, att = under ? Math.exp(-depthNow / 9) : 1;
+  SOUND.step(dt, null, under, t);
   sun.intensity = 2.5 * ENV.sunL * clampN(el * 3, 0, 1) * att; sun.color.setRGB(1, 0.9 - 0.3 * dusk, 0.78 - 0.45 * dusk); hemi.intensity = (0.12 + 1.0 * day) * (under ? 0.5 + 0.5 * att : 1);
   const upC = ENV.skyUp.clone().multiplyScalar(0.05 + 0.95 * day), hor = ENV.skyHor.clone().multiplyScalar(0.06 + 0.94 * day).lerp(new THREE.Color(0.95, 0.5, 0.28), dusk * 0.65);
   skyMat.uniforms.up.value.copy(upC); skyMat.uniforms.hor.value.copy(hor); sky.position.copy(rig.position);
