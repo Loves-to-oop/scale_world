@@ -108,6 +108,21 @@ setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
       ok("the sun actually sets: it is bright at midday and dark at night", noon > 2.5 && SUN.intensity < 0.3, `${noon.toFixed(2)} at midday, ${SUN.intensity.toFixed(2)} at 11 pm`);
       ok("and the windows and street lamps come on at night", FACM.emissiveIntensity > 0.8 && LAMPM.emissiveIntensity > 0.5, `windows ${FACM.emissiveIntensity.toFixed(2)}, lamps ${LAMPM.emissiveIntensity.toFixed(2)}`);
       CLOCK.hour = 19.1; }
+    { // the other flats: doors that open, rooms behind them, and walls that hold
+      renderer.xr.isPresenting = false; MRS.on = false; buildSolids(); for (const b of blockSolids()) SOLIDS.push(b);
+      const T = towX(), D = DOORS[0];
+      ok("there are doors on the other flats", DOORS.length === 4, `${DOORS.length} doors`);
+      ME.x = T + D.x; ME.z = D.dz * 6.0; ME.y = TOWER.H; await run(50);
+      ok("a door you are nowhere near is shut", D.open < 0.1, `${(D.open * 100).toFixed(0)}% open`);
+      ME.z = D.dz * 1.6; await run(14);
+      ok("walking up to it opens it", D.open > 0.6, `${(D.open * 100).toFixed(0)}% open`);
+      yaw = D.dz > 0 ? Math.PI : 0; keys.KeyW = true; await run(90); keys.KeyW = false; await run(4);
+      ok("and you can walk into the flat behind it", Math.abs(ME.z) > Math.abs(D.z) + 2, `you are ${Math.abs(ME.z).toFixed(1)} m out, the door is at ${Math.abs(D.z).toFixed(1)}`);
+      const far = Math.abs(TOWER.d / 2 - 0.25);
+      ok("the flat has its own window wall, and you cannot walk out of it", Math.abs(ME.z) < far, `you stopped ${(far - Math.abs(ME.z)).toFixed(2)} m short of it`);
+      let things = 0; FLOOR.traverse(o => { if (o.isMesh) things++; });
+      ok("the flats are furnished, not empty shells", things > 180, `${things} pieces on the floor`);
+      ME.x = T; ME.z = 0; await run(4); }
     ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
     console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
   } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
