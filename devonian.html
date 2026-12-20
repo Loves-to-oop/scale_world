@@ -53167,7 +53167,12 @@ function groundColor(x, z, h, c) { const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x
   const sand = sstepN(fbm(x / 1800 + 50, z / 1800, 3), 0.5, 0.65); c.lerp(_c1.setRGB(0.76 + 0.05 * n1, 0.62 + 0.05 * n1, 0.46), sand * 0.6 * (1 - dry * 0.5));
   if (h < 1.6) c.lerp(SG.carbonate ? _c1.setRGB(0.70 + 0.05 * n1, 0.68, 0.58) : _c1.setRGB(0.42 + 0.05 * n1, 0.42, 0.34), sstepN(1.6 - h, 0, 1.2) * 0.8);   // wet tidal sand and mud (lime mud on carbonate coasts)
   const damp = Math.max(sstepN(1 - Math.abs(2 * fbm(x / 160 + 3, z / 160, 3) - 1), 0.75, 0.95) * (h < 6 ? 1 : 0.4), hum * (0.8 + 0.2 * sstepN(n1, 0.3, 0.6)));
-  c.lerp(_c1.setRGB(0.07 + 0.03 * n1, 0.11 + 0.05 * n1, 0.04), damp * 0.92);   // (Devonian: plant litter and low green cover where it is damp)                                         // dark microbial crusts and mats
+  // Damp ground and the forest floor: brown organic soil and litter - shed branch systems and rotting wood (drawn over it near you) - with a
+  // faint olive cast only where mosses and low plants grow thickest. It was painted a flat dark green, like a lawn; but there was no grass
+  // or anything like it for another 300 million years: low plants grew in patches with bare soil between, and the plants themselves are drawn.
+  c.lerp(_c1.setRGB(0.27 + 0.07 * n1, 0.21 + 0.05 * n1, 0.14 + 0.03 * n1), damp * 0.85);
+  c.lerp(_c1.setRGB(0.25 + 0.04 * n1, 0.27 + 0.04 * n1, 0.17), damp * 0.3 * sstepN(fbm(x / 23 + 7, z / 23, 3), 0.55, 0.75));
+  c.lerp(_c1.setRGB(0.10 + 0.03 * n1, 0.075 + 0.02 * n1, 0.045 + 0.01 * n1), hum * 0.6);   // under the forest, dark humus: roots and rotting litter were making the first deep soils
   if (wet > 0.58 && fbm(x / 90 + 40, z / 90, 3) > 0.62) c.lerp(_c1.setRGB(0.20, 0.27, 0.27), 0.7);                    // standing water in hollows
   const w = washW(x, z); if (w < 0.08) c.lerp(_c1.setRGB(0.58 + 0.08 * n1, 0.56 + 0.06 * n1, 0.50), 0.7 * sstepN(0.08 - w, 0, 0.03) * (0.5 + 0.5 * sstepN(n1, 0.4, 0.6)));   // river gravel bars
   if (h > 25) c.lerp(_c1.setRGB(0.47 + 0.08 * n1, 0.45 + 0.06 * n1, 0.43), sstepN(h, 25, 80));                     // grey bedrock uplands
@@ -53309,25 +53314,147 @@ BODY.gilled = o => { const L = o.L, P = [], n = 11, th = L * 0.06;
   if (o.tail) for (const sd of [-1, 1]) P.push(between(V3(sd * L * 0.03, th, -L * 0.4), V3(sd * L * 0.08, th, -L * (0.4 + o.tail)), L * 0.008, 3));
   return mergeG(P); };
 // ---------- Devonian body plans: fish, reef builders, shelled cephalopods, and land plants ----------
-// a fish body along +z: spindle body, tail fin, paired fins; options: armour (placoderm head and trunk shields with a jointed neck),
-// box (antiarch armour with jointed arm-like fins), shark (heterocercal tail, pointed snout), lobe (fleshy lobed fins), flat (a flattened
-// head, as in Tiktaalik), eel, deep (tall body)
-BODY.fish2 = o => { const L = o.L, P = [], H = L * (o.deep ?? 0.12), W = L * (o.wide ?? 0.09);
-  P.push([SPH(12, 8), TM(0, 0, 0, W, H, L * 0.42)]);
-  if (o.flat) P.push([SPH(10, 6), TM(0, H * 0.1, L * 0.3, W * 1.5, H * 0.55, L * 0.17)]);
-  if (o.armour) { P.push([SPH(12, 7), TM(0, H * 0.15, L * 0.24, W * 1.25, H * 1.15, L * 0.2)]); P.push([SPH(10, 6), TM(0, H * 0.1, L * 0.05, W * 1.2, H * 1.1, L * 0.14)]);
-    P.push([BOX(), TM(0, -H * 0.55, L * 0.36, W * 0.9, H * 0.18, L * 0.08)]); P.push([SPH(6, 4), TM(W * 0.9, H * 0.45, L * 0.33, L * 0.025, L * 0.025, L * 0.025)]); P.push([SPH(6, 4), TM(-W * 0.9, H * 0.45, L * 0.33, L * 0.025, L * 0.025, L * 0.025)]); }
-  if (o.box) { P.push([BOX(), TM(0, H * 0.1, L * 0.18, W * 2.1, H * 1.5, L * 0.36)]); for (const sd of [-1, 1]) { P.push(between(V3(sd * W, 0, L * 0.3), V3(sd * W * 2.2, -H * 0.3, L * 0.12), L * 0.025, 5)); P.push(between(V3(sd * W * 2.2, -H * 0.3, L * 0.12), V3(sd * W * 2.4, -H * 0.5, -L * 0.08), L * 0.02, 5)); }
-    P.push([SPH(5, 4), TM(0, H * 0.95, L * 0.28, L * 0.03, L * 0.03, L * 0.03)]); }
-  const tz = -L * 0.42; if (o.shark) { P.push([BOX(), TM(0, H * 0.6, tz - L * 0.06, L * 0.01, H * 1.6, L * 0.12, 0.6)]); P.push([BOX(), TM(0, -H * 0.4, tz - L * 0.04, L * 0.01, H * 0.9, L * 0.08, -0.5)]); P.push([CONE(8), TM(0, 0, L * 0.47, W * 0.8, L * 0.1, H * 0.8, Math.PI / 2)]); }
-  else if (o.eel) P.push([BOX(), TM(0, 0, tz - L * 0.05, L * 0.006, H * 1.5, L * 0.18)]);
-  else { P.push([BOX(), TM(0, H * (o.armour || o.box ? 0.3 : 0.15), tz - L * 0.06, L * 0.008, H * 2.2, L * 0.13, o.armour || o.box || o.lobe ? 0.25 : 0)]); }
-  P.push([BOX(), TM(0, H * 1.0, -L * 0.05, L * 0.006, H * 0.8, L * 0.12, -0.3)]); if (o.lobe || o.second) P.push([BOX(), TM(0, H * 0.85, -L * 0.25, L * 0.006, H * 0.6, L * 0.08, -0.3)]);
-  for (const sd of [-1, 1]) { const fz = L * (o.box ? 0.08 : 0.18), fl = L * 0.11; if (o.lobe) { P.push(between(V3(sd * W * 0.8, -H * 0.4, fz), V3(sd * W * 2.2, -H * 0.8, fz - fl), L * 0.022, 5)); P.push([SPH(5, 3), TM(sd * W * 2.4, -H * 0.85, fz - fl * 1.2, L * 0.03, L * 0.008, L * 0.05)]);
-      P.push(between(V3(sd * W * 0.6, -H * 0.6, -L * 0.16), V3(sd * W * 1.6, -H * 0.9, -L * 0.25), L * 0.016, 5)); }
-    else if (!o.box) { P.push([BOX(), TM(sd * W * 1.6, -H * 0.4, fz, W * 1.6, L * 0.006, fl, 0, sd * 0.35, sd * 0.3)]); P.push([BOX(), TM(sd * W * 1.0, -H * 0.6, -L * 0.18, W, L * 0.005, L * 0.06, 0, sd * 0.3, sd * 0.3)]); }
-    if (!o.armour && !o.box) P.push([SPH(5, 4), TM(sd * W * 0.75, H * 0.35, L * 0.36, L * 0.022, L * 0.022, L * 0.022)]); }
-  return mergeG(P); };
+// ---------- fish, built the way fish are built ----------
+// (They were a spindle with flat rectangular cards for fins, every species the same shape.) Each body is lofted from its own proportions -
+// how deep and wide, where deepest, how long the head, how slender the tail stalk - and carries the fins its group actually had, where they
+// were, in their shapes: the three-lobed tail of Eusthenopteron (a tristichopterid: 'three-row fin'); the upturned (heterocercal) tails of
+// placoderms, acanthodians, Devonian lungfish, porolepiforms and the early ray-fins; the downturned (hypocercal) tail of the anaspid-like
+// Euphanerops; the rounded tail fin of the elpistostegalians, which had no dorsal or anal fins. Fleshy lobed fins on the lobe-finned fishes,
+// long leaf-shaped ones on the lungfish, fins of rays on the rest, a spine before every fin of an acanthodian; the bony box and jointed
+// 'arms' of Bothriolepis, the head and chest shields of the arthrodires hinged at the neck, the horseshoe head shield of Escuminaspis.
+// Every part is tagged - 0 scaled skin, 1 fin, 2 bony armour, 3 eye, 4 dark (pupil, mouth, gill openings) - for its colour, and so the
+// swimming wave (in the shader) can leave the armour stiff.
+const I4 = new THREE.Matrix4();
+const taper = (a, b, r0, r1, seg = 6) => { const d = b.clone().sub(a), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize());
+  return new THREE.CylinderGeometry(r1, r0, d.length(), seg).applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), q, V3(1, 1, 1))); };
+// a closed tube through cross-sections [{ z, pts: [[x, y], ...] }], each with the same number of points, capped at both ends
+function loft(secs) { const m = secs[0].pts.length, pos = [], idx = [];
+  for (const s of secs) for (const [x, y] of s.pts) pos.push(x, y, s.z);
+  for (let i = 0; i < secs.length - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, a + m, b, b, a + m, b + m); }
+  for (const [i, flip] of [[0, true], [secs.length - 1, false]]) { const s = secs[i]; let cx = 0, cy = 0; for (const [x, y] of s.pts) { cx += x / m; cy += y / m; }
+    const c = pos.length / 3; pos.push(cx, cy, s.z); for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; if (flip) idx.push(c, b, a); else idx.push(c, a, b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+// merge [geometry, matrix, part] into one geometry with a 'part' attribute
+function mergeP(parts) { let n = 0; const gs = parts.map(([g, m, t]) => { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m); n += q.attributes.position.count; return [q, t]; });
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), prt = new Float32Array(n); let o = 0;
+  for (const [q, t] of gs) { const c = q.attributes.position.count; pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3); prt.fill(t, o, o + c); o += c; }
+  const out = new THREE.BufferGeometry(); out.setAttribute("position", new THREE.BufferAttribute(pos, 3)); out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  out.setAttribute("part", new THREE.BufferAttribute(prt, 1)); return out; }
+const fin2D = (pts, sx, sy) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a * sx, b * sy))));
+// fin outlines: x runs back from the fin's front (as a fraction of its base length), y out from the body (a fraction of its height); the base
+// starts a little inside the body so it meets the skin wherever the body curves
+const FINS = { tri: [[0.02, -0.3], [0, 0], [-0.12, 0.85], [-0.38, 1], [-0.72, 0.6], [-1.02, 0.12], [-1, -0.3]],
+  long: [[0.02, -0.3], [0, 0], [-0.06, 0.55], [-0.3, 0.85], [-0.75, 0.8], [-1.02, 0.25], [-1, -0.3]],
+  round: [[0.02, -0.3], [0, 0], [-0.08, 0.6], [-0.38, 1], [-0.78, 0.75], [-1.03, 0.25], [-1, -0.3]] };
+const PAIRS = { ray: [[0, -0.22], [0.5, -0.45], [1, -0.18], [0.96, 0.2], [0.5, 0.42], [0, 0.22]],
+  lobe: [[0.12, -0.3], [0.62, -0.5], [1.04, 0], [0.62, 0.5], [0.12, 0.3]], leaf: [[0.08, -0.2], [0.5, -0.5], [1.06, 0], [0.5, 0.5], [0.08, 0.2]] };
+BODY.fish3 = o => { const L = o.L, P = [], H = L * (o.H ?? 0.13) / 2, W = L * (o.W ?? 0.09) / 2, hd = o.head ?? 0.22, tf = o.tailF ?? 0.2, um = o.maxAt ?? 0.3, pedF = o.ped ?? 0.32;
+  // s runs from the snout (0) to the tail's tip (1); the body proper ends at sB, where the tail fin begins
+  const zN = L / 2, sB = 1 - tf, zS = s => zN - s * L;
+  const env = u => u < um ? Math.pow(Math.sin(Math.PI / 2 * u / um), o.nose ?? 0.5) : 1 - (1 - pedF) * sstepN(u, um, 1);
+  const hS = s => H * env(clampN(s / sB, 0, 1)) * (o.flatHead ? lerpN(0.6, 1, sstepN(s, 0, hd * 1.3)) : 1);
+  const wS = s => W * env(clampN(s / sB, 0, 1)) * (o.flatHead ? lerpN(1.35, 1, sstepN(s, hd * 0.4, hd * 1.5)) : 1);
+  const yS = s => H * (o.arch ?? 0.15) * Math.sin(Math.PI * clampN(s / sB, 0, 1));            // the back is more curved than the belly
+  { const secs = [], N = 30, M = 14;
+    for (let i = 0; i <= N; i++) { const s = sB * Math.pow(i / N, 1.3), h = hS(s), w = wS(s), yc = yS(s), pts = [];
+      for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, sn = Math.sin(a); pts.push([w * Math.cos(a), yc + h * sn * (sn < 0 && o.flatBelly ? 0.55 : 1)]); }
+      secs.push({ z: zS(s), pts }); }
+    P.push([loft(secs), I4, 0]); }
+  if (o.snout) P.push([taper(V3(0, yS(0.04), zS(0.04)), V3(0, yS(0) - H * 0.05, zN + L * o.snout), Math.max(hS(0.04), wS(0.04)) * 0.9, H * 0.06, 8), I4, 0]);
+  // the tail
+  { const T = L * tf, Ht = L * (o.tailH ?? 0.1), zb = zS(sB), yb = yS(sB), pd = Math.max(0.05, hS(sB) / Ht), kind = o.tail ?? "epi";
+    const TAILS = { tri: [[0.05, pd], [-0.5, 1], [-0.72, 0.8], [-0.66, 0.2], [-1, 0.07], [-1, -0.07], [-0.66, -0.2], [-0.72, -0.8], [-0.5, -1], [0.05, -pd]],
+      epi: [[0.05, pd], [-1, 0.95], [-0.9, 0.7], [-0.62, 0.1], [-0.6, -0.75], [-0.35, -0.55], [0.05, -pd]],
+      round: [[0.25, pd], [-0.35, 0.6], [-0.8, 0.3], [-1, 0], [-0.8, -0.3], [-0.35, -0.6], [0.25, -pd]],
+      shark: [[0.05, pd], [-1, 1.1], [-0.92, 0.85], [-0.55, 0.05], [-0.45, -0.6], [-0.25, -0.45], [0.05, -pd]] };
+    let pts = TAILS[kind === "hypo" ? "epi" : kind]; if (kind === "hypo") pts = pts.map(([a, b]) => [a, -b]);
+    P.push([fin2D(pts, T, Ht).rotateY(-Math.PI / 2).translate(0, yb, zb), I4, 1]);
+    const tip = { tri: [-1, 0], round: [-0.97, 0], epi: [-0.97, 0.9], shark: [-0.97, 1.02], hypo: [-0.97, -0.9] }[kind];   // the body's axis runs on into the tail
+    P.push([taper(V3(0, yb, zb + L * 0.02), V3(0, yb + tip[1] * Ht, zb + tip[0] * T), hS(sB) * 0.75, L * 0.002, 6), I4, 0]); }
+  // the fins along the back and belly: [where they start (from the snout, as a fraction of length), base length, height, outline]
+  const median = (f, top) => { if (!f) return; const [s, len, ht, kind = "tri"] = f, sm = s + len / 2, dir = top ? 1 : -1, yb = yS(sm) + dir * hS(sm) * (top || !o.flatBelly ? 0.9 : 0.5);
+    P.push([fin2D(FINS[kind], L * len, L * ht * dir).rotateY(-Math.PI / 2).translate(0, yb, zS(s)), I4, 1]);
+    if (o.lobed && kind === "round") P.push([SPH(8, 5), TM(0, yb + dir * L * ht * 0.08, zS(s) - L * len * 0.45, Math.max(wS(sm) * 0.35, L * 0.004), L * ht * 0.28, L * len * 0.42), 0]);   // a scaled, fleshy base
+    if (o.spines) P.push([taper(V3(0, yb, zS(s) + L * 0.004), V3(0, yb + dir * L * ht * 1.1, zS(s) - L * len * 0.18), L * 0.007, L * 0.0008, 5), I4, 2]); };
+  median(o.d1, true); median(o.d2, true); median(o.anal, false);
+  // the paired fins, pectoral and pelvic: [where, length, 'ray' | 'lobe' | 'leaf']
+  const paired = (f, pel) => { if (!f) return; const [s, len, kind = "ray"] = f, l = L * len, w = l * (kind === "leaf" ? 0.4 : 0.6);
+    for (const sd of [-1, 1]) { const base = V3(sd * wS(s) * 0.8, yS(s) - hS(s) * (pel ? 0.7 : 0.45) * (o.flatBelly ? 0.6 : 1), zS(s));
+      const d = V3(sd * (pel ? 0.45 : 0.65), pel ? -0.4 : -0.25, -0.75).normalize(), wv = V3(0, 1, 0).cross(d).normalize(), nn = d.clone().cross(wv).normalize();
+      const m = new THREE.Matrix4().makeBasis(d, wv, nn).setPosition(base);
+      P.push([fin2D(PAIRS[kind], l, w), m, 1]);
+      if (kind !== "ray") { const ll = kind === "leaf" ? 0.85 : 0.5; P.push([SPH(8, 5), m.clone().multiply(TM(l * ll / 2, 0, 0, l * ll / 2, w * 0.22, w * 0.12)), 0]); }
+      if (o.spines) P.push([taper(base, base.clone().addScaledVector(d, l * 0.95), L * 0.006, L * 0.0008, 5), I4, 2]); } };
+  paired(o.pec, false); paired(o.pel, true);
+  if (o.inter && o.pec && o.pel) for (let k = 0; k < o.inter; k++) { const s = o.pec[0] + (o.pel[0] - o.pec[0]) * (k + 1) / (o.inter + 1);   // an acanthodian's spines between its paired fins
+    for (const sd of [-1, 1]) { const b = V3(sd * wS(s) * 0.6, yS(s) - hS(s) * 0.85, zS(s)); P.push([taper(b, b.clone().add(V3(sd * L * 0.01, -L * 0.02, -L * 0.04)), L * 0.004, L * 0.0006, 5), I4, 2]); } }
+  if (o.gills) for (let k = 0; k < o.gills; k++) { const s = hd * 0.8 + k * 0.011;                // a row of separate gill openings, as in lampreys
+    for (const sd of [-1, 1]) P.push([SPH(4, 3), TM(sd * wS(s) * 0.97, yS(s) - hS(s) * 0.15, zS(s), L * 0.004, L * 0.006, L * 0.003), 4]); }
+  // armour
+  let ue = o.eyeAt ?? hd * 0.38, ex = wS(ue) * (o.eyesTop ? 0.38 : 0.85), ey = yS(ue) + hS(ue) * (o.eyesTop ? 0.88 : 0.35);
+  if (o.armour === "arthrodire") { const hc = hd * 0.5, th = hd + 0.1;
+    P.push([SPH(12, 8), TM(0, yS(hc) + H * 0.05, zS(hc), W * 1.08, H * 1.02, L * hd * 0.56), 2]);                       // the head shield
+    P.push([SPH(12, 8), TM(0, yS(th), zS(th), W * 1.14, H * 1.1, L * 0.1), 2]);                                      // the chest shield, a gap at the neck joint between
+    for (const sd of [-1, 1]) P.push([taper(V3(sd * W * 0.9, yS(th) - H * 0.3, zS(th - 0.04)), V3(sd * W * 1.35, yS(th) - H * 0.45, zS(th + 0.1)), L * 0.018, L * 0.002, 5), I4, 2]);   // spinal plates
+    ex = W * 1.02; ey = yS(ue) + H * 0.42; }
+  if (o.armour === "antiarch") { const s0 = hd * 0.9, s1 = o.box ?? 0.5, wB = W * 1.15, yb = yS(s0) - H * 1.05, hB = H * 2.3;
+    // the trunk armour: a box with a flat floor and a ridged roof
+    const sec = (s, k) => ({ z: zS(s), pts: [[-wB * k, yb], [wB * k, yb], [wB * k * 1.04, yb + hB * 0.42], [wB * k * 0.5, yb + hB * 0.84], [0, yb + hB], [-wB * k * 0.5, yb + hB * 0.84], [-wB * k * 1.04, yb + hB * 0.42]] });
+    P.push([loft([sec(s0 - 0.01, 0.8), sec(s0 + 0.05, 0.98), sec(s1 - 0.07, 1), sec(s1, 0.82)]), I4, 2]);
+    P.push([SPH(12, 6), TM(0, yb + hB * 0.36, zS(hd * 0.5), wB * 0.82, hB * 0.36, L * hd * 0.58), 2]);                // the small head shield
+    const arm = o.arm ?? 0.2;   // the jointed, armoured 'arms' (pectoral appendages)
+    for (const sd of [-1, 1]) { const a = V3(sd * wB, yb + hB * 0.3, zS(s0 + 0.03)), b = V3(sd * (wB + L * 0.07), yb + hB * 0.12, zS(s0 + 0.03 + arm)), c = V3(sd * (wB + L * 0.09), yb + L * 0.01, zS(s0 + 0.03 + 2 * arm));
+      P.push([taper(a, b, L * 0.02, L * 0.016, 6), I4, 2], [SPH(6, 4), TM(b.x, b.y, b.z, L * 0.019, L * 0.019, L * 0.019), 2], [taper(b, c, L * 0.016, L * 0.006, 6), I4, 2]); }
+    ex = wB * 0.16; ey = yb + hB * 0.72; }                                                                             // the eyes close together on top
+  if (o.armour === "osteo") { const c = hd * 0.5;
+    P.push([SPH(14, 6), TM(0, yS(c) + H * 0.15, zS(c), W * 1.6, H * 0.6, L * hd * 0.55), 2]);                         // the head shield, swept back into horns
+    for (const sd of [-1, 1]) P.push([taper(V3(sd * W * 1.3, yS(c), zS(c + 0.06)), V3(sd * W * 1.65, yS(c) - H * 0.15, zS(hd + 0.12)), L * 0.03, L * 0.003, 6), I4, 2]);
+    ex = W * 0.22; ey = yS(c) + H * 0.72; }
+  // the eyes (iris and pupil) and the line of the mouth
+  const er = L * (o.eye ?? 0.02);
+  for (const sd of [-1, 1]) { const c = V3(sd * ex, ey, zS(ue)), out = (o.eyesTop || o.armour === "antiarch" || o.armour === "osteo" ? V3(sd * 0.3, 1, 0.1) : V3(sd, 0.15, 0.15)).normalize();
+    P.push([SPH(8, 6), TM(c.x, c.y, c.z, er, er, er), 3], [SPH(6, 4), TM(c.x + out.x * er * 0.55, c.y + out.y * er * 0.55, c.z + out.z * er * 0.55, er * 0.55, er * 0.55, er * 0.55), 4]); }
+  if (!o.armour || o.armour === "arthrodire") { const ml = L * hd * (o.mouth ?? 0.5), sm = hd * (o.mouth ?? 0.5) / 2, ym = yS(sm) - hS(sm) * (o.flatHead ? 0.1 : 0.3);
+    for (const sd of [-1, 1]) P.push([SPH(6, 3), TM(sd * (o.armour ? W * 1.05 : wS(sm) * 0.97), ym, zN - ml / 2, L * 0.0035, L * 0.003, ml / 2, 0, -sd * Math.atan2(wS(sm * 2), ml) * 0.9), 4]); }
+  return mergeP(P); };
+// colour a fish: dark back and pale belly, fins and armour a shade apart, the gill cover's edge, and blotches where the species is mottled
+function paintFish(geo, sp) { const p = geo.attributes.position, n = geo.attributes.normal, pt = geo.attributes.part, col = new Float32Array(p.count * 3), o = sp.o, L = o.L, hd = o.head ?? 0.22;
+  const a = new THREE.Color(sp.col), b = new THREE.Color(sp.col2 ?? sp.col), c = new THREE.Color(), fin = a.clone().lerp(b, 0.3).multiplyScalar(0.78), bone = a.clone().lerp(new THREE.Color(0xb4aa92), 0.4);
+  const iris = new THREE.Color(0x8c7a4c), dark = new THREE.Color(0x0d0b09);
+  for (let i = 0; i < p.count; i++) { const t = pt.getX(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (t === 3) c.copy(iris); else if (t === 4) c.copy(dark);
+    else { c.copy(b).lerp(a, clampN(0.5 + 0.8 * n.getY(i), 0, 1));
+      if (t === 1) c.lerp(fin, 0.65); else if (t === 2) c.lerp(bone, 0.5);
+      if (o.mottle) c.multiplyScalar(0.78 + 0.34 * vnoise(z / L * 16 + 3, y / L * 16 + x / L * 8));
+      if (t === 0 && !o.armour && Math.abs((L / 2 - z) / L - hd) < 0.01 && Math.abs(n.getX(i)) > 0.4) c.multiplyScalar(0.72); }
+    col.set([c.r, c.g, c.b], i * 3); }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); return geo; }
+// the fishes' material: the body swims - a wave travels down it, growing toward the tail, the armoured front held stiff - and the skin carries
+// its scales: round, overlapping scales on most of the lobe-finned fishes, small rhombic (diamond) scales on the early ray-fins and the
+// cosmine-covered osteolepiforms, none drawn on naked skin and armour (where bony tubercles are drawn instead)
+const FISHT = { value: 0 };
+function fishMaterial(sp) { const o = sp.o, swim = sp.habit === "swim" || sp.habit === "hunt";
+  const U = { uT: FISHT, uL: { value: o.L }, uAmp: { value: o.eel ? 0.09 : swim ? 0.07 : 0.03 }, uRigid: { value: o.rigid ?? (o.eel ? 0.05 : o.armour === "antiarch" ? 0.5 : o.armour ? 0.42 : 0.3) },
+    uWave: { value: o.eel ? 0.6 : 1.0 }, uFreq: { value: 6.2832 * clampN(0.9 / Math.sqrt(o.L), 0.6, 4) * (swim ? 1 : 0.5) },
+    uScale: { value: o.scales ? o.L * (o.scaleSize ?? 0.03) : 0 }, uRound: { value: o.scales === "round" ? 1 : 0 }, uArm: { value: o.L * 0.012 } };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+    s.vertexShader = "attribute float part;\nvarying float vPart; varying vec3 vLoc;\nuniform float uT, uL, uAmp, uRigid, uWave, uFreq;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vPart = part; vLoc = position;
+      float fz = clamp((0.5 * uL - position.z) / uL, 0.0, 1.0), ph = 0.0;
+      #ifdef USE_INSTANCING
+        ph = dot(instanceMatrix[3].xz, vec2(1.7, 2.3));
+      #endif
+      transformed.x += uAmp * uL * smoothstep(uRigid, 1.0, fz) * (0.3 + fz) * sin(6.2832 * fz / uWave - uT * uFreq + ph);`);
+    s.fragmentShader = "varying float vPart; varying vec3 vLoc;\nuniform float uScale, uRound, uArm;\n" + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      if (vPart < 0.5 && uScale > 0.0) { vec2 q = vLoc.zy / uScale; float e;
+        if (uRound > 0.5) { float row = floor(q.y); vec2 c = fract(vec2(q.x + 0.5 * mod(row, 2.0), q.y)); e = 1.0 - smoothstep(0.0, 0.09, abs(length((c - vec2(1.0, 0.5)) * vec2(1.0, 1.2)) - 0.62)); }
+        else { vec2 r = abs(fract(vec2(q.x + q.y, q.x - q.y) * 0.7071) - 0.5); e = smoothstep(0.40, 0.48, max(r.x, r.y)); }
+        diffuseColor.rgb *= 1.0 - 0.22 * e * (1.0 - smoothstep(0.15, 0.45, fwidth(q.x))); }
+      else if (vPart > 1.5 && vPart < 2.5) { vec2 q = fract(vLoc.zx / uArm + vec2(0.0, 0.5 * floor(vLoc.z / uArm))) - 0.5;
+        diffuseColor.rgb *= 1.0 + 0.16 * (1.0 - smoothstep(0.15, 0.3, length(q))) * (1.0 - smoothstep(0.2, 0.5, fwidth(vLoc.z / uArm))); }`);
+  };
+  return m; }
 // an ammonoid (goniatite): a coiled shell with the animal's arms at the opening; a nautiloid: a long straight cone
 BODY.ammonoid = o => { const D = o.D, P = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 4, r = D * 0.07 * Math.exp(a * 0.17); P.push([SPH(8, 6), TM(Math.cos(a) * r, Math.sin(a) * r, 0, r * 0.55, r * 0.55, r * 0.35)]); }
   const a = Math.PI * 4, r = D * 0.07 * Math.exp(a * 0.17); for (let k = 0; k < 8; k++) P.push(between(V3(Math.cos(a) * r, Math.sin(a) * r - r * 0.3, 0), V3(Math.cos(a) * r + D * 0.25, Math.sin(a) * r - r * 0.3 - D * 0.08 + k * D * 0.02, (k - 3.5) * D * 0.02), D * 0.012, 3));
@@ -53350,30 +53477,119 @@ BODY.scorpion = o => { const L = o.L, P = [[SPH(8, 5), TM(0, L * 0.05, L * 0.12,
   for (let k = 0; k < 6; k++) { const q = p.clone().add(V3(0, L * 0.07, -L * 0.05 + k * L * 0.02)); P.push(between(p, q, L * (0.04 - k * 0.004), 5)); p = q; } P.push([CONE(5), TM(p.x, p.y, p.z + L * 0.03, L * 0.02, L * 0.08, L * 0.02, Math.PI / 2)]);
   for (const sd of [-1, 1]) { for (let k = 0; k < 4; k++) P.push(between(V3(sd * L * 0.08, L * 0.04, L * (0.2 - k * 0.07)), V3(sd * L * 0.22, 0, L * (0.25 - k * 0.1)), L * 0.01, 4)); P.push(between(V3(sd * L * 0.06, L * 0.05, L * 0.32), V3(sd * L * 0.16, L * 0.05, L * 0.48), L * 0.02, 5)); P.push([SPH(6, 4), TM(sd * L * 0.17, L * 0.05, L * 0.52, L * 0.05, L * 0.03, L * 0.06)]); }
   return mergeG(P); };
-// land plants: Archaeopteris (a tall tree with a conifer-like trunk and flat sprays of fern-like foliage), a cladoxylopsid (a palm-like
-// trunk with a crown of branchlets), a lycopsid (an unbranched or forked scaly stem with tufts of small leaves), and low plants
-BODY.archaeopteris = o => { const H = o.H, P = [[new THREE.CylinderGeometry(H * 0.012, H * 0.03, H * 0.6, 8), TM(0, H * 0.3, 0)]];
-  for (let k = 0; k < 14; k++) { const y = H * (0.3 + 0.65 * k / 14), a = k * 2.4, len = H * 0.28 * (1 - k / 16); const d = V3(Math.cos(a), 0.15, Math.sin(a));
-    P.push(between(V3(0, y, 0), d.clone().multiplyScalar(len).add(V3(0, y, 0)), H * 0.006, 4)); P.push([BOX(), TM(Math.cos(a) * len * 0.55, y + H * 0.01, Math.sin(a) * len * 0.55, len * 1.05, H * 0.012, len * 0.6, 0, -a, 0)]); }   // flat sprays of fern-like leaves
-  P.push([new THREE.CylinderGeometry(H * 0.006, H * 0.012, H * 0.4, 6), TM(0, H * 0.8, 0)]); return mergeG(P); };
+// land plants. Each returns its woody parts, and its foliage as flat leafy panels carrying a drawn texture: { wood, leaf, kind }.
+// ---- the foliage textures, drawn once: real branching and leaf patterns on transparent ground ----
+// Seen from afar, a texture is drawn from its smaller copies (mipmaps), in which fine leaves average out to faint, half-transparent smudges
+// that fall below the cut-off and vanish: the forest stood leafless, a stand of dead poles, beyond a few tens of metres. So the smaller
+// copies are made here, and in each the leaves' opacity is lifted to keep about as much of the spray solid as there is in the full one.
+function coverageMips(t) { const lv = [t.image]; let raw = t.image;
+  for (let k = 1; raw.width > 1 || raw.height > 1; k++) { const w = Math.max(1, raw.width >> 1), h = Math.max(1, raw.height >> 1), n = document.createElement("canvas"); n.width = w; n.height = h;
+    const g = n.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(raw, 0, 0, w, h); raw = n;
+    const b = document.createElement("canvas"); b.width = w; b.height = h; const gb = b.getContext("2d"), d = g.getImageData(0, 0, w, h), a = d.data, boost = 1 + 0.6 * k;
+    for (let i = 3; i < a.length; i += 4) a[i] = Math.min(255, a[i] * boost); gb.putImageData(d, 0, 0); lv.push(b); }
+  t.mipmaps = lv; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }
+const leafTex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.lineCap = "round"; draw(g, w, h, seeded(w * 7 + h * 3));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return coverageMips(t); };
+// Archaeopteris: one lateral branch system, flat (planated) like a great fern frond. Three orders of branching, as the fossils show (Beck
+// 1962; Carluccio et al. 1966; Trivett 1993): the branch axis up the middle; along it, alternately, frond-like penultimate branches up to
+// about a metre long; along those, close-set ultimate branches a few cm to ~10 cm long; and on these, in two rows, small wedge- to
+// fan-shaped leaves 1-3 cm long. Drawn for a ~4 m branch (4 mm a pixel), so the foliage is as dense and lacy as the real sprays.
+const TEX_ARCH = leafTex(512, 1024, (g, W, H, r) => {
+  const leaf = (x, y, ang, len, wid) => { g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = `hsl(${78 + r() * 22}, ${30 + r() * 20}%, ${24 + r() * 16}%)`; g.beginPath(); g.moveTo(0, 0);
+    g.quadraticCurveTo(-wid * 0.9, -len * 0.55, -wid * 0.5, -len); g.quadraticCurveTo(0, -len * 1.12, wid * 0.5, -len); g.quadraticCurveTo(wid * 0.9, -len * 0.55, 0, 0); g.fill(); g.restore(); };
+  const line = (x0, y0, x1, y1, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+  const cx = W / 2, top = 16, bot = H - 4, n = 30;
+  for (let k = 0; k < n; k++) { const t = 0.02 + 0.97 * k / n, y = bot - (bot - top) * t, sd = k % 2 ? 1 : -1, fa = sd * (0.85 + (r() - 0.5) * 0.12);
+    const fl = (W / 2 - 14) / Math.sin(0.85) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.14 + t * 0.95)), 0.75) * (1 - 0.25 * t);   // the frond's length: longest toward the middle
+    line(cx, y, cx + Math.sin(fa) * fl, y - Math.cos(fa) * fl, 1.6, "#4a4630");
+    for (let q = 4; q < fl; q += 7) { const f = q / fl, px = cx + Math.sin(fa) * q, py = y - Math.cos(fa) * q, ua = fa + (Math.floor(q / 7) % 2 ? 1 : -1) * 0.85;
+      const ul = 24 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.25 + f * 0.8)), 0.6) * (1 - 0.45 * f) + 4;           // an ultimate branch, shorter toward the frond's tip
+      line(px, py, px + Math.sin(ua) * ul, py - Math.cos(ua) * ul, 1, "#4e5230");
+      for (let e = 2; e < ul; e += 3.4) { const ex = px + Math.sin(ua) * e, ey = py - Math.cos(ua) * e, s = 1 - 0.35 * e / ul;
+        for (const side of [-1, 1]) leaf(ex, ey, ua + side * (0.65 + r() * 0.3), 6 * s * (0.85 + r() * 0.3), 4.2 * s); }
+      leaf(px + Math.sin(ua) * ul, py - Math.cos(ua) * ul, ua, 5.5, 4); } }
+  line(cx, bot, cx, top, 4.5, "#463c2c"); });
+// a lycopsid's leafy shoot: a green stem densely clothed in small, narrow, spirally set leaves (microphylls) a few cm long
+const TEX_LYCO = leafTex(64, 512, (g, W, H, r) => { const cx = W / 2;
+  for (let y = H - 3; y > 6; y -= 1.8) for (const sd of [-1, 1]) { const a = sd * (0.45 + r() * 0.5), l = 12 + r() * 12; g.strokeStyle = `hsl(${78 + r() * 22}, ${32 + r() * 16}%, ${24 + r() * 14}%)`; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(cx + sd * 2, y); g.lineTo(cx + sd * 2 + Math.sin(a) * l, y - Math.cos(a) * l); g.stroke(); }
+  g.fillStyle = "#4c5a2e"; g.fillRect(cx - 3, 4, 6, H - 8); });
+// the early fern-like plants and the shrubby progymnosperms: no flat leaves yet, but finely forked, three-dimensional ultimate appendages on
+// branching axes (as in the iridopterids and aneurophytes)
+const TEX_FERN = leafTex(256, 512, (g, W, H, r) => { const cx = W / 2;
+  for (let k = 0; k < 20; k++) { const t = 0.05 + 0.9 * k / 20, y = H - 6 - (H - 20) * t, sd = k % 2 ? 1 : -1, len = (W / 2 - 10) * Math.sin(Math.PI * Math.min(1, 0.2 + t)) * (1 - 0.4 * t) + 8, a = sd * 1.0;
+    g.strokeStyle = "#566a30"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.sin(a) * len, y - Math.cos(a) * len); g.stroke();
+    for (let q = 5; q < len; q += 6) { const px = cx + Math.sin(a) * q, py = y - Math.cos(a) * q;
+      for (const s2 of [-1, 1]) { const b = a + s2 * 0.9, l = 10 * (1 - 0.5 * q / len), mx = px + Math.sin(b) * l, my = py - Math.cos(b) * l;
+        g.strokeStyle = `hsl(${82 + r() * 16}, ${34 + r() * 14}%, ${24 + r() * 12}%)`; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(mx, my);
+        g.lineTo(mx + Math.sin(b - 0.45) * l * 0.55, my - Math.cos(b - 0.45) * l * 0.55); g.moveTo(mx, my); g.lineTo(mx + Math.sin(b + 0.45) * l * 0.55, my - Math.cos(b + 0.45) * l * 0.55); g.stroke(); } } }
+  g.strokeStyle = "#4e5a2c"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, H - 4); g.lineTo(cx, 8); g.stroke(); });
+// a leaf spray is thin and lets light through: both faces are lit as the upper one (shaded as the back face, they were black from below)
+const folMat = t => { const m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85 });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>",   // (the chunk is still an #include at this point: expand it, then edit it)
+    THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;") +
+    "\n if (dot(normal, normalize(vViewPosition)) < 0.0) diffuseColor.rgb *= 0.62;"); }; return m; };   // seen from beneath, the light comes through, dimmer
+const FOLM = { arch: folMat(TEX_ARCH), lyco: folMat(TEX_LYCO), fern: folMat(TEX_FERN) };
+// a flat leafy panel: from point a, running along u for length l (the texture's height), w wide along v; tint varies its colour a little
+const panel = (Q, a, u, v, l, w, tint = 1) => Q.push({ a: a.clone(), u: u.clone().normalize(), v: v.clone().normalize(), l, w, tint });
+function panelsGeo(Q) { const n = Q.length * 6, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3); let o = 0;
+  for (const q of Q) { const nn = q.u.clone().cross(q.v).normalize(); if (nn.y < 0) nn.negate();
+    for (const [s, t] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 0], [0.5, 1], [-0.5, 1]]) { const p = q.a.clone().addScaledVector(q.v, s * q.w).addScaledVector(q.u, t * q.l);
+      pos.set([p.x, p.y, p.z], o * 3); nor.set([nn.x, nn.y, nn.z], o * 3); uv.set([s + 0.5, t], o * 2); col.set([q.tint, q.tint, q.tint * 0.95], o * 3); o++; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); return g; }
+// Archaeopteris, the first modern tree (Beck 1960, 1962; Meyer-Berthaud, Scheckler & Wendt 1999). A single straight trunk of Callixylon
+// wood, flared at the foot, tapering to a leader; the lower trunk bare, its old branches shed; above, a narrow crown of lateral branches
+// set in a spiral, near-horizontal, longest at the bottom, each bearing its leaves in one flat, frond-like branch system (the 'fern'
+// in its name: it was first described as a fern). They were deciduous: whole branch systems were shed, and lie on the ground below.
+// (These replaced flat green boxes two to three metres square, one per branch.)
+BODY.archaeopteris = o => { const H = o.H, r = seeded(911 + (o.v ?? 0) * 37), P = [], Q = [], up = V3(0, 1, 0);
+  const tr = new THREE.CylinderGeometry(H * 0.0035, H * 0.02, H * 0.99, 9, 10).translate(0, H * 0.495, 0), tp = tr.attributes.position;
+  for (let i = 0; i < tp.count; i++) { const f = 1 + 0.9 * Math.exp(-tp.getY(i) / (H * 0.025)); tp.setX(i, tp.getX(i) * f); tp.setZ(i, tp.getZ(i) * f); }
+  tr.computeVertexNormals(); P.push([tr, I4]);
+  for (let k = 0; k < 4; k++) { const y = H * (0.18 + 0.2 * r()), az = r() * 6.28; P.push(between(V3(0, y, 0), V3(Math.cos(az) * H * 0.03, y + H * 0.004, Math.sin(az) * H * 0.03), H * 0.003, 1)); }   // stubs of shed branches
+  const n = 20 + (o.v ?? 0) * 2, cb = 0.4 + 0.06 * r();
+  for (let k = 0; k < n; k++) { const f = k / (n - 1), y = H * (cb + (0.97 - cb) * f + (r() - 0.5) * 0.015), az = k * 2.39996 + r() * 0.5;
+    const len = H * (0.24 * Math.pow(1 - f, 0.85) + 0.035) * (0.8 + r() * 0.4), el = lerpN(-0.1, 0.3, f) + (r() - 0.5) * 0.12;
+    const d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), a = V3(0, y, 0);
+    P.push(between(a, a.clone().addScaledVector(d, len * 0.92), H * 0.0032 * (1 - 0.5 * f) + 0.008, 1));
+    const side = d.clone().cross(up).normalize(), u = d.clone().applyAxisAngle(side, -0.06 - 0.1 * (1 - f)), v = side.clone().applyAxisAngle(u, (r() - 0.5) * 0.5);
+    panel(Q, a.clone().addScaledVector(d, H * 0.01), u, v, len, len * 0.5, 0.82 + r() * 0.3);
+    // an older, longer branch carries further frond-like systems along it, spreading to either side (Trivett 1993)
+    if (len > H * 0.12) for (const sd of [-1, 1]) { const b = a.clone().addScaledVector(d, len * (0.3 + 0.15 * r())), u2 = u.clone().applyAxisAngle(up, sd * (0.45 + 0.2 * r())), v2 = u2.clone().cross(up).normalize().applyAxisAngle(u2, (r() - 0.5) * 0.4);
+      panel(Q, b, u2, v2, len * 0.6, len * 0.3, 0.82 + r() * 0.3); } }
+  for (let k = 0; k < 3; k++) { const az = k * 2.1 + r(), d = V3(Math.cos(az) * 0.45, 0.9, Math.sin(az) * 0.45).normalize(); panel(Q, V3(0, H * 0.94, 0), d, d.clone().cross(up), H * 0.07, H * 0.035, 1); }
+  return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "arch" }; };
+// a lycopsid: a stem forking at the top (a few metres tall in the tree forms), its crown - or, in the small ones, its whole stem - densely
+// clothed in small narrow leaves; relatives of today's clubmosses and quillworts
+BODY.lycopsid = o => { const H = o.H, r = seeded(577 + (o.v ?? 0) * 13), P = [], Q = [], big = H > 3, segs = [];
+  const top = V3((r() - 0.5) * H * 0.04, H * (big ? 0.7 : 0.55), (r() - 0.5) * H * 0.04); P.push(between(V3(0, 0, 0), top, H * (big ? 0.028 : 0.018), 3)); segs.push([V3(0, H * (big ? 0.4 : 0.05), 0), top, H * (big ? 0.028 : 0.018)]);
+  const fork = (p, d, len, rad, depth) => { const q = p.clone().addScaledVector(d, len); P.push(between(p, q, rad, 2)); segs.push([p, q, rad]); if (depth === 0) return;
+    for (const sd of [-1, 1]) { const ax = V3(Math.cos(depth * 1.9 + r() * 2), 0, Math.sin(depth * 1.9 + r() * 2)); fork(q, d.clone().applyAxisAngle(ax, sd * (0.35 + r() * 0.2)).normalize(), len * 0.78, rad * 0.75, depth - 1); } };
+  fork(top, V3(0, 1, 0), H * (big ? 0.13 : 0.24), H * (big ? 0.02 : 0.014), big ? 2 : 1);
+  // the leaves stand out from the stem's surface: each panel is the stem's width plus a leaf's length either side (narrower, they were hidden inside it)
+  for (const [a, b, rad] of segs) { const d = b.clone().sub(a), l = d.length(), wd = 2 * rad + (big ? 0.3 : 0.14); d.normalize(); const s1 = d.clone().cross(V3(1, 0.1, 0.3)).normalize(), s2 = d.clone().cross(s1).normalize();
+    panel(Q, a, d, s1, l * 1.1, wd, 0.85 + r() * 0.3); panel(Q, a, d, s2, l * 1.1, wd, 0.85 + r() * 0.3); }
+  return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "lyco" }; };
+// an early fern-like plant: a low clump of arching, finely divided fronds
+BODY.fern = o => { const H = o.H, r = seeded(331 + (o.v ?? 0) * 17), Q = [], P = [between(V3(0, 0, 0), V3(0, H * 0.06, 0), H * 0.025, 2)];
+  for (let k = 0; k < 7; k++) { const az = k / 7 * 6.283 + r() * 0.5, el = 0.55 + r() * 0.6, len = H * (0.8 + r() * 0.45), d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    const side = V3(-Math.sin(az), 0, Math.cos(az)).applyAxisAngle(d, (r() - 0.5) * 0.7); panel(Q, V3(0, H * 0.03, 0), d, side, len, len * 0.45, 0.85 + r() * 0.3); }
+  return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "fern" }; };
+// a shrubby progymnosperm (an aneurophyte): a small woody bush, its branches ending in tufts of finely forked appendages
+BODY.shrub = o => { const H = o.H, r = seeded(733 + (o.v ?? 0) * 19), P = [], Q = [];
+  const grow = (p, d, len, rad, n) => { const q = p.clone().addScaledVector(d, len); P.push(between(p, q, rad, 1));
+    if (n <= 0) { const s1 = d.clone().cross(V3(0.3, 0, 1)).normalize(), s2 = d.clone().cross(s1).normalize(); panel(Q, p, d, s1, len * 1.7, len * 1.0, 0.9 + r() * 0.2); panel(Q, p, d, s2, len * 1.7, len * 1.0, 0.9 + r() * 0.2); return; }
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + n + r(); grow(q, d.clone().add(V3(Math.cos(a) * 0.6, 0.3, Math.sin(a) * 0.6)).normalize(), len * 0.7, rad * 0.7, n - 1); } };
+  grow(V3(0, 0, 0), V3(0, 1, 0), H * 0.35, H * 0.018, 3); return { wood: mergeG(P), leaf: panelsGeo(Q), kind: "fern" }; };
 BODY.cladoxylopsid = o => { const H = o.H, P = [[new THREE.CylinderGeometry(H * 0.04, H * 0.08, H, 10), TM(0, H / 2, 0)], [new THREE.CylinderGeometry(H * 0.1, H * 0.09, H * 0.04, 10), TM(0, 0.02 * H, 0)]];
   for (let k = 0; k < 16; k++) { const a = k * 2.4, d = V3(Math.cos(a) * 0.7, 0.7 - (k % 3) * 0.25, Math.sin(a) * 0.7).normalize(); P.push(between(V3(0, H, 0), d.clone().multiplyScalar(H * 0.22).add(V3(0, H, 0)), H * 0.008, 4));
     for (let s = 0; s < 4; s++) { const b = d.clone().multiplyScalar(H * (0.08 + s * 0.04)).add(V3(0, H, 0)); P.push(between(b, b.clone().add(V3(Math.cos(a + 1) * H * 0.04, -H * 0.03, Math.sin(a + 1) * H * 0.04)), H * 0.004, 3)); } }
   return mergeG(P); };
-BODY.lycopsid = o => { const H = o.H, P = [[new THREE.CylinderGeometry(H * 0.03, H * 0.045, H * 0.8, 8), TM(0, H * 0.4, 0)]]; for (const sd of [-1, 1]) { P.push(between(V3(0, H * 0.78, 0), V3(sd * H * 0.12, H * 0.98, 0), H * 0.022, 6)); P.push([SPH(7, 5), TM(sd * H * 0.13, H, 0, H * 0.06, H * 0.08, H * 0.06)]); }
-  for (let k = 0; k < 12; k++) { const y = H * (0.1 + 0.7 * k / 12), a = k * 2.4; P.push([CONE(1), TM(Math.cos(a) * H * 0.04, y, Math.sin(a) * H * 0.04, H * 0.008, H * 0.05, H * 0.008, 0, 0, Math.cos(a) * 1.2)]); } return mergeG(P); };
 // a clump of leafless, forking green stems (Psilophyton-type early plants)
 BODY.psilophyte = o => { const H = o.H, P = []; const fork = (p, d, len, r, n) => { const q = p.clone().addScaledVector(d, len); P.push(between(p, q, r, 3)); if (n <= 0) return;
     for (const sd of [-1, 1]) fork(q, d.clone().applyAxisAngle(V3(Math.cos(n * 1.7), 0, Math.sin(n * 1.7)), sd * 0.4).normalize(), len * 0.75, r * 0.8, n - 1); };
   for (let k = 0; k < 6; k++) { const a = k * 2.4, rr = Math.sqrt(k) * H * 0.1; fork(V3(Math.cos(a) * rr, 0, Math.sin(a) * rr), V3(Math.cos(a) * 0.15, 1, Math.sin(a) * 0.15).normalize(), H * 0.35, H * 0.018, 2); } return mergeG(P); };
-// early fern-like plants: a rosette of arching, divided fronds
-BODY.fern = o => { const H = o.H, P = []; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; let p = V3(0, 0, 0);
-    for (let s = 0; s < 3; s++) { const t = (s + 1) / 3, q = V3(Math.cos(a) * H * 0.55 * t, H * (0.9 * t - 0.55 * t * t), Math.sin(a) * H * 0.55 * t); P.push(between(p, q, H * 0.012, 2));
-      for (const sd of [-1, 1]) P.push([BOX(), TM((p.x + q.x) / 2 + Math.cos(a + sd * 1.57) * H * 0.05, (p.y + q.y) / 2, (p.z + q.z) / 2 + Math.sin(a + sd * 1.57) * H * 0.05, H * 0.1 * (1 - t * 0.6), H * 0.006, H * 0.03, 0, -a - sd * 1.57, 0)]); p = q; } } return mergeG(P); };
-// a shrubby progymnosperm: a short woody bush of fine branches
-BODY.shrub = o => { const H = o.H, P = []; const grow = (p, d, len, r, n) => { const q = p.clone().addScaledVector(d, len); P.push(between(p, q, r, 4)); if (n <= 0) { P.push([SPH(5, 4), TM(q.x, q.y, q.z, H * 0.07, H * 0.05, H * 0.07)]); return; }
-    for (let k = 0; k < 3; k++) { const a = k * 2.1 + n; grow(q, d.clone().add(V3(Math.cos(a) * 0.6, 0.3, Math.sin(a) * 0.6)).normalize(), len * 0.7, r * 0.7, n - 1); } };
-  grow(V3(0, 0, 0), V3(0, 1, 0), H * 0.35, H * 0.03, 3); return mergeG(P); };
 // moss and liverwort mats: low, cushion-like green patches
 BODY.moss = o => { const H = o.H, P = []; for (let k = 0; k < 6; k++) { const a = k * 2.4, r = Math.sqrt(k) * H * 1.5; P.push([new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), TM(Math.cos(a) * r, 0, Math.sin(a) * r, H * 1.6, H * 0.5, H * 1.4)]); } return mergeG(P); };
 // a fallen Archaeopteris log
@@ -53445,25 +53661,25 @@ const GO = (d, depth = [1, 60], more) => at("gogo", d, depth, more), MG = (d, de
   LD = (d, depth = [0.4, 10], more) => at("lode", d, depth, more), SC2 = (d, depth = [0.3, 6], more) => at("scaat", d, depth, more), both = (...xs) => Object.assign({}, ...xs);
 const FAUNA = [
   // --- Gogo reef and basin
-  S("Eastmanosteus calliaspis", PL, "a big armoured predator", "fish2", { L: 1.2, armour: true, deep: 0.15, wide: 0.11 }, 0x4a4a48, 0xc8c4b8, "hunt", GO(0.06, [3, 120]), 0.6, 10, [1, 8], "An arthrodire placoderm up to ~1.5 m, the top predator of the Gogo reef: its head and chest were encased in bony armour hinged at the neck, so it could fling its head back to open its jaws, which were sharp bony blades rather than teeth.", { cap: 5 }),
-  S("Onychodus jandemarrai", SA, "a tusked lobe-finned predator", "fish2", { L: 0.6, lobe: true, second: true }, 0x4e4a3e, 0xc8c0a8, "hunt", GO(0.06, [2, 60]), 0.4, 6, [0.5, 4], "An onychodont, ~0.5 m (perhaps larger), an ambush predator with a whorl of fang-like tusks at the front of its lower jaw; fossils show it ate arthrodires.", { cap: 5 }),
-  S("Mcnamaraspis kaprios", PL, "a small armoured predator", "fish2", { L: 0.45, armour: true }, 0x5a5448, 0xd0c8b4, "hunt", GO(0.3, [2, 60]), 0.5, 5, [0.5, 6], "An arthrodire up to ~0.5 m, an active predator; Western Australia's state fossil emblem."),
-  S("Compagopiscis croucheri", PL, "an armoured fish", "fish2", { L: 0.3, armour: true }, 0x5e5848, 0xd0c8b0, "swim", GO(0.4), 0.35, 3, [0.5, 6], "An arthrodire ~30 cm; Gogo fossils preserve its muscles and even its liver."),
-  S("Holonema westolli", PL, "a tall-bodied armoured fish", "fish2", { L: 0.7, armour: true, deep: 0.22 }, 0x54503e, 0xc8c0a8, "swim", GO(0.2), 0.2, 3, [0.2, 2], "A deep-bodied arthrodire ~0.5-1 m, perhaps a bottom feeder sifting sediment."),
-  S("Incisoscutum ritchiei", PL, "an armoured fish, sometimes pregnant", "fish2", { L: 0.3, armour: true }, 0x5a5444, 0xd0c8ae, "swim", GO(0.25), 0.3, 3, [0.5, 5], "An arthrodire ~30 cm: fossils with embryos inside, and males with claspers, show internal fertilization."),
-  S("Rolfosteus canningensis", PL, "a long-snouted armoured fish", "fish2", { L: 0.25, armour: true, shark: true }, 0x5a5a50, 0xd4d0c4, "swim", GO(0.2), 0.4, 4, [1, 8], "A streamlined camuropiscid arthrodire with a long tubular snout, swimming in open water."),
-  S("Materpiscis attenboroughi", PL, "a small shell-crushing placoderm", "fish2", { L: 0.28, armour: true, deep: 0.18 }, 0x5e5240, 0xcec4a8, "swim", GO(0.08, [2, 30]), 0.2, 2, [0.2, 1.5], "A ptyctodont ~28 cm that crushed shells on the reef slope. The fossil, named for David Attenborough, holds an embryo attached by an umbilical cord: the oldest known live birth."),
-  S("Mimipiscis toombsi", AP, "a small ray-finned fish", "fish2", { L: 0.18 }, 0x6a6a56, 0xe0e0d4, "swim", GO(3, [1, 60]), 0.4, 3, [0.5, 8], "An early ray-finned fish ~20 cm, common in schools; its stomach held conodont animals.", { cap: 60 }),
-  S("Moythomasia durgaringa", AP, "a small ray-finned fish", "fish2", { L: 0.15, deep: 0.16 }, 0x6e6a54, 0xe4e0d0, "swim", GO(2), 0.35, 3, [0.5, 8], "A small ray-finned fish 10-20 cm."),
-  S("Gogonasus andrewsae", TP, "a lobe-finned fish lurking on the reef", "fish2", { L: 0.35, lobe: true, second: true }, 0x5a503a, 0xc8b898, "swim", GO(0.08, [1, 25]), 0.15, 2, [0.2, 1], "A tetrapodomorph 30-40 cm that lurked on the reef; a large spiracle on its head may have let it gulp air, and its fin bones show the beginnings of a limb."),
-  S("Griphognathus whitei", LF, "a long-snouted lungfish", "fish2", { L: 0.5, lobe: true, second: true }, 0x5a5440, 0xc0b494, "swim", GO(0.15, [1, 40]), 0.15, 2, [0.1, 0.8], "A lungfish with a long, duck-like snout for probing the bottom; Gogo has more kinds of lungfish than any other site of its age."),
-  S("Chirodipterus australis", LF, "a shell-crushing lungfish", "fish2", { L: 0.4, lobe: true, second: true }, 0x5e5642, 0xc4b898, "swim", GO(0.2, [1, 40]), 0.15, 2, [0.1, 0.8], "A lungfish with crushing tooth plates."),
-  S("Gogoselachus lingyuani", SH, "an early shark", "fish2", { L: 0.3, shark: true }, 0x5a5e60, 0xd8dcdc, "swim", GO(0.05), 0.5, 4, [1, 6], "An early shark ~30 cm, its cartilage skeleton partly preserved: a glimpse of how shark skeletons began."),
+  S("Eastmanosteus calliaspis", PL, "a big armoured predator", "fish3", { L: 1.2, armour: "arthrodire", H: 0.17, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025 }, 0x4a4a48, 0xc8c4b8, "hunt", GO(0.06, [3, 120]), 0.6, 10, [1, 8], "An arthrodire placoderm up to ~1.5 m, the top predator of the Gogo reef: its head and chest were encased in bony armour hinged at the neck, so it could fling its head back to open its jaws, which were sharp bony blades rather than teeth.", { cap: 5 }),
+  S("Onychodus jandemarrai", SA, "a tusked lobe-finned predator", "fish3", { L: 0.6, H: 0.15, W: 0.1, head: 0.22, tail: "round", tailF: 0.2, tailH: 0.09, d1: [0.58, 0.07, 0.06, "round"], d2: [0.7, 0.07, 0.06, "round"], anal: [0.7, 0.07, 0.06, "round"], pec: [0.24, 0.11, "lobe"], pel: [0.52, 0.08, "lobe"], lobed: true, scales: "round", mouth: 0.7 }, 0x4e4a3e, 0xc8c0a8, "hunt", GO(0.06, [2, 60]), 0.4, 6, [0.5, 4], "An onychodont, ~0.5 m (perhaps larger), an ambush predator with a whorl of fang-like tusks at the front of its lower jaw; fossils show it ate arthrodires.", { cap: 5 }),
+  S("Mcnamaraspis kaprios", PL, "a small armoured predator", "fish3", { L: 0.45, armour: "arthrodire", H: 0.17, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025 }, 0x5a5448, 0xd0c8b4, "hunt", GO(0.3, [2, 60]), 0.5, 5, [0.5, 6], "An arthrodire up to ~0.5 m, an active predator; Western Australia's state fossil emblem."),
+  S("Compagopiscis croucheri", PL, "an armoured fish", "fish3", { L: 0.3, armour: "arthrodire", H: 0.17, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025 }, 0x5e5848, 0xd0c8b0, "swim", GO(0.4), 0.35, 3, [0.5, 6], "An arthrodire ~30 cm; Gogo fossils preserve its muscles and even its liver."),
+  S("Holonema westolli", PL, "a tall-bodied armoured fish", "fish3", { L: 0.7, armour: "arthrodire", H: 0.24, W: 0.13, head: 0.18, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025 }, 0x54503e, 0xc8c0a8, "swim", GO(0.2), 0.2, 3, [0.2, 2], "A deep-bodied arthrodire ~0.5-1 m, perhaps a bottom feeder sifting sediment."),
+  S("Incisoscutum ritchiei", PL, "an armoured fish, sometimes pregnant", "fish3", { L: 0.3, armour: "arthrodire", H: 0.17, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025 }, 0x5a5444, 0xd0c8ae, "swim", GO(0.25), 0.3, 3, [0.5, 5], "An arthrodire ~30 cm: fossils with embryos inside, and males with claspers, show internal fertilization."),
+  S("Rolfosteus canningensis", PL, "a long-snouted armoured fish", "fish3", { L: 0.25, armour: "arthrodire", H: 0.12, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025, snout: 0.16 }, 0x5a5a50, 0xd4d0c4, "swim", GO(0.2), 0.4, 4, [1, 8], "A streamlined camuropiscid arthrodire with a long tubular snout, swimming in open water."),
+  S("Materpiscis attenboroughi", PL, "a small shell-crushing placoderm", "fish3", { L: 0.28, armour: "arthrodire", H: 0.2, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.04 }, 0x5e5240, 0xcec4a8, "swim", GO(0.08, [2, 30]), 0.2, 2, [0.2, 1.5], "A ptyctodont ~28 cm that crushed shells on the reef slope. The fossil, named for David Attenborough, holds an embryo attached by an umbilical cord: the oldest known live birth."),
+  S("Mimipiscis toombsi", AP, "a small ray-finned fish", "fish3", { L: 0.18, H: 0.17, W: 0.08, head: 0.22, tail: "epi", tailF: 0.22, tailH: 0.13, d1: [0.56, 0.12, 0.09], anal: [0.6, 0.12, 0.08], pec: [0.22, 0.1], pel: [0.47, 0.07], scales: "rhomb", scaleSize: 0.025, eye: 0.03, mouth: 0.75 }, 0x6a6a56, 0xe0e0d4, "swim", GO(3, [1, 60]), 0.4, 3, [0.5, 8], "An early ray-finned fish ~20 cm, common in schools; its stomach held conodont animals.", { cap: 60 }),
+  S("Moythomasia durgaringa", AP, "a small ray-finned fish", "fish3", { L: 0.15, H: 0.22, W: 0.08, head: 0.22, tail: "epi", tailF: 0.22, tailH: 0.13, d1: [0.56, 0.12, 0.09], anal: [0.6, 0.12, 0.08], pec: [0.22, 0.1], pel: [0.47, 0.07], scales: "rhomb", scaleSize: 0.025, eye: 0.03, mouth: 0.75 }, 0x6e6a54, 0xe4e0d0, "swim", GO(2), 0.35, 3, [0.5, 8], "A small ray-finned fish 10-20 cm."),
+  S("Gogonasus andrewsae", TP, "a lobe-finned fish lurking on the reef", "fish3", { L: 0.35, H: 0.16, W: 0.1, head: 0.23, tail: "epi", tailF: 0.2, tailH: 0.1, d1: [0.55, 0.07, 0.06, "round"], d2: [0.68, 0.07, 0.06, "round"], anal: [0.68, 0.07, 0.06, "round"], pec: [0.24, 0.11, "lobe"], pel: [0.5, 0.08, "lobe"], lobed: true, scales: "rhomb", scaleSize: 0.03, eye: 0.03 }, 0x5a503a, 0xc8b898, "swim", GO(0.08, [1, 25]), 0.15, 2, [0.2, 1], "A tetrapodomorph 30-40 cm that lurked on the reef; a large spiracle on its head may have let it gulp air, and its fin bones show the beginnings of a limb."),
+  S("Griphognathus whitei", LF, "a long-snouted lungfish", "fish3", { L: 0.5, H: 0.15, W: 0.09, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.09, d1: [0.5, 0.06, 0.05, "round"], d2: [0.62, 0.16, 0.07, "long"], anal: [0.7, 0.06, 0.05, "round"], pec: [0.23, 0.12, "leaf"], pel: [0.5, 0.1, "leaf"], lobed: true, scales: "round", mottle: true, mouth: 0.3, snout: 0.1 }, 0x5a5440, 0xc0b494, "swim", GO(0.15, [1, 40]), 0.15, 2, [0.1, 0.8], "A lungfish with a long, duck-like snout for probing the bottom; Gogo has more kinds of lungfish than any other site of its age."),
+  S("Chirodipterus australis", LF, "a shell-crushing lungfish", "fish3", { L: 0.4, H: 0.19, W: 0.09, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.09, d1: [0.5, 0.06, 0.05, "round"], d2: [0.62, 0.16, 0.07, "long"], anal: [0.7, 0.06, 0.05, "round"], pec: [0.23, 0.12, "leaf"], pel: [0.5, 0.1, "leaf"], lobed: true, scales: "round", mottle: true, mouth: 0.3 }, 0x5e5642, 0xc4b898, "swim", GO(0.2, [1, 40]), 0.15, 2, [0.1, 0.8], "A lungfish with crushing tooth plates."),
+  S("Gogoselachus lingyuani", SH, "an early shark", "fish3", { L: 0.3, H: 0.13, W: 0.1, head: 0.2, nose: 0.8, tail: "shark", tailF: 0.25, tailH: 0.13, d1: [0.4, 0.1, 0.09], d2: [0.62, 0.08, 0.07], pec: [0.24, 0.14], pel: [0.52, 0.07], eye: 0.025, mouth: 0.4 }, 0x5a5e60, 0xd8dcdc, "swim", GO(0.05), 0.5, 4, [1, 6], "An early shark ~30 cm, its cartilage skeleton partly preserved: a glimpse of how shark skeletons began."),
   S("Montecaris gogoensis", CR, "a swimming shrimp-like crustacean", "arthropod", { L: 0.08, W: 0.025, segs: 8, shell: true, antennae: 0.3, tail: 0.15 }, 0xb08a60, 0xe8d0b0, "swim", GO(4, [1, 80]), 0.1, 2, [0.5, 6], "A phyllocarid crustacean 5-15 cm in a folded carapace; bivalved arthropods like it make up a quarter of all Gogo fossils.", { cap: 60 }),
   S("Adelophthalmus waterstoni", EU, "a small sea scorpion", "eurypterid", { L: 0.1 }, 0x6e5034, 0xc89c70, "crawl", GO(0.1, [1, 20]), 0.03, 1, 0, "A eurypterid ~10 cm, its muscles preserved: a relative of horseshoe crabs and scorpions."),
   S("Manticoceras", CE, "a coiled-shell swimmer", "ammonoid", { D: 0.1 }, 0xc8b490, 0x8a6a4a, "swim", both(GO(1.5, [2, 120]), MG(0.05, [3, 20])), 0.1, 3, [1, 10], "A goniatite ammonoid, the shell ~2-30 cm across: the index fossil of the Frasnian. It swam by jet propulsion, buoyant on gas in its shell chambers.", { bands: true }),
   S("Orthocone nautiloid", CE, "a straight-shelled cephalopod", "nautiloid", { L: 0.5 }, 0xc0a880, 0x7a5a3a, "swim", GO(0.3, [3, 120]), 0.15, 4, [1, 10], "A nautiloid with a long straight cone-shaped shell, a predator of the open water.", { bands: true, cap: 8 }),
-  S("Conodont animal", CD, "a little eel with big eyes", "fish2", { L: 0.04, eel: true, deep: 0.05, wide: 0.04 }, 0xd8d0c0, 0xece8e0, "swim", GO(5, [1, 120]), 0.12, 2, [0.5, 10], "An eel-like animal 1-5 cm with large eyes; its tooth-like elements are among the most common fossils of the Paleozoic and are used to date the rocks.", { cap: 60 }),
+  S("Conodont animal", CD, "a little eel with big eyes", "fish3", { L: 0.04, eel: true, H: 0.07, W: 0.04, head: 0.08, tail: "round", tailF: 0.25, tailH: 0.05, eye: 0.06, mouth: 0.2 }, 0xd8d0c0, 0xece8e0, "swim", GO(5, [1, 120]), 0.12, 2, [0.5, 10], "An eel-like animal 1-5 cm with large eyes; its tooth-like elements are among the most common fossils of the Paleozoic and are used to date the rocks.", { cap: 60 }),
   S("Phacops", TR, "a big-eyed trilobite", "trilobite", { L: 0.05 }, 0x6a5238, 0xb89a72, "crawl", both(GO(0.8, [2, 40], { reef: -1 }), LD(0.2)), 0.008, 0.5, 0, "A phacopid trilobite 3-6 cm with big compound eyes of separate large lenses; it could roll up into a ball. No Frasnian phacopid survived the Kellwasser extinction.", { bands: true }),
   S("Actinostroma", SP2, "a domed reef sponge", "stromatoporoid", { H: 0.4 }, 0xd8d0b8, 0xa89c84, "sessile", GO(6, [1, 25], { reef: 1 }), 0, 0, 0, "A stromatoporoid, a reef-building sponge that grew lumpy domes and sheets, layer on layer: with calcified microbes, the main builder of the Gogo reefs.", { cap: 60 }),
   S("Stachyodes", SP2, "a branching reef sponge thicket", "bush", { H: 0.3, n: 6 }, 0xd0c8b0, 0xa09078, "sessile", GO(4, [1, 15], { reef: 1 }), 0, 0, 0, "A branching stromatoporoid forming finger-like thickets on the reef flat.", { cap: 60 }),
@@ -53474,32 +53690,32 @@ const FAUNA = [
   S("Atrypa", BR2, "a ribbed brachiopod", "brachiopod", { L: 0.03 }, 0xb8a888, 0x8a7a5a, "sessile", both(GO(4, [2, 50]), LD(1)), 0, 0, 0, "An atrypid brachiopod: brachiopods were among the most common shelled animals on Devonian seafloors."),
   S("Renalcis", MI2, "clotted microbial lumps", "clot", { H: 0.15 }, 0x5a5a50, 0x8a8678, "sessile", GO(8, [1, 25], { reef: 1 }), 0, 0, 0, "Calcified microbes in clotted lumps: together with cement, they made much of the reef's bulk.", { cap: 60 }),
   // --- Miguasha estuary
-  S("Eusthenopteron foordi", TP, "a big lobe-finned predator", "fish2", { L: 1.2, lobe: true, second: true }, 0x5a5440, 0xc8c0a0, "hunt", both(MG(0.2), FR(0.1)), 0.5, 6, [0.3, 3], "A tristichopterid up to ~1.5-1.8 m, a fast lunging predator, and one of the most studied fossil fish: the bones of its fins are the same bones as in our arms and legs.", { cap: 6 }),
-  S("Elpistostege watsoni", TP, "a flat-headed 'fishapod'", "fish2", { L: 1.5, lobe: true, flat: true, wide: 0.12, deep: 0.09 }, 0x5a5038, 0xc0b090, "hunt", MG(0.02, [0.5, 4]), 0.15, 3, [0.05, 0.4], "An elpistostegalian 1.57 m long, very rare: its fin skeleton contains bones matching our finger bones, the closest a fish has come to a hand.", { cap: 2 }),
-  S("Bothriolepis canadensis", PL, "a box-armoured fish with jointed arms", "fish2", { L: 0.35, box: true, deep: 0.1 }, 0x6a5e48, 0xc8bca0, "crawl", MG(3), 0.05, 1.5, 0, "An antiarch placoderm 30-40 cm, the most abundant big fish here (thousands of fossils): its front body was a bony box, with jointed, armoured 'arms' instead of pectoral fins, and it grazed the bottom.", { cap: 40 }),
-  S("Scaumenacia curta", LF, "a lungfish", "fish2", { L: 0.45, lobe: true, second: true }, 0x5a5440, 0xc0b494, "swim", MG(0.5), 0.15, 2, [0.1, 0.8], "A lungfish 40-50 cm feeding on the bottom; lungfish could gulp air."),
-  S("Fleurantia denticulata", LF, "a long-bodied lungfish", "fish2", { L: 0.5, lobe: true, second: true }, 0x5e5642, 0xc4b898, "swim", MG(0.1), 0.15, 2, [0.1, 0.8], "A rarer lungfish ~50 cm."),
-  S("Quebecius quebecensis", SA, "a porolepiform predator", "fish2", { L: 0.5, lobe: true, second: true }, 0x4e4a3a, 0xbcb098, "hunt", MG(0.15), 0.3, 4, [0.2, 2], "A porolepiform lobe-finned predator."),
-  S("Miguashaia bureaui", SA, "an early coelacanth", "fish2", { L: 0.4, lobe: true, second: true, deep: 0.17 }, 0x3e4a54, 0xbcc4c8, "swim", MG(0.05), 0.2, 2, [0.3, 2], "An early coelacanth ~40 cm: coelacanths survive today, a 'living fossil' line."),
-  S("Cheirolepis canadensis", AP, "an early ray-finned predator", "fish2", { L: 0.35 }, 0x5e5e4c, 0xdcdccc, "hunt", MG(0.4), 0.35, 3, [0.3, 3], "An early ray-finned fish 25-50 cm, a predator with small diamond-shaped scales."),
-  S("Plourdosteus canadensis", PL, "an armoured predator of the estuary", "fish2", { L: 0.45, armour: true }, 0x5a5448, 0xd0c8b4, "hunt", MG(0.1), 0.4, 4, [0.3, 3], "The only arthrodire placoderm at Miguasha, ~0.3-0.6 m."),
-  S("Triazeugacanthus affinis", AC, "a tiny spiny-finned fish, in schools", "fish2", { L: 0.06, second: true }, 0x8a8a7a, 0xe8e8e0, "swim", MG(8, [0.5, 15]), 0.25, 2, [0.3, 3], "An acanthodian a few cm long, every fin fronted by a spine; thousands of fossils, many young, suggest the estuary was a nursery.", { cap: 80 }),
-  S("Diplacanthus", AC, "a spiny-finned fish", "fish2", { L: 0.12, second: true }, 0x7a7a6a, 0xe0e0d4, "swim", MG(1), 0.25, 2, [0.3, 3], "An acanthodian ~10-15 cm."),
-  S("Euphanerops longaevus", JL, "a small jawless eel-like fish", "fish2", { L: 0.1, eel: true, deep: 0.07, wide: 0.05 }, 0x6a645a, 0xd0ccc0, "swim", MG(4), 0.15, 1.5, [0.1, 1.5], "A jawless, anaspid-like fish ~10 cm: over 3,500 fossils.", { cap: 60 }),
-  S("Escuminaspis laticeps", JL, "a jawless fish with a shield-shaped head", "fish2", { L: 0.08, flat: true, wide: 0.16, deep: 0.06 }, 0x5e5848, 0xbcb498, "crawl", MG(0.6), 0.03, 0.8, 0, "An osteostracan 5-10 cm with a horseshoe-shaped bony head shield, living on the bottom."),
+  S("Eusthenopteron foordi", TP, "a big lobe-finned predator", "fish3", { L: 1.2, H: 0.16, W: 0.1, head: 0.21, tail: "tri", tailF: 0.17, tailH: 0.11, d1: [0.52, 0.07, 0.07, "round"], d2: [0.66, 0.07, 0.07, "round"], anal: [0.66, 0.07, 0.065, "round"], pec: [0.22, 0.11, "lobe"], pel: [0.5, 0.08, "lobe"], lobed: true, scales: "round", eye: 0.018, mouth: 0.75 }, 0x5a5440, 0xc8c0a0, "hunt", both(MG(0.2), FR(0.1)), 0.5, 6, [0.3, 3], "A tristichopterid up to ~1.5-1.8 m, a fast lunging predator, and one of the most studied fossil fish: the bones of its fins are the same bones as in our arms and legs.", { cap: 6 }),
+  S("Elpistostege watsoni", TP, "a flat-headed 'fishapod'", "fish3", { L: 1.5, flatHead: true, eyesTop: true, H: 0.09, W: 0.12, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8 }, 0x5a5038, 0xc0b090, "hunt", MG(0.02, [0.5, 4]), 0.15, 3, [0.05, 0.4], "An elpistostegalian 1.57 m long, very rare: its fin skeleton contains bones matching our finger bones, the closest a fish has come to a hand.", { cap: 2 }),
+  S("Bothriolepis canadensis", PL, "a box-armoured fish with jointed arms", "fish3", { L: 0.35, armour: "antiarch", H: 0.12, W: 0.13, head: 0.12, maxAt: 0.2, tail: "epi", tailF: 0.22, tailH: 0.09, d1: [0.56, 0.1, 0.075], box: 0.5, arm: 0.17, flatBelly: true, eye: 0.018 }, 0x6a5e48, 0xc8bca0, "crawl", MG(3), 0.05, 1.5, 0, "An antiarch placoderm 30-40 cm, the most abundant big fish here (thousands of fossils): its front body was a bony box, with jointed, armoured 'arms' instead of pectoral fins, and it grazed the bottom.", { cap: 40 }),
+  S("Scaumenacia curta", LF, "a lungfish", "fish3", { L: 0.45, H: 0.21, W: 0.09, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.09, d1: [0.5, 0.06, 0.05, "round"], d2: [0.62, 0.16, 0.07, "long"], anal: [0.7, 0.06, 0.05, "round"], pec: [0.23, 0.12, "leaf"], pel: [0.5, 0.1, "leaf"], lobed: true, scales: "round", mottle: true, mouth: 0.3 }, 0x5a5440, 0xc0b494, "swim", MG(0.5), 0.15, 2, [0.1, 0.8], "A lungfish 40-50 cm feeding on the bottom; lungfish could gulp air."),
+  S("Fleurantia denticulata", LF, "a long-bodied lungfish", "fish3", { L: 0.5, H: 0.12, W: 0.09, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.09, d1: [0.46, 0.1, 0.05, "long"], d2: [0.62, 0.16, 0.07, "long"], anal: [0.7, 0.06, 0.05, "round"], pec: [0.23, 0.12, "leaf"], pel: [0.5, 0.1, "leaf"], lobed: true, scales: "round", mottle: true, mouth: 0.3, snout: 0.06 }, 0x5e5642, 0xc4b898, "swim", MG(0.1), 0.15, 2, [0.1, 0.8], "A rarer lungfish ~50 cm."),
+  S("Quebecius quebecensis", SA, "a porolepiform predator", "fish3", { L: 0.5, H: 0.15, W: 0.1, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.1, d1: [0.58, 0.07, 0.06, "round"], d2: [0.7, 0.06, 0.06, "round"], anal: [0.7, 0.06, 0.06, "round"], pec: [0.24, 0.14, "lobe"], pel: [0.53, 0.08, "lobe"], lobed: true, scales: "round", scaleSize: 0.035, mouth: 0.75 }, 0x4e4a3a, 0xbcb098, "hunt", MG(0.15), 0.3, 4, [0.2, 2], "A porolepiform lobe-finned predator."),
+  S("Miguashaia bureaui", SA, "an early coelacanth", "fish3", { L: 0.4, H: 0.24, W: 0.09, head: 0.24, tail: "epi", tailF: 0.22, tailH: 0.14, d1: [0.42, 0.1, 0.1], d2: [0.6, 0.08, 0.08, "round"], anal: [0.63, 0.08, 0.08, "round"], pec: [0.26, 0.11, "lobe"], pel: [0.5, 0.09, "lobe"], lobed: true, scales: "round", eye: 0.03 }, 0x3e4a54, 0xbcc4c8, "swim", MG(0.05), 0.2, 2, [0.3, 2], "An early coelacanth ~40 cm: coelacanths survive today, a 'living fossil' line."),
+  S("Cheirolepis canadensis", AP, "an early ray-finned predator", "fish3", { L: 0.35, H: 0.16, W: 0.08, head: 0.22, tail: "epi", tailF: 0.22, tailH: 0.13, d1: [0.56, 0.12, 0.09], anal: [0.6, 0.12, 0.08], pec: [0.22, 0.1], pel: [0.47, 0.07], scales: "rhomb", scaleSize: 0.02, eye: 0.022, mouth: 0.75 }, 0x5e5e4c, 0xdcdccc, "hunt", MG(0.4), 0.35, 3, [0.3, 3], "An early ray-finned fish 25-50 cm, a predator with small diamond-shaped scales."),
+  S("Plourdosteus canadensis", PL, "an armoured predator of the estuary", "fish3", { L: 0.45, armour: "arthrodire", H: 0.17, W: 0.13, head: 0.2, maxAt: 0.25, tail: "epi", tailF: 0.24, tailH: 0.1, d1: [0.5, 0.12, 0.07], pec: [0.31, 0.07], pel: [0.56, 0.05], eye: 0.025 }, 0x5a5448, 0xd0c8b4, "hunt", MG(0.1), 0.4, 4, [0.3, 3], "The only arthrodire placoderm at Miguasha, ~0.3-0.6 m."),
+  S("Triazeugacanthus affinis", AC, "a tiny spiny-finned fish, in schools", "fish3", { L: 0.06, H: 0.18, W: 0.08, head: 0.22, tail: "epi", tailF: 0.24, tailH: 0.12, d1: [0.6, 0.1, 0.08], anal: [0.62, 0.08, 0.06], pec: [0.24, 0.1], pel: [0.48, 0.06], spines: true, eye: 0.04 }, 0x8a8a7a, 0xe8e8e0, "swim", MG(8, [0.5, 15]), 0.25, 2, [0.3, 3], "An acanthodian a few cm long, every fin fronted by a spine; thousands of fossils, many young, suggest the estuary was a nursery.", { cap: 80 }),
+  S("Diplacanthus", AC, "a spiny-finned fish", "fish3", { L: 0.12, H: 0.19, W: 0.08, head: 0.22, tail: "epi", tailF: 0.24, tailH: 0.12, d1: [0.34, 0.08, 0.08], d2: [0.62, 0.08, 0.07], inter: 2, anal: [0.62, 0.08, 0.06], pec: [0.24, 0.1], pel: [0.48, 0.06], spines: true, eye: 0.04 }, 0x7a7a6a, 0xe0e0d4, "swim", MG(1), 0.25, 2, [0.3, 3], "An acanthodian ~10-15 cm."),
+  S("Euphanerops longaevus", JL, "a small jawless eel-like fish", "fish3", { L: 0.1, eel: true, H: 0.08, W: 0.045, head: 0.12, tail: "hypo", tailF: 0.2, tailH: 0.08, anal: [0.52, 0.26, 0.03, "long"], gills: 15, eye: 0.02, mouth: 0.2 }, 0x6a645a, 0xd0ccc0, "swim", MG(4), 0.15, 1.5, [0.1, 1.5], "A jawless, anaspid-like fish ~10 cm: over 3,500 fossils.", { cap: 60 }),
+  S("Escuminaspis laticeps", JL, "a jawless fish with a shield-shaped head", "fish3", { L: 0.08, armour: "osteo", H: 0.12, W: 0.12, head: 0.36, tail: "epi", tailF: 0.25, tailH: 0.12, d1: [0.6, 0.12, 0.08], pec: [0.34, 0.12], flatBelly: true }, 0x5e5848, 0xbcb498, "crawl", MG(0.6), 0.03, 0.8, 0, "An osteostracan 5-10 cm with a horseshoe-shaped bony head shield, living on the bottom."),
   S("Asmusia membranacea", CR, "a clam shrimp", "brachiopod", { L: 0.008 }, 0xa89070, 0xd8c8a8, "crawl", MG(2), 0.002, 0.2, 0, "A clam shrimp: a small crustacean in a two-valved shell, living today in temporary pools."),
   // --- Fram rivers (Tiktaalik)
-  S("Tiktaalik roseae", TP, "the famous 'fishapod'", "fish2", { L: 1.8, lobe: true, flat: true, wide: 0.13, deep: 0.08 }, 0x5a4e36, 0xbcac8a, "hunt", FR(0.03, [0.3, 3]), 0.12, 3, [0.02, 0.3], "Tiktaalik, 1.25-2.75 m: a fish with a flat crocodile-like head, a mobile neck (no other fish has one), lungs and spiracles for gulping air, and sturdy fins with wrist-like joints for propping itself up in the shallows. Found in 2004 by searching rocks of just the right age.", { cap: 3 }),
-  S("Qikiqtania wakei", TP, "a smaller elpistostegalian", "fish2", { L: 0.7, lobe: true, flat: true }, 0x5e5238, 0xc0b090, "swim", FR(0.05, [0.5, 6]), 0.2, 3, [0.2, 1.5], "A relative of Tiktaalik under 1 m, apparently an open-water swimmer, its fins better for paddling than propping."),
-  S("Laccognathus embryi", SA, "a big-mouthed bottom ambusher", "fish2", { L: 1.6, lobe: true, flat: true, wide: 0.12 }, 0x4a4436, 0xb8ac90, "hunt", FR(0.06, [0.5, 6]), 0.1, 3, [0.02, 0.3], "A porolepiform ~1.5-1.8 m that lay on the bottom and ambushed prey with an enormous mouth.", { cap: 3 }),
-  S("Holoptychius bergmanni", SA, "a porolepiform", "fish2", { L: 0.8, lobe: true, second: true }, 0x4e4a3a, 0xbcb098, "hunt", both(FR(0.2), SC2(0.2)), 0.25, 3, [0.2, 2], "A porolepiform lobe-finned predator with big rounded scales."),
-  S("Asterolepis", PL, "a box-armoured bottom grazer", "fish2", { L: 0.4, box: true, deep: 0.1 }, 0x6a5e48, 0xc8bca0, "crawl", both(FR(1), LD(1)), 0.04, 1.5, 0, "An antiarch placoderm grazing the river bottom."),
-  S("Bothriolepis", PL, "a box-armoured fish", "fish2", { L: 0.3, box: true, deep: 0.1 }, 0x665a44, 0xc4b89c, "crawl", both(FR(1), SC2(1), GO(0.05)), 0.05, 1.5, 0, "An antiarch placoderm, found from Gogo to Scotland to the Arctic: the most widespread placoderm of all."),
+  S("Tiktaalik roseae", TP, "the famous 'fishapod'", "fish3", { L: 1.8, flatHead: true, eyesTop: true, H: 0.09, W: 0.14, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8 }, 0x5a4e36, 0xbcac8a, "hunt", FR(0.03, [0.3, 3]), 0.12, 3, [0.02, 0.3], "Tiktaalik, 1.25-2.75 m: a fish with a flat crocodile-like head, a mobile neck (no other fish has one), lungs and spiracles for gulping air, and sturdy fins with wrist-like joints for propping itself up in the shallows. Found in 2004 by searching rocks of just the right age.", { cap: 3 }),
+  S("Qikiqtania wakei", TP, "a smaller elpistostegalian", "fish3", { L: 0.7, flatHead: true, eyesTop: true, H: 0.09, W: 0.12, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8 }, 0x5e5238, 0xc0b090, "swim", FR(0.05, [0.5, 6]), 0.2, 3, [0.2, 1.5], "A relative of Tiktaalik under 1 m, apparently an open-water swimmer, its fins better for paddling than propping."),
+  S("Laccognathus embryi", SA, "a big-mouthed bottom ambusher", "fish3", { L: 1.6, H: 0.1, W: 0.1, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.1, d1: [0.58, 0.07, 0.06, "round"], d2: [0.7, 0.06, 0.06, "round"], anal: [0.7, 0.06, 0.06, "round"], pec: [0.24, 0.14, "lobe"], pel: [0.53, 0.08, "lobe"], lobed: true, scales: "round", scaleSize: 0.05, mouth: 0.75, flatHead: true }, 0x4a4436, 0xb8ac90, "hunt", FR(0.06, [0.5, 6]), 0.1, 3, [0.02, 0.3], "A porolepiform ~1.5-1.8 m that lay on the bottom and ambushed prey with an enormous mouth.", { cap: 3 }),
+  S("Holoptychius bergmanni", SA, "a porolepiform", "fish3", { L: 0.8, H: 0.19, W: 0.1, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.1, d1: [0.58, 0.07, 0.06, "round"], d2: [0.7, 0.06, 0.06, "round"], anal: [0.7, 0.06, 0.06, "round"], pec: [0.24, 0.14, "lobe"], pel: [0.53, 0.08, "lobe"], lobed: true, scales: "round", scaleSize: 0.05, mouth: 0.75 }, 0x4e4a3a, 0xbcb098, "hunt", both(FR(0.2), SC2(0.2)), 0.25, 3, [0.2, 2], "A porolepiform lobe-finned predator with big rounded scales."),
+  S("Asterolepis", PL, "a box-armoured bottom grazer", "fish3", { L: 0.4, armour: "antiarch", H: 0.12, W: 0.13, head: 0.12, maxAt: 0.2, tail: "epi", tailF: 0.22, tailH: 0.09, d1: [0.56, 0.1, 0.075], box: 0.5, arm: 0.09, flatBelly: true, eye: 0.018 }, 0x6a5e48, 0xc8bca0, "crawl", both(FR(1), LD(1)), 0.04, 1.5, 0, "An antiarch placoderm grazing the river bottom."),
+  S("Bothriolepis", PL, "a box-armoured fish", "fish3", { L: 0.3, armour: "antiarch", H: 0.12, W: 0.13, head: 0.12, maxAt: 0.2, tail: "epi", tailF: 0.22, tailH: 0.09, d1: [0.56, 0.1, 0.075], box: 0.5, arm: 0.17, flatBelly: true, eye: 0.018 }, 0x665a44, 0xc4b89c, "crawl", both(FR(1), SC2(1), GO(0.05)), 0.05, 1.5, 0, "An antiarch placoderm, found from Gogo to Scotland to the Arctic: the most widespread placoderm of all."),
   // --- Lode (Panderichthys) and Scaat Craig
-  S("Panderichthys rhombolepis", TP, "a flat-headed shallow-water fish", "fish2", { L: 1.1, lobe: true, flat: true, wide: 0.12, deep: 0.08 }, 0x5a5038, 0xc0b090, "hunt", LD(0.08, [0.4, 4]), 0.15, 3, [0.02, 0.3], "A tetrapodomorph ~1 m with a flat head and eyes on top, built for the shallow muddy channels of the delta: a step toward Tiktaalik.", { cap: 4 }),
-  S("Laccognathus panderi", SA, "a big-mouthed ambusher", "fish2", { L: 0.9, lobe: true, flat: true, wide: 0.12 }, 0x4a4436, 0xb8ac90, "hunt", LD(0.08), 0.1, 3, [0.02, 0.3], "A porolepiform ambush predator of the Baltic deltas."),
-  S("Elginerpeton pancheni", TP, "an early limbed animal", "fish2", { L: 1.5, lobe: true, flat: true }, 0x524a34, 0xb8a888, "hunt", SC2(0.01, [0.3, 3]), 0.1, 3, [0.02, 0.3], "An early tetrapod ~1.5 m, known only from fragments of jaws and limbs: one of the first animals with legs rather than fins (shown here with lobe-fin proportions, since its body is unknown).", { cap: 1 }),
-  S("Scaat Craig acanthodian", AC, "a spiny-finned fish", "fish2", { L: 0.1, second: true }, 0x7a7a6a, 0xe0e0d4, "swim", SC2(2), 0.25, 2, [0.2, 2], "Acanthodians were common in the rivers of the Old Red Sandstone."),
+  S("Panderichthys rhombolepis", TP, "a flat-headed shallow-water fish", "fish3", { L: 1.1, flatHead: true, eyesTop: true, H: 0.09, W: 0.12, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8 }, 0x5a5038, 0xc0b090, "hunt", LD(0.08, [0.4, 4]), 0.15, 3, [0.02, 0.3], "A tetrapodomorph ~1 m with a flat head and eyes on top, built for the shallow muddy channels of the delta: a step toward Tiktaalik.", { cap: 4 }),
+  S("Laccognathus panderi", SA, "a big-mouthed ambusher", "fish3", { L: 0.9, H: 0.1, W: 0.1, head: 0.22, tail: "epi", tailF: 0.2, tailH: 0.1, d1: [0.58, 0.07, 0.06, "round"], d2: [0.7, 0.06, 0.06, "round"], anal: [0.7, 0.06, 0.06, "round"], pec: [0.24, 0.14, "lobe"], pel: [0.53, 0.08, "lobe"], lobed: true, scales: "round", scaleSize: 0.05, mouth: 0.75, flatHead: true }, 0x4a4436, 0xb8ac90, "hunt", LD(0.08), 0.1, 3, [0.02, 0.3], "A porolepiform ambush predator of the Baltic deltas."),
+  S("Elginerpeton pancheni", TP, "an early limbed animal", "fish3", { L: 1.5, flatHead: true, eyesTop: true, H: 0.09, W: 0.12, head: 0.26, tail: "round", tailF: 0.2, tailH: 0.06, pec: [0.27, 0.14, "lobe"], pel: [0.56, 0.08, "lobe"], scales: "round", mottle: true, mouth: 0.8 }, 0x524a34, 0xb8a888, "hunt", SC2(0.01, [0.3, 3]), 0.1, 3, [0.02, 0.3], "An early tetrapod ~1.5 m, known only from fragments of jaws and limbs: one of the first animals with legs rather than fins (shown here with lobe-fin proportions, since its body is unknown).", { cap: 1 }),
+  S("Scaat Craig acanthodian", AC, "a spiny-finned fish", "fish3", { L: 0.1, H: 0.18, W: 0.08, head: 0.22, tail: "epi", tailF: 0.24, tailH: 0.12, d1: [0.34, 0.08, 0.08], d2: [0.62, 0.08, 0.07], inter: 2, anal: [0.62, 0.08, 0.06], pec: [0.24, 0.1], pel: [0.48, 0.06], spines: true, eye: 0.04 }, 0x7a7a6a, 0xe0e0d4, "swim", SC2(2), 0.25, 2, [0.2, 2], "Acanthodians were common in the rivers of the Old Red Sandstone."),
   // --- land animals (on land, near you)
   S("Zanclodesmus willetti", LA, "a millipede", "millipede", { L: 0.04 }, 0x3a2a1e, 0x6a5038, "crawl", both(at("miguasha", 6, [-40, 0], { land: 1 }), at("fram", 4, [-40, 0], { land: 1 }), at("scaat", 2, [-40, 0], { land: 1 }), at("lode", 3, [-40, 0], { land: 1 })), 0.01, 0.4, 0, "A millipede a few cm long: millipedes were among the first animals on land, eating rotting plant litter.", { cap: 30 }),
   S("Petaloscorpio bureaui", LA, "a scorpion", "scorpion", { L: 0.05 }, 0x3e2e22, 0x7a6048, "crawl", both(at("miguasha", 0.5, [-40, 0], { land: 1 }), at("fram", 0.4, [-40, 0], { land: 1 }), at("scaat", 0.3, [-40, 0], { land: 1 })), 0.01, 0.5, 0, "A scorpion a few cm long, a predator in the leaf litter.", { cap: 10 }),
@@ -53507,19 +53723,19 @@ const FAUNA = [
 FAUNA.forEach((s, k) => s.k = k * 7.3);
 // the plants
 const FLORA = [
-  { genus: "Archaeopteris", phylum: PT, plan: "archaeopteris", o: { H: 22 }, col: 0x6a9a3e, col2: 0x6a5038, habit: "sessile", dens: 0.45, cap: 3500, biomes: { humid: 1, river: 1.4, plain: 0.12, tidal: 0.03, desert: 0.01, upland: 0.03 }, at: { miguasha: 1.3, fram: 1, lode: 0.12, scaat: 0.7, gogo: 0.02 },
-    text: "Archaeopteris, the first great tree: up to 24-30 m, with a trunk of conifer-like wood up to 1 m across, but leaves in flat fern-like sprays and spores instead of seeds (a progymnosperm). It formed the first forests, often almost single-species stands along rivers and coasts." },
-  { genus: "Tree lycopsid (Protolepidodendropsis-type)", phylum: PT, plan: "lycopsid", o: { H: 5 }, col: 0x5a7a34, col2: 0x6a5a3a, habit: "sessile", dens: 1.2, cap: 4000, wet: true, biomes: { tidal: 1, humid: 1.4, river: 1.1, plain: 0.5 }, at: { lode: 2.4, fram: 0.4, miguasha: 0.06, scaat: 0.05 },
+  { genus: "Archaeopteris", phylum: PT, plan: "archaeopteris", o: { H: 22 }, col: 0x8a7a66, col2: 0x5e5042, habit: "sessile", variants: 3, dens: 0.45, cap: 3500, biomes: { humid: 1, river: 1.4, plain: 0.12, tidal: 0.03, desert: 0.01, upland: 0.03 }, at: { miguasha: 1.3, fram: 1, lode: 0.12, scaat: 0.7, gogo: 0.02 },
+    text: "Archaeopteris, the first modern tree: up to 24-30 m, a single straight trunk of conifer-like wood (known as Callixylon) up to 1.5 m across, and a crown of near-horizontal branches set in a spiral. Each branch carries its leaves in one flat, frond-like system - side branches in two rows, and on them small wedge- to fan-shaped leaves 1-3 cm long - which is why it was first taken for a fern. It reproduced by spores, not seeds (a progymnosperm), and shed whole branch systems, which carpet the ground beneath it. The most common plant fossil at Miguasha; it formed the first forests, often nearly single-species stands along rivers and coasts." },
+  { genus: "Tree lycopsid (Protolepidodendropsis-type)", phylum: PT, plan: "lycopsid", o: { H: 5 }, col: 0x56683a, col2: 0x4c4a32, habit: "sessile", variants: 2, dens: 1.2, cap: 4000, wet: true, biomes: { tidal: 1, humid: 1.4, river: 1.1, plain: 0.5 }, at: { lode: 2.4, fram: 0.4, miguasha: 0.06, scaat: 0.05 },
     text: "A tree lycopsid a few metres tall, its trunk covered in a pattern of leaf bases and small spiralled leaves, forking near the top. In some equatorial wetlands and deltas (as in the Frasnian lycopsid forests of Svalbard) these, not Archaeopteris, made the forest. Relatives of today's clubmosses and quillworts." },
-  { genus: "Small lycopsids", phylum: PT, plan: "lycopsid", o: { H: 1.6 }, col: 0x4e6a30, col2: 0x5a5034, habit: "sessile", dens: 2, cap: 4000, wet: true, biomes: { tidal: 0.8, humid: 0.5, river: 0.8, plain: 0.1 }, at: { miguasha: 0.6, fram: 1, lode: 1, scaat: 0.5, gogo: 0.05 },
+  { genus: "Small lycopsids", phylum: PT, plan: "lycopsid", o: { H: 1.6 }, col: 0x4e6230, col2: 0x4a4a2e, habit: "sessile", variants: 2, dens: 2, cap: 4000, wet: true, biomes: { tidal: 0.8, humid: 0.5, river: 0.8, plain: 0.1 }, at: { miguasha: 0.6, fram: 1, lode: 1, scaat: 0.5, gogo: 0.05 },
     text: "Small lycopsids in the wet places: relatives of clubmosses, with stems clothed in tiny leaves." },
   { genus: "Cladoxylopsid", phylum: PT, plan: "cladoxylopsid", o: { H: 8 }, col: 0x5a6a34, col2: 0x6a5a3c, habit: "sessile", dens: 0.08, cap: 600, biomes: { humid: 0.4, river: 0.4 }, at: { miguasha: 1, fram: 1, lode: 0.5, scaat: 0.6, gogo: 0.1 },
     text: "A cladoxylopsid (like Eospermatopteris/Wattieza): a palm-like tree ~8-10 m with a crown of branchlets and no true leaves; the trees of the oldest forests, declining by now." },
-  { genus: "Early fern-like plants", phylum: PT, plan: "fern", o: { H: 0.9 }, col: 0x5e8a36, col2: 0x4a6a2a, habit: "sessile", dens: 3, cap: 5000, biomes: { humid: 1, river: 1, plain: 0.25, tidal: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.6, scaat: 0.6, gogo: 0.1 },
+  { genus: "Early fern-like plants", phylum: PT, plan: "fern", o: { H: 0.9 }, col: 0x4e5a2c, col2: 0x46402a, habit: "sessile", variants: 2, dens: 3, cap: 5000, biomes: { humid: 1, river: 1, plain: 0.25, tidal: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.6, scaat: 0.6, gogo: 0.1 },
     text: "Early fern-like plants with divided fronds, growing in the forest shade and on damp ground: relatives of the ferns and horsetails, still primitive." },
   { genus: "Psilophyton-type plants", phylum: PT, plan: "psilophyte", o: { H: 0.5 }, col: 0x6a8a3a, col2: 0x5a6a30, habit: "sessile", dens: 2.5, cap: 6000, biomes: { plain: 1, tidal: 0.6, river: 0.5, humid: 0.2, desert: 0.25, upland: 0.3 }, at: { miguasha: 0.8, fram: 0.8, lode: 0.6, scaat: 1, gogo: 0.3 },
     text: "Clumps of leafless, forking green stems: the old style of land plant, from before leaves and trees, now a relict on open ground. No grass existed: this patchy, stemmy cover, with bare soil between, was the 'meadow' of the Devonian." },
-  { genus: "Shrubby progymnosperm", phylum: PT, plan: "shrub", o: { H: 1.5 }, col: 0x5a7a34, col2: 0x5a4a30, habit: "sessile", dens: 0.25, cap: 2000, biomes: { plain: 1, river: 0.5, humid: 0.3, desert: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.5, scaat: 1, gogo: 0.2 },
+  { genus: "Shrubby progymnosperm", phylum: PT, plan: "shrub", o: { H: 1.5 }, col: 0x5a5034, col2: 0x463a2a, habit: "sessile", variants: 2, dens: 0.25, cap: 2000, biomes: { plain: 1, river: 0.5, humid: 0.3, desert: 0.2 }, at: { miguasha: 1, fram: 1, lode: 0.5, scaat: 1, gogo: 0.2 },
     text: "A small woody shrub (an aneurophyte progymnosperm), relatives of Archaeopteris; they declined sharply during the Frasnian." },
   { genus: "Mosses and liverworts", phylum: PT, plan: "moss", o: { H: 0.15 }, col: 0x4e7a2e, col2: 0x3e5a24, habit: "sessile", dens: 2, cap: 4000, wet: true, biomes: { humid: 1.2, river: 1.2, tidal: 0.8, plain: 0.2 }, at: { miguasha: 1, fram: 1, lode: 1.2, scaat: 0.5, gogo: 0.2 },
     text: "Cushions of mosses and liverworts on damp ground: almost certainly everywhere, though they hardly fossilize." },
@@ -53573,8 +53789,12 @@ applySite("miguasha"); START = findStart();
 // Each plant kind (FLORA) has a size and a preference for the environments (biomes) and wetness; 24 m cells are filled from
 // their seeds out to a few hundred metres, nearest first, so the same trees always stand in the same places.
 const FCELL = 24, FRAD = IS_HEADSET ? 260 : 420, FLIFE = [];
-for (const fl of FLORA) { const geo = paint(BODY[fl.plan](fl.o), fl), im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), fl.cap ?? 4000);
-  im.count = 0; im.frustumCulled = false; scene.add(im); FLIFE.push({ fl, im }); }
+const WOODM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+for (const fl of FLORA) { const nv = fl.variants ?? 1;
+  for (let v = 0; v < nv; v++) { const b = BODY[fl.plan]({ ...fl.o, v }), cap = Math.ceil((fl.cap ?? 4000) / nv), im = new THREE.InstancedMesh(paint(b.wood ?? b, fl), WOODM, cap);
+    im.count = 0; im.frustumCulled = false; scene.add(im); let lf = null;
+    if (b.leaf) { lf = new THREE.InstancedMesh(b.leaf, FOLM[b.kind], cap); lf.count = 0; lf.frustumCulled = false; scene.add(lf); }
+    FLIFE.push({ fl, im, lf, share: 1 / nv }); } }
 function floraAt(x, z) { const b = biomeAt(x, z); if (["shoal", "delta", "deep"].includes(b)) return null; return b; }
 let floraAt0 = null;
 function refreshFlora() { const ci = Math.floor(P_.x / FCELL), cj = Math.floor(P_.z / FCELL), n = Math.ceil(FRAD / FCELL), cnt = FLIFE.map(() => 0), cells = [];
@@ -53583,16 +53803,18 @@ function refreshFlora() { const ci = Math.floor(P_.x / FCELL), cj = Math.floor(P
   const NEAR = IS_HEADSET ? 50 : 80;                                                   // small plants only near you (too small to see farther away)
   for (const [dc, i, j] of cells) { const x0 = i * FCELL, z0 = j * FCELL, b = floraAt(x0 + FCELL / 2, z0 + FCELL / 2); if (!b) continue; const r = seeded(i * 6151 + j * 9133 + 77);
     const patch = 0.4 + 1.2 * fbm(x0 / 220 + 13 + SG.ox, z0 / 220, 3), gap = sstepN(fbm(x0 / 60 + 4 + SG.ox, z0 / 60, 3), 0.35, 0.6);   // open ground is patchy: bare soil between
-    FLIFE.forEach((F, k) => { const fl = F.fl; if ((fl.o.H ?? 3) < 2 && dc > NEAR) return; const w = (fl.biomes[b] ?? 0) * (fl.at?.[SITE_KEY] ?? (fl.at ? 0 : 1)); if (!w) return; let lam = fl.dens * w * patch * (fl.o.H < 2 && b !== "humid" ? gap : 1) * FCELL * FCELL / 100, m = Math.floor(lam) + (r() < lam % 1 ? 1 : 0);
+    FLIFE.forEach((F, k) => { const fl = F.fl; if ((fl.o.H ?? 3) < 2 && dc > NEAR) return; const w = (fl.biomes[b] ?? 0) * (fl.at?.[SITE_KEY] ?? (fl.at ? 0 : 1)); if (!w) return; let lam = F.share * fl.dens * w * patch * (fl.o.H < 2 && b !== "humid" ? gap : 1) * FCELL * FCELL / 100, m = Math.floor(lam) + (r() < lam % 1 ? 1 : 0);
       while (m-- > 0 && cnt[k] < F.im.instanceMatrix.count) { const x = x0 + r() * FCELL, z = z0 + r() * FCELL, h = baseH(x, z); if (h < SEA + 0.15 && !fl.wet) continue;
-        const s = 0.6 + r() * 0.7; O3.position.set(x, h - 0.05, z); O3.rotation.set((r() - 0.5) * 0.08, r() * 6.28, (r() - 0.5) * 0.08); O3.scale.setScalar(s); O3.updateMatrix(); F.im.setMatrixAt(cnt[k]++, O3.matrix); } }); }
-  FLIFE.forEach((F, k) => { F.im.count = cnt[k]; F.im.instanceMatrix.needsUpdate = true; }); }
+        const s = 0.6 + r() * 0.7; O3.position.set(x, h - 0.05, z); O3.rotation.set((r() - 0.5) * 0.08, r() * 6.28, (r() - 0.5) * 0.08); O3.scale.setScalar(s); O3.updateMatrix(); F.im.setMatrixAt(cnt[k], O3.matrix); F.lf?.setMatrixAt(cnt[k], O3.matrix); cnt[k]++; } }); }
+  FLIFE.forEach((F, k) => { F.im.count = cnt[k]; F.im.instanceMatrix.needsUpdate = true; if (F.lf) { F.lf.count = cnt[k]; F.lf.instanceMatrix.needsUpdate = true; } }); }
 
 // ---------- placing and moving the animals ----------
 // The seafloor is divided into 16 m cells; each cell's animals are fixed by its seed (species by depth and abundance), so the
 // same animals are always in the same places. Only the cells around you are filled (in this murky water you can see ~10-20 m).
 const LCELL = 16, LR = IS_HEADSET ? 30 : 40, LIFE = [];
-for (const sp of FAUNA) { const geo = paint(BODY[sp.plan](sp.o), sp), mat = sp.glass ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false })
+for (const sp of FAUNA) { const fish = sp.plan === "fish3", geo = fish ? paintFish(BODY.fish3(sp.o), sp) : paint(BODY[sp.plan](sp.o), sp);
+  if (fish && sp.habit === "crawl") { geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); }   // resting on the bottom, not sunk into it
+  const mat = fish ? fishMaterial(sp) : sp.glass ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false })
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sp.shimmer ? 0.25 : 0.7, metalness: sp.shimmer ? 0.55 : 0.0 }), cap = sp.cap ?? 40, im = new THREE.InstancedMesh(geo, mat, cap);
   im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); const L = { sp, im, cap, act: [] };
   if (sp.plan === "ctenophore") { L.comb = new THREE.InstancedMesh(BODY.combs(sp.o), new THREE.MeshBasicMaterial({ color: 0x88ffee, transparent: true, opacity: 0.8, toneMapped: false }), cap); L.comb.count = 0; L.comb.frustumCulled = false; scene.add(L.comb); }
@@ -53634,6 +53856,21 @@ function refreshTraces() { const C = 8, ci = Math.floor(P_.x / C), cj = Math.flo
     for (let q = 0; q < 6 * bio * SITE.tubes; q++) { const x = x0 + r() * C, z = z0 + r() * C; put(2, x, baseH(x, z) - 0.01, z, r() * 6, 1, 0.02 + r() * 0.05, 1); }
     for (let q = 0; q < 5 * bio; q++) { const x = x0 + r() * C, z = z0 + r() * C, sz = 0.003 + r() * 0.01; put(3, x, baseH(x, z), z, r() * 6, sz, sz * 0.4, sz * 1.3); } }
   T.forEach((m, k) => { m.count = cnt[k]; m.instanceMatrix.needsUpdate = true; }); }
+// the forest floor: Archaeopteris shed its branch systems whole (they were deciduous: Beck 1962; Meyer-Berthaud et al. 1999), and the ground
+// under it was strewn with them, browning as they rotted. Drawn round you wherever the trees grow.
+const LITTER_M = new THREE.MeshStandardMaterial({ map: TEX_ARCH, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 1 });
+// shed branches are dead: keep the leaves' pattern and shading but not their green, and take the colour from each piece (browns, a few still olive)
+LITTER_M.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.2);"); };
+const LITTER = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 2).translate(0, 1, 0).rotateX(-Math.PI / 2), LITTER_M, 1800);
+LITTER.setColorAt(0, new THREE.Color(0x6a5030)); LITTER.count = 0; LITTER.frustumCulled = false; scene.add(LITTER); let litterAt = null;   // (the colour per piece must exist before the first draw, or it is ignored)
+function refreshLitter() { const C = 4, ci = Math.floor(P_.x / C), cj = Math.floor(P_.z / C), n = 9, c = new THREE.Color(); let k = 0;
+  const w = FLORA[0].at?.[SITE_KEY] ?? 0;   // as much litter as there are Archaeopteris trees here
+  for (let i = ci - n; i <= ci + n && k < 1800; i++) for (let j = cj - n; j <= cj + n && k < 1800; j++) { const x0 = i * C, z0 = j * C, b = biomeAt(x0 + 2, z0 + 2), f = (FLORA[0].biomes[b] ?? 0) * w; if (f < 0.3) continue;
+    const r = seeded(i * 3917 + j * 7121 + 41), m = Math.min(6, 2.2 * f + r());
+    for (let q = 0; q < m && k < 1800; q++) { const x = x0 + r() * C, z = z0 + r() * C, h = baseH(x, z); if (h < SEA + 0.2) continue; const s = 0.35 + r() * 0.6;
+      O3.position.set(x, h + 0.015 + 0.002 * (k % 7), z); O3.rotation.set(0, r() * 6.28, 0); O3.scale.set(s, 1, s); O3.updateMatrix(); LITTER.setMatrixAt(k, O3.matrix);
+      c.setHSL(0.07 + 0.04 * r(), 0.28 + 0.15 * r(), 0.26 + 0.12 * r()); if (r() < 0.12) c.setHSL(0.19 + 0.04 * r(), 0.3, 0.32); LITTER.setColorAt(k, c); k++; } }
+  LITTER.count = k; LITTER.instanceMatrix.needsUpdate = true; if (LITTER.instanceColor) LITTER.instanceColor.needsUpdate = true; }
 let rocksAt = null; const RCELL = 32;
 function refreshRocks() { const ci = Math.floor(P_.x / RCELL), cj = Math.floor(P_.z / RCELL), n = 6, c = new THREE.Color(); let k = 0;
   let km = 0; if (SG.stroma) for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const x0 = i * RCELL, z0 = j * RCELL, h0 = baseH(x0, z0); if (h0 > 1.2 || h0 < -4) continue;   // stromatolites: intertidal and just below
@@ -53656,7 +53893,8 @@ function animalPos(a, t, out) { const sp = a.L.sp, L = sp.o.L ?? sp.o.H ?? sp.o.
   else { const [h0, h1] = sp.alt ?? [0.3, 2]; y = floor + h0 + (h1 - h0) * a.lift + 0.15 * Math.sin(t * 0.7 + a.ph); y = Math.min(y, SEA - 0.4); }
   out.set(x, y, z); return h; }
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _sc = V3(1, 1, 1), _mm = new THREE.Matrix4(), _cc = new THREE.Color();
-function updateLife(t, dt) { if (!rocksAt || Math.hypot(P_.x - rocksAt[0], P_.z - rocksAt[1]) > 40) { refreshRocks(); rocksAt = [P_.x, P_.z]; }
+function updateLife(t, dt) { FISHT.value = t; if (!litterAt || Math.hypot(P_.x - litterAt[0], P_.z - litterAt[1]) > 8) { refreshLitter(); litterAt = [P_.x, P_.z]; }
+  if (!rocksAt || Math.hypot(P_.x - rocksAt[0], P_.z - rocksAt[1]) > 40) { refreshRocks(); rocksAt = [P_.x, P_.z]; }
   if (!tracesAt || Math.hypot(P_.x - tracesAt[0], P_.z - tracesAt[1]) > 8) { refreshTraces(); tracesAt = [P_.x, P_.z]; } if (!lifeAt || Math.hypot(P_.x - lifeAt[0], P_.z - lifeAt[1]) > 4 || t - lifeAt[2] > 2) { refreshLife(); lifeAt = [P_.x, P_.z, t]; }
   for (const L of LIFE) { const sp = L.sp; L.act.forEach((a, i) => { const h = animalPos(a, t, _po); a.px = _po.x; a.py = _po.y; a.pz = _po.z;
       const sway = sp.habit === "sessile" || sp.habit === "burrow" ? 0.12 * Math.sin(t * 0.8 + a.ph) : 0, roll = sp.habit === "drift" ? t * 0.3 + a.ph : 0;
@@ -53672,7 +53910,8 @@ const DAY_REAL_MIN = 30;                                    // real minutes for 
 let clockH = ENV.startHour;                                  // local solar time, on a day of ENV.dayH hours
 scene.fog = new THREE.FogExp2(0xc8d0d4, IS_HEADSET ? 0.00016 : 0.00011);
 const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xc4d4e4, 0x6a7a4a, 1.0); scene.add(hemi); const fill = new THREE.DirectionalLight(0xbfd4ff, 0.35); fill.position.set(-1, 0.6, -0.4); scene.add(fill);
+// the sky's light, and light bounced up off brown ground (not a green lawn)
+const hemi = new THREE.HemisphereLight(0xc4d4e4, 0x6a5e48, 1.0); scene.add(hemi); const fill = new THREE.DirectionalLight(0xbfd4ff, 0.35); fill.position.set(-1, 0.6, -0.4); scene.add(fill);
 const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(420, 24), new THREE.MeshBasicMaterial({ color: 0xfff6e0, fog: false, toneMapped: false })); scene.add(sunDisc);
 const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(420 * ENV.moonScale, 32), new THREE.MeshBasicMaterial({ color: 0xe8e8e0, fog: false, transparent: true })); scene.add(moonDisc);
 // the sea surface, seen from above and from below; murky water under it
@@ -53761,6 +54000,7 @@ function showLens(sp) { while (LENS.children.length > 2) LENS.remove(LENS.childr
   const m = new THREE.Mesh(L.im.geometry, L.im.material.clone()); m.material.fog = false; if (sp.glass) m.material.opacity = 0.5; m.scale.setScalar(k); const piv = new THREE.Group(); piv.add(m);
   const box = new THREE.Box3().setFromObject(m); m.position.sub(box.getCenter(V3(0, 0, 0))); LENS.add(piv); LENS.userData.piv = piv;
   if (L.comb) { const c = new THREE.Mesh(L.comb.geometry, L.comb.material); c.scale.setScalar(k); c.position.copy(m.position); piv.add(c); }
+  if (L.lf) { const c = new THREE.Mesh(L.lf.geometry, L.lf.material); c.scale.setScalar(k); c.position.copy(m.position); piv.add(c); }
   const g = lensC.getContext("2d"); g.clearRect(0, 0, 512, 96); g.fillStyle = "rgba(8,20,24,.8)"; g.beginPath(); g.roundRect(0, 0, 512, 96, 16); g.fill();
   g.fillStyle = "#9ae8de"; g.font = "italic 600 34px -apple-system, Helvetica, sans-serif"; g.fillText(sp.genus.split(" ")[0], 18, 42);
   g.fillStyle = "#e6f0ee"; g.font = "26px -apple-system, Helvetica, sans-serif"; g.fillText(`shown ×${k >= 10 ? Math.round(k) : k.toFixed(1)}  ·  real length ${size >= 0.1 ? (size * 100).toFixed(0) : (size * 100).toFixed(1)} cm`, 18, 80); lensTex.needsUpdate = true;
