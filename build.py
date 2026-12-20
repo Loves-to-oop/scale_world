@@ -1658,5 +1658,25 @@ MLH = MLH[:i0] + """<div id="intro"><div class="card">
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + MLH[i1:]
+# A penthouse on the top floor of a tower over a city that is made as you go, with a light lock out to the rest of the floor and a lift to the street
+PH = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A penthouse over the city</title>").replace("background:#c8d4d8", "background:#0a0c12")
+i0, i1 = PH.index('<div id="intro">'), PH.index('<button id="vr">')
+PH = PH[:i0] + """<div id="intro"><div class="card">
+  <h1>A penthouse over the city</h1>
+  <p>Your room is the penthouse on the top floor of a tower, 172.8 m over a city: 48 floors below you, and the streets going on in every
+  direction as far as you can see. The city is made as you go and is the same city whenever you come back to it \u2014 blocks 80 m across,
+  streets between them, a park here and there, most buildings 20\u201360 m and the odd tower of 80\u2013170 m.</p>
+  <p>A <b>light lock</b> in your wall leads out to the rest of the floor: a shell with two openings and a drum inside it that makes a half turn,
+  so your room and the floor outside are never open to each other at once. Beyond it a hall runs to the lift lobby. The <b>lift</b> takes you
+  the whole 172.8 m down to the lobby, and you walk out of the front door into the street.</p>
+  <p>The sun crosses the sky and the windows come on as it goes. <b>Mixed reality</b> (Quest 3): your own room becomes the penthouse, your own
+  windows become its windows over the city; the wrist menu on your left controller calls the lift and sets the time of day. On a screen: drag to
+  look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, <kbd>Shift</kbd> to run, click anything for what it is.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + PH[i1:]
+(HERE / "penthouse.html").write_text(PH.replace("__THREE__", three).replace("__SCENE__", (HERE / "penthouse.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote penthouse.html")
+
 (HERE / "melanoma.html").write_text(MLH.replace("__THREE__", three).replace("__SCENE__", (HERE / "melanoma.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote melanoma.html")
