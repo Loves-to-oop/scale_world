@@ -53168,49 +53168,53 @@ const MAT = {
   trunk: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }),
   leaf: new THREE.MeshStandardMaterial({ color: 0x3e6b34, roughness: 1 }),
 };
-// a façade: rows of windows, lit or dark, on a plain wall. One canvas per kind of building, repeated over the face, so it costs nothing
-function facadeTex(base, glass, lit) {
+// One façade texture for the whole city, white where the wall is so each building's own colour tints it, dark or lit where the windows are.
+// A second, black-but-for-the-lit-windows copy is the emissive map: turn it up and the windows come on without the walls glowing.
+function facadeTex(lit) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 128; const g = c.getContext("2d");
-  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = lit ? "#000000" : "#ffffff"; g.fillRect(0, 0, 128, 128);
   for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
-    const x = 6 + k * 30, y = 6 + r * 30, on = hash(r, k, lit ? 3 : 9) < (lit ? 0.42 : 0.06);
-    g.fillStyle = on ? ["#ffe8bc", "#ffd9a0", "#e8f0ff"][Math.floor(hash(k, r, 5) * 3)] : glass;
-    g.fillRect(x, y, 20, 20);
-    g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x, y, 20, 3);
-  }
+    const x = 6 + k * 30, y = 6 + r * 30, on = hash(r, k, 3) < 0.4;
+    if (lit) { if (!on) continue; g.fillStyle = ["#ffe8bc", "#ffd9a0", "#dce8ff"][Math.floor(hash(k, r, 5) * 3)]; g.fillRect(x, y, 20, 20); }
+    else { g.fillStyle = on ? "#2a3742" : "#223039"; g.fillRect(x, y, 20, 20);
+      g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(x, y, 20, 3); } }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+// the five kinds of wall the city is built of: concrete, brick, stone, dark panel, pale panel
+const FACTINT = [0x8d8b86, 0x7d5247, 0xa39c8e, 0x5a6068, 0x9aa0a6];
 // a box whose faces each carry the right number of window tiles: 3.2 m between windows across, 3.6 m between floors, so the windows come out
 // the size of real windows however big the building is (a plain box stretches one tile over the whole face, which is what makes toy cities)
 const TILE_W = 12.8, TILE_H = 14.4;
 function facadeBox(w, h, d) {
   const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
-  const sc = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];   // +x, -x, +y, -y, +z, -z
+  const sc = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let f = 0; f < 6; f++) { const [su, sv] = sc[f];
-    for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * su / TILE_W, uv.getY(i) * sv / TILE_H); } }
+    for (let k = 0; k < 4; k++) { const i2 = f * 4 + k; uv.setXY(i2, uv.getX(i2) * su / TILE_W, uv.getY(i2) * sv / TILE_H); } }
   uv.needsUpdate = true; return g;
 }
-const FAC = [];   // one material per kind of building, each with its own windows
-{ const kinds = [["#8d8b86", "#2b3a44"], ["#7d5247", "#26323c"], ["#a39c8e", "#2f3f49"], ["#5a6068", "#33454f"], ["#9aa0a6", "#2a3b46"]];
-  for (const [base, glass] of kinds) { const t = facadeTex(base, glass, true), e = facadeTex("#000000", "#000000", true);
-    FAC.push(new THREE.MeshStandardMaterial({ map: t, emissiveMap: e, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.8 })); } }
-function facadeLight(v) { for (const m of FAC) m.emissiveIntensity = v; }
+const SOLID = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
+const FACM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, map: facadeTex(false), emissiveMap: facadeTex(true), emissive: 0xffffff, emissiveIntensity: 0 });
+function facadeLight(v) { FACM.emissiveIntensity = v; }
 // ---- one block: its buildings, pavement and trees, built from its own coordinates ----
 const blocks = new Map();     // "i,j" -> THREE.Group
 function buildBlock(i, j) {
   const G = new THREE.Group(); G.userData.key = i + "," + j;
   const x0 = i * SPAN - BLOCK / 2, z0 = j * SPAN - BLOCK / 2;
-  const geos = { walk: [], curb: [], roof: [], park: [], trunk: [], leaf: [], steel: [] }, faces = FAC.map(() => []);
-  const push = (list, g, x, y, z, ry) => { const m = new THREE.Matrix4().makeRotationY(ry || 0); m.setPosition(x, y, z); list.push(g.clone().applyMatrix4(m)); };
+  const solids = [], faces = [];
+  const col = new THREE.Color();
+  const push = (list, g, x, y, z, tint) => { const m = new THREE.Matrix4().makeTranslation(x, y, z); const q = g.clone().applyMatrix4(m);
+    col.set(tint); const n = q.attributes.position.count, c = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) { c[k * 3] = col.r; c[k * 3 + 1] = col.g; c[k * 3 + 2] = col.b; }
+    q.setAttribute("color", new THREE.BufferAttribute(c, 3)); list.push(q); };
   // the pavement round the block, and the kerb
-  push(geos.walk, new THREE.BoxGeometry(BLOCK + 10, 0.16, BLOCK + 10), i * SPAN, 0.08, j * SPAN);
-  push(geos.curb, new THREE.BoxGeometry(BLOCK + 10.4, 0.2, BLOCK + 10.4), i * SPAN, 0.02, j * SPAN);
+  push(solids, new THREE.BoxGeometry(BLOCK + 10, 0.16, BLOCK + 10), i * SPAN, 0.08, j * SPAN, 0x4b4d52);
+  push(solids, new THREE.BoxGeometry(BLOCK + 10.4, 0.2, BLOCK + 10.4), i * SPAN, 0.02, j * SPAN, 0x5c5e63);
   const isPark = rnd2(i * 31 + 7, j * 17 + 3) < 0.09;
   if (isPark) {
-    push(geos.park, new THREE.BoxGeometry(BLOCK, 0.2, BLOCK), i * SPAN, 0.18, j * SPAN);
+    push(solids, new THREE.BoxGeometry(BLOCK, 0.2, BLOCK), i * SPAN, 0.18, j * SPAN, 0x3f5a35);
     for (let k = 0; k < 26; k++) { const x = x0 + 4 + rnd2(k, i * 13 + j) * (BLOCK - 8), z = z0 + 4 + rnd2(k + 50, i + j * 13) * (BLOCK - 8), h = 5 + rnd2(k, 7 + i) * 7;
-      push(geos.trunk, new THREE.CylinderGeometry(0.22, 0.3, h, 6), x, h / 2, z);
-      push(geos.leaf, new THREE.IcosahedronGeometry(1, 0).scale(2.6 + rnd2(k, 3) * 1.6, 2.2 + rnd2(k, 4) * 1.4, 2.6 + rnd2(k, 5) * 1.6), x, h + 1.4, z); }
+      push(solids, new THREE.CylinderGeometry(0.22, 0.3, h, 6), x, h / 2, z, 0x4a3a2c);
+      push(solids, new THREE.IcosahedronGeometry(1, 0).scale(2.6 + rnd2(k, 3) * 1.6, 2.2 + rnd2(k, 4) * 1.4, 2.6 + rnd2(k, 5) * 1.6), x, h + 1.4, z, 0x3e6b34 + Math.floor(rnd2(k, 9) * 7) * 0x000800); }
   } else {
     // the block is cut into lots along its two axes, and each lot gets a building
     const nx = 2 + Math.floor(rnd2(i, j) * 3), nz = 2 + Math.floor(rnd2(i + 99, j - 7) * 3);
@@ -53221,19 +53225,18 @@ function buildBlock(i, j) {
       // most buildings 20-60 m; one in twelve a tower of 80-170 m
       const H = r < 0.08 ? 80 + rnd2(a, b + i) * 90 : 14 + Math.pow(rnd2(a + 3, b + j), 1.7) * 52;
       const w = lw - 4 - rnd2(a, b) * 3, d = ld - 4 - rnd2(b, a) * 3;
-      const kind = Math.floor(rnd2(a * 5 + i, b * 3 + j) * FAC.length);
-      push(faces[kind], facadeBox(w, H, d), cx, H / 2, cz);
-      push(geos.roof, new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), cx, H + 0.25, cz);
+      const kind = Math.floor(rnd2(a * 5 + i, b * 3 + j) * FACTINT.length);
+      push(faces, facadeBox(w, H, d), cx, H / 2, cz, FACTINT[kind]);
+      push(solids, new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), cx, H + 0.25, cz, 0x3b3d40);
       // roof things: a tank, a stair head, an aerial
-      if (H > 30) { push(geos.steel, new THREE.CylinderGeometry(1.6, 1.6, 3.4, 10), cx + w * 0.22, H + 2, cz - d * 0.2);
-        push(geos.roof, new THREE.BoxGeometry(3.4, 2.6, 3), cx - w * 0.25, H + 1.3, cz + d * 0.22); }
-      if (H > 90) push(geos.steel, new THREE.CylinderGeometry(0.2, 0.3, 14, 6), cx, H + 7, cz);
+      if (H > 30) { push(solids, new THREE.CylinderGeometry(1.6, 1.6, 3.4, 10), cx + w * 0.22, H + 2, cz - d * 0.2, 0x8e949c);
+        push(solids, new THREE.BoxGeometry(3.4, 2.6, 3), cx - w * 0.25, H + 1.3, cz + d * 0.22, 0x3b3d40); }
+      if (H > 90) push(solids, new THREE.CylinderGeometry(0.2, 0.3, 14, 6), cx, H + 7, cz, 0x8e949c);
     }
   }
-  const add = (list, mat, kind) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeos(list), mat); m.userData.kind = kind; m.castShadow = kind !== "walk"; m.receiveShadow = true; G.add(m); };
-  add(geos.walk, MAT.walk, "walk"); add(geos.curb, MAT.curb, "curb"); add(geos.roof, MAT.roof, "roof");
-  add(geos.park, MAT.park, "park"); add(geos.trunk, MAT.trunk, "tree"); add(geos.leaf, MAT.leaf, "tree"); add(geos.steel, MAT.steel, "roofkit");
-  faces.forEach((list, k) => add(list, FAC[k], "building"));
+  const add = (list, mat, kind) => { if (!list.length) return; const m = new THREE.Mesh(mergeGeos(list), mat); m.userData.kind = kind;
+    m.castShadow = kind === "building"; m.receiveShadow = true; G.add(m); };
+  add(solids, SOLID, "block"); add(faces, FACM, "building");
   return G;
 }
 // the roads: one big plane under everything, with the grid painted on it, so streets cost nothing
@@ -53260,7 +53263,11 @@ const LOB = { y: TOWER.H, w: TOWER.w, d: TOWER.d };     // the penthouse floor's
 const LIFT = { x: 0, z: 0, w: 2.2, d: 2.4, y: TOWER.H, goal: TOWER.H, v: 0, aboard: false, doors: 0, open: 1 };
 { const G = TOW, H = TOWER.H, w = TOWER.w, d = TOWER.d;
   // the shaft: the tower's body, with its windows, and a darker base at street level
-  const body = new THREE.Mesh(facadeBox(w, H - 6, d), FAC[3]); body.position.y = 6 + (H - 6) / 2; body.castShadow = body.receiveShadow = true; body.userData.kind = "tower"; G.add(body);
+  const bodyG = facadeBox(w, H - 6, d);
+  { const n = bodyG.attributes.position.count, c = new Float32Array(n * 3), t = new THREE.Color(0x5a6068);
+    for (let k = 0; k < n; k++) { c[k * 3] = t.r; c[k * 3 + 1] = t.g; c[k * 3 + 2] = t.b; }
+    bodyG.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
+  const body = new THREE.Mesh(bodyG, FACM); body.position.y = 6 + (H - 6) / 2; body.castShadow = body.receiveShadow = true; body.userData.kind = "tower"; G.add(body);
   const base = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 6, d + 1.2), MAT.stone); base.position.y = 3; base.castShadow = base.receiveShadow = true; base.userData.kind = "tower"; G.add(base);
   // the way in at street level: a recessed glazed entrance on the +x side, with a canopy
   const ent = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 7), new THREE.MeshStandardMaterial({ color: 0x9fd8e8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.35 }));
@@ -53383,7 +53390,8 @@ const PORTAL = { mesh: null, on: false, mats: new Set() };
 { const g = new THREE.PlaneGeometry(1.0, 2.1).translate(0, 1.05, 0).rotateY(Math.PI / 2);
   PORTAL.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide,
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
-  PORTAL.mesh.position.set(HALLW.x0, 0 - 0.3, 0); PORTAL.mesh.renderOrder = -100; PORTAL.mesh.visible = false; CITY.add(PORTAL.mesh); }
+  // the penthouse floor's own level (the melanoma port had this at the city's ground, 172.8 m below where it belongs)
+  PORTAL.mesh.position.set(HALLW.x0, TOWER.H - 0.3, 0); PORTAL.mesh.renderOrder = -100; PORTAL.mesh.visible = false; CITY.add(PORTAL.mesh); }
 // gather every material the outside is made of, once it has all been built
 function portalMats() { PORTAL.mats.clear(); CITY.traverse(o => { if (!o.isMesh || o === PORTAL.mesh) return; const m = o.material; (Array.isArray(m) ? m : [m]).forEach(x => x && PORTAL.mats.add(x)); }); }
 // on: the outside shows only through the hatch. off: it shows everywhere (you are outside, or this is VR / a screen)
@@ -53455,9 +53463,9 @@ function lockStep(dt) {
   LOCK.outOpen += clampN(want - LOCK.outOpen, -dt / 2.2, dt / 2.2);
   LOCK.drum.rotation.y = Math.PI + Math.PI * LOCK.outOpen;   // a half turn carries the opening from your room round to the base
   if (LOCK.bst === "open") { LOCK.inT = inB ? LOCK.inT + dt : 0;
-    if (LOCK.inT > 0.9) { LOCK.bst = "closing"; say("The light lock turns: its drum carries the opening round you, from your room to the base. The two are never open to each other at once.", 6); } }
+    if (LOCK.inT > 0.9) { LOCK.bst = "closing"; say("The light lock turns: its drum carries the opening round you, from your room to the floor outside. The two are never open to each other at once.", 6); } }
   else if (LOCK.bst === "closing" && LOCK.outOpen > 0.98) { LOCK.bst = "sealed"; MRS.mode = "outside";
-    say("The opening faces the rest of the floor. Walk out, or push the stick: the hall, the walkway and the shaft down to the melanoma.", 8); }
+    say("The opening faces the rest of the floor. Walk out: the hall, and the lift down to the street.", 8); }
   else if (LOCK.bst === "sealed" && !inB) LOCK.bst = "out";
   else if (LOCK.bst === "out") { LOCK.inT = inB ? LOCK.inT + dt : 0;
     if (LOCK.inT > 0.9) { LOCK.bst = "home"; LOCK.inT = 0; } }
@@ -53634,7 +53642,7 @@ function wristItems() {
 function wristDraw() { const g = WRIST.c.getContext("2d"), W = 768, H = 620; g.clearRect(0, 0, W, H);
   g.fillStyle = "rgba(16,12,14,.94)"; g.beginPath(); g.roundRect(0, 0, W, H, 22); g.fill(); g.strokeStyle = "rgba(255,190,150,.55)"; g.lineWidth = 3; g.stroke();
   // the clock: how fast the melanoma is growing, and what day it is
-  g.fillStyle = "#ffd8b8"; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText(`Day ${Math.floor(TUM.t).toLocaleString("en-US")}${CLOCK.on ? "" : "  ·  paused"}`, 24, 50);
+  g.fillStyle = "#ffd8b8"; g.font = "600 34px -apple-system, Helvetica, sans-serif"; g.fillText(whereWords(), 24, 50);
   g.fillStyle = "#e8ddd6"; g.font = "28px -apple-system, Helvetica, sans-serif"; g.fillText(hourWords(), 24, 90);
   WRIST.btn = []; const it = wristItems();
   it.forEach(([id, label], i) => { const col = i % 2, row = Math.floor(i / 2), x = 14 + col * 374, y = 110 + row * 100, w = 362, h = 88;
@@ -53768,7 +53776,9 @@ function pickRay(o, d) { const rc = new THREE.Raycaster(o, d, 0, 60); rc.camera 
 }
 // ---------- the sky, the sun and the time of day ----------
 const SKY = new THREE.Mesh(new THREE.SphereGeometry(1800, 24, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false }));
-SKY.material.color.set(0x1b2740); SKY.renderOrder = -1000; scene.add(SKY);
+SKY.material.color.set(0x1b2740); SKY.renderOrder = -1000; SKY.userData.kind = "sky"; CITY.add(SKY);
+// the sky belongs to the city, not to the scene: in mixed reality it has to be masked with everything else, or it is painted over your room
+// (it filled the headset with a dusk-red dome and you never saw the room at all)
 function skyStep(dt) {
   CLOCK.hour = (CLOCK.hour + dt * 24 * CLOCK.run) % 24;
   const h = CLOCK.hour, day = clampN((h - 5.5) / 1.6, 0, 1) * clampN((19.5 - h) / 1.6, 0, 1);
@@ -53778,6 +53788,7 @@ function skyStep(dt) {
   const nightC = new THREE.Color(0x0a1020), dayC = new THREE.Color(0x9fc4e8), duskC = new THREE.Color(0xd98b55);
   const c = nightC.clone().lerp(dayC, day).lerp(duskC, dusk * 0.55 * (1 - day * 0.6));
   SKY.material.color.copy(c); scene.background = MRS.on ? null : c; if (scene.fog) scene.fog.color.copy(c);
+  SKY.position.set(ME.x, 0, ME.z);   // it follows you, so the horizon is always far off
   facadeLight(clampN(1.15 - day * 1.1, 0.06, 1.15));     // the windows come on as the daylight goes
 }
 scene.fog = new THREE.Fog(0x1b2740, 220, 1700);

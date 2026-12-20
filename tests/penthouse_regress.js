@@ -1,0 +1,75 @@
+renderer.setAnimationLoop = f => { window.LOOP = f; };
+setTimeout(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+  const run = async n => { for (let i = 0; i < n; i++) { LOOP(); if (i % 6 === 5) await W(16); } };
+  clock.getDelta = () => 1 / 30;
+  const plane = (label, px, py, pz, th, hw, hh) => ({ label, polygon: [{x:-hw,y:0,z:-hh},{x:hw,y:0,z:-hh},{x:hw,y:0,z:hh},{x:-hw,y:0,z:hh}],
+    matrix: new THREE.Matrix4().multiply(new THREE.Matrix4().makeTranslation(px,py,pz)).multiply(new THREE.Matrix4().makeRotationY(th)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)) });
+  const floorP = (px, pz, hw, hd) => ({ label: "floor", matrix: new THREE.Matrix4().makeTranslation(px,0,pz), polygon: [{x:-hw,y:0,z:-hd},{x:hw,y:0,z:-hd},{x:hw,y:0,z:hd},{x:-hw,y:0,z:hd}] });
+  const look = (from, at, name) => { const was = renderer.xr.isPresenting; renderer.xr.isPresenting = false;
+    camera.position.copy(from); camera.quaternion.identity(); camera.lookAt(at); camera.updateMatrixWorld(true);
+    renderer.render(scene, camera); console.log("IMG " + name + " " + renderer.domElement.toDataURL("image/jpeg", 0.92)); renderer.xr.isPresenting = was; };
+  let bad = 0; const ok = (name, pass, detail) => { if (!pass) bad++; console.log(`LOG ${pass ? "pass" : "FAIL"}  ${name}${detail ? " \u2014 " + detail : ""}`); };
+  try {
+    // ---- on a screen: the city, the lift, the street ----
+    begin(); await run(20);
+    ok("you start on the penthouse floor, 172.8 m up", Math.abs(ME.y - TOWER.H) < 0.5, `${ME.y.toFixed(1)} m`);
+    ok("the city built itself round you", blocks.size > 20, `${blocks.size} blocks`);
+    { let b = 0; for (const [, G] of blocks) G.traverse(o => { if (o.isMesh && o.userData.kind === "building") b++; });
+      ok("those blocks have buildings on them", b > 10, `${b} building meshes`); }
+    ok("the same city every time: block 3,-2 is built from its own numbers", (() => { const a = buildBlock(3, -2), c = buildBlock(3, -2);
+      const pa = a.children[0].geometry.attributes.position.array, pc = c.children[0].geometry.attributes.position.array;
+      let same = pa.length === pc.length; for (let k = 0; same && k < pa.length; k += 97) same = pa[k] === pc[k];
+      a.traverse(o => o.geometry && o.geometry.dispose()); c.traverse(o => o.geometry && o.geometry.dispose()); return same; })());
+    // the lift takes you the whole way down and you can get out
+    ME.x = LIFT.x; ME.z = LIFT.z; await run(10); liftTo(GROUND_Y);
+    for (let k = 0; k < 1200 && Math.abs(LIFT.y - GROUND_Y) > 0.05; k++) await run(2);
+    ok("the lift takes you the whole 172.8 m down to the street", Math.abs(LIFT.y - GROUND_Y) < 0.1, `${LIFT.y.toFixed(2)} m`);
+    ok("you ride it: you are standing on its floor, not left in the air", Math.abs(ME.y - LIFT.y) < 0.4, `you ${ME.y.toFixed(2)} m, the car ${LIFT.y.toFixed(2)} m`);
+    await run(60);
+    ok("its doors open when it arrives", LIFT.open > 0.9, `${(LIFT.open * 100).toFixed(0)}% open`);
+    { // walk out: nothing solid between the car and the street
+      const o = V3(LIFT.x + 0.2, GROUND_Y + 1.2, LIFT.z), rc = new THREE.Raycaster(o, V3(1, 0, 0), 0.05, TOWER.w / 2 + 12); rc.camera = camera;
+      const hit = rc.intersectObject(CITY, true).filter(h => h.object.visible && h.object.material && h.object.material.colorWrite !== false && h.object.material.opacity > 0.5);
+      ok("you can walk out of the lift and out of the building", hit.length === 0, hit.length ? `${hit[0].object.userData.kind || hit[0].object.geometry.type} at ${hit[0].distance.toFixed(1)} m` : "clear to the street"); }
+    ME.x = TOWER.w / 2 + 20; await run(30);
+    ok("the city goes on: walking away builds more of it", blocks.size > 20, `${blocks.size} blocks`);
+    { let worstC = 0, worstT = 0; ME.x = 0; ME.z = 0; ME.y = TOWER.H; await run(20);
+      for (const a of [0, 1.57, 3.14, 4.71]) { yaw = a; await run(3); renderer.info.reset(); renderer.render(scene, camera);
+        worstC = Math.max(worstC, renderer.info.render.calls); worstT = Math.max(worstT, renderer.info.render.triangles); }
+      ok("it can run on a Quest", worstC < 400 && worstT < 1.2e6, `worst view ${worstC} draw calls, ${(worstT / 1e6).toFixed(2)}M triangles`); }
+    // ---- mixed reality ----
+    renderer.xr.isPresenting = true; MRS.on = true; MRS.placed = false; MRS.fitted = false; MRS.t0 = 0;
+    scene.background = null; setBoxRoom(0, 0, 4.2, 3.6); ROOM.H = 2.7;
+    camera.position.set(0, 1.6, 0); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(true);
+    const fitted = mrFit([ plane("wall",0,1.35,-1.8,0,2.1,1.35), plane("wall",2.1,1.35,0,-Math.PI/2,1.8,1.35), plane("wall",0,1.35,1.8,Math.PI,2.1,1.35),
+      plane("wall",-2.1,1.35,0,Math.PI/2,1.8,1.35), floorP(0,0,2.1,1.8),
+      plane("window",-0.7,1.35,-1.79,0,0.55,0.6), plane("window",0.9,1.35,-1.79,0,0.45,0.6),
+      plane("wall",0,1.35,-1.9,Math.PI,2.1,1.35), floorP(0,-3.7,2.1,1.8) ]);
+    MRS.placed = true; MRS.fitted = true; MRS.mode = "inside"; await run(20);
+    ok("your room becomes the penthouse", fitted && LOCK.built);
+    ok("the light lock stands in YOUR room, not next door", Math.abs(LOCK.C.x) < 2.1 && Math.abs(LOCK.C.z) < 1.8, `${LOCK.C.x.toFixed(2)},${LOCK.C.z.toFixed(2)}`);
+    ok("the penthouse floor is level with your own floor", Math.abs(CITY.position.y + TOWER.H) < 0.1, `${(CITY.position.y + TOWER.H).toFixed(2)} m`);
+    ok("your windows become the penthouse's windows", MRFIT.userData.wins === 2, `${MRFIT.userData.wins}`);
+    { let unmasked = 0; CITY.traverse(o => { if (!o.isMesh || !o.visible) return;
+        if ([].concat(o.material).some(m => m.colorWrite !== false && !(m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc))) unmasked++; });
+      ok("standing in your room, nothing of the city is painted over it", unmasked === 0, `${unmasked} unmasked meshes`); }
+    ok("the sky is masked with the city (it filled the headset with a red dome)", SKY.material.stencilWrite === true);
+    ok("the portal sits at the penthouse floor, not at the city's ground", Math.abs(PORTAL.mesh.position.y - (TOWER.H - 0.3)) < 0.01, `${PORTAL.mesh.position.y.toFixed(1)} m`);
+    { // out through the lock, down the hall, and back again
+      LOCK.bst = "open"; LOCK.outOpen = 0; MRS.mode = "inside";
+      camera.position.copy(LOCK.C.clone().setY(1.6)); camera.updateMatrixWorld(true);
+      for (let k = 0; k < 400 && LOCK.bst !== "sealed"; k++) await run(2);
+      ok("walking into it turns the drum and lets you out", MRS.mode === "outside" && LOCK.outOpen > 0.95, `${LOCK.bst}`);
+      const solids = [CITY, LOCK.g, MRFIT]; let first = null;
+      for (let lat = -0.3; lat <= 0.301; lat += 0.03) for (const h of [0.15, 0.5, 1.0, 1.4, 1.8]) {
+        const rc = new THREE.Raycaster(LOCK.C.clone().addScaledVector(LOCK.t2, lat).setY(h), LOCK.n.clone(), 0.02, 6); rc.camera = camera;
+        const hs = solids.flatMap(g => rc.intersectObject(g, true)).filter(x => x.object.visible && x.object !== LOCK.portal && x.object.material && x.object.material.colorWrite !== false && !(x.object.material.transparent && x.object.material.opacity < 0.5));
+        for (const x of hs) if (!first || x.distance < first.distance) first = x; }
+      ok("no bars: a whole body walks out of the lock into the hall", !first, first ? `${first.object.userData.kind || first.object.geometry.type} at ${first.distance.toFixed(2)} m` : "clear for 6 m");
+      camera.position.copy(LOCK.C.clone().addScaledVector(LOCK.n, 2.2).setY(1.6)); camera.updateMatrixWorld(true); await run(20);
+      camera.position.copy(LOCK.C.clone().setY(1.6)); camera.updateMatrixWorld(true);
+      for (let k = 0; k < 500 && MRS.mode !== "inside"; k++) await run(2);
+      ok("and you can get back into your own room", MRS.mode === "inside" && LOCK.outOpen < 0.05, `${LOCK.bst}, drum at ${(LOCK.outOpen * 180).toFixed(0)} degrees`); }
+    ok("no errors anywhere in the run", !FAIL.err, FAIL.err || "none");
+    console.log(`LOG ==== ${bad === 0 ? "ALL CHECKS PASS" : bad + " CHECK(S) FAILED"} ====`);
+  } catch (e) { console.log("ERR " + e.message + " " + e.stack); } }, 1500);
