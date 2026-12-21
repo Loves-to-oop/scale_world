@@ -357,7 +357,7 @@ function groundColor(x, z, h, c) {
   else if (r === 11) { const b = (Math.floor(x / 0.6) + Math.floor(z / 1.2)) % 2; c.setRGB(b ? 0.62 : 0.68, b ? 0.52 : 0.58, b ? 0.4 : 0.44); }
   else if (r === 12) c.setRGB(0.78 + 0.04 * n1, 0.7 + 0.04 * n1, 0.5);
   else if (r === 8) { const row = Math.sin(x * 2.6) > 0.2; c.setRGB(row ? 0.34 : 0.46, row ? 0.46 : 0.38, row ? 0.22 : 0.28); }
-  return c; }
+  return c.convertSRGBToLinear(); }   // the colours above are written as sRGB; the vertex colours are linear
 
 // markers (defined here so that everything can use them)
 const MARKS = [];
@@ -373,14 +373,29 @@ const G_TEX = {
     for (let k = 0; k < 700; k++) { g.strokeStyle = rnd() < 0.7 ? "rgba(222,198,140,.55)" : "rgba(120,96,62,.4)"; g.lineWidth = 0.8 + rnd() * 0.7; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.283, L = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
     g.strokeStyle = "rgba(96,74,50,.35)"; g.lineWidth = 0.7; for (let k = 0; k < 14; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (rnd() - 0.5) * 26; y += 4 + rnd() * 12; g.lineTo(x, y); } g.stroke(); }
     const foot = g.createLinearGradient(0, h - 60, 0, h); foot.addColorStop(0, "rgba(96,72,48,0)"); foot.addColorStop(1, "rgba(96,72,48,.4)"); g.fillStyle = foot; g.fillRect(0, h - 60, w, 60); }, 2),
+  // the walls of Ubaid houses: mould-made mud bricks about 50 x 25 x 8 cm, courses of headers and stretchers (Tell Abada III; Eridu Hut
+  // Sounding, 41-49 x 18-26 x 6-10 cm), under a mud plaster smoothed by hand and worn through in places by wind and rain: 2 m square
+  ubaid: GT(512, 512, (g, w, h) => { const bc = document.createElement("canvas"); bc.width = w; bc.height = h; const b = bc.getContext("2d"), CH = 25.6;
+    b.fillStyle = "#6e5a42"; b.fillRect(0, 0, w, h); for (let r = 0; r < 20; r++) { const L = r % 2 ? 64 : 128, off = (r % 4) * L / 4; for (let x = -L + off; x < w; x += L) { b.fillStyle = ["#9c8464", "#a48c6a", "#94805f", "#aa9270", "#8e7a5a"][(rnd() * 5) | 0]; b.fillRect(x + 2, r * CH + 2, L - 4, CH - 4); } }
+    g.fillStyle = "#b09a78"; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 80; k++) { const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() < 0.5 ? "rgba(200,182,150,.35)" : "rgba(140,118,90,.3)"); gr.addColorStop(1, "rgba(176,154,120,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    g.lineWidth = 1.2; for (let k = 0; k < 60; k++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, a = rnd() * 6.28; g.strokeStyle = "rgba(212,194,160,.2)"; g.beginPath(); g.arc(x, y, r, a, a + 0.8 + rnd()); g.stroke(); }   // the sweep of the hand
+    for (let k = 0; k < 40; k++) { const x = rnd() * w, y0 = rnd() * h, L = 60 + rnd() * 260, wd = 2 + rnd() * 7, gr = g.createLinearGradient(0, y0, 0, y0 + L); gr.addColorStop(0, "rgba(120,98,72,.28)"); gr.addColorStop(1, "rgba(120,98,72,0)"); g.fillStyle = gr; g.fillRect(x, y0, wd, L); }   // rain runs
+    for (let k = 0; k < 5; k++) { const cx = rnd() * w, cy = rnd() * h, rx = 50 + rnd() * 90, ry = 30 + rnd() * 50;   // where the plaster has fallen away, the bricks
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.save(); g.beginPath(); for (let q = 0; q <= 14; q++) { const a = q / 14 * 6.283, f = 0.75 + 0.35 * Math.sin(a * 3 + k); g.lineTo(cx + dx + Math.cos(a) * rx * f, cy + dy + Math.sin(a) * ry * f); } g.closePath(); g.clip(); g.globalAlpha = 0.45; g.drawImage(bc, 0, 0); g.restore();
+        g.strokeStyle = "rgba(208,190,156,.25)"; g.lineWidth = 1.5; g.beginPath(); for (let q = 0; q <= 14; q++) { const a = q / 14 * 6.283, f = 0.75 + 0.35 * Math.sin(a * 3 + k); g.lineTo(cx + dx + Math.cos(a) * rx * f, cy + dy + Math.sin(a) * ry * f); } g.stroke(); } }
+    for (let k = 0; k < 800; k++) { g.strokeStyle = rnd() < 0.7 ? "rgba(220,198,140,.5)" : "rgba(110,90,60,.4)"; g.lineWidth = 0.8 + rnd() * 0.7; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.283, L = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }   // chopped straw in the plaster
+    g.strokeStyle = "rgba(90,70,48,.35)"; g.lineWidth = 0.8; for (let k = 0; k < 16; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (rnd() - 0.5) * 26; y += 4 + rnd() * 12; g.lineTo(x, y); } g.stroke(); } }, 2),
   // the temple's walls: mud brick laid in courses, under a pale plaster
   brick: GT(256, 256, (g, w, h) => { g.fillStyle = "#c8ae88"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -16 : 0; x < w; x += 32) { g.fillStyle = ["#c6ac86", "#c0a680", "#ccb28c", "#bea47e"][(rnd() * 4) | 0]; g.fillRect(x + 1, y + 1, 30, 14); }
     // the plaster over the bricks: mud and straw, thicker in places so the courses show only faintly
     for (let k = 0; k < 60; k++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(206,186,150,.55)"); gr.addColorStop(1, "rgba(206,186,150,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
     for (let k = 0; k < 300; k++) { g.strokeStyle = "rgba(224,204,150,.45)"; g.lineWidth = 0.8; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.283; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6); g.stroke(); } }, 2),
   // reed matting over the huts' arches; reed bundles
-  reedmat: GT(256, 256, (g, w, h) => { g.fillStyle = "#b8a070"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 16) { g.fillStyle = (x / 16 + y / 8) % 2 ? "#c8b080" : "#a89060"; g.fillRect(x + ((y / 8) % 2 ? 8 : 0), y, 15, 7); }
-    for (let k = 0; k < 600; k++) { g.fillStyle = "rgba(80,60,30,.15)"; g.fillRect(rnd() * w, rnd() * h, 1, 4 + rnd() * 8); } }, 1.5),
+  reedmat: GT(256, 256, (g, w, h) => { g.fillStyle = "#a89262"; g.fillRect(0, 0, w, h);   // split reeds woven in a checker of 2-over-2 strips, as Marsh Arab mats still are
+    for (let by = 0; by < h; by += 32) for (let bx = 0; bx < w; bx += 32) { const hor = ((bx + by) / 32) % 2 === 0; for (let k = 0; k < 8; k++) { const sh = ["#b8a272", "#a68e5c", "#b09a68", "#9c8656"][(rnd() * 4) | 0]; g.fillStyle = sh; if (hor) g.fillRect(bx, by + k * 4, 32, 3.2); else g.fillRect(bx + k * 4, by, 3.2, 32); }
+      g.fillStyle = "rgba(60,44,24,.18)"; if (hor) g.fillRect(bx, by, 1, 32); else g.fillRect(bx, by, 32, 1); }
+    for (let k = 0; k < 500; k++) { g.fillStyle = "rgba(70,52,28,.12)"; g.fillRect(rnd() * w, rnd() * h, 1, 3 + rnd() * 6); } }, 1.0),
   reed: GT(128, 256, (g, w, h) => { g.fillStyle = "#a8925e"; g.fillRect(0, 0, w, h); for (let k = 0; k < 400; k++) { g.strokeStyle = ["#c0aa74", "#8a7444", "#b49c66", "#9a844e"][(rnd() * 4) | 0]; g.lineWidth = 1 + rnd() * 1.5; const x = rnd() * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (rnd() - 0.5) * 3, h); g.stroke(); }
     for (let y = 20; y < h; y += 60) { g.fillStyle = "rgba(60,40,20,.5)"; g.fillRect(0, y, w, 4); } }, 1),
   palm: GT(128, 128, (g, w, h) => { g.fillStyle = "#6a5a44"; g.fillRect(0, 0, w, h); for (let k = 0; k < 160; k++) { g.fillStyle = ["rgba(110,92,66,.5)", "rgba(40,30,20,.5)"][k % 2]; g.fillRect(rnd() * w, 0, 1 + rnd() * 2, h); } }, 1),
@@ -484,12 +499,13 @@ const OVEN_G = new THREE.CylinderGeometry(0.42, 0.55, 0.9, 12, 1, true).translat
 // SOURCES: Ubaid houses excavated at Tell Abada, Kheit Qasim, Tell Madhhur and Tell el-Oueili are of mud brick, "tripartite": a long
 // central hall, often T-shaped, with rows of smaller rooms down each side, about 10-20 m long, with a hearth or oven in the hall, flat
 // roofs of palm trunks, reeds and mud reached by a stair, and courtyards. At Eridu Safar and Lloyd also found the remains of reed huts
-// (the "hut sounding"), plastered with mud, like the reed houses still built in the marshes: arches of bundled reeds covered with mats.
+// (the "hut sounding", levels XII-X): walls of upright reeds plastered with clay on both faces, rectangular in plan.
 const HOUSES = [];
 function addHouse(x, z, w, d, ry, o = {}) { const gy = Math.min(...[[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => groundH(x + Math.cos(ry) * a * w / 2 + Math.sin(ry) * b * d / 2, z - Math.sin(ry) * a * w / 2 + Math.cos(ry) * b * d / 2))) - 0.05, R = seeded((x * 31 + z * 17) | 0);
-  const H = { x, z, w, d, ry, gy, kind: o.kind || "house", reed: !!o.reed, court: o.court ?? (LATE && !o.reed), wh: o.wh ?? (o.reed ? 0 : 2.9 + R() * 0.5), face: o.face ?? (R() < 0.5 ? 1 : -1), name: o.name, tint: 0.88 + R() * 0.2 };
+  const H = { x, z, w, d, ry, gy, kind: o.kind || "house", reed: !!o.reed, court: o.court ?? (LATE && !o.reed), wh: o.wh ?? (o.reed ? (o.flat ? 2.0 + R() * 0.2 : 0) : 2.9 + R() * 0.5), flat: !!o.flat, face: o.face ?? (R() < 0.5 ? 1 : -1), name: o.name, tint: 0.88 + R() * 0.2 };
   const c = Math.cos(ry), s = Math.sin(ry), fx = H.reed ? 0 : H.face * (w / 2 + 0.7), fz = H.reed ? H.face * (d / 2 + 0.7) : 0;
   H.dp = [x + fx * c + fz * s, z - fx * s + fz * c, Math.atan2(fx * c + fz * s, -fx * s + fz * c)];
+  if (!H.reed && !H.court) ubaidPlan(H, R);
   H.coll = solid(x, z, w + 0.1, d + 0.1, ry, H); rRect(x, z, w + 1, d + 1, ry, 2); HOUSES.push(H); return H; }
 function gMudHouse(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H.z)), w = H.w, d = H.d, wh = H.wh, R = seeded((H.x * 7 + H.z * 13) | 0), t = H.tint;
   GTINT = [t, t * 0.97, t * 0.93]; gbox(F, "mud", 0, wh / 2, 0, w, wh, d); gbox(F, "mud", 0, wh + 0.25, 0, w + 0.1, 0.5, d + 0.1, "b");   // walls and the parapet
@@ -503,6 +519,55 @@ function gMudHouse(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H.z
   GTINT = [t * 0.9, t * 0.86, t * 0.8]; const sz = R() < 0.5 ? 1 : -1; for (let k = 0; k < 6; k++) gbox(F, "mud", H.face * (w / 2 + 0.45), (k + 1) * wh / 12, sz * (d / 2 - 0.8 - k * 0.42), 0.8, (k + 1) * wh / 6, 0.42, "b");   // an outside stair to the roof
   GTINT = [1, 1, 1];
   const L = FR(H.x, H.z, H.ry, H.gy, "L" + lodKey(H.x, H.z)); GTINT = [0.46 * t, 0.38 * t, 0.28 * t]; gbox(L, "lod", 0, (wh + 0.5) / 2, 0, w, wh + 0.5, d); GTINT = [1, 1, 1]; }
+// The Ubaid house (about 4500 BC). No whole house of this date has been dug at Eridu itself: Safar and Lloyd found only "parts of
+// characteristic 'Ubaid dwelling-houses" of mud brick, and a street running north-east to south-west, the walls on the temple's lines
+// (Eridu 1981, 117, 248-56). The houses here follow the ones excavated whole elsewhere: the "tripartite" house, a long central hall
+// with rows of small rooms down both sides, the hall often widened into a cross (cruciform) or a T by side arms. Tell Abada II (Jasim
+// 2021): ten free-standing houses between streets and open squares, 10-20 m long, the hall 6-11 m by 2-3 m, side rooms down to under
+// a metre square, walls about half a metre thick with buttresses on the outside at the wall junctions, doors 80 cm wide on stone
+// sockets, benches 30 cm high, roofs of wooden beams, reed matting and mud. Tell Madhhur (Roaf 1984): about 14 x 14 m, a cruciform hall
+// about 11 x 4 m with a hearth, paired niches in its end walls, intact windows and doors, two narrow rooms for a stair to the flat roof,
+// walls standing 2 m and once over 3.5 m high, a low plastered skirt along the foot of the outer wall, charred palm(?) beams and clay
+// with reed impressions from the roof. Raising the hall above the side rooms, lit by high windows, is Roaf's reconstruction, not seen.
+const ubaidPlan = (H, R) => { const w = H.w, d = H.d; H.hw = clampN(w * 0.28, 2.9, 4.2); H.a = clampN(d * 0.11, 1.2, 1.9); H.rise = 0.9 + R() * 0.35;
+  H.type = w >= 9.5 ? (R() < 0.6 ? "cross" : "arm") : (R() < 0.55 ? "arm" : "plain"); H.butt = R() < 0.55; H.gyp = R() < 0.2; };
+const ubaidArm = (H, sx) => H.type === "cross" || (H.type === "arm" && sx === H.face);
+// the high windows of the hall, over the side roofs: [side, z]
+const ubaidClere = H => { const out = [], D = H.d / 2; for (const sx of [-1, 1]) { const segs = ubaidArm(H, sx) ? [[-D, -H.a], [H.a, D]] : [[-D, D]]; for (const [z0, z1] of segs) { const n = Math.max(1, Math.floor((z1 - z0) / 1.8)); for (let k = 0; k < n; k++) out.push([sx, z0 + (k + 0.5) * (z1 - z0) / n]); } } return out; };
+function gUbaidHouse(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H.z)), w = H.w, d = H.d, wh = H.wh, R = seeded((H.x * 7 + H.z * 13) | 0), t = H.tint, hw = H.hw, a = H.a, top = wh + H.rise, W = w / 2, D = d / 2, h2 = hw / 2;
+  const tint = k => { GTINT = H.gyp ? [t * k * 1.1, t * k * 1.08, t * k * 1.02] : [t * k, t * k * 0.97, t * k * 0.92]; };
+  const wallX = (sx, z0, z1, y0, y1, x = sx * W, m = "ubaid") => gpoly(F, m, [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], [[z0, y0], [z1, y0], [z1, y1], [z0, y1]], [sx, 0, 0]);
+  const wallZ = (sz, x0, x1, y0, y1, z = sz * D, m = "ubaid") => gpoly(F, m, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [0, 0, sz]);
+  const roof = (x0, x1, z0, z1, y) => gpoly(F, "mud", [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], [0, 1, 0]);
+  const dark = (P, n) => gpoly(F, "dark", P, [[0, 0], [1, 0], [1, 1], [0, 1]], n);
+  // the outer walls, the hall and its arms rising above the side rooms
+  tint(1); for (const sx of [-1, 1]) { wallX(sx, -D, D, 0, wh); if (ubaidArm(H, sx)) wallX(sx, -a, a, wh, top); }
+  for (const sz of [-1, 1]) { wallZ(sz, -W, W, 0, wh); wallZ(sz, -h2, h2, wh, top); }
+  tint(0.96); for (const sx of [-1, 1]) { const segs = ubaidArm(H, sx) ? [[-D, -a], [a, D]] : [[-D, D]]; for (const [z0, z1] of segs) wallX(sx, z0, z1, wh, top, sx * h2); if (ubaidArm(H, sx)) for (const sz of [-1, 1]) wallZ(sz, Math.min(sx * h2, sx * W), Math.max(sx * h2, sx * W), wh, top, sz * a); }
+  // the flat roofs: mud over reed matting over beams
+  tint(0.9); for (const sx of [-1, 1]) { const x0 = Math.min(sx * h2, sx * W), x1 = Math.max(sx * h2, sx * W); if (ubaidArm(H, sx)) { roof(x0, x1, a, D, wh); roof(x0, x1, -D, -a, wh); roof(x0, x1, -a, a, top); } else roof(x0, x1, -D, D, wh); }
+  roof(-h2, h2, -D, D, top);
+  // a roll of mud along the roof edges, against the rain
+  tint(0.86); for (const sx of [-1, 1]) { gbox(F, "mud", sx * (W - 0.1), wh + 0.06, 0, 0.22, 0.12, d, "b"); gbox(F, "mud", sx * (h2 - 0.1), top + 0.06, 0, 0.22, 0.12, d, "b"); } for (const sz of [-1, 1]) { gbox(F, "mud", 0, wh + 0.06, sz * (D - 0.1), w, 0.12, 0.22, "b"); gbox(F, "mud", 0, top + 0.06, sz * (D - 0.1), hw, 0.12, 0.22, "b"); }
+  // the ends of the roof beams in the wall faces: across the side rooms, across the hall, along the arms
+  GTINT = [0.62, 0.54, 0.42]; for (const sx of [-1, 1]) for (let z = -D + 0.5; z < D - 0.3; z += 0.85) { if (ubaidArm(H, sx) && Math.abs(z) < a + 0.2) continue; gbox(F, "palm", sx * (W + 0.07), wh - 0.18, z, 0.14, 0.15, 0.15, "b"); gbox(F, "palm", sx * (h2 + 0.07), top - 0.18, z, 0.14, 0.15, 0.15, "b"); }
+  for (const sx of [-1, 1]) if (ubaidArm(H, sx)) for (let x = h2 + 0.5; x < W - 0.2; x += 0.85) for (const sz of [-1, 1]) gbox(F, "palm", sx * x, top - 0.18, sz * (a + 0.07), 0.15, 0.15, 0.14, "b");
+  // the foot of the wall: buttresses at the wall junctions (Tell Abada) or a low plastered skirt (Tell Madhhur); damp and salt at the base
+  if (H.butt) { tint(0.97); for (const sx of [-1, 1]) for (let k = 0, n = Math.max(3, Math.round(d / 2.3)); k <= n; k++) { const z = -D + 0.25 + k * (d - 0.5) / n; if (sx === H.face && Math.abs(z) < 0.9) continue; gbox(F, "ubaid", sx * (W + 0.11), wh / 2, z, 0.22, wh, 0.5, "b"); }
+    for (const sz of [-1, 1]) for (let k = 1, n = Math.max(2, Math.round(w / 2.3)); k < n; k++) gbox(F, "ubaid", -W + k * w / n, wh / 2, sz * (D + 0.11), 0.5, wh, 0.22, "b"); }
+  else { tint(1.04); for (const sx of [-1, 1]) { gbox(F, "mud", sx * (W + 0.06), 0.22, -D / 2 - 0.25, 0.12, 0.44, D - 0.5, "b"); gbox(F, "mud", sx * (W + 0.06), 0.22, D / 2 + 0.25, 0.12, 0.44, D - 0.5, "b"); } for (const sz of [-1, 1]) gbox(F, "mud", 0, 0.22, sz * (D + 0.06), w + 0.24, 0.44, 0.12, "b"); }
+  GTINT = [0.72 * t, 0.66 * t, 0.58 * t]; for (const sx of [-1, 1]) wallX(sx, -D, D, 0, 0.35, sx * (W + 0.012)); for (const sz of [-1, 1]) wallZ(sz, -W, W, 0, 0.35, sz * (D + 0.012));
+  // the door, 80 cm wide, under a wooden lintel, a stone threshold; small windows high in the side rooms; the hall's high windows
+  GTINT = [1, 1, 1]; const fx = H.face * (W + (H.butt ? 0.03 : 0.08)); dark([[fx, 0, -0.42], [fx, 0, 0.42], [fx, 1.8, 0.42], [fx, 1.8, -0.42]], [H.face, 0, 0]);
+  GTINT = [0.6, 0.52, 0.4]; gbox(F, "palm", H.face * (W + 0.05), 1.9, 0, 0.18, 0.18, 1.3, "b"); GTINT = [0.72, 0.7, 0.64]; gbox(F, "mud", H.face * (W + 0.22), 0.03, 0, 0.45, 0.06, 1.0, "b");
+  GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const z of [-D * 0.62, D * 0.62]) { const x = sx * (W + (H.butt ? 0.025 : 0.015)); dark([[x, wh - 0.95, z - 0.18], [x, wh - 0.95, z + 0.18], [x, wh - 0.55, z + 0.18], [x, wh - 0.55, z - 0.18]], [sx, 0, 0]); }
+  for (const [sx, z] of ubaidClere(H)) { const x = sx * (h2 + 0.015), y0 = wh + 0.25, y1 = Math.min(top - 0.35, wh + 0.7); dark([[x, y0, z - 0.2], [x, y0, z + 0.2], [x, y1, z + 0.2], [x, y1, z - 0.2]], [sx, 0, 0]); }
+  // on the roof: the head of the stair (a hatch), and on some a reed shade for sleeping out in the heat, or dates drying on a mat
+  { const sx = -H.face, x = sx * (h2 + (W - h2) / 2), z = D - 1.3; dark([[x - 0.35, wh + 0.012, z - 0.5], [x + 0.35, wh + 0.012, z - 0.5], [x + 0.35, wh + 0.012, z + 0.5], [x - 0.35, wh + 0.012, z + 0.5]], [0, 1, 0]); }
+  const rr = R(); if (rr < 0.3) { GTINT = [0.95, 0.88, 0.72]; const sx = H.face, x = sx * (h2 + (W - h2) / 2), bw = Math.min(2.4, W - h2 - 0.6); for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) gbox(F, "palm", x + p * bw / 2, wh + 0.9, -D / 2 + q * 1.3, 0.09, 1.8, 0.09, "b"); gbox(F, "reedmat", x, wh + 1.82, -D / 2, bw + 0.3, 0.06, 3.0, ""); }
+  else if (rr < 0.55) { GTINT = [0.9, 0.84, 0.7]; const sx = H.face, x = sx * (h2 + (W - h2) / 2); gbox(F, "reedmat", x, wh + 0.03, -D / 2, Math.min(2.2, W - h2 - 0.5), 0.03, 2.6, "b"); GTINT = [0.55, 0.3, 0.16]; gbox(F, "mud", x, wh + 0.07, -D / 2, Math.min(1.8, W - h2 - 0.8), 0.05, 2.2, "b"); }
+  GTINT = [1, 1, 1];
+  const L = FR(H.x, H.z, H.ry, H.gy, "L" + lodKey(H.x, H.z)); GTINT = [0.46 * t, 0.38 * t, 0.28 * t]; gbox(L, "lod", 0, wh / 2, 0, w, wh, d); gbox(L, "lod", 0, top / 2, 0, hw, top, d); GTINT = [1, 1, 1]; }
 // the courtyard house of Sumerian towns (excavated at Ur, Nippur, Tell Asmar): rooms round an open court, the outer walls blank but for the
 // door, flat roofs over the rooms, the court open to the sky; a vestibule inside the door, a reception room, a kitchen, stores, stairs
 function gCourtHouse(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H.z)), w = H.w, d = H.d, wh = H.wh, t = H.tint, th = 0.55, rg = Math.min(3.2, w * 0.3, d * 0.3);
@@ -514,7 +579,20 @@ function gCourtHouse(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H
   GTINT = [1, 1, 1]; const fx = H.face * (w / 2 + 0.03); gpoly(F, "dark", [[fx, 0, -0.55], [fx, 0, 0.55], [fx, 2.0, 0.55], [fx, 2.0, -0.55]], [[0, 0], [1, 0], [1, 1], [0, 1]], [H.face, 0, 0]);
   GTINT = [0.4, 0.34, 0.28]; gpoly(F, "dark", [[-cw / 2 + 0.2, 0.06, -cd / 2 + 0.2], [cw / 2 - 0.2, 0.06, -cd / 2 + 0.2], [cw / 2 - 0.2, 0.06, cd / 2 - 0.2], [-cw / 2 + 0.2, 0.06, cd / 2 - 0.2]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 1, 0]);   // the court's beaten floor
   GTINT = [1, 1, 1]; const L = FR(H.x, H.z, H.ry, H.gy, "L" + lodKey(H.x, H.z)); GTINT = [0.46 * t, 0.38 * t, 0.28 * t]; gbox(L, "lod", 0, (wh + 0.5) / 2, 0, w, wh + 0.5, d); GTINT = [1, 1, 1]; }
-// a reed hut: arches of bundled reeds, covered with mats, the ends closed with a lattice of reeds and a door
+// a reed hut of the kind found at Eridu itself, in the lowest levels of the "Hut Sounding" (levels XII-X, a little before this time):
+// walls of reeds set upright, plastered with clay on both faces, 10-15 cm thick in all, rectangular in plan (Eridu 1981, 248-56). Their
+// height, roof and size are not known: here a flat roof of reed matting and mud on poles, about 2 m up.
+function gReedFlat(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H.z)), w = H.w, d = H.d, wh = H.wh, t = H.tint, W = w / 2, D = d / 2;
+  GTINT = [t * 0.95, t * 0.92, t * 0.86]; for (const sx of [-1, 1]) gbox(F, "mud", sx * (W - 0.06), wh / 2, 0, 0.12, wh, d); for (const sz of [-1, 1]) gbox(F, "mud", 0, wh / 2, sz * (D - 0.06), w - 0.24, wh, 0.12);
+  GTINT = [t * 0.85, t * 0.8, t * 0.66]; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) gbox(F, "reed", a * (W - 0.02), wh / 2 + 0.05, b * (D - 0.02), 0.16, wh + 0.1, 0.16);   // the corner bundles
+  for (const sx of [-1, 1]) for (let z = -D + 0.9; z < D - 0.5; z += 0.9) if ((z * 7 + sx) % 3 > 1.6) gbox(F, "reed", sx * (W + 0.005), wh * 0.35, z, 0.02, wh * 0.5, 0.18);   // reeds showing where the clay has fallen off
+  GTINT = [t * 0.82, t * 0.76, t * 0.62]; gbox(F, "reedmat", 0, wh + 0.05, 0, w + 0.4, 0.1, d + 0.4, ""); GTINT = [t * 0.88, t * 0.8, t * 0.68]; gbox(F, "mud", 0, wh + 0.14, 0, w + 0.2, 0.08, d + 0.2, "b");   // matting, mud on top
+  GTINT = [0.6, 0.52, 0.4]; for (let x = -W + 0.3; x < W; x += 0.7) for (const sz of [-1, 1]) gbox(F, "palm", x, wh - 0.02, sz * (D + 0.12), 0.08, 0.08, 0.3, "");   // the ends of the roof poles
+  GTINT = [1, 1, 1]; const fz = H.face * (D + 0.01); gpoly(F, "dark", [[-0.38, 0, fz], [0.38, 0, fz], [0.38, 1.6, fz], [-0.38, 1.6, fz]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, H.face]);
+  const L = FR(H.x, H.z, H.ry, H.gy, "L" + lodKey(H.x, H.z)); GTINT = [0.46 * t, 0.4 * t, 0.3 * t]; gbox(L, "lod", 0, wh / 2, 0, w, wh, d); GTINT = [1, 1, 1]; }
+// a reed hut: arches of bundled reeds, covered with mats, the ends closed with a lattice of reeds and a door. No hut like this has been found
+// from the Ubaid: arched reed buildings are first seen on carvings and seals of about 3300 BC, and in the marshes today. Here only in the
+// fishing camps on the marsh islands, as an analogy.
 const reedBundle = (F, x, z, y0, y1, r0, r1) => { for (let k = 0; k < 8; k++) { const a0 = k / 8 * Math.PI * 2, a1 = (k + 1) / 8 * Math.PI * 2, am = (a0 + a1) / 2; gpoly(F, "reed", [[x + Math.cos(a0) * r0, y0, z + Math.sin(a0) * r0], [x + Math.cos(a1) * r0, y0, z + Math.sin(a1) * r0], [x + Math.cos(a1) * r1, y1, z + Math.sin(a1) * r1], [x + Math.cos(a0) * r1, y1, z + Math.sin(a0) * r1]], [[0, 0], [0.3, 0], [0.3, y1 - y0], [0, y1 - y0]], [Math.cos(am), 0, Math.sin(am)]); } };   // a tapering column of bundled reeds
 function gReedHut(H) { const F = FR(H.x, H.z, H.ry, H.gy, "H" + lodKey(H.x, H.z)), w = H.w, d = H.d, hh = Math.min(3.4, w * 0.75), N = 10, t = H.tint;
   const arc = a => [Math.cos(a) * w / 2, Math.sin(a) * hh];
@@ -680,10 +758,10 @@ const LANES = [], LATE_SQ = []; if (!LATE) { const R = seeded(4500); for (let k 
   for (const r of [120, 220, 320]) { const P = []; for (let k = 0; k <= 40; k++) { const a = k / 40 * 6.283; P.push([Math.cos(a) * r * (1 + 0.08 * Math.sin(a * 3 + r)), Math.sin(a) * r * 0.88 * (1 + 0.08 * Math.cos(a * 2 + r))]); } LANES.push(line(P)); }
   for (const L of LANES) rLine(L, 3.5, 1); }
 if (!LATE) { const R = seeded(1946); let tries = 0, nM = 0, nR = 0; const capM = IS_HEADSET ? 150 : 210, capR = IS_HEADSET ? 60 : 80;
-  while ((nM < capM || nR < capR) && tries++ < 9000) { const a = R() * 6.283, r = 32 + Math.pow(R(), 1.5) * 340, x = Math.cos(a) * r, z = Math.sin(a) * r * 0.88, towardMarsh = Math.cos(a - Math.atan2(LAGOON.z, LAGOON.x)) > 0.3, reed = towardMarsh ? R() < (LATE ? 0.35 : 0.65) : R() < (LATE ? 0.04 : 0.12);
+  while ((nM < capM || nR < capR) && tries++ < 9000) { const a = R() * 6.283, r = 32 + Math.pow(R(), 1.5) * 340, x = Math.cos(a) * r, z = Math.sin(a) * r * 0.88, towardMarsh = Math.cos(a - Math.atan2(LAGOON.z, LAGOON.x)) > 0.3, reed = towardMarsh ? R() < (LATE ? 0.35 : 0.3) : R() < (LATE ? 0.04 : 0.06);
     if ((reed && nR >= capR) || (!reed && nM >= capM)) continue; if (groundH(x, z) < 1.2) continue;
-    const ry = Math.PI / 4 + (R() - 0.5) * 0.5, w = reed ? 3.8 + R() * 1.6 : 7 + R() * 4, d = reed ? 7 + R() * 6 : 10 + R() * 6;
-    if (!rRect(x, z, w + 2.5, d + 2.5, ry, 0, true)) continue; const H = addHouse(x, z, w, d, ry, { reed }); reed ? nR++ : nM++; yard(H, R); } }
+    const ry = Math.PI / 4 + (R() - 0.5) * 0.5, flat = reed && !LATE, w = reed ? (flat ? 3.2 + R() * 1.3 : 3.8 + R() * 1.6) : 8.5 + R() * 5, d = reed ? (flat ? 4.2 + R() * 2 : 7 + R() * 6) : 10.5 + R() * 6;
+    if (!rRect(x, z, w + 2.5, d + 2.5, ry, 0, true)) continue; const H = addHouse(x, z, w, d, ry, { reed, flat }); reed ? nR++ : nM++; yard(H, R); } }
 if (!LATE) for (const H of HOUSES) { if (H.reed) continue; if (hash(H.x | 0, H.z | 0) < 0.35) { const c = Math.cos(H.ry), s = Math.sin(H.ry), lx = -H.face * (H.w / 2 + 4); const [gx, gz] = [H.x + lx * c, H.z - lx * s]; if (rRect(gx, gz, 6, 8, H.ry, 0, true)) rRect(gx, gz, 6, 8, H.ry, 8); } }   // kitchen gardens behind some houses
 // About 2040 BC: Eridu has shrunk to the temple precinct and a small town round it, courtyard houses packed wall to wall in blocks along
 // narrow lanes, a few with an upper storey, as excavated at Ur and Nippur; two small squares for workshops; beyond, the mounds of the old
@@ -753,12 +831,12 @@ const palm = (x, z, s) => { const h = groundH(x, z), R = seeded((x * 13 + z * 7)
 // the hamlets: small settlements on the channels' levees, a few houses and reed huts each; and fishing camps on reed islands in the marsh
 const HAMLETS = []; { const R = seeded(6000); const spots = [[RIVER, 0.18], [RIVER, 0.32], [CANALS[0], 0.75], [CANALS[3], 0.55], [CANALS[2], 0.85], [RIVER, 0.62]];
   for (const [C, f] of spots) { const [x0, z0, a] = C.at(C.L * f), sg = R() < 0.5 ? 1 : -1, hx = x0 + Math.cos(a) * sg * 90, hz = z0 - Math.sin(a) * sg * 90; if (Math.hypot(hx, hz) > 4800) continue; HAMLETS.push([hx, hz]);
-    for (let k = 0, n = 0; k < 120 && n < 8 + R() * 8; k++) { const x = hx + (R() - 0.5) * 120, z = hz + (R() - 0.5) * 120, reed = R() < 0.4, ry = a + (R() - 0.5) * 0.6, w = reed ? 4 + R() : 7 + R() * 3, d = reed ? 7 + R() * 4 : 9 + R() * 4;
-      if (groundH(x, z) < 0.6 || !rRect(x, z, w + 3, d + 3, ry, 0, true)) continue; const H = addHouse(x, z, w, d, ry, { reed }); yard(H, R); n++; for (let q = 0; q < 3; q++) palm(x + (R() - 0.5) * 30, z + (R() - 0.5) * 30, 0.9 + R() * 0.3); }
+    for (let k = 0, n = 0; k < 120 && n < 8 + R() * 8; k++) { const x = hx + (R() - 0.5) * 120, z = hz + (R() - 0.5) * 120, reed = R() < 0.4, flat = reed && !LATE, ry = a + (R() - 0.5) * 0.6, w = reed ? (flat ? 3.2 + R() * 1.2 : 4 + R()) : 7.5 + R() * 3, d = reed ? (flat ? 4.2 + R() * 2 : 7 + R() * 4) : 9.5 + R() * 4;
+      if (groundH(x, z) < 0.6 || !rRect(x, z, w + 3, d + 3, ry, 0, true)) continue; const H = addHouse(x, z, w, d, ry, { reed, flat }); yard(H, R); n++; for (let q = 0; q < 3; q++) palm(x + (R() - 0.5) * 30, z + (R() - 0.5) * 30, 0.9 + R() * 0.3); }
     mark("A hamlet", hx, hz, "typical", "A farming hamlet on a levee: a few families, mud-brick houses and reed huts, fields along the channel, a palm grove, sheep, goats and cattle. Ubaid settlement was a scatter of villages and hamlets round larger centres like Eridu and Ur. Generated.", { y: 6, r: 60, range: 2500 }); }
   for (let k = 0, n = 0; k < 3000 && n < 7; k++) { const a = R() * 6.283, r = 600 + R() * 2400, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x, z) > 4800) continue; const mm = marshMask(x, z), h = groundH(x, z); if (mm < 0.3 || h < 0.55) continue;   // reed-hut hamlets on the islands
     for (let q = 0; q < 3; q++) { const ux = x + (R() - 0.5) * 30, uz = z + (R() - 0.5) * 30; if (groundH(ux, uz) < 0.15) continue; addHouse(ux, uz, 4 + R(), 7 + R() * 3, R() * 6, { reed: true }); }
-    mark("A fishing camp", x, z, "typical", "Reed huts on a reed island in the marsh: fishermen and fowlers, who lived on the water as the Marsh Arabs did until the 1990s. Fish was a staple at Eridu: their bones are everywhere in the town's levels. Generated.", { y: 5, r: 40, range: 2000 }); n++; } }
+    mark("A fishing camp", x, z, "typical", "Reed huts on a reed island in the marsh: fishermen and fowlers, who lived on the water as the Marsh Arabs did until the 1990s. The arched huts are an analogy from the modern marshes and from carvings of about 3300 BC; no Ubaid hut of this kind has been found. Fish was a staple at Eridu: their bones are everywhere in the town's levels. Generated.", { y: 5, r: 40, range: 2000 }); n++; } }
 // reed boats on the shores: bundles of reeds lashed into a hull with high curved ends, many coated with bitumen against the water
 function reedBoatGeo() { const NU = 14, NV = 6, pos = [], idx = []; for (let i = 0; i <= NU; i++) { const u = i / NU, z = u - 0.5, e = Math.abs(2 * u - 1), tp = Math.max(0.06, 1 - e ** 2.4), rise = 0.9 * e ** 3.5;
     for (let j = 0; j <= NV; j++) { const v = j / NV, a = Math.PI * v; pos.push(Math.cos(a) * 0.5 * tp, 0.5 - Math.sin(a) * 0.5 * Math.max(0.3, Math.sqrt(tp)) + rise, z); } }
@@ -1012,7 +1090,7 @@ let INSIDE = null;
 const _uvScale = (g, sx, sy) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy); return g; };
 const IMAT = { plaster: new THREE.MeshStandardMaterial({ map: G_TEX.mud, roughness: 1 }), earth: new THREE.MeshStandardMaterial({ map: tex(256, 256, speckle("#8a7458", 3000, ["#9a8466", "#7a644a", "#a08a6a"], 3, 3)), roughness: 1 }),
   mat: new THREE.MeshStandardMaterial({ map: G_TEX.reedmat, roughness: 1, side: THREE.DoubleSide }), reed: new THREE.MeshStandardMaterial({ map: G_TEX.reed, roughness: 1, side: THREE.DoubleSide }), palm: new THREE.MeshStandardMaterial({ map: G_TEX.palm, roughness: 1 }),
-  clay: M(0xb08a62), pot: M(0xd8c8a4), paint: M(0x3a2a20), wool: M(0xd8ccb0), stone: M(0x8a8478), basket: M(0xa88c5a), barley: M(0xd8b860), dark: M(0x1a120c, { roughness: 1 }), glow: new THREE.MeshBasicMaterial({ color: 0xe8e0cc }),
+  clay: M(0xb08a62), pot: M(0xd8c8a4), fired: M(0xc8a87a), paint: M(0x3a2a20), net: new THREE.MeshStandardMaterial({ map: tex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = "#8a7656"; g.lineWidth = 2; for (let k = -w; k < 2 * w; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + h, h); g.stroke(); g.beginPath(); g.moveTo(k, h); g.lineTo(k + h, 0); g.stroke(); } }, [3, 3]), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 1 }), wool: M(0xd8ccb0), stone: M(0x8a8478), basket: M(0xa88c5a), barley: M(0xd8b860), dark: M(0x1a120c, { roughness: 1 }), glow: new THREE.MeshBasicMaterial({ color: 0xe8e0cc }),
   fire: new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }) };
 const houseLight = new THREE.PointLight(0xffa860, 0, 12, 1.4); scene.add(houseLight);
 function iBox(G, mat, F, lx, ly, lz, sx, sy, sz, ry = 0, geo) { const m = new THREE.Mesh(geo || new THREE.BoxGeometry(1, 1, 1), mat); const [x, y, z] = gw(F, lx, ly, lz); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = Math.atan2(F.s, F.c) + ry; G.add(m); return m; }
@@ -1039,8 +1117,25 @@ const ITEM_TXT = {
   dishes: "Everyday pots, bowls and cups: plain, wheel-made by the thousand in standard sizes. The painted pottery of the Ubaid is two thousand years gone.",
   stores: "A storeroom of the temple: jars of oil and dates, sacks of barley and wool, each lot with a clay label, sealed. The doors themselves were sealed with clay over a peg, and the sealings broken and replaced each time the store was opened.",
   arches: "Inside the hut: the arches of bundled reeds, bent over and tied, carrying the mats. The same way of building is used in the marshes today." };
+// what you can read inside an Ubaid house: sources Jasim 2021 (Tell Abada), Roaf 1984 (Tell Madhhur), Safar, Mustafa and Lloyd 1981 (Eridu)
+const ITEM_NAME = { hut: "The hut", uhearth: "The hearth", ubench: "A bench", niches: "Paired niches", burial: "A child's grave", stair: "The stair to the roof", ubowls: "Ubaid painted pottery", sickles: "Clay sickles and bent clay nails", tokens: "Clay tokens", bin: "A grain bin", sleep: "A side room", clere: "The hall's high windows", uroof: "The roof", unets: "Fishing gear" };
+Object.assign(ITEM_TXT, {
+  uhearth: "The hearth in the middle of the hall, as in the hall of the house at Tell Madhhur and room 152 at Tell Abada: warmth on winter nights, light, and cooking. Bread was baked outside in domed ovens; at Abada three stood together in an open space between the houses.",
+  ubench: "A low bench of mud brick, plastered. Building A at Tell Abada had six benches about 30 cm high.",
+  niches: "Paired niches in the end wall of the hall, as in the Madhhur house and other late Ubaid houses. They may have marked the place of honour in the room; what they were for is not known.",
+  burial: "A baby's grave: a newborn laid in a pot and buried under the floor. Infant burials in pots under house floors turn up again and again in Ubaid houses (one lies in the hall of the Madhhur house); grown people were buried outside the town, at Eridu in a cemetery of graves lined with mud brick.",
+  stair: "A stair of mud brick up to the flat roof, in a narrow room at the side, as the two narrow rooms of the Madhhur house probably held. The roof was for work, for drying things and for sleeping on hot nights; there was no upper storey.",
+  ubowls: "Ubaid pottery: pale buff or greenish clay painted in dark brown or black, by the late Ubaid mostly with plain bands, turned on a slow wheel. Bowls, cups and jars like these are found by the thousand at Eridu.",
+  sickles: "Sickles of hard-fired clay, their edges sharp enough to reap barley: among the commonest things on southern Ubaid sites, where stone had to be brought from far away. With them, the bent clay 'nails', found by the hundred; what they were for is still argued over.",
+  tokens: "Small clay tokens (cones, spheres, discs) kept in a jar: counters, perhaps for keeping account of goods. Tokens were found stored in jars in Building A at Tell Abada. Writing was more than a thousand years in the future.",
+  bin: "A bin of mud brick for grain, plastered against damp and mice. Bins and storage jars stood in the small rooms off the hall.",
+  sleep: "A small side room with mats and wool bedding. Many side rooms in these houses were tiny (at Abada some under a metre across) and were probably stores; where the household slept is not known.",
+  clere: "Light from high windows over the side rooms' roofs. That the hall rose above the side rooms and was lit this way is a modern reconstruction (Roaf, for Tell Madhhur), not something found; it would explain how the long hall in the middle of the house got its light.",
+  uroof: "The roof: wooden beams (palm trunks, perhaps) across the walls, reed matting over them, mud on top. At Tell Abada charred beams and clay with reed impressions lay fallen on the hall floors; at Madhhur, charred beams and clay pressed with reeds.",
+  hut: "A hut of reeds: reeds set upright and plastered with clay on both faces, the wall 10 to 15 cm thick in all. Huts like this were found at Eridu in the lowest levels of Safar and Lloyd's 'Hut Sounding', a little before the time shown; their roofs, height and size are not known.",
+  unets: "Fishing gear: a net with weights of baked clay, and a fish spear. Fish from the fresh water were a staple at Eridu: their bones lie in layers on the temple floors." });
 function enterBuilding(B) { const G = new THREE.Group(), F = B.F, w = B.w, d = B.d, wh = B.wh; scene.add(G);
-  const marks = [], solids = [], folk = [], itm = (key, lx, lz, y = 1.4) => { const [x, , z] = gw(F, lx, 0, lz); marks.push(mark(key[0].toUpperCase() + key.slice(1), x, z, "typical", ITEM_TXT[key], { y: y + (F.gy - groundH(x, z)), range: 12, r: 1.8 })); }, block = (lx, lz, sx, sz) => solids.push([lx, lz, sx / 2 + 0.2, sz / 2 + 0.2]);
+  const marks = [], solids = [], folk = [], itm = (key, lx, lz, y = 1.4, tag = "typical") => { const [x, , z] = gw(F, lx, 0, lz); marks.push(mark(ITEM_NAME[key] || key[0].toUpperCase() + key.slice(1), x, z, tag, ITEM_TXT[key], { y: y + (F.gy - groundH(x, z)), range: 12, r: 1.8 })); }, block = (lx, lz, sx, sz) => solids.push([lx, lz, sx / 2 + 0.2, sz / 2 + 0.2]);
   iBox(G, IMAT.earth, F, 0, 0.03, 0, w, 0.04, d);
   if (B.court) {   // a courtyard house: rooms round an open court, each with a doorway onto it
     const Hw = w + 1, Hd = d + 1, rg = Math.min(3.2, Hw * 0.3, Hd * 0.3), ch = wh > 4.5 ? 2.9 : wh, cw = Hw - 2 * rg, cd = Hd - 2 * rg, fs = B.face, wall = (cx, cz, sx, sz) => solids.push([cx, cz, sx / 2, sz / 2]), ex = (w / 2 - cw / 2) / 2 + cw / 2, ez = (d / 2 - cd / 2) / 2 + cd / 2;
@@ -1069,6 +1164,61 @@ function enterBuilding(B) { const G = new THREE.Group(), F = B.F, w = B.w, d = B
       const h = SIM / 3600, meal = (h > 11.5 && h < 13) || (h > 18.5 && h < 20); folk.push([cw * 0.25, kz - 0.6, 0, "knead", "woman"]);
       if (meal) folk.push([0.9, 0.8, -2.3, "sitground", "man"], [-0.9, 0.7, 2.3, "sitground", "child"], [0.1, -0.9, 0, "sitground", "elder"], [-0.2, 1.2, Math.PI, "sitground", "woman"]);
       else folk.push([-cw * 0.2, -cd * 0.2, 0.8, "spin", "woman"], [rx + 0.5 * fs, -0.9, -fs * Math.PI / 2, "sitground", B.kind === "scribes" ? "scribe" : "man"], [cw * 0.15, cd * 0.15, 1.2, "sitground", "child"]); } }
+  else if (B.H?.type) {   // an Ubaid tripartite house: the long hall, the rooms down both sides, the stair to the roof (Tell Abada, Tell Madhhur)
+    const H = B.H, h2 = H.hw / 2, a = H.a, hi = h2 - 0.2, Wi = w / 2 - 0.05, Di = d / 2 - 0.05, fs = H.face, ch = wh - 0.3, ct = wh + H.rise - 0.3, sw = Wi - h2 - 0.2, R = seeded((H.x * 3 + H.z * 5) | 0);
+    const tint = k => { GTINT = H.gyp ? [1.0 * k, 1.0 * k, 0.98 * k] : [0.84 * k, 0.82 * k, 0.8 * k]; };
+    const wallB = (x0, x1, z0, z1, y1) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sx = Math.abs(x1 - x0), sz = Math.abs(z1 - z0); gbox(F, "mud", cx, y1 / 2, cz, sx, y1, sz, "b"); solids.push([cx, cz, sx / 2, sz / 2]); };
+    const quadX = (x, z0, z1, y0, y1, n) => gpoly(F, "mud", [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], [[z0, y0], [z1, y0], [z1, y1], [z0, y1]], [n, 0, 0]);
+    const quadZ = (z, x0, x1, y0, y1, n) => gpoly(F, "mud", [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [0, 0, n]);
+    const ceil = (x0, x1, z0, z1, y, along) => { if (x1 - x0 < 0.05 || z1 - z0 < 0.05) return; GTINT = [0.62, 0.58, 0.5]; gbox(F, "reedmat", (x0 + x1) / 2, y + 0.02, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, "");
+      GTINT = [0.55, 0.47, 0.36]; if (along === "x") for (let z = z0 + 0.35; z < z1 - 0.1; z += 0.75) gbox(F, "palm", (x0 + x1) / 2, y - 0.08, z, x1 - x0, 0.16, 0.16, ""); else for (let x = x0 + 0.35; x < x1 - 0.1; x += 0.75) gbox(F, "palm", x, y - 0.08, (z0 + z1) / 2, 0.16, 0.16, z1 - z0, ""); };
+    // the outer walls, plastered inside; the street door
+    tint(1); quadX(-fs * Wi, -Di, Di, 0, ct, fs); quadX(fs * Wi, -Di, -0.42, 0, ct, -fs); quadX(fs * Wi, 0.42, Di, 0, ct, -fs); quadX(fs * Wi, -0.42, 0.42, 1.8, ct, -fs);
+    for (const sz of [-1, 1]) quadZ(sz * Di, -Wi, Wi, 0, ct, -sz);
+    iPlane(G, IMAT.glow, F, fs * (Wi + 0.1), 0.9, 0, 0.84, 1.8, fs > 0 ? -Math.PI / 2 : Math.PI / 2);
+    // the rooms down each side: cut into rooms of 2-3 m by cross walls, each with a doorway onto the hall
+    const rooms = []; for (const sx of [-1, 1]) { const arm = ubaidArm(H, sx), ranges = arm ? [[-Di, -a - 0.3], [a + 0.3, Di]] : [[-Di, Di]], xin = sx * (h2 + 0.2), xout = sx * Wi;
+      if (arm) for (const sz of [-1, 1]) { tint(1); wallB(sx * (h2 - 0.2), xout, sz * a, sz * (a + 0.3), ct); }
+      for (const [z0, z1] of ranges) { let n = Math.max(1, Math.round((z1 - z0) / 2.6)); if (!arm && sx === fs && n % 2 === 0) n++; const L = (z1 - z0 - 0.3 * (n - 1)) / n;
+        for (let k = 0; k < n; k++) { const r0 = z0 + k * (L + 0.3), r1 = r0 + L; rooms.push({ sx, z0: r0, z1: r1, cz: (r0 + r1) / 2, cx: sx * (h2 + 0.2 + sw / 2) }); if (k < n - 1) { tint(1); wallB(xin, xout, r1, r1 + 0.3, ch); } } } }
+    // the hall's long walls, rising above the side rooms to the high windows, with a doorway into each room
+    for (const sx of [-1, 1]) { const arm = ubaidArm(H, sx), segs = arm ? [[-Di, -a], [a, Di]] : [[-Di, Di]], doors = rooms.filter(r => r.sx === sx).map(r => r.cz);
+      for (const [z0, z1] of segs) { let z = z0; for (const dz of doors.filter(q => q > z0 && q < z1).sort((p, q) => p - q)) { tint(1); wallB(sx * (h2 - 0.2), sx * (h2 + 0.2), z, dz - 0.4, ct); gbox(F, "mud", sx * h2, (1.8 + ct) / 2, dz, 0.4, ct - 1.8, 0.8, "b"); GTINT = [0.55, 0.47, 0.36]; gbox(F, "palm", sx * h2, 1.86, dz, 0.42, 0.12, 1.0, ""); z = dz + 0.4; } tint(1); wallB(sx * (h2 - 0.2), sx * (h2 + 0.2), z, z1, ct); } }
+    for (const [sx, z] of ubaidClere(H)) iPlane(G, IMAT.glow, F, sx * (hi - 0.01), wh + 0.475, z, 0.4, 0.45, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
+    for (const sx of [-1, 1]) for (const z of [-d / 2 * 0.62, d / 2 * 0.62]) iPlane(G, IMAT.glow, F, sx * (Wi - 0.01), wh - 0.75, z, 0.36, 0.4, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
+    // the stair to the roof, in a narrow room at the back; its top under the hatch
+    const st = rooms.filter(r => r.sx === -fs).sort((p, q) => q.z1 - p.z1)[0]; st.role = "stair";
+    { const n = Math.ceil(ch / 0.24), z0 = st.z0 + 0.4, z1 = Di - 0.8, tr = (z1 - z0) / n; tint(0.96); for (let k = 0; k < n; k++) gbox(F, "mud", st.cx, (k + 1) * ch / n / 2, z0 + (k + 0.5) * tr, sw - 0.1, (k + 1) * ch / n, tr, "b");
+      solids.push([st.cx, (z0 + 0.4 + Di) / 2, sw / 2, (Di - z0 - 0.4) / 2]); itm("stair", st.cx, z0 + 0.3, 1.4, "inferred"); }
+    // the ceilings: beams, reed matting, mud above (the hatch left open over the stair)
+    ceil(-h2, h2, -Di, Di, ct, "x"); for (const sx of [-1, 1]) if (ubaidArm(H, sx)) ceil(Math.min(sx * h2, sx * Wi), Math.max(sx * h2, sx * Wi), -a, a, ct, "z");
+    for (const r of rooms) { const x0 = Math.min(r.sx * (h2 + 0.2), r.sx * Wi), x1 = Math.max(r.sx * (h2 + 0.2), r.sx * Wi); if (r.role === "stair") { ceil(x0, x1, r.z0, Math.min(r.z1, Di - 1.8), ch, "x"); ceil(x0, x1, Di - 0.8, r.z1, ch, "x"); } else ceil(x0, x1, r.z0, r.z1, ch, "x"); }
+    itm("uroof", 0, -Di * 0.4, ct - 0.3); itm("clere", 0, Di * 0.4, ct - 0.4, "reconstructed");
+    // the hall: hearth, bench, the paired niches, mats, a child's grave under the floor
+    const hz = 0; iBox(G, IMAT.clay, F, 0, 0.05, hz, 0.85, 0.1, 0.85, 0, new THREE.CylinderGeometry(0.5, 0.55, 1, 14)); iBox(G, M(0x2a2018), F, 0, 0.1, hz, 0.6, 0.02, 0.6, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 14));
+    { const fire = iBox(G, IMAT.fire, F, 0, 0.12, hz, 0.35, 0.35, 0.35, 0, new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0)); fire.userData.fire = true; } solids.push([0, hz, 0.42, 0.42]); itm("uhearth", 0, hz, 1.0, "inferred");
+    tint(1.02); gbox(F, "mud", 0, 0.15, -Di + 0.25, 2 * hi, 0.3, 0.5, "b"); solids.push([0, -Di + 0.25, hi, 0.25]); itm("ubench", 0, -Di + 0.3, 0.8, "inferred");
+    tint(1); for (const [x0, x1] of [[-hi, -hi + 0.4], [-0.25, 0.25], [hi - 0.4, hi]]) gbox(F, "mud", (x0 + x1) / 2, ct / 2, Di - 0.1, x1 - x0, ct, 0.2, "b"); tint(0.7); quadZ(Di - 0.004, -hi + 0.4, -0.25, 0, ct, -1); quadZ(Di - 0.004, 0.25, hi - 0.4, 0, ct, -1); itm("niches", 0, Di - 0.5, 2.0, "inferred");
+    iBox(G, IMAT.mat, F, 0, 0.04, -Di / 2 - 0.3, 2 * hi - 0.3, 0.02, Math.max(1.5, Di - a - 1.5)); itm("mats", 0.3, -Di / 2, 0.6);
+    { const bx = -fs * (hi - 0.45), bz = Di - 1.3; iBox(G, M(0x5e4a36), F, bx, 0.012, bz, 0.62, 0.02, 0.62, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 14)); iBox(G, IMAT.clay, F, bx, 0.02, bz, 0.4, 0.02, 0.4, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 14)); itm("burial", bx, bz, 0.6, "inferred"); }
+    // painted bowls on the bench, a spindle and a basket of wool
+    for (let k = 0; k < 4; k++) { const x = -hi + 0.5 + k * 0.35; iBox(G, IMAT.pot, F, x, 0.3, -Di + 0.25, 0.55, 0.5, 0.55, 0, BOWL_G.clone().rotateX(Math.PI)); iBox(G, IMAT.paint, F, x, 0.38, -Di + 0.25, 0.2, 0.025, 0.2, 0, new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1, true)); } itm("ubowls", -hi + 0.9, -Di + 0.25, 0.9);
+    iBox(G, IMAT.basket, F, hi - 0.4, 0.3, -Di + 0.25, 0.4, 0.28, 0.4, 0, new THREE.CylinderGeometry(0.5, 0.42, 1, 10)); iBox(G, IMAT.wool, F, hi - 0.4, 0.47, -Di + 0.25, 0.34, 0.08, 0.34, 0, new THREE.SphereGeometry(0.5, 8, 5)); itm("spindle", hi - 0.4, -Di + 0.3, 0.9);
+    // the side rooms: stores, a grinding room, sleeping rooms, the fishing gear
+    const roles = ["store", "work", "sleep", "fish", "store", "sleep", "tokens", "sleep"], free = rooms.filter(r => r.role !== "stair"); free.sort((p, q) => Math.abs(p.cz) - Math.abs(q.cz)); free.forEach((r, k) => r.role = roles[k % roles.length]);
+    let grind = null;
+    for (const r of free) { const xo = r.sx * (Wi - 0.4), len = r.z1 - r.z0;
+      if (r.role === "store") { const n = Math.max(1, Math.min(4, Math.floor((len - 0.2) / 0.7))); for (let k = 0; k < n; k++) iBox(G, IMAT.pot, F, xo, 0, r.z0 + 0.45 + k * (len - 0.9) / Math.max(1, n - 1), 1.0, 1.1 + (k % 2) * 0.2, 1.0, k, POT_G); solids.push([xo, r.cz, 0.45, len / 2]); itm("jars", xo, r.cz, 1.5);
+        if (sw > 1.6) { tint(1); gbox(F, "mud", r.sx * (h2 + 0.65), 0.35, r.z0 + 0.45, 0.8, 0.7, 0.7, "b"); solids.push([r.sx * (h2 + 0.65), r.z0 + 0.45, 0.4, 0.35]); itm("bin", r.sx * (h2 + 0.65), r.z0 + 0.45, 1.0); } }
+      else if (r.role === "work") { iBox(G, IMAT.stone, F, xo + r.sx * 0.05, 0.09, r.cz, 0.42, 0.18, 0.7); iBox(G, IMAT.stone, F, xo + r.sx * 0.05, 0.22, r.cz, 0.3, 0.08, 0.14); itm("quern", xo, r.cz, 0.8); grind = [xo - r.sx * 0.55, r.cz, r.sx > 0 ? Math.PI / 2 : -Math.PI / 2];
+        for (let k = 0; k < 3; k++) iBox(G, IMAT.fired, F, xo - r.sx * 0.2 + k * 0.03, 0.015, r.z0 + 0.35 + k * 0.12, 0.06, 0.02, 0.26, 0.4 + k * 0.3); for (let k = 0; k < 4; k++) iBox(G, IMAT.fired, F, xo - r.sx * 0.5, 0.03, r.z1 - 0.35 - k * 0.08, 0.035, 0.035, 0.11, 0.2 * k, new THREE.CylinderGeometry(0.5, 0.4, 1, 6)); itm("sickles", xo - r.sx * 0.3, r.z0 + 0.5, 0.6); }
+      else if (r.role === "sleep") { iBox(G, IMAT.mat, F, r.cx, 0.04, r.cz, sw - 0.3, 0.02, Math.min(2.0, len - 0.3)); iBox(G, IMAT.wool, F, xo, 0.12, r.cz, 0.5, 0.22, Math.min(1.6, len - 0.5)); itm("sleep", r.cx, r.cz, 0.8); }
+      else if (r.role === "fish") { iBox(G, IMAT.net, F, r.sx * (Wi - 0.06), 1.3, r.cz, 0.04, 1.3, Math.min(1.4, len - 0.4)); for (let k = 0; k < 6; k++) iBox(G, IMAT.fired, F, r.sx * (Wi - 0.1), 0.7, r.cz - 0.6 + k * 0.24, 0.06, 0.08, 0.06, 0, new THREE.SphereGeometry(0.5, 6, 4)); iBox(G, IMAT.palm, F, r.sx * (Wi - 0.15), 1.2, r.z0 + 0.25, 0.04, 2.4, 0.04); itm("unets", r.sx * (Wi - 0.3), r.cz, 1.3, "inferred"); }
+      else if (r.role === "tokens") { iBox(G, IMAT.pot, F, xo, 0, r.cz, 0.5, 0.5, 0.5, 0, POT_G); for (let k = 0; k < 5; k++) iBox(G, IMAT.clay, F, xo - r.sx * 0.35 + (k % 3) * 0.04, 0.02, r.cz + (k - 2) * 0.05, 0.025, 0.035, 0.025, 0, k % 2 ? new THREE.ConeGeometry(0.5, 1, 6) : new THREE.SphereGeometry(0.5, 6, 4)); solids.push([xo, r.cz, 0.3, 0.3]); itm("tokens", xo - r.sx * 0.2, r.cz, 0.7, "inferred"); } }
+    gFlush(G); GTINT = [1, 1, 1]; B.hz = hz;
+    const h = SIM / 3600, meal = (h > 11.5 && h < 13) || (h > 18.5 && h < 20); if (grind) folk.push([grind[0], grind[1], grind[2], "knead", "woman"]); else folk.push([0.6, hz - 1.0, 0, "knead", "woman"]);
+    if (meal) folk.push([-0.75, hz, Math.PI / 2, "sitground", "man"], [0.75, hz + 0.5, -Math.PI / 2, "sitground", "child"], [0.1, hz - 0.85, 0, "sitground", "elder"], [-0.2, hz + 0.9, Math.PI, "sitground", "woman"]);
+    else folk.push([hi - 0.5, -Di + 0.9, Math.PI, "spin", "woman"], [-0.7, hz - 0.6, 0.9, "sitground", "child"]); }
   else if (!B.reed) {   // a mud-brick house: plastered walls, beams, the hall and its side rooms
     for (const sx of [-1, 1]) iBox(G, IMAT.plaster, F, sx * (w / 2 - 0.05), wh / 2, 0, 0.1, wh, d); for (const sz of [-1, 1]) iBox(G, IMAT.plaster, F, 0, wh / 2, sz * (d / 2 - 0.05), w, wh, 0.1);
     iBox(G, IMAT.mat, F, 0, wh + 0.02, 0, w, 0.04, d); for (let k = 0; k < Math.floor(d / 0.9); k++) iBox(G, IMAT.palm, F, 0, wh - 0.1, -d / 2 + 0.45 + k * 0.9, w, 0.2, 0.2);
@@ -1088,26 +1238,36 @@ function enterBuilding(B) { const G = new THREE.Group(), F = B.F, w = B.w, d = B
     for (const sx of [-1, 1]) for (const z of [-d * 0.33, -d * 0.04 - 0.8]) iBox(G, IMAT.mat, F, sx * (hw + (w / 2 - hw) / 2), 0.08, z, w / 2 - hw - 0.4, 0.08, 1.8);   // sleeping mats in the side rooms
     const h = SIM / 3600, meal = (h > 11.5 && h < 13) || (h > 18.5 && h < 20); folk.push([0.4, d * 0.22 - 0.9, 0, "knead", "woman"], [hw * 0.5, d * 0.3 - 0.6, 0, "knead", "woman"]);
     if (meal) folk.push([-0.8, d * 0.22, Math.PI / 2, "sitground", "man"], [0.9, d * 0.22 + 0.6, -Math.PI / 2, "sitground", "child"], [-0.4, d * 0.22 + 1.0, Math.PI, "sitground", "elder"]); else folk.push([-hw + 0.5, -d * 0.3, Math.PI / 2, "spin", "woman"], [0.5, -d * 0.25, 1.2, "sitground", "child"]); }
+  else if (B.H?.flat) {   // a reed hut with clay-plastered walls and a flat roof (the Eridu Hut Sounding)
+    const W = w / 2 - 0.05, D = d / 2 - 0.05, fs = B.face; GTINT = [0.8, 0.76, 0.7]; for (const sx of [-1, 1]) gpoly(F, "mud", [[sx * W, 0, -D], [sx * W, 0, D], [sx * W, wh, D], [sx * W, wh, -D]], [[-D, 0], [D, 0], [D, wh], [-D, wh]], [-sx, 0, 0]);
+    for (const sz of [-1, 1]) gpoly(F, "mud", [[-W, 0, sz * D], [W, 0, sz * D], [W, wh, sz * D], [-W, wh, sz * D]], [[-W, 0], [W, 0], [W, wh], [-W, wh]], [0, 0, -sz]);
+    GTINT = [0.62, 0.58, 0.5]; gbox(F, "reedmat", 0, wh + 0.02, 0, w, 0.04, d, ""); GTINT = [0.5, 0.44, 0.34]; for (let x = -W + 0.25; x < W; x += 0.7) gbox(F, "palm", x, wh - 0.05, 0, 0.09, 0.09, d, ""); gFlush(G); GTINT = [1, 1, 1];
+    iPlane(G, IMAT.glow, F, 0, 0.8, fs * (D - 0.02), 0.76, 1.6, fs > 0 ? Math.PI : 0);
+    iBox(G, IMAT.mat, F, 0, 0.04, -fs * 0.4, w - 0.6, 0.02, d - 1.6); itm("mats", 0.3, -fs * 0.4, 0.6);
+    const hz = -fs * (D - 1.2); iBox(G, IMAT.clay, F, -W + 0.6, 0.04, hz, 0.6, 0.08, 0.6, 0, new THREE.CylinderGeometry(0.5, 0.55, 1, 12)); const fire = iBox(G, IMAT.fire, F, -W + 0.6, 0.08, hz, 0.28, 0.28, 0.28, 0, new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0)); fire.userData.fire = true; solids.push([-W + 0.6, hz, 0.32, 0.32]); itm("hearth", -W + 0.6, hz, 0.8); B.hz = hz;
+    for (let k = 0; k < 2; k++) iBox(G, IMAT.pot, F, W - 0.4, 0, hz + k * 0.6, 0.75, 0.8, 0.75, k, POT_G); solids.push([W - 0.4, hz + 0.3, 0.4, 0.7]); itm("jars", W - 0.5, hz + 0.3, 1.3);
+    iBox(G, IMAT.net, F, W - 0.05, 1.1, fs * 0.4, 0.04, 1.1, 1.0); itm("unets", W - 0.3, fs * 0.4, 1.3, "inferred"); itm("hut", 0, 0, wh - 0.3, "known");
+    folk.push([-W + 1.2, hz + 0.3, -Math.PI / 2, "sitground", "fisher"], [0.2, hz + 0.6, Math.PI, "knead", "woman"]); }
   else {   // a reed hut: the vault is the reed matting itself; inner end walls, mats, a hearth, nets
     for (const sz of [-1, 1]) iPlane(G, IMAT.reed, F, 0, wh * 0.45, sz * (d / 2 - 0.05), w, wh * 0.9, sz > 0 ? Math.PI : 0);
     iPlane(G, IMAT.glow, F, 0, 0.85, B.face * (d / 2 - 0.08), 0.85, 1.65, B.face > 0 ? Math.PI : 0);
     iBox(G, IMAT.mat, F, 0, 0.06, 0, w - 1, 0.02, d - 1.2); itm("mats", 0.6, 0, 0.6); const fire = iBox(G, IMAT.fire, F, 0, 0.05, -B.face * d * 0.15, 0.35, 0.35, 0.35, 0, new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0)); fire.userData.fire = true; itm("hearth", 0, -B.face * d * 0.15, 0.8); block(0, -B.face * d * 0.15, 0.8, 0.8);
     for (let k = 0; k < 3; k++) iBox(G, IMAT.pot, F, -w / 2 + 0.6, 0, -d * 0.3 + k * 0.6, 0.8, 0.8, 0.8, k, POT_G); iBox(G, IMAT.wool, F, w / 2 - 0.7, 0.15, d * 0.2, 0.7, 0.3, 1.8); itm("arches", 0, 0, wh - 0.6);
-    iBox(G, M(0x8a7a5a), F, w / 2 - 0.6, 1.2, -d * 0.25, 0.08, 1.2, 1.2); itm("nets", w / 2 - 0.8, -d * 0.25, 1.4);
+    iBox(G, IMAT.net, F, w / 2 - 0.6, 1.2, -d * 0.25, 0.08, 1.2, 1.2); itm("nets", w / 2 - 0.8, -d * 0.25, 1.4);
     folk.push([0.5, -B.face * d * 0.15 + 0.7, Math.PI, "sitground", "fisher"], [-0.6, -B.face * d * 0.15 - 0.4, 0.3, "knead", "woman"]); }
   if (B.coll) B.coll.on = false;
-  INSIDE = { B, G, marks, solids, folk }; const [lx, ly, lz] = gw(F, 0, 1.0, B.reed || B.court ? 0 : d * 0.22); houseLight.position.set(lx, ly, lz);
+  INSIDE = { B, G, marks, solids, folk }; const [lx, ly, lz] = gw(F, 0, 1.0, B.reed || B.court ? 0 : B.hz ?? d * 0.22); houseLight.position.set(lx, ly, lz);
   INDOOR.forEach((A, k) => { if (!A) return; const f = folk[k]; if (!f) return; A.L = looks(A.i, f[4]); crowd.look(A.i, A.L); });
   const [dx, , dz] = gw(F, B.door[0], 0, B.door[1]); P_.x = dx; P_.z = dz; P_.y = F.gy; yaw = Math.atan2(F.s, F.c) + (B.reed ? (B.face > 0 ? 0 : Math.PI) : B.face * Math.PI / 2); if (renderer.xr.isPresenting) vrTurn = yaw;
-  say(B.reed ? "Inside a reed hut. E near things to read; E at the door to go out." : B.court ? "Inside a courtyard house: the rooms open onto a court open to the sky. E near things to read; E at the door to go out." : "Inside a mud-brick house: the central hall, with rooms to either side. E near things to read; E at the door to go out.", 9); }
+  say(B.H?.flat ? "Inside a reed hut: walls of upright reeds plastered with clay, like the huts found in the lowest levels at Eridu. E near things to read; E at the door to go out." : B.reed ? "Inside a reed hut. E near things to read; E at the door to go out." : B.H?.type ? "Inside an Ubaid house: the long central hall with its hearth, small rooms down both sides, a stair to the roof. The plan follows houses excavated whole at Tell Abada and Tell Madhhur; at Eridu itself only parts of houses of this time have been found. E near things to read; E at the door to go out." : B.court ? "Inside a courtyard house: the rooms open onto a court open to the sky. E near things to read; E at the door to go out." : "Inside a mud-brick house: the central hall, with rooms to either side. E near things to read; E at the door to go out.", 9); }
 function leaveBuilding() { if (!INSIDE) return; const { B, G, marks } = INSIDE; scene.remove(G); G.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); for (const m of marks) { const i = MARKS.indexOf(m); if (i >= 0) MARKS.splice(i, 1); if (m.spr) LBL.remove(m.spr); }
   if (B.coll) B.coll.on = true; houseLight.intensity = 0; INSIDE = null; P_.x = B.out[0]; P_.z = B.out[1]; P_.y = groundH(P_.x, P_.z); yaw = B.out[2]; if (renderer.xr.isPresenting) vrTurn = yaw; }
-function insideClamp(p) { const { B } = INSIDE, F = B.F, dx = p.x - F.x, dz = p.z - F.z; let lx = dx * F.c - dz * F.s, lz = dx * F.s + dz * F.c; const r = 0.28, hwid = B.reed ? B.w / 2 * 0.75 : B.w / 2 - 0.1;
+function insideClamp(p) { const { B } = INSIDE, F = B.F, dx = p.x - F.x, dz = p.z - F.z; let lx = dx * F.c - dz * F.s, lz = dx * F.s + dz * F.c; const r = 0.28, hwid = B.reed && !B.H?.flat ? B.w / 2 * 0.75 : B.w / 2 - 0.1;
   lx = clampN(lx, -hwid + r, hwid - r); lz = clampN(lz, -B.d / 2 + 0.1 + r, B.d / 2 - 0.1 - r);
   for (const [sx, sz, hx, hz] of INSIDE.solids) { const ex = hx + r - Math.abs(lx - sx), ez = hz + r - Math.abs(lz - sz); if (ex > 0 && ez > 0) { if (ex < ez) lx = sx + Math.sign(lx - sx || 1) * (hx + r); else lz = sz + Math.sign(lz - sz || 1) * (hz + r); } }
   p.x = F.x + lx * F.c + lz * F.s; p.z = F.z - lx * F.s + lz * F.c; }
 function buildingAtDoor(x, z) { let best = null, bd = 2.6; for (const H of HOUSES) { const dd = Math.hypot(H.dp[0] - x, H.dp[1] - z); if (dd < bd) { bd = dd; best = H; } } if (!best) return null; const H = best, F = FR(H.x, H.z, H.ry, H.gy + 0.05, "int");
-  const sh = H.court && !H.reed ? 1.0 : 0.2; return { F, w: H.w - sh, d: H.d - sh, court: H.court && !H.reed, kind: H.kind, wh: H.reed ? Math.min(3.4, H.w * 0.75) : H.wh, reed: H.reed, face: H.face, door: H.reed ? [0, H.face * (H.d / 2 - 0.9)] : [H.face * (H.w / 2 - 0.9), 0], out: [H.dp[0], H.dp[1], H.dp[2] + Math.PI], coll: H.coll }; }
+  const sh = H.court && !H.reed ? 1.0 : 0.2; return { F, w: H.w - sh, d: H.d - sh, court: H.court && !H.reed, kind: H.kind, wh: H.reed && !H.flat ? Math.min(3.4, H.w * 0.75) : H.wh, reed: H.reed, face: H.face, door: H.reed ? [0, H.face * (H.d / 2 - 0.9)] : [H.face * (H.w / 2 - 0.9), 0], out: [H.dp[0], H.dp[1], H.dp[2] + Math.PI], coll: H.coll, H }; }
 const insideFolk = A => { if (!INSIDE) return null; const f = INSIDE.folk[A.indoor]; if (!f) return null; const [x, , z] = gw(INSIDE.B.F, f[0], 0, f[1]); return [x, z, Math.atan2(INSIDE.B.F.s, INSIDE.B.F.c) + f[2], f[3], false, 0, INSIDE.B.F.gy - WATER]; };
 
 
@@ -1193,7 +1353,7 @@ function placeAmbient(A, px, pz) { const R = Math.random; propHide(A); A.prop = 
   const role = A.L.role, r = R(), door = [H.dp[0], H.dp[1]], hot = SIM > T.rest && SIM < T.work2;
   if (role === "child" && r < 0.5) { A.mode = "play"; A.c = [door[0] + (R() - 0.5) * 8, door[1] + (R() - 0.5) * 8]; A.ph = R() * 6; A.x = A.c[0]; A.z = A.c[1]; return true; }
   if (hot || r < 0.25) { A.mode = "fixed"; A.x = door[0] + (R() - 0.5) * 3; A.z = door[1] + (R() - 0.5) * 3; A.h = R() * 6.28; A.kind = R() < 0.6 ? "sitground" : "talk"; return true; }   // in the shade by the door
-  if (!H.reed && SIM > T.eve && r < 0.55) { A.mode = "fixed"; const lx = H.court ? (R() < 0.5 ? -1 : 1) * (H.w / 2 - 1.3) : (R() - 0.5) * H.w * 0.5, lz = (R() - 0.5) * H.d * (H.court ? 0.7 : 0.5); A.x = H.x + lx * Math.cos(H.ry) + lz * Math.sin(H.ry); A.z = H.z - lx * Math.sin(H.ry) + lz * Math.cos(H.ry); A.h = R() * 6.28; A.kind = R() < 0.5 ? "sitground" : "talk"; A.yOff = H.gy + H.wh + 0.12; return true; }   // up on the roof in the cool
+  if (!H.reed && SIM > T.eve && r < 0.55) { A.mode = "fixed"; const lx = H.court ? (R() < 0.5 ? -1 : 1) * (H.w / 2 - 1.3) : H.type ? (R() < 0.5 ? -1 : 1) * (H.hw / 2 + (H.w - H.hw) / 4) : (R() - 0.5) * H.w * 0.5, lz = H.type ? (R() < 0.5 ? -1 : 1) * (H.a + (H.d / 2 - H.a) / 2) : (R() - 0.5) * H.d * (H.court ? 0.7 : 0.5); A.x = H.x + lx * Math.cos(H.ry) + lz * Math.sin(H.ry); A.z = H.z - lx * Math.sin(H.ry) + lz * Math.cos(H.ry); A.h = R() * 6.28; A.kind = R() < 0.5 ? "sitground" : "talk"; A.yOff = H.gy + H.wh + 0.12; return true; }   // up on the roof in the cool
   if (r < 0.55) { const W = nearestOf(WATERPTS, door[0], door[1], 700); if (W) { A.mode = "loop"; A.path = [door, W]; A.prop = role === "woman" || role === "child" ? "jar" : null; A.pause = "kneel"; A.x = door[0]; A.z = door[1]; A.v = 0.9 + R() * 0.3; A.u = R() * 60; return true; } }   // fetching water from the canal, the jar on the head
   if (r < 0.75) { const L = LANES[(R() * LANES.length) | 0], [sx, sz] = L.at(R() * L.L); if (Math.hypot(sx - door[0], sz - door[1]) < 200) { A.mode = "loop"; A.path = [[sx, sz], door]; A.prop = R() < 0.5 ? "basket" : role === "man" && R() < 0.4 ? "reeds" : null; A.pause = "stand"; A.x = sx; A.z = sz; A.v = 0.9 + R() * 0.4; A.u = R() * 60; return true; } }
   const L = LANES[(R() * LANES.length) | 0], s = R() * L.L, [x, z] = L.at(s); if (Math.hypot(x - px, z - pz) > 330) { A.mode = "off"; return false; }
@@ -1350,7 +1510,7 @@ function goTodo(k) { start(); const [name, at, look, tm, temple, mk] = TODO[k]; 
   if (A) teleport(A[0], A[1], L[0], L[1]); say(`<b>${name}</b>`, 5); momentI = -1; drawGuide(); }
 function goMoment(k) { start(); SIM = MOMENTS[k][1]; narrI = -1; momentI = k; drawGuide(); }
 let momentI = 0; function nextMoment() { goMoment((momentI + 1) % MOMENTS.length); }
-const TAGC = { known: "#9ad87a", inferred: "#f0c060", typical: "#8ab8f0", absent: "#e08a8a", person: "#d8a8f0" }, TAGN = { known: "known", inferred: "inferred: likely, not certain", typical: "typical: a stand-in", absent: "not yet", person: "person" };
+const TAGC = { known: "#9ad87a", inferred: "#f0c060", typical: "#8ab8f0", reconstructed: "#e0a070", absent: "#e08a8a", person: "#d8a8f0" }, TAGN = { known: "known", inferred: "inferred: likely, not certain", typical: "typical: a stand-in", reconstructed: "reconstructed: a modern conjecture", absent: "not yet", person: "person" };
 const hm = s => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`;
 function drawGuide() { GUIDE.innerHTML = `<div style="margin-bottom:4px"><span data-era="1" style="cursor:pointer;color:#ffe9a8;text-decoration:underline">go to ${LATE ? "about 4500 BC (the Ubaid)" : "about 2040 BC (the ziggurat)"}</span> · <span data-era="uruk" style="cursor:pointer;color:#ffe9a8;text-decoration:underline">Uruk, about 3200 BC</span></div><b>${LATE ? "A spring day, about 2040 BC" : "A spring day, about 4500 BC"}</b> <span style="color:#c8b898">· click to go to the time</span>` + MOMENTS.map(([n, tm], i) => `<div data-m="${i}" style="cursor:pointer;padding:1px 4px">${hm(tm)} ${n}</div>`).join("") +
   `<b>Things to do</b> <span style="color:#c8b898">· click to go</span>` + TODO.map(([n], i) => `<div data-t="${i}" style="cursor:pointer;padding:1px 4px">✦ ${n}</div>`).join("") +
@@ -1569,7 +1729,7 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
 const clock = new THREE.Clock(), fwd = V3(0, 0, 0), side = V3(0, 0, 0), UP = V3(0, 1, 0);
 let hudT = 0, mapT = 0, lblT = 0, loopErrs = 0;
 const dayUp = new THREE.Color(), dayHor = new THREE.Color(), _c3 = new THREE.Color();
-for (const H of HOUSES) { if (H.reed) gReedHut(H); else if (H.court) gCourtHouse(H); else gMudHouse(H); } gFlush(); buildKit(scene);
+for (const H of HOUSES) { if (H.reed && H.flat) gReedFlat(H); else if (H.reed) gReedHut(H); else if (H.court) gCourtHouse(H); else if (H.type) gUbaidHouse(H); else gMudHouse(H); } gFlush(); buildKit(scene);
 // the 250 m squares of houses: full detail near you, plain blocks further off
 const LODS = new Map(); scene.traverse(o => { const k = o.userData && o.userData.key; if (!o.isMesh || typeof k !== "string" || !/^[HL]-?\d/.test(k)) return; const c = k.slice(1).split("|")[0]; if (!LODS.has(c)) { const [i, j] = c.split(",").map(Number); LODS.set(c, { x: (i + 0.5) * LOD_CELL, z: (j + 0.5) * LOD_CELL, H: [], L: [], near: null, far: null }); } LODS.get(c)[k[0]].push(o); });
 for (const k in KIT) { const at = k.indexOf("@"); if (at < 0 || !KIT[k].im) continue; const c = k.slice(at + 1); if (!LODS.has(c)) { const [i, j] = c.split(",").map(Number); LODS.set(c, { x: (i + 0.5) * LOD_CELL, z: (j + 0.5) * LOD_CELL, H: [], L: [], near: null, far: null }); } (LODS.get(c).K ||= []).push([KIT[k].im, kitNear(k) * (IS_HEADSET ? 0.75 : 1)]); }
@@ -1602,9 +1762,9 @@ function frame() {
   if (flying) P_.y = Math.max(g, P_.y + up * Math.max(4, sp) * dt); else P_.y = g > P_.y ? Math.min(g, P_.y + Math.max(3.2, sp * 1.2) * dt) : Math.max(g, P_.y - Math.max(7, sp) * dt);
   rig.position.set(P_.x, P_.y + (vr && SITTING ? 0.45 : 0), P_.z);
   updateGround(P_.x, P_.z);
-  boatsStep(t); lifeStep(dt, t); beastStep(t); reedStep(); cropStep(); grassStep(); writeStep(); smokeStep(dt); lodStep();
+  boatsStep(t); lifeStep(dt, t); beastStep(t); reedStep(); cropStep(); grassStep(); GRASS.visible = !INSIDE; writeStep(); smokeStep(dt); lodStep();
   for (const f of TECH_ANIM) f(t, dt);
-  if (INSIDE) { sun.intensity *= 0.1; hemi.intensity *= 0.22; houseLight.intensity = 9 * (0.88 + 0.08 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29)); INSIDE.G.traverse(o => { if (o.userData.fire) o.scale.y = o.userData.fire0 ?? (o.userData.fire0 = o.scale.y), o.scale.y = o.userData.fire0 * (0.8 + 0.3 * Math.sin(t * 11 + o.id)); }); }
+  if (INSIDE) { const ub = !!(INSIDE.B.H?.type || INSIDE.B.H?.flat); sun.intensity *= 0.1; hemi.intensity *= ub ? 0.42 : 0.22; houseLight.intensity = (INSIDE.B.H?.flat ? 2.2 : ub ? 4.5 : 9) * (0.88 + 0.08 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29)); INSIDE.G.traverse(o => { if (o.userData.fire) o.scale.y = o.userData.fire0 ?? (o.userData.fire0 = o.scale.y), o.scale.y = o.userData.fire0 * (0.8 + 0.3 * Math.sin(t * 11 + o.id)); }); }
   TEMPLE.light.intensity = !INSIDE && TEMPLE.inHall(P_.x, P_.z) && P_.y > TEMPLE.top - 0.5 ? 40 : 0; if (LATE) TEMPLE.light2.intensity = !INSIDE && TEMPLE.inCella(P_.x, P_.z) && P_.y < TEMPLE.ZIG.base + 4 ? 30 : 0; if (TEMPLE.light.intensity || (LATE && TEMPLE.light2.intensity)) { sun.intensity *= 0.25; hemi.intensity *= 0.45; }
   // the sun, sky and light
   const hour = SIM / 3600, S = sunAt(hour), el = S.el, day = clampN(el * 7 + 0.35, 0, 1), dusk = clampN(1 - el * 9, 0, 1) * (el > -0.12 ? 1 : 0);
