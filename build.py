@@ -7,7 +7,7 @@ three.js is inlined (Chrome blocks module imports from file:// pages): its one
 export statement becomes `const THREE = {...}`, then scene.js follows.
 """
 
-import re
+import re, base64
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -15,6 +15,41 @@ three = (HERE / "three.module.js").read_text(encoding="utf-8")
 m = re.search(r"^export \{(.*?)\};\s*$", three, re.M | re.S)
 three = three[:m.start()] + "const THREE = {" + ", ".join(
     n.strip() for n in m.group(1).split(",") if n.strip()) + "};\n"
+
+
+# three.js add-ons (MIT, from three@0.160.0/examples/jsm), each wrapped in its own scope so its names cannot collide with a page's,
+# its imports from 'three' read from the inlined THREE object
+def addon(name, exports, deps=()):
+    src = (HERE / "addons" / name).read_text(encoding="utf-8")
+    src = re.sub(r"import\s*\{([^}]*)\}\s*from\s*'three';", lambda m: "const {" + m.group(1) + "} = THREE;", src)
+    for dep_file, dep_obj in deps:
+        src = re.sub(r"import\s*\{([^}]*)\}\s*from\s*'" + re.escape(dep_file) + "';", lambda m: "const {" + m.group(1) + "} = " + dep_obj + ";", src)
+    src = re.sub(r"^export\s*\{[^}]*\};?\s*$", "", src, flags=re.M | re.S)
+    src = re.sub(r"^export\s+(function|class|const)", r"\1", src, flags=re.M)
+    obj = name.rsplit(".", 1)[0]
+    return "const " + obj + " = (() => {\n" + src + "\nreturn { " + ", ".join(exports) + " };\n})();\n"
+def gltf_addons():
+    return (addon("BufferGeometryUtils.js", ["toTrianglesDrawMode", "mergeGeometries", "mergeVertices"])
+          + addon("GLTFLoader.js", ["GLTFLoader"], deps=[("../utils/BufferGeometryUtils.js", "BufferGeometryUtils")])
+          + addon("SkeletonUtils.js", ["clone", "retarget"]))
+# a file as a base64 data URL, for models and sounds built into a single-file page
+# the recorded sounds of a world: the clips of the kinds asked for, as data URLs, and their credits (sounds/credits.json)
+def sound_js(kinds):
+    import json, html
+    cr = [c for c in json.loads((HERE / "sounds" / "credits.json").read_text(encoding="utf-8")) if c["kind"] in kinds]
+    src = {}
+    for c in cr: src.setdefault(c["kind"], []).append(data_url(HERE / "sounds" / (c["clip"] + ".m4a"), "audio/mp4"))
+    seen, cred = set(), []
+    for c in cr:
+        key = (c["species"], c["author"], c["licence"], c["url"])
+        if key not in seen: seen.add(key); cred.append(dict(zip(("species", "author", "licence", "url"), key)))
+    js = "const SND_SRC = " + json.dumps(src) + ";\nconst SND_CREDITS = " + json.dumps(cred, ensure_ascii=False) + ";\n" + (HERE / "samples.js").read_text(encoding="utf-8") + "\n"
+    rows = "".join('<li>%s: %s, <a href="%s" target="_blank" rel="noopener">source</a>, %s</li>' % (html.escape(c["species"]), html.escape(c["author"]), html.escape(c["url"]), html.escape(c["licence"])) for c in cred)
+    card = ('<details class="dim" onclick="event.stopPropagation()" style="margin-top:8px"><summary>Sound recordings: credits and licences</summary>'
+            '<p>The birds and animals you hear are real recordings, cut and levelled for this page (no other changes). Today\'s birds of the region stand in for those of the time.</p><ul style="font-size:12px;line-height:1.45">' + rows + '</ul></details>')
+    return js, card
+def data_url(path, mime):
+    return "data:" + mime + ";base64," + base64.b64encode(Path(path).read_bytes()).decode()
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -516,9 +551,10 @@ ER = ER[:i0] + """<div id="intro"><div class="card">
   threshing, boat-builders binding reeds and coating them with bitumen, fishermen, women spinning, weaving and grinding grain. Go into the
   houses (E at a door). The country round the town is generated; the temple and its offerings, the cemetery and the crafts are from the
   excavations.</p>
-  <p>Listen as you go: sparrows and doves in the town, querns grinding grain in the yards, potters slapping clay, sickles in the barley,
-  cattle, sheep, goats, pigs and dogs; reed warblers, francolins, herons and ducks on the water, and the frogs' chorus at dusk; crickets,
-  jackals and owls at night. Each sound comes from where it is; indoors the outside is muffled.</p>
+  <p>Listen as you go: sparrows, crows, swifts and hoopoes in the town, querns grinding grain in the yards, potters slapping clay, sickles in
+  the barley, cattle, sheep, goats and dogs; reed warblers, francolins, herons, egrets and kingfishers by the water, and the frogs' chorus at
+  dusk; crickets, jackals and owls at night. The birds and animals are real recordings (credits below). Each sound comes from where it is;
+  indoors the outside is muffled.</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; shift run &nbsp;&middot;&nbsp; <kbd>−</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp; <kbd>E</kbd> read, ask, go in &nbsp;&middot;&nbsp;
   <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>M</kbd> map<br>
   In VR: left stick walk, right stick turn, trigger run, <b>A</b> read / go in, <b>B</b> next place, <b>X</b> next moment, <b>Y</b> time speed</p>
@@ -528,7 +564,9 @@ ER = ER[:i0] + """<div id="intro"><div class="card">
 </div></div>
 """ + ER[i1:]
 out16 = HERE / "eridu.html"
-out16.write_text(ER.replace("__THREE__", three).replace("__SCENE__", (HERE / "eridu.js").read_text(encoding="utf-8")), encoding="utf-8")
+_er_snd, _er_card = sound_js({"sparrow", "crow", "hoopoe", "swift", "warbler", "francolin", "heron", "egret", "kingfisher", "beeeater", "frogs", "frog", "owl", "jackal", "crickets", "sheep", "goat", "cow", "dog", "donkey", "palms", "lapping"})
+ER = ER.replace("typical. Click to begin.</p>", "typical. Click to begin.</p>" + _er_card, 1)
+out16.write_text(ER.replace("__THREE__", three).replace("__SCENE__", _er_snd + (HERE / "eridu.js").read_text(encoding="utf-8")), encoding="utf-8")
 print(f"  wrote {out16.name}, {out16.stat().st_size // 1024} KB")
 
 # Uruk, about 3200 BC
@@ -1787,5 +1825,9 @@ TQ = TQ[:i0] + """<div id="intro"><div class="card">
 </div></div>
 """ + TQ[i1:]
 TQ = TQ.replace('<script type="module">', "<script>" + (HERE / "peerjs.min.js").read_text(encoding="utf-8").replace("//# sourceMappingURL=peerjs.min.js.map", "") + "</script>\n<script type=\"module\">", 1)   # PeerJS (MIT), for exploring together
-(HERE / "terqa.html").write_text(TQ.replace("__THREE__", three).replace("__SCENE__", (HERE / "terqa.js").read_text(encoding="utf-8")), encoding="utf-8")
+TQ_PARTS = ["p1_core_people.js", "areaC.js", "p2_kits.js", "p3_city.js", "p3c_town.js", "p4_animals_planting.js", "p3b_finds.js", "p5_people.js", "p5b_info.js", "p6_sound.js", "p7_net.js", "p8_controls.js"]
+(HERE / "terqa.js").write_text("".join((HERE / "terqa_src" / f).read_text(encoding="utf-8") for f in TQ_PARTS), encoding="utf-8")
+_tq_snd, _tq_card = sound_js({"sparrow", "crow", "hoopoe", "swift", "warbler", "francolin", "heron", "egret", "kingfisher", "beeeater", "frog", "sheep", "goat", "dog", "donkey", "palms", "lapping"})
+TQ = TQ.replace("Mari wall paintings. Click to begin.</p>", "Mari wall paintings. Click to begin.</p>" + _tq_card, 1)
+(HERE / "terqa.html").write_text(TQ.replace("__THREE__", three).replace("__SCENE__", _tq_snd + (HERE / "terqa.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote terqa.html")

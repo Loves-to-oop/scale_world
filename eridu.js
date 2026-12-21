@@ -1608,9 +1608,10 @@ if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { i
     s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }; });
 
 // ---------- sound: the town, the fields, the river and the marsh, made in the browser as you go ----------
-// Only what belongs here: cattle, sheep, goats, pigs and dogs (donkeys only in 2040 BC: they were not yet in use in the Ubaid; no
-// chickens, which reached Mesopotamia far later); the birds of the marshes and the town; frogs, crickets, jackals and owls at night;
-// and the work: querns grinding grain, potters and brick-makers slapping clay, sickles in the barley, the coppersmith's hammer.
+// Only what belongs here: cattle, sheep, goats and dogs (donkeys only in 2040 BC: they were not yet in use in the Ubaid; no chickens,
+// which reached Mesopotamia far later); the birds of the marshes and the town; frogs, crickets, jackals and owls at night; and the
+// work: querns grinding grain, potters and brick-makers slapping clay, sickles in the barley, the coppersmith's hammer. The birds and
+// animals, the frogs and crickets, the water at the bank and the wind in the palms are real recordings (SAMPLES); the work is made here.
 // Each sound comes from where it is; inside a house the outside is muffled and the hearth crackles; the temple's hall echoes.
 const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {}, last = null, stepAcc = 0, babble = 0, gust = 0.5, gustT = 0, fireNodes = [];
   const R = Math.random, P = V3(), FWD = V3(), UPV = V3(), _q = new THREE.Quaternion();
@@ -1660,8 +1661,11 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     quern(o, t) { const f = hiss(o, t, 0.5, "bandpass", 500, 1.2, 0.12, 0.08); f.frequency.linearRampToValueAtTime(900, t + 0.45); },
     splash(o, t) { hiss(o, t, 0.25, "lowpass", 1600, 0.7, 0.2, 0.002); for (let k = 0; k < 3; k++) tone(o, t + 0.04 + R() * 0.12, "sine", 600 + R() * 600, 1400 + R() * 800, 0.05, 0.04, 0.002); } };
   const stats = {};
-  function call(kind, x, y, z, vol = 1, ref = 6) { if (!ctx) return; stats[kind] = (stats[kind] || 0) + 1; CALLS[kind](at(x, y, z, vol, ref), ctx.currentTime + 0.02); }
+  const SVOL = { sparrow: 0.45, crow: 0.6, hoopoe: 0.55, swift: 0.35, warbler: 0.6, francolin: 0.8, heron: 0.6, egret: 0.5, kingfisher: 0.55, beeeater: 0.45, frog: 0.5, owl: 0.55, jackal: 0.8, sheep: 0.6, goat: 0.6, cow: 0.9, dog: 0.55, donkey: 0.9 };
+  function call(kind, x, y, z, vol = 1, ref = 6) { if (!ctx) return; stats[kind] = (stats[kind] || 0) + 1; const t = ctx.currentTime + 0.02;
+    if (SAMPLES.has(kind)) return void SAMPLES.play(ctx, kind, at(x, y, z, vol * (SVOL[kind] ?? 0.6), ref), t); if (CALLS[kind]) CALLS[kind](at(x, y, z, vol, ref), t); }
   function init() { if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    SAMPLES.load(ctx).then(() => { for (const [k, v] of [["crickets", 0], ["frogs", 0], ["lapping", 0], ["palms", 0]]) { const g = gain(v); g.connect(outBus); SAMPLES.loop(ctx, k, g); beds["rec_" + k] = g; } });
     WHITE = buf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
     BROWN = buf(4, d => { let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } });
     CRACKLE = buf(4, (d, sr) => { for (let n = 0; n < 4 * 60; n++) { const s0 = Math.floor(Math.random() * d.length), L = Math.floor(sr * (0.002 + Math.random() * 0.01)), a = 0.3 + Math.random() * 0.7; for (let j = 0; j < L && s0 + j < d.length; j++) d[s0 + j] += a * (Math.random() * 2 - 1) * Math.exp(-j / (L * 0.3)); } });
@@ -1692,8 +1696,9 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     // the wind in gusts: stronger out on the open plain and the desert than among the houses
     gustT -= dt; if (gustT <= 0) { gustT = 1.5 + R() * 4; gust = 0.35 + R() * 0.65; } const open = 1 - 0.65 * town;
     set(beds.wind, (0.06 + 0.1 * ds) * open * gust * (night ? 0.6 : 1), 1.2);
-    set(beds.rustle, (0.03 * mm + 0.02 * nw + (r === 9 ? 0.025 : 0) + 0.008) * gust * open, 0.8);
-    set(beds.water, 0.05 * nw + 0.03 * Math.max(0, mm - 0.4), 0.6); set(beds.waterLow, 0.08 * nw, 0.6);
+    const recW = !!beds.rec_lapping, palmsNear = r === 9 ? 1 : town > 0.2 ? 0.25 : 0.1; set(beds.rustle, (0.03 * mm + 0.02 * nw + 0.006) * gust * open, 0.8); if (beds.rec_palms) set(beds.rec_palms, 0.22 * palmsNear * (0.5 + 0.5 * gust) * (night ? 0.5 : 1) * (inside ? 0.3 : 1), 1.2);
+    set(beds.water, recW ? 0.01 * nw : 0.05 * nw + 0.03 * Math.max(0, mm - 0.4), 0.6); set(beds.waterLow, (recW ? 0.03 : 0.08) * nw, 0.6); if (recW) set(beds.rec_lapping, 0.5 * nw + 0.15 * Math.max(0, mm - 0.4), 0.6);
+    if (beds.rec_crickets) set(beds.rec_crickets, (night ? 0.16 : dusk ? 0.06 : 0) * (1 - 0.5 * town) * (inside ? 0.4 : 1), 2); if (beds.rec_frogs) set(beds.rec_frogs, (night || dusk ? 0.45 : 0.05) * Math.min(1, mm + nw) * (inside ? 0.3 : 1), 2);
     // the town's murmur: people near you talking, working, children; at night only a little
     let near = 0; for (const A of AG2) if (A.shown && Math.abs(A.x - x) < 30 && Math.abs(A.z - z) < 30) near++;
     babble += (R() - 0.5) * dt * 6; babble = clampN(babble, 0.3, 1); const mur = Math.min(1, near / 14) * dayK * babble; set(beds.murmur, 0.05 * mur, 0.15); set(beds.murmur2, 0.04 * mur, 0.15);
@@ -1703,14 +1708,16 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     const roll = (rate) => R() < rate * dt;
     const bird = (kind, rate, habitat, vol = 1, h = 4) => { if (roll(rate)) { const s = spot(12, 90, habitat); if (s) call(kind, s[0], groundH(s[0], s[1]) + h * (0.5 + R()), s[1], vol); } };
     if (!night) { const k = dawn ? 2.2 : dusk ? 1.4 : 0.8;
-      bird("sparrow", 0.5 * k * (0.3 + town), dry, 1, 3); bird("dove", 0.12 * k * (0.4 + town + (r === 9 ? 1 : 0)), dry, 1, 6); bird("crow", 0.04 * k, null, 0.8, 10);
-      bird("warbler", 0.35 * k * Math.min(1, mm + nw), wet, 1, 2); bird("francolin", (dawn || dusk ? 0.12 : 0.03) * (1 - town), dry, 0.9, 0.5); bird("heron", 0.02 * Math.min(1, mm + nw), wet, 1, 3); bird("duck", 0.05 * Math.min(1, mm + nw * 0.5), wet, 0.8, 0.3); }
-    bird("frog", (night || dusk ? 1.6 : 0.25) * Math.min(1, mm + nw), wet, 0.9, 0.1);
-    if (night) { bird("cricket", 1.2 * (1 - 0.5 * town), dry, 0.7, 0.1); bird("jackal", 0.008 * (1 - town), dry, 0.6, 0.5); bird("owl", 0.02, null, 0.8, 5); }
+      const wt = Math.min(1, mm + nw);
+      bird("sparrow", 0.12 * k * (0.3 + town), dry, 1, 3); bird("crow", 0.015 * k, null, 1, 10); bird("hoopoe", 0.006 * k * (0.3 + (r === 9 ? 1 : town)), dry, 1, 2); bird("swift", 0.03 * k * (0.2 + town) * (hour > 7 && hour < 19 ? 1 : 0.3), null, 1, 22);
+      bird("warbler", 0.1 * k * wt, wet, 1, 2); bird("francolin", (dawn || dusk ? 0.05 : 0.012) * (1 - town), dry, 1, 0.5); bird("heron", 0.012 * wt, wet, 1, 3); bird("egret", 0.012 * wt, wet, 1, 4);
+      bird("kingfisher", 0.025 * k * (nw > 0.3 ? 1 : mm * 0.5), wet, 1, 3); bird("beeeater", 0.02 * k * (1 - town) * (hour > 8 && hour < 18 ? 1 : 0), dry, 1, 14); }
+    bird("frog", (night || dusk ? 0.15 : 0.04) * Math.min(1, mm + nw), wet, 1, 0.1); if (!beds.rec_crickets && night) bird("cricket", 1.2 * (1 - 0.5 * town), dry, 0.7, 0.1);
+    if (night) { bird("jackal", 0.006 * (1 - town), dry, 1, 0.5); bird("owl", 0.012, null, 1, 5); }
     // the animals: the nearest of each kind calls now and then
-    for (const [sp, kind, rate] of [["cow", "cow", 0.05], ["sheep", "sheep", 0.12], ["goat", "sheep", 0.08], ["pig", "pig", 0.08]]) if (roll(rate * dayK)) { let best = null, bd = 90; for (const B of BEASTS) if (B.sp === sp && B.px !== undefined) { const d = Math.hypot(B.px - x, B.pz - z); if (d < bd) { bd = d; best = B; } }
-      if (best) call(kind, best.px, groundH(best.px, best.pz) + 1, best.pz, sp === "goat" ? 0.8 : 1); }
-    if (roll(0.03 * (0.3 + town) * (night ? 0.6 : 1))) { const s = spot(25, 120, dry); if (s) call("dog", s[0], groundH(s[0], s[1]) + 0.6, s[1]); }
+    for (const [sp, kind, rate] of [["cow", "cow", 0.03], ["sheep", "sheep", 0.06], ["goat", "goat", 0.04]]) if (roll(rate * dayK)) { let best = null, bd = 90; for (const B of BEASTS) if (B.sp === sp && B.px !== undefined) { const d = Math.hypot(B.px - x, B.pz - z); if (d < bd) { bd = d; best = B; } }
+      if (best) call(kind, best.px, groundH(best.px, best.pz) + 1, best.pz, sp === "pig" ? 0.6 : 1); }
+    if (roll(0.015 * (0.3 + town) * (night ? 0.6 : 1))) { const s = spot(25, 120, dry); if (s) call("dog", s[0], groundH(s[0], s[1]) + 0.6, s[1]); }
     if (LATE && roll(0.015 * dayK)) { const s = spot(30, 150, dry); if (s) call("donkey", s[0], groundH(s[0], s[1]) + 1.2, s[1]); }
     // people: someone near you speaks or calls; the querns grinding in the yards in the morning
     if (roll(0.5 * dayK * Math.min(1, near / 6))) { let pick = null; for (let k = 0; k < 6 && !pick; k++) { const A = AG2[(R() * AG2.length) | 0]; if (A && A.shown && Math.hypot(A.x - x, A.z - z) < 35) pick = A; }
@@ -1719,9 +1726,6 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     // the crafts, where they are worked
     if (working()) for (const m of MARKS) { if (m.hidden || Math.abs(m.x - x) > 90 || Math.abs(m.z - z) > 90) continue; const C = CRAFT.find(c => m.name.includes(c[0])); if (!C || !roll(C[2])) continue;
       const k = C[1][(R() * C[1].length) | 0], ox = (R() - 0.5) * 8, oz = (R() - 0.5) * 8; call(k, m.x + ox, groundH(m.x + ox, m.z + oz) + 0.8, m.z + oz, 1, 4); }
-    // your own footsteps: on dry ground, in water, or on a house's floor
-    if (last && !flying) { const d = Math.hypot(x - last[0], z - last[1]); if (d < 5) { stepAcc += d; if (stepAcc > 0.78) { stepAcc = 0; const g = groundAt(x, z), y = P_.y;
-      if (!inside && g < WATER - 0.05) call("splash", x, y, z, 0.6, 2); else { const o = at(x, y, z, inside ? 0.35 : 0.55, 2), t = ctx.currentTime + 0.01; hiss(o, t, 0.07, "lowpass", inside ? 500 : 900 + R() * 500, 0.8, 0.25, 0.003); tone(o, t, "sine", 80, 55, 0.05, 0.12, 0.002); } } } }
     last = [x, z]; }
   return { init, step, call, stats, get ctx() { return ctx; } }; })();
 
