@@ -16,16 +16,16 @@
   <h1>The life of the Sun, in your backyard</h1>
   <p>Make the Earth a 12-inch desktop globe, and the Sun is 33 m (109 ft) across, and the Earth's orbit is 3.6 km (2.2 miles) away. In mixed reality
   the Sun stands in your backyard at that size, its centre 60 m (200 ft) out, with a wedge cut out of it facing you so you can see inside: the core
-  where hydrogen fuses, the radiative zone, the boiling convective zone. The 12-inch globe floats beside you.</p>
+  where hydrogen fuses, the radiative zone, the boiling convective zone. The 12-inch globe stands beside you. The scale never changes, and the Sun never moves: it is born, lives and dies in that one place.</p>
   <p>Then watch its whole life: a cloud of gas collapsing and heating up; the newborn Sun shrinking until fusion starts; ten billion years on the
-  main sequence; the swelling into a red giant, 170 times its size, 3 km across your neighbourhood (you will be inside it); the helium flash;
+  main sequence; the swelling into a red giant, 170 times its size, its surface nearly 3 km out from its centre (you will be standing inside it); the helium flash;
   the thermal pulses that blow its outer layers away; and the bare core, a white dwarf no bigger than the globe, cooling for ever.</p>
   <p>Graphs beside you show why each stage happens: brightness and colour (the H&ndash;R diagram); the core's density and temperature, against the
   temperatures each kind of fusion needs and the line where the core turns degenerate; and white dwarfs' mass against size, with the
   Chandrasekhar limit, which is why the Sun stays a white dwarf.</p>
   <p><b>Quest 3:</b> the panel on your left wrist runs it; point with your right controller and pull the trigger. <b>A</b> play / pause, <b>B</b> faster,
   right stick left&ndash;right: back and forward in time, <b>X</b>/<b>Y</b>: back / on a stage. &ldquo;Move the Sun&rdquo; and point at your lawn to put it elsewhere.</p>
-  <p>On a screen: <kbd>Space</kbd> play, <kbd>1</kbd>&ndash;<kbd>8</kbd> jump to a stage, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> time, <kbd>C</kbd> cutaway, <kbd>G</kbd> graphs, <kbd>X</kbd> shrink, drag to look, scroll to zoom.</p>
+  <p>On a screen: <kbd>Space</kbd> play, <kbd>1</kbd>&ndash;<kbd>8</kbd> jump to a stage, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> time, <kbd>C</kbd> cutaway, <kbd>G</kbd> graphs, drag to look, scroll to zoom.</p>
   <p class="dim">The star's size, brightness, colour, mass and core come from the MIST stellar-evolution models (v1.2, 1 solar mass; Choi et al. 2016,
   computed with MESA). The layers inside follow the standard solar model for today and are approximate for later stages; the cloud's collapse,
   the planetary nebula and the white dwarf's last cooling are illustrations. Earth texture: NASA Blue Marble. Click to begin.</p>
@@ -53144,7 +53144,7 @@ const BB = (() => { const t = []; for (let k = 0; k <= 200; k++) t.push(bbColor(
 // ---------- where things are: you stand at the origin; the Sun's centre SPOT metres out along HEADING, HUP metres above your ground ----------
 let SPOT = 60, HUP = 18.5, DROP = 0, HEADING = V3(0, 0, -1), arMode = false, started = false;
 const STAR = new THREE.Group(); scene.add(STAR);   // at the Sun's centre; its -z axis points back toward you (the wedge faces you)
-const HOME = V3(), NEAR = V3();
+const HOME = V3();
 // the ground: in mixed reality not drawn, but it hides what would be below your real ground; on a screen, a lawn at night and a sky
 const GROUND = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false })); GROUND.renderOrder = -5; GROUND.visible = false; scene.add(GROUND);
 const YARD = new THREE.Group(); scene.add(YARD);
@@ -53165,14 +53165,15 @@ float fbm3(vec3 p){ float a = 0.0, w = 0.5; for (int k = 0; k < 4; k++) { a += w
 // cells: the bright middles and dark lanes of convection (granules on the Sun; a few giant cells on a red giant)
 float cells(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), c = o + vec3(h3(i + o), h3(i + o + 7.1), h3(i + o + 3.7)) - f; float d = dot(c, c); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return sqrt(d2) - sqrt(d1); }`;
 const SURF_MAT = new THREE.ShaderMaterial({ toneMapped: false, transparent: true, side: THREE.DoubleSide,
-  uniforms: { uCol: { value: new THREE.Color() }, uT: { value: 0 }, uCell: { value: 12 }, uCut: { value: 1 }, uHalf: { value: 45 * DEG }, uInside: { value: 0 }, uBright: { value: 1 }, uSpots: { value: 0 } },
+  uniforms: { uCol: { value: new THREE.Color() }, uT: { value: 0 }, uCell: { value: 12 }, uCut: { value: 1 }, uHalf: { value: 45 * DEG }, uA0: { value: 12 * DEG }, uInside: { value: 0 }, uBright: { value: 1 }, uSpots: { value: 0 } },
   vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
   fragmentShader: NOISE + `
-uniform vec3 uCol; uniform float uT, uCell, uCut, uHalf, uInside, uBright, uSpots; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+uniform vec3 uCol; uniform float uT, uCell, uCut, uHalf, uA0, uInside, uBright, uSpots; varying vec3 vP; varying vec3 vN; varying vec3 vV;
 void main(){ vec3 p = normalize(vP);
-  // the wedge cut toward you (-z), from pole to pole
-  if (uCut > 0.5) { vec2 h = p.xz; if (length(h) > 1e-4 && acos(clamp(dot(normalize(h), vec2(0.0, -1.0)), -1.0, 1.0)) < uHalf) discard; }
-  float mu = abs(dot(normalize(vN), vV)), limb = gl_FrontFacing ? 1.0 - 0.6 * (1.0 - mu) : 0.75;   // limb darkening
+  // the cut: an eighth of the ball taken out, below the middle, on the side toward you
+  if (uCut > 0.5 && p.y < 0.0) { float a = atan(-p.x, -p.z) - uA0; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; if (abs(a) < uHalf) discard; }
+  float mu = abs(dot(normalize(vN), vV)), limb = gl_FrontFacing ? 0.25 + 0.75 * pow(mu, 0.6) : 0.75;   // limb darkening: the edge dimmer, so it reads as a ball
+  float sa = uT * 0.03, cs = cos(sa), sn = sin(sa); p = vec3(cs * p.x - sn * p.z, p.y, sn * p.x + cs * p.z);
   vec3 q = p * uCell + vec3(0.0, uT * 0.02, 0.0); float c = cells(q + 0.15 * vec3(fbm3(q * 0.5 + uT * 0.05)));
   float gran = (uCell > 20.0 ? 0.9 + 0.12 * smoothstep(0.0, 0.5, c) : 0.78 + 0.34 * smoothstep(0.0, 0.5, c)) + 0.06 * fbm3(p * uCell * 3.0 + uT * 0.1);
   float spot = uSpots * smoothstep(0.62, 0.7, fbm3(p * 3.0 + 11.0)) * (1.0 - smoothstep(0.35, 0.55, abs(p.y)));   // sunspots, in the bands either side of the equator
@@ -53192,13 +53193,13 @@ HALO.renderOrder = 2; STAR.add(HALO);
 const NL = 7, NK = 8;
 const INNER_MAT = () => new THREE.ShaderMaterial({ toneMapped: false, side: THREE.DoubleSide,
   uniforms: { uT: { value: 0 }, uLay: { value: new Array(NL).fill(1) }, uTyp: { value: new Array(NL).fill(0) }, uKx: { value: new Array(NK).fill(1) }, uKt: { value: new Array(NK).fill(4) }, uZoom: { value: 1 }, uFlash: { value: 0 }, uFuse: { value: 1 }, uScaleM: { value: 16 } },
-  vertexShader: "varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: NOISE + `
-uniform float uT, uLay[${NL}], uTyp[${NL}], uKx[${NK}], uKt[${NK}], uZoom, uFlash, uFuse, uScaleM; varying vec2 vQ;
+uniform float uT, uLay[${NL}], uTyp[${NL}], uKx[${NK}], uKt[${NK}], uZoom, uFlash, uFuse, uScaleM; varying vec3 vP;
 vec3 heat(float lt){ float t = clamp((lt - 3.4) / 5.0, 0.0, 1.0);
   vec3 c = mix(vec3(0.25,0.02,0.0), vec3(0.85,0.22,0.04), smoothstep(0.0, 0.14, t)); c = mix(c, vec3(1.0,0.55,0.1), smoothstep(0.14, 0.32, t)); c = mix(c, vec3(1.0,0.86,0.36), smoothstep(0.32, 0.52, t));
   c = mix(c, vec3(1.0,0.97,0.82), smoothstep(0.52, 0.7, t)); c = mix(c, vec3(0.82,0.9,1.0), smoothstep(0.7, 0.9, t)); return c; }
-void main(){ float x = length(vQ) * uZoom; if (length(vQ) > 1.0) discard; float th = atan(vQ.y, vQ.x);
+void main(){ vec2 vQ = abs(vP.y) < 1e-5 ? vP.xz : vec2(length(vP.xz), vP.y); float x = length(vP) * uZoom; if (length(vP) > 1.0) discard; float th = atan(vQ.y, vQ.x);
   // temperature: piecewise in log T between the knots
   float lt = uKt[0]; for (int k = 1; k < ${NK}; k++) { if (x >= uKx[k - 1] && x <= uKx[k]) lt = mix(uKt[k - 1], uKt[k], (x - uKx[k - 1]) / max(1e-9, uKx[k] - uKx[k - 1])); if (x > uKx[k]) lt = uKt[k]; }
   int ty = 0; float x0 = 0.0, x1 = 1.0; for (int k = 0; k < ${NL}; k++) { if (x <= uLay[k]) { ty = int(uTyp[k]); x1 = uLay[k]; break; } x0 = uLay[k]; }
@@ -53214,14 +53215,13 @@ void main(){ float x = length(vQ) * uZoom; if (length(vQ) > 1.0) discard; float 
   b *= 1.0 + 3.0 * uFlash * exp(-x * 40.0);
   gl_FragColor = vec4(col * b, 1.0);
   ` + COLORSPACE_END + "\n}" });
-// a face of the cut: a half disc in the plane through the star's axis; FACES[0] on your left, FACES[1] on your right
-const HALF_G = new THREE.CircleGeometry(1, 128, -Math.PI / 2, Math.PI), FACE_MAT = INNER_MAT();
-const FACES = [0, 1].map(k => { const m = new THREE.Mesh(HALF_G, FACE_MAT); STAR.add(m); return m; });
-function setFaces(half) { FACES[0].rotation.set(0, Math.PI / 2 + half, 0); FACES[1].rotation.set(0, Math.PI / 2 - half, 0); }
-setFaces(45 * DEG);
+// the faces of the cut: two quarter discs standing up (its sides) and one lying flat (its roof), all through the centre
+const CUT_A0 = 12 * DEG, CUT_H = 45 * DEG, cdir = a => [-Math.sin(a), -Math.cos(a)];   // azimuth 0 is toward you
+function fanGeo(pts) { const pos = []; for (let k = 0; k < pts.length - 1; k++) pos.push(0, 0, 0, ...pts[k], ...pts[k + 1]); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); return g; }
+const sideGeo = a => { const [dx, dz] = cdir(a), pts = []; for (let k = 0; k <= 64; k++) { const t = k / 64 * Math.PI / 2; pts.push([dx * Math.cos(t), -Math.sin(t), dz * Math.cos(t)]); } return fanGeo(pts); };
+const roofGeo = () => { const pts = []; for (let k = 0; k <= 64; k++) { const [dx, dz] = cdir(CUT_A0 - CUT_H + k / 64 * 2 * CUT_H); pts.push([dx, 0, dz]); } return fanGeo(pts); };
+const FACE_MAT = INNER_MAT(), FACES = [sideGeo(CUT_A0 - CUT_H), sideGeo(CUT_A0 + CUT_H), roofGeo()].map(g => { const m = new THREE.Mesh(g, FACE_MAT); m.frustumCulled = false; STAR.add(m); return m; });
 // the core, magnified: a disc beside the panels
-const ZOOM_MAT = INNER_MAT(), ZOOMD = new THREE.Mesh(new THREE.CircleGeometry(1, 96), ZOOM_MAT); ZOOMD.scale.setScalar(0.42); scene.add(ZOOMD);
-ZOOMD.add(new THREE.Mesh(new THREE.RingGeometry(1, 1.03, 96), new THREE.MeshBasicMaterial({ color: 0xc8d6e2 })));
 
 // ---------- the layers of the star at each stage, and the temperature through it ----------
 const LNAME = { 0: "Inert gas", 1: "Hydrogen fusion", 2: "Helium fusion", 3: "Radiative zone", 4: "Convective zone", 5: "Degenerate core", 6: "Atmosphere", 7: "Contracting gas" };
@@ -53287,9 +53287,8 @@ function setText(s, lines, col = "#ffe9b0") { const key = JSON.stringify(lines);
   g.fillStyle = "rgba(8,12,20,0.78)"; g.beginPath(); g.roundRect(0, 0, Math.min(w, tw), h, 20); g.fill(); lines.forEach((l, i) => { g.fillStyle = i ? "#d8e4ee" : col; g.font = i ? "400 40px -apple-system,Helvetica,sans-serif" : "600 54px -apple-system,Helvetica,sans-serif"; g.fillText(l, 20, i ? 58 + i * 46 : 60); });
   t.needsUpdate = true; }
 const LBL = Array.from({ length: 6 }, () => { const s = textSprite(1024, 160); scene.add(s); return s; });
-const ZLBL = Array.from({ length: 5 }, () => { const s = textSprite(1024, 112, 0.06); scene.add(s); return s; });
 const ORBL = ORBITS.map(() => { const s = textSprite(1024, 160); scene.add(s); return s; });
-const GLBL = textSprite(1024, 160, 0.09); scene.add(GLBL); const ZTTL = textSprite(1024, 160, 0.07); scene.add(ZTTL);
+const GLBL = textSprite(1024, 160, 0.09); scene.add(GLBL); const HERE = textSprite(1024, 160); scene.add(HERE); const CENTRE = textSprite(1024, 250); scene.add(CENTRE);
 
 // ---------- the panels: the graphs, the story of the moment ----------
 function panel(w, h, mw) { const c = document.createElement("canvas"); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -53365,7 +53364,7 @@ function drawInfo(S, seg) { const g = INFO.c.getContext("2d"), W = 1200, H = 820
   INFO.t.needsUpdate = true; }
 
 // ---------- the show's clock ----------
-let SHOW_T = tOfRow(ROW_TODAY), PLAY = false, SPEED = 1, CUT = true, GRAPHS = true, SHRINK = 1, msgT = 0;
+let SHOW_T = tOfRow(ROW_TODAY), PLAY = false, SPEED = 1, CUT = true, GRAPHS = true, msgT = 0;
 const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 const JUMPS = [["Collapse", 0], ["Birth", () => SEGS[1].t0 + 0.5], ["Today", () => tOfRow(ROW_TODAY)], ["Red giant", () => SEGS[3].t1 - 1], ["Helium flash", () => SEGS[4].t0 + 0.2], ["Giant again", () => SEGS[7].t0 + SEGS[7].secs * 0.55], ["Nebula", () => SEGS[8].t0 + SEGS[8].secs * 0.45], ["White dwarf", () => SEGS[9].t0 + 4]];
 const jumpTo = k => { const j = JUMPS[k][1]; SHOW_T = typeof j === "function" ? j() : j; };
@@ -53373,34 +53372,32 @@ const jumpTo = k => { const j = JUMPS[k][1]; SHOW_T = typeof j === "function" ? 
 // ---------- placing it: the centre SPOT metres out along HEADING; the white dwarf is brought up beside the globe ----------
 function place() { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = HEADING.clone().setY(0).normalize(), side = V3(-d.z, 0, d.x);
   HOME.set(eye.x + d.x * SPOT, -DROP + HUP, eye.z + d.z * SPOT); GROUND.position.y = -DROP; YARD.position.y = -DROP;
-  GLOBE.position.copy(eye).addScaledVector(d, 2.2).addScaledVector(side, -0.55); GLOBE.position.y = eye.y - 0.45; NEAR.copy(GLOBE.position).addScaledVector(side, 1.1);
+  GLOBE.position.copy(eye).addScaledVector(d, 2.2).addScaledVector(side, -0.55); GLOBE.position.y = eye.y - 0.45;
   STAR.rotation.y = Math.atan2(d.x, d.z);   // the star's -z (the wedge) toward you
   const right = side.clone(); GRAPH.m.position.copy(eye).addScaledVector(d, 4.2).addScaledVector(right, 3.0); GRAPH.m.position.y = eye.y + 0.6; GRAPH.m.lookAt(eye.x, GRAPH.m.position.y, eye.z);
   INFO.m.position.copy(eye).addScaledVector(d, 3.6).addScaledVector(right, -2.6); INFO.m.position.y = eye.y + 0.45; INFO.m.lookAt(eye.x, INFO.m.position.y, eye.z);
-  ZOOMD.position.copy(INFO.m.position).addScaledVector(right, -1.45); ZOOMD.position.y = eye.y + 0.35; ZOOMD.lookAt(eye.x, ZOOMD.position.y, eye.z); }
+}
 
 // ---------- each moment: set everything from the state ----------
 const _c = new THREE.Color(), _w = V3(), _e = V3();
-let lastSegKey = null, wdNear = 0;
+let lastSegKey = null;
 function update(dt, t) { const seg = segAt(SHOW_T), coll = seg.key === "collapse", row = coll ? -1 : rowAt(SHOW_T), S = coll ? stateAt(0) : stateAt(row); S.row = row;
-  const sc = 1 / SHRINK, Rm = S.R * RSUN * sc, eye = camera.getWorldPosition(_e);
+  const sc = 1, Rm = S.R * RSUN,   // one scale only: the Earth is a 12-inch globe
+    eye = camera.getWorldPosition(_e);
   // the white dwarf (and the last of the bare core) glides in beside the 12-inch globe, so you can see it
-  const wantNear = Rm < 2.5 ? 1 : 0; wdNear += (wantNear - wdNear) * Math.min(1, dt * 0.8); STAR.position.lerpVectors(HOME, NEAR, sstep(0, 1, wdNear));
+  STAR.position.copy(HOME);   // it stays in one place all its life
   const cp = coll ? sstep(0, 1, (SHOW_T - seg.t0) / seg.secs) : 1;
   // the surface
   const [r, g, b] = BB(S.Teff); SURF_MAT.uniforms.uCol.value.setRGB(r, g, b); SURF_MAT.uniforms.uT.value = t;
   SURF_MAT.uniforms.uBright.value = 1.15 * (S.ph === 9 || (S.ph === 6 && S.R < 0.05) ? 1.4 : 1); SURF_MAT.uniforms.uCell.value = S.R > 50 ? 2.2 : S.R > 5 ? 5 : S.R < 0.05 ? 30 : 46;
   SURF_MAT.uniforms.uSpots.value = seg.key === "ms" ? 0.7 : 0; SURF_MAT.uniforms.uCut.value = CUT ? 1 : 0;
-  const shown = coll ? cp * 14.93 * RSUN * sc * sstep(0.82, 1, cp) : Rm; SURF.scale.setScalar(Math.max(0.01, shown)); SURF.visible = shown > 0.02; HALO.scale.setScalar(Math.max(0.01, shown) * 1.12); HALO.visible = SURF.visible && !arMode; HALO.material.uniforms.uCol.value.setRGB(r, g, b);
+  const shown = coll ? cp * 14.93 * RSUN * sc * sstep(0.82, 1, cp) : Rm; SURF.scale.setScalar(Math.max(0.01, shown)); SURF.visible = shown > 0.02; HALO.scale.setScalar(Math.max(0.01, shown) * 1.12); HALO.visible = SURF.visible && (!arMode || shown < 3); if (shown < 3) HALO.scale.setScalar(Math.max(0.6, shown * 4)); HALO.material.uniforms.uA.value = shown < 3 ? 1.6 : 0.5; HALO.material.uniforms.uCol.value.setRGB(r, g, b);
   const inside = eye.distanceTo(STAR.position) < shown; SURF_MAT.uniforms.uInside.value = inside ? 1 : 0;
-  INSIDE_NOTE = inside && !coll ? `You are inside it: its surface is ${fmtLen(shown - eye.distanceTo(STAR.position))} beyond you${CUT ? "; the walls round you are the faces of the cut, the inside of the star" : ""}. Press "True scale" (it becomes "Shrunk") to see it whole.` : "";
+  INSIDE_NOTE = inside && !coll ? `You are inside it: its surface is ${fmtLen(shown - eye.distanceTo(STAR.position))} beyond you${CUT ? "; the walls round you are the faces of the cut, the inside of the star" : ""}. Its centre is still where it always was.` : "";
   // the faces of the cut
-  FACES.forEach(f => { f.visible = CUT && SURF.visible; f.scale.set(shown, shown, 1); }); const st = structure(S, seg); applyStructure(FACE_MAT, st); FACE_MAT.uniforms.uT.value = t; FACE_MAT.uniforms.uScaleM.value = clampN(shown, 1, 40);
+  FACES.forEach(f => { f.visible = CUT && SURF.visible; f.scale.setScalar(shown); }); const st = structure(S, seg); applyStructure(FACE_MAT, st); FACE_MAT.uniforms.uT.value = t; FACE_MAT.uniforms.uScaleM.value = clampN(shown, 1, 40);
   // the helium flash: a burst deep in the core
-  const fl = seg.key === "flash" ? Math.exp(-(((SHOW_T - seg.t0) - 2.5) ** 2) / 1.2) : 0; FACE_MAT.uniforms.uFlash.value = fl; ZOOM_MAT.uniforms.uFlash.value = fl * 2;
-  // the magnified core: enough to show the innermost layers well
-  const innerX = st.L.length > 1 ? st.L[Math.max(0, st.L.length - (S.ph >= 2 && S.ph <= 6 && S.R > 0.08 ? 3 : 2))][0] : 1, zx = clampN(innerX * 2.2, 0.0004, 1); applyStructure(ZOOM_MAT, st); ZOOM_MAT.uniforms.uZoom.value = zx; ZOOM_MAT.uniforms.uT.value = t; ZOOM_MAT.uniforms.uScaleM.value = 20;
-  ZOOMD.visible = ZTTL.visible = !coll && GRAPHS; ZTTL.position.copy(ZOOMD.position).add(V3(0, 0.55, 0)); { const mag = 1 / zx; setText(ZTTL, [zx > 0.95 ? "The whole star, edge to middle" : `The middle, magnified ${mag > 100 ? Math.round(mag / 10) * 10 : Math.round(mag)} times`, `this disc's edge: ${fmtLen(zx * S.R * RSUN)} from the centre`]); }
+  const fl = seg.key === "flash" ? Math.exp(-(((SHOW_T - seg.t0) - 2.5) ** 2) / 1.2) : 0; FACE_MAT.uniforms.uFlash.value = fl;
   // the collapse
   CLOUD.visible = coll; JETS.visible = coll && cp > 0.6; if (coll) { CLOUD.material.uniforms.uC.value = cp; CLOUD.material.uniforms.uT.value = t; JETS.children.forEach(j => j.material.opacity = 0.18 * sstep(0.6, 0.9, cp)); }
   // the planetary nebula: from the end of the giant's envelope outward, glowing once the core is hot
@@ -53411,17 +53408,19 @@ function update(dt, t) { const seg = segAt(SHOW_T), coll = seg.key === "collapse
     const L = ORBL[k]; _w.copy(eye).sub(STAR.position).setY(0).normalize().multiplyScalar(rad).add(STAR.position); _w.y = STAR.position.y; const d = _w.distanceTo(eye); L.position.copy(_w).add(V3(0, d * 0.03 * (k + 1), 0)); L.scale.set(d * 0.06 * 1024 / 160, d * 0.06, 1); L.visible = !coll && GRAPHS;
     setText(L, [`${o.n}'s orbit`, `${fmtLen(rad)} from the centre${ins ? ": inside the Sun!" : ""}`], ins ? "#ff9a7a" : "#bfe6ff"); });
   // the labels on the cut: each layer big enough to see, on the left face, at its middle
-  let li = 0; if (CUT && !coll) { let x0 = 0; for (const [x1, ty] of st.L) { const wm = (Math.min(x1, 1) - x0) * shown; if (wm > shown * 0.06 && li < LBL.length) { const xm = (x0 + Math.min(1, x1)) / 2 * shown, a = 25 * DEG + li * 10 * DEG;
-        _w.set(0, Math.sin(a) * xm, 0); const fx = Math.cos(a) * xm; _w.x = -Math.sin(45 * DEG) * fx; _w.z = -Math.cos(45 * DEG) * fx; STAR.localToWorld(_w); const d = _w.distanceTo(eye), s = clampN(d * 0.045, 0.1, 200);
+  let li = 0; if (CUT && !coll && shown >= 3) { let x0 = 0; for (const [x1, ty] of st.L) { const wm = (Math.min(x1, 1) - x0) * shown; if (wm > shown * 0.06 && li < LBL.length) { const xm = (x0 + Math.min(1, x1)) / 2 * shown, a = 20 * DEG + li * 12 * DEG, [dx, dz] = cdir(CUT_A0 + CUT_H * 0.8);
+        _w.set(dx * Math.cos(a) * xm, -Math.sin(a) * xm, dz * Math.cos(a) * xm); STAR.localToWorld(_w); const d = _w.distanceTo(eye), s = clampN(d * 0.045, 0.1, 200);
         const L = LBL[li++]; L.position.copy(_w); L.scale.set(s * 1024 / 160, s, 1); L.visible = true; setText(L, layerText(ty, S, seg)); } x0 = x1; } }
+  // the layers too small to label on the faces: one label at the centre, naming them and their sizes
+  CENTRE.visible = false; if (CUT && !coll && shown >= 3) { const small = []; let x0 = 0; for (const [x1, ty] of st.L) { if ((Math.min(x1, 1) - x0) * shown <= shown * 0.06 && x1 < 0.5) small.push([ty, Math.min(x1, 1) * shown]); x0 = x1; }
+    if (small.length) { const L = CENTRE; _w.set(0, 0, 0); STAR.localToWorld(_w); const d = _w.distanceTo(eye), s2 = clampN(d * 0.07, 0.15, 300); L.position.copy(_w); L.scale.set(s2 * 1024 / 250, s2, 1); L.visible = true;
+      setText(L, ["At the centre (too small to see)", ...small.slice(0, 3).map(([ty, r]) => `${LNAME[ty]}: out to ${fmtLen(r)}`)]); } }
   for (; li < LBL.length; li++) LBL[li].visible = false;
-  // the labels by the magnified core
-  { let x0 = 0, k = 0; const zx2 = ZOOM_MAT.uniforms.uZoom.value; if (ZOOMD.visible) for (const [x1, ty] of st.L) { if (x0 >= zx2 || k >= ZLBL.length) break; const L = ZLBL[k++]; const xm = Math.min((x0 + Math.min(x1, zx2)) / 2 / zx2, 0.95);
-      L.position.copy(ZOOMD.position).add(V3(0, 0.5 - k * 0.12, 0)); L.position.addScaledVector(V3().setFromMatrixColumn(ZOOMD.matrixWorld, 0).normalize(), -0.62); L.scale.set(0.06 * 1024 / 112, 0.06, 1); L.visible = true;
-      setText(L, [`${LNAME[ty]}: to ${fmtLen(Math.min(x1, 1) * S.R * RSUN)}`]); x0 = x1; }
-    for (; k < ZLBL.length; k++) ZLBL[k].visible = false; }
+  // when it is small, a label to show where it is (it has not moved: it is where it always was)
+  HERE.visible = !coll && shown < 3; if (HERE.visible) { const d = eye.distanceTo(STAR.position), sc2 = d * 0.05; HERE.position.copy(STAR.position).add(V3(0, Math.max(0.5, shown * 2) + sc2, 0)); HERE.scale.set(sc2 * 1024 / 160, sc2, 1);
+    setText(HERE, [S.ph === 9 || S.R < 0.05 ? "Here: the white dwarf" : "Here: the bare core", `${fmtLen(2 * shown)} across, where the Sun was`]); }
   // the globe and its label; the starlight on it
-  GLOBE.userData.ball.rotation.y += dt * 0.05; GLBL.position.copy(GLOBE.position).add(V3(0, 0.3, 0)); setText(GLBL, ["The Earth, 12 inches", SHRINK > 1 ? `(the Sun is shrunk ${SHRINK}× more)` : `its place: ${fmtLen(AU / (coll ? 1 : S.M))} out`]);
+  GLOBE.userData.ball.rotation.y += dt * 0.05; GLBL.position.copy(GLOBE.position).add(V3(0, 0.3, 0)); setText(GLBL, ["The Earth, 12 inches", `its place: ${fmtLen(AU / (coll ? 1 : S.M))} out`]);
   const lp = STAR.position.clone().sub(GLOBE.position).normalize().multiplyScalar(2); GLOBE.userData.lamp.position.copy(lp); GLOBE.userData.lamp.intensity = 2.2 * clampN(Math.sqrt(S.L), 0.2, 3); GLOBE.userData.lamp.color.setRGB(r, g, b);
   
   // the panels
@@ -53445,12 +53444,11 @@ let lastMsg = ""; function say(text, s = 9) { lastMsg = text; MSG.textContent = 
 const BAR = document.createElement("div"); BAR.id = "sbar"; document.body.appendChild(BAR); const OV = document.createElement("div"); OV.id = "sov"; document.body.appendChild(OV); OV.appendChild(INFO.c); OV.appendChild(GRAPH.c);
 const SLIDE = document.createElement("input"); SLIDE.type = "range"; SLIDE.min = 0; SLIDE.max = SHOW_LEN; SLIDE.step = 0.01; SLIDE.oninput = e => { SHOW_T = +SLIDE.value; };
 function buttons() { return [["play", PLAY ? "Pause" : "Play", PLAY], ["speed", "Speed " + SPEED + "×"], ...JUMPS.map((j, i) => ["j" + i, j[0]]), ["cut", CUT ? "Cutaway: on" : "Cutaway: off", CUT], ["graphs", GRAPHS ? "Graphs: on" : "Graphs: off", GRAPHS],
-  ["shrink", SHRINK === 1 ? "True scale" : "Shrunk " + SHRINK + "×", SHRINK > 1], ["far", "Sun: " + Math.round(SPOT) + " m out"], ["move", aiming ? "Pointing…" : "Move the Sun"], ["lawn", "Lawn: " + DROP.toFixed(1) + " m down"]]; }
+  ["far", "Sun: " + Math.round(SPOT) + " m out"], ["move", aiming ? "Pointing…" : "Move the Sun"], ["lawn", "Lawn: " + DROP.toFixed(1) + " m down"]]; }
 function press(id) { if (id === "play") { PLAY = !PLAY; if (PLAY && SHOW_T >= SHOW_LEN - 0.1) SHOW_T = 0; }
   else if (id === "speed") SPEED = SPEEDS[(SPEEDS.indexOf(SPEED) + 1) % SPEEDS.length];
   else if (id[0] === "j" && /^j\d$/.test(id)) { jumpTo(+id.slice(1)); PLAY = true; }
   else if (id === "cut") CUT = !CUT; else if (id === "graphs") GRAPHS = !GRAPHS;
-  else if (id === "shrink") { SHRINK = SHRINK === 1 ? 10 : SHRINK === 10 ? 100 : 1; say(SHRINK === 1 ? "True scale: the Earth is the 12-inch globe." : `The Sun is now shrunk ${SHRINK} times more than the globe's scale, so you can see a giant whole. The globe stays 12 inches.`, 7); }
   else if (id === "far") { const F = [40, 60, 90, 150, 300]; SPOT = F[(F.indexOf(SPOT) + 1) % F.length] ?? 60; place(); }
   else if (id === "move") { aiming = !aiming; if (aiming) say("Point at the spot on your lawn under where the Sun's centre should be, and pull the trigger (or click it on a screen).", 8); }
   else if (id === "lawn") { DROP = Math.round(((DROP + 0.3) % 2.1) * 10) / 10; place(); }
@@ -53460,7 +53458,7 @@ function drawBar() { BAR.innerHTML = ""; for (const [id, lab, on] of buttons()) 
 // ---------- the wrist panel ----------
 const PANEL = (() => { const c = document.createElement("canvas"); c.width = 1024; c.height = 720; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26 * 720 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false })); me.renderOrder = 80; me.visible = false; return { c, t, me }; })();
 let PBTN = [], HOVER = null, panelKey = "";
-function drawPanel(S, seg) { const key = [Math.floor(SHOW_T * 2), HOVER, PLAY, SPEED, CUT, GRAPHS, SHRINK, SPOT, aiming, DROP, lastMsg].join(); if (key === panelKey) return; panelKey = key;
+function drawPanel(S, seg) { const key = [Math.floor(SHOW_T * 2), HOVER, PLAY, SPEED, CUT, GRAPHS, SPOT, aiming, DROP, lastMsg].join(); if (key === panelKey) return; panelKey = key;
   const g = PANEL.c.getContext("2d"); g.clearRect(0, 0, 1024, 720); g.fillStyle = "rgba(10,16,28,.94)"; g.beginPath(); g.roundRect(0, 0, 1024, 720, 22); g.fill();
   g.fillStyle = "#ffe9b0"; g.font = "700 36px -apple-system,sans-serif"; g.fillText(seg.name, 20, 48); g.fillStyle = "#9fd0ff"; g.font = "500 28px -apple-system,sans-serif"; g.fillText(S.row < 0 ? "before the Sun" : fmtAge(S.age), 20, 86);
   // the timeline: tap anywhere on it to go there
@@ -53470,7 +53468,7 @@ function drawPanel(S, seg) { const key = [Math.floor(SHOW_T * 2), HOVER, PLAY, S
 
 // ---------- controls: screen ----------
 let yaw = 0, pitch = 0.12, aiming = false, aimP = null, aimGround; const HITS = {}; let XR_REF = null;
-const keys = {}; addEventListener("keydown", e => { if (!started) { begin(); return; } const m = { Space: "play", KeyC: "cut", KeyG: "graphs", KeyX: "shrink", KeyM: "move", KeyS: "speed" }; if (m[e.code]) { e.preventDefault(); press(m[e.code]); } if (/^Digit[1-8]$/.test(e.code)) press("j" + (+e.code.slice(5) - 1));
+const keys = {}; addEventListener("keydown", e => { if (!started) { begin(); return; } const m = { Space: "play", KeyC: "cut", KeyG: "graphs", KeyM: "move", KeyS: "speed" }; if (m[e.code]) { e.preventDefault(); press(m[e.code]); } if (/^Digit[1-8]$/.test(e.code)) press("j" + (+e.code.slice(5) - 1));
   if (e.code === "ArrowRight") SHOW_T = Math.min(SHOW_LEN, SHOW_T + 1); if (e.code === "ArrowLeft") SHOW_T = Math.max(0, SHOW_T - 1); });
 let drag = null; renderer.domElement.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; begin(); });
 addEventListener("pointermove", e => { if (!drag) return; const k = camera.fov / 70; yaw -= (e.clientX - drag.x) * 0.004 * k; pitch = clampN(pitch - (e.clientY - drag.y) * 0.004 * k, -1.4, 1.55); drag.x = e.clientX; drag.y = e.clientY; });
