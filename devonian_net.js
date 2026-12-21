@@ -5,7 +5,8 @@
 // share one world. (The animals are simulated on each device: the same animals live in the same places, but each moves on its own.)
 // Each of you sees the other as a diver - wetsuit, mask, tank - with a name above; their voice comes from where they stand.
 const NET = { peer: null, conn: null, role: null, code: "", name: "", otherName: "", mic: null, voice: null, av: null, sendT: 0, worldT: 0, placed: false, last: 0 };
-const NET_PREFIX = "scaleworld-devonian-", NET_ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const NET_PREFIX = "scaleworld-" + (typeof PAGE_KEY !== "undefined" ? PAGE_KEY : "devonian") + "-",   // (each world its own rooms)
+  NET_ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const netEl = id => document.getElementById(id);
 function netStatus(s) { const el = netEl("netStatus"); if (el) el.textContent = s; netBadge(); }
 const NETBADGE = (() => { const b = document.createElement("div"); b.style.cssText = "position:fixed;top:12px;right:12px;z-index:20;background:rgba(8,20,24,.85);color:#9ae8de;font:600 15px -apple-system,Helvetica,sans-serif;padding:8px 12px;border-radius:10px;display:none;pointer-events:none";

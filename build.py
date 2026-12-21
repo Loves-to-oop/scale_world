@@ -375,6 +375,25 @@ out10.write_text(DEV.replace("__THREE__", three).replace("__SCENE__", (HERE / "d
 print(f"  wrote {out10.name}, {out10.stat().st_size // 1024} KB")
 
 
+# ---- the Triassic: the Ischigualasto Formation, Argentina, about 230 million years ago ---------------------------------------------
+TRI = DEV.replace("<title>A day in the Devonian</title>", "<title>Ischigualasto: the dawn of the dinosaurs</title>")
+i0, i1 = TRI.index('<div id="intro">'), TRI.index('<div id="together"')
+TRI = TRI[:i0] + """<div id="intro"><div class="card">
+  <h1>Ischigualasto: the dawn of the dinosaurs</h1>
+  <p>You are a biologist who has travelled back about 230 million years, to the Late Triassic, in what is now San Juan, Argentina: a
+  river valley between mountains, with a seasonal climate, where volcanic ash drifts in now and then. Here live some of the first dinosaurs -
+  Herrerasaurus, Eoraptor, Eodromaeus, Panphagia - but they are rare: the plain belongs to herds of beaked rhynchosaurs, to mammal-like
+  cynodonts and a big tusked dicynodont, to armoured aetosaurs, and to the great predator Saurosuchus, a relative of crocodiles.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> faster &nbsp;&middot;&nbsp; <kbd>&minus;</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp;
+  <kbd>E</kbd> examine &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>T</kbd> travel &nbsp;&middot;&nbsp; <kbd>H</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> sound<br>
+  In VR: left stick move, right stick turn, trigger faster, <b>A</b> examine, <b>X</b> pace, <b>Y</b> fly; the computer is on your left wrist</p>
+  """ + TRI[i1:]
+out_tri = HERE / "triassic.html"
+pics_tri = HERE / "triassic_pics.js"
+out_tri.write_text(TRI.replace("__THREE__", three).replace("__SCENE__", (pics_tri.read_text(encoding="utf-8") if pics_tri.exists() else "const PIC_DATA = {};") + "\n" + (HERE / "triassic.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian_net.js").read_text(encoding="utf-8")), encoding="utf-8")
+print(f"  wrote {out_tri.name}, {out_tri.stat().st_size // 1024} KB")
+
+
 # ---- the eleventh page: a train journey, London to Rome, 1250 -----------------------------------
 MT = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>London to Rome by train, 1250</title>").replace("background:#c8d4d8", "background:#c8d6dc")
 i0, i1 = MT.index('<div id="intro">'), MT.index('<button id="vr">')
