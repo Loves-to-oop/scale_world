@@ -1731,3 +1731,26 @@ CARP = CARP[:i0] + """<div id="intro"><div class="card">
 """ + CARP[i1:]
 (HERE / "car.html").write_text(CARP.replace("__THREE__", three).replace("__SCENE__", (HERE / "car.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote car.html")
+
+# A Starship launch from your back porch at full size: liftoff, the booster's return and catch, the ship's return and catch (mixed reality)
+LP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Starship from your back porch</title>").replace("background:#c8d4d8", "background:#202428")
+i0, i1 = LP.index('<div id="intro">'), LP.index('<button id="vr">')
+LP = LP[:i0] + """<div id="intro"><div class="card">
+  <h1>Starship from your back porch</h1>
+  <p>Stand on your back porch in mixed reality: about 100 ft (30 m) out in your backyard stands Starbase's launch site at its real size: the orbital launch mount,
+  the 146 m tower with its two catch arms (the "chopsticks"), and Starship on Super Heavy, 123 m tall and 9 m across, frosted with super-cold propellant and venting.</p>
+  <p>Count down from T&minus;1:00 and watch the whole flight: the deluge and the steam, ignition of all 33 engines, liftoff, Max Q, engine cutoff and hot staging
+  65 km up, the boostback. Then the booster falls back from 100 km and its sonic booms reach you. It lights its engines 4 km up and is caught by the tower's arms.
+  Then skip ahead to the ship's return from orbit: a glowing streak low in the sky behind you, the belly flop, the flip 600 m up, and its catch.</p>
+  <p>The flight is worked out from Starship's real flights (the first booster catch, Flight 5, October 2024): the timings, heights and speeds.
+  Sound is heard when it would reach you, a few seconds late from kilometres away. A tracking camera (a long lens from where you stand) keeps the rocket in view when it is a speck.</p>
+  <p><b>Quest 3:</b> the panel on your left wrist runs everything; point with your right controller and pull the trigger. <b>A</b> launch / pause, <b>B</b> faster,
+  <b>X</b> tracking camera, <b>Y</b> skip to the next part, right stick forward/back: move the pad farther/closer, or "Move the pad" and point at your lawn.</p>
+  <p>On a screen: <kbd>Space</kbd> launch / pause, <kbd>[</kbd> <kbd>]</kbd> speed, <kbd>1</kbd>&ndash;<kbd>5</kbd> skip, <kbd>F</kbd> follow the rocket, <kbd>T</kbd> tracking camera,
+  drag to look, scroll to zoom like binoculars.</p>
+  <p class="dim">Grass and concrete photo textures: ambientCG (CC0). Click to begin.</p>
+</div></div>
+""" + LP[i1:]
+_cc4 = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in ["grass", "concrete"]) + "};\n"
+(HERE / "launch.html").write_text(LP.replace("__THREE__", three).replace("__SCENE__", _cc4 + (HERE / "launch.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote launch.html")
