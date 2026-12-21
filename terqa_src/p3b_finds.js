@@ -17,9 +17,28 @@ const lbox = (mat, x, z, y0, y1, hx, hz, ry, col) => { const [X, , Z] = lw([x, z
 const FY = AC_FY;
 // pottery of the Khana period at Terqa: wheel-made, pale yellow to white, mostly plain (Kelly-Buccellati and Shelby 1977): button-base goblets,
 // ovoid jars with mould-made lower parts, spheroid jars, cooking pots of a coarse ware with gypsum grit
-const PALE = M(0xdccfae, { roughness: 0.9 }), PALE2 = M(0xd2c4a0, { roughness: 0.9 }), COARSE = M(0x8a7a66, { roughness: 1 });
+const PALE = M(0xdccfae, { roughness: 0.9, side: THREE.DoubleSide }), PALE2 = M(0xd2c4a0, { roughness: 0.9, side: THREE.DoubleSide }), COARSE = M(0x8a7a66, { roughness: 1 });
 const GOBLET_G = lathe([[0.0, 0], [0.018, 0], [0.02, 0.012], [0.01, 0.025], [0.022, 0.05], [0.038, 0.1], [0.045, 0.15], [0.046, 0.17], [0.04, 0.17], [0.035, 0.12], [0.0, 0.03]], 10);
 const OVOID_G = lathe([[0.0, 0], [0.05, 0.02], [0.16, 0.2], [0.2, 0.38], [0.18, 0.5], [0.09, 0.6], [0.07, 0.64], [0.085, 0.68], [0.0, 0.66]], 10);
+// Khana vessel types from the drawings of TPR 4 (Kelly-Buccellati and Shelby 1977), at catalogued sizes, as [radius, height] in metres,
+// outside up to the rim and back down the inside: goblet (TPR 4 44, H 10, button base, funnel neck); small biconical jar (TPR 4 26, H 20);
+// tall jar with concave sides (TPR 4 32-33, H 21-24); medium ovoid jar (TPR 4 24, H 38); ring stand (TPR 4 54, H 11.5, D 18); globular pot
+// (TPR 4 16, H 15); shallow bowl (TPR 4 7-8, H 5.5); deep bowl (TPR 4 2, H 22, D 35); bottle (TPR 4 38, H 16); platter (TPR 4 13); the
+// lentoid "spheroid" flask (TPR 4 18, H 50) made of two wheel-thrown halves, its neck and double handle on the rim of the disc
+const KG = { goblet: lathe([[0, 0], [0.01, 0], [0.012, 0.008], [0.04, 0.035], [0.05, 0.05], [0.035, 0.065], [0.032, 0.075], [0.038, 0.1], [0.034, 0.1], [0.028, 0.075], [0.03, 0.065], [0.042, 0.05], [0.033, 0.035], [0, 0.012]], 12),
+  small: lathe([[0, 0], [0.03, 0], [0.035, 0.01], [0.07, 0.05], [0.085, 0.09], [0.06, 0.14], [0.036, 0.16], [0.035, 0.185], [0.05, 0.2], [0.045, 0.2], [0.03, 0.185], [0.03, 0.16], [0, 0.15]], 12),
+  tall: lathe([[0, 0], [0.06, 0], [0.07, 0.03], [0.065, 0.08], [0.06, 0.14], [0.065, 0.19], [0.08, 0.22], [0.085, 0.232], [0.078, 0.232], [0.06, 0.2], [0.055, 0.02], [0, 0.02]], 12),
+  ovoid: lathe([[0, 0], [0.06, 0.01], [0.12, 0.06], [0.155, 0.15], [0.16, 0.24], [0.14, 0.31], [0.09, 0.345], [0.07, 0.355], [0.075, 0.375], [0.085, 0.385], [0.072, 0.385], [0.062, 0.36], [0, 0.34]], 12),
+  stand: lathe([[0.092, 0], [0.088, 0.02], [0.07, 0.06], [0.085, 0.1], [0.092, 0.115], [0.08, 0.115], [0.06, 0.06], [0.076, 0.0]], 12),
+  pot: lathe([[0, 0], [0.04, 0], [0.08, 0.04], [0.09, 0.08], [0.075, 0.12], [0.06, 0.13], [0.066, 0.15], [0.056, 0.15], [0, 0.13]], 12),
+  sbowl: lathe([[0, 0], [0.03, 0], [0.06, 0.045], [0.066, 0.055], [0.058, 0.055], [0.025, 0.008], [0, 0.008]], 12),
+  deep: lathe([[0, 0], [0.045, 0], [0.05, 0.01], [0.12, 0.12], [0.16, 0.19], [0.165, 0.205], [0.178, 0.218], [0.17, 0.218], [0.15, 0.2], [0.11, 0.12], [0.04, 0.02], [0, 0.02]], 14),
+  bottle: lathe([[0, 0], [0.012, 0], [0.05, 0.06], [0.055, 0.075], [0.02, 0.12], [0.014, 0.15], [0.028, 0.164], [0.02, 0.164], [0, 0.15]], 10),
+  platter: lathe([[0, 0], [0.09, 0], [0.13, 0.05], [0.12, 0.05], [0.08, 0.012], [0, 0.012]], 14),
+  spheroid: (() => { const I = new THREE.Matrix4(), g = new THREE.SphereGeometry(0.2, 16, 10).scale(1, 0.6, 1), neck = new THREE.CylinderGeometry(0.035, 0.042, 0.13, 10).rotateZ(Math.PI / 2).translate(0.25, 0, 0),
+    rim = new THREE.TorusGeometry(0.045, 0.012, 6, 12).rotateY(Math.PI / 2).translate(0.315, 0, 0), h1 = new THREE.TorusGeometry(0.05, 0.01, 5, 10, Math.PI).rotateX(Math.PI / 2).translate(0.2, 0, 0);
+    return mergeG([[g, I], [neck, I], [rim, I], [h1, I]]); })() };
+const BURNT = M(0xa89e88, { roughness: 0.95, side: THREE.DoubleSide }), BURNT2 = M(0x7c7466, { roughness: 1, side: THREE.DoubleSide });   // secondarily burnt in the house fire: greyed and smoke-blackened
 const STAND_G = lathe([[0.12, 0], [0.09, 0.08], [0.1, 0.16], [0.13, 0.18], [0.0, 0.18]], 10);
 // ---- the temple ----
 const NINK = (() => { const T = {};
@@ -66,12 +85,48 @@ const PUZ = (() => { const T = {}, R = seeded(1725);
   for (let k = 0; k < 90; k++) { const [x, z] = spotIn("P1", R, 0.1); put("sherd", BOX_G, PALE2, AC.x + x, FY + R() * 0.02, AC.z + z, 0.03 + R() * 0.05, 0.008, 0.02 + R() * 0.05, R() * 6, R() * 0.5, R() * 0.5); }
   { const [x, z] = spotIn("P1", R, 0.5); const tub = lathe([[0.0, 0], [0.3, 0.02], [0.36, 0.3], [0.39, 0.6], [0.37, 0.63], [0.33, 0.33], [0.0, 0.05]], 14); put("tub", tub, PALE2, AC.x + x, FY, AC.z + z, 1, 1.05, 0.87, R()); T.tub = [x, z]; }
   { const [x, z] = spotIn("P1", R, 0.3); put("duck", SPHERE_G, M(0x2a2a2e, { metalness: 0.5, roughness: 0.3 }), AC.x + x, FY + 0.01, AC.z + z, 0.012, 0.008, 0.02); put("antler", CYL_G, M(0xd8cab0), AC.x + x + 0.3, FY + 0.03, AC.z + z + 0.1, 0.02, 0.4, 0.02, 1.0, Math.PI / 2 - 0.1, 0.2); T.archive = [x, z]; }
+  // the rest of what lay in the 'attic' (TPR 10, 38-40): a large jar and a jar stand, a perforated platter, three jar stoppers, a fragment of a
+  // clay model cart, a stone mortar (perhaps reused as a door socket), a burnt wooden panel (perhaps the door), a perforated stone disc,
+  // barley, mud bricks stacked without mortar, and two half-round installations full of ash
+  { const [x, z] = spotIn("P1", R, 0.6); put("pv:big", JAR_G, PALE, AC.x + x, FY + 0.08, AC.z + z, 0.75, 0.75, 0.75, R()); put("pv:stand", KG.stand, PALE2, AC.x + x, FY, AC.z + z, 1.7, 1.2, 1.7); T.bigjar = [x, z]; }
+  { const [x, z] = spotIn("P1", R, 0.4); put("pv:platter", KG.platter, PALE2, AC.x + x, FY, AC.z + z, 1.4, 1, 1.4); for (let k = 0; k < 3; k++) put("pv:stopper", CYL_G, KM.clay, AC.x + x + 0.3 + k * 0.12, FY, AC.z + z + 0.25, 0.045, 0.035, 0.045); }
+  { const [x, z] = spotIn("P1", R, 0.3); put("cart", BOX_G, KM.clay, AC.x + x, FY, AC.z + z, 0.09, 0.05, 0.13, R()); put("cartw", CYL_G, KM.clay, AC.x + x + 0.07, FY + 0.03, AC.z + z, 0.03, 0.012, 0.03, 0, 0, Math.PI / 2); T.cart = [x, z]; }
+  { const [x, z] = spotIn("P1", R, 0.4); put("mortar", CYL_G, KM.stone, AC.x + x, FY, AC.z + z, 0.2, 0.16, 0.2); put("disc", CYL_G, KM.stone, AC.x + x + 0.35, FY, AC.z + z - 0.1, 0.07, 0.025, 0.07); }
+  { const [x, z] = spotIn("P1", R, 0.6); put("panel", BOX_G, M(0x1c1814, { roughness: 1 }), AC.x + x, FY, AC.z + z, 0.85, 0.04, 1.6, R() * 3); T.panel = [x, z]; }
+  { const [x, z] = spotIn("P1", R, 0.5); for (let k = 0; k < 6; k++) lbox("mud", x + (k % 2) * 0.37, z, FY + Math.floor(k / 2) * 0.115, FY + Math.floor(k / 2) * 0.115 + 0.11, 0.35, 0.35, 0, 0xe0d2b8); T.bricks = [x, z]; }
+  for (let q = 0; q < 2; q++) { const [x, z] = spotIn("P1", R, 0.5); for (let k = 0; k < 7; k++) { const a = k / 6 * Math.PI; lbox("mud", x + Math.cos(a) * 0.32, z + Math.sin(a) * 0.32, FY, FY + 0.14, 0.16, 0.1, a, 0xd8c8b0); } put("ash", BOX_G, KM.ash, AC.x + x, FY, AC.z + z + 0.12, 0.55, 0.03, 0.28); }
+  for (let k = 0; k < 120; k++) { const [x, z] = spotIn("P1", R, 0.2); put("barley", SPHERE_G, M(0x3a2a18), AC.x + x, FY + 0.005, AC.z + z, 0.004, 0.003, 0.008, R() * 6); }   // carbonised barley grains
   // the room by it: a large bin, a door socket and threshold; here the letter "To my brother" was found
   { const [x, z] = spotIn("P2", R, 0.6); lbox("mud", x, z, FY, FY + 0.7, 0.6, 0.4, R(), 0xe8dcc6); }
-  // the pantry (STCA 3), nearest the cliff, half of it lost: 76 vessels on the floor, big jars on stands, goblets nested round a cylindrical
-  // vessel, grinders; and among them a jar with its neck broken off, holding a handful of cloves
-  for (let k = 0; k < 40; k++) { const [x, z] = spotIn("P3", R, 0.12); const r = R(); if (r < 0.35) { put("pgob", GOBLET_G, PALE, AC.x + x, FY, AC.z + z, 1.1, 1.1, 1.1, R()); } else if (r < 0.7) { put("pjar", OVOID_G, PALE, AC.x + x, FY, AC.z + z, 0.9 + R() * 0.5, 0.9 + R() * 0.5, 0.9 + R() * 0.5, R() * 6); } else if (r < 0.85) { put("pstand", STAND_G, PALE2, AC.x + x, FY, AC.z + z, 1.4, 1.4, 1.4); put("pjar", OVOID_G, PALE, AC.x + x, FY + 0.25, AC.z + z, 1.4, 1.4, 1.4, R() * 6); } else put("grinder", BOX_G, KM.stone, AC.x + x, FY, AC.z + z, 0.3, 0.08, 0.18, R() * 6); }
-  { const [x, z] = spotIn("P3", R, 0.2); put("clovejar", lathe([[0.0, 0], [0.05, 0.01], [0.1, 0.1], [0.11, 0.17], [0.06, 0.24], [0.055, 0.24], [0.0, 0.22]], 10), PALE, AC.x + x, FY, AC.z + z, 1, 1, 1, 0, 0.6, 0.2); T.cloves = [x, z]; }
+  // the pantry (STCA 3 = SG4 FT13), nearest the cliff, half of it lost: 76 things on a floor of a little over 3 m2, mostly pots, a few stone
+  // tools, all burnt in the fire that destroyed the house. Placed from the excavators' sketch plan (TPR 1, fig. 7; its corner is the angle of
+  // the two surviving walls), each pot drawn from the type drawings of TPR 4 at its catalogued size; the pots the plan does not identify are
+  // given the type their outline on the plan suggests (by size). The type collection of Khana pottery: wheel-made, pale yellow to white.
+  { const ax = 9.95, az = -12.45, at = (px, py) => { const u = (px - 210) / 190, v = (737 - py) / 190; return [ax + 0.707 * (u + v), az + 0.707 * (u - v)]; };
+    const burnt = [PALE, PALE2, BURNT, PALE, BURNT2], pk = (k, geo, x, z, s = 1, y = FY, rx = 0, rz = 0) => put("pv:" + k, geo, burnt[(Math.abs(x * 97 + z * 31) | 0) % burnt.length], AC.x + x, y, AC.z + z, s, s, s, R() * 6, rx, rz);
+    // [field number, x, y on the plan (px), what]
+    const PLAN = [[51, 230, 130, "gob"], [67, 228, 143, "gob"], [43, 225, 158, "gob"], [42, 240, 170, "gobL"], [57, 225, 183, "gob"], [66, 222, 197, "mini"], [41, 232, 193, "stand"], [39, 265, 205, "tall"], [34, 290, 225, "gob"], [38, 232, 228, "gob"],
+      [36, 290, 240, "gob"], [49, 255, 243, "gob"], [63, 275, 262, "gobS"], [68, 290, 265, "mini"], [50, 230, 262, "gob"], [45, 230, 292, "gob"], [44, 262, 292, "gobS"], [48, 290, 290, "gob"], [58, 218, 300, "mini"], [46, 240, 318, "gob"], [47, 275, 322, "gobS"],
+      [32, 320, 400, "small"], [31, 297, 448, "small"], [53, 268, 497, "bigjar"], [23, 215, 520, "pot"], [22, 265, 555, "pot"], [21, 215, 580, "standL"], [20, 215, 640, "standL"], [19, 250, 690, "sbowl"], [18, 290, 715, "mini"], [75, 325, 695, "gobS"], [56, 335, 705, "mini"],
+      [52, 350, 680, "gob"], [55, 375, 682, "sbowl"], [16, 355, 715, "gob"], [15, 385, 720, "stand"], [30, 375, 450, "ovoid"], [69, 375, 425, "grind"], [28, 420, 415, "sherd"], [9, 438, 447, "ovoid"], [40, 470, 460, "gob"], [70, 385, 500, "bottle"], [27, 405, 525, "gob"],
+      [35, 455, 510, "small"], [26, 390, 555, "small"], [25, 445, 560, "ovoid"], [37, 465, 568, "gobS"], [10, 525, 565, "ovoid"], [24, 380, 600, "pot"], [54, 440, 610, "gob"], [11, 460, 598, "sherd"], [12, 450, 650, "grind"], [14, 440, 690, "deep"], [13, 440, 690, "tall"],
+      [1, 528, 660, "spheroid"], [64, 575, 620, "gob"], [61, 590, 590, "gobS"], [2, 605, 600, "tall"], [77, 485, 718, "sherd"], [71, 500, 730, "gob"], [6, 580, 730, "sbowl"], [17, 620, 735, "platter"], [3, 625, 650, "small"], [62, 635, 680, "gob"], [7, 680, 665, "gob"],
+      [60, 650, 700, "mini"], [4, 655, 700, "cloves"], [8, 690, 688, "gob"], [5, 690, 715, "sbowl"], [59, 660, 650, "gobS"]];
+    for (const [n, px, py, what] of PLAN) { const [x, z] = at(px, py); T.pantry ??= []; T.pantry.push([x, z, what, n]);
+      if (what === "gob") pk("gob", KG.goblet, x, z, 0.95 + R() * 0.1); else if (what === "gobS") pk("gobS", KG.goblet, x, z, 0.72); else if (what === "gobL") pk("gobL", KG.goblet, x, z, 1.5);
+      else if (what === "mini") pk("mini", KG.small, x, z, 0.32); else if (what === "small") pk("small", KG.small, x, z, 0.95 + R() * 0.15); else if (what === "tall") pk("tall", KG.tall, x, z, 1 + R() * 0.08);
+      else if (what === "stand") pk("stand", KG.stand, x, z); else if (what === "standL") { pk("stand", KG.stand, x, z, 1.1); pk("ovoid", KG.ovoid, x, z, 1, FY + 0.09); }   // a jar on its ring stand
+      else if (what === "ovoid") pk("ovoid", KG.ovoid, x, z, 0.85 + R() * 0.2); else if (what === "pot") pk("pot", KG.pot, x, z, 1 + R() * 0.3); else if (what === "sbowl") pk("sbowl", KG.sbowl, x, z);
+      else if (what === "bottle") pk("bottle", KG.bottle, x, z); else if (what === "platter") pk("platter", KG.platter, x, z); else if (what === "deep") pk("deep", KG.deep, x, z);
+      else if (what === "bigjar") { pk("stand", KG.stand, x, z, 1.6); pk("big", JAR_G, x, z, 0.62, FY + 0.1); }   // a large jar on a ring stand
+      else if (what === "spheroid") { pk("sbowlB", KG.deep, x + 0.05, z, 0.9, FY, 0.5); put("pv:sph", KG.spheroid, BURNT, AC.x + x, FY + 0.2, AC.z + z, 1, 1, 1, 0.7, Math.PI / 2 - 0.25); T.spheroid = [x, z]; }   // the big lentoid flask, propped on its side on a broken bowl
+      else if (what === "cloves") T.clovesAt = [x, z];   // ASH2-89, the small jar with its neck broken off, that held the cloves
+      else if (what === "grind") { put("pv:grind", BOX_G, KM.stone, AC.x + x, FY, AC.z + z, 0.28, 0.08, 0.18, R() * 3); }
+      else if (what === "sherd") for (let q = 0; q < 4; q++) put("sherd", BOX_G, PALE2, AC.x + x + (R() - 0.5) * 0.2, FY + 0.01, AC.z + z + (R() - 0.5) * 0.2, 0.06, 0.01, 0.05, R() * 6, R() * 0.4); }
+    { const [x, z] = at(445, 688); T.deepbowl = [x, z]; } { const [x, z] = at(255, 250); T.goblets = [x, z]; }
+    // under the floor, a child's burial in a globular pot (TPR 4 15); in the pantry also a clay jar stopper baked in the fire, a bronze pin, a pendant of white stone
+    { const [x, z] = at(330, 560); put("pv:stopper", CYL_G, KM.clay, AC.x + x, FY, AC.z + z, 0.049, 0.037, 0.049); } }
+  { const [x, z] = T.clovesAt; put("clovejar", lathe([[0.0, 0], [0.05, 0.01], [0.1, 0.1], [0.11, 0.17], [0.06, 0.24], [0.055, 0.24], [0.0, 0.22]], 10), PALE, AC.x + x, FY, AC.z + z, 1, 1, 1, 0, 0.6, 0.2); T.cloves = [x, z]; }
   // the courtyard (STCA 4): a small hearth shaped to fit a cooking pot, an oven, a bin of packed mud; the walls plastered, worn by rain and
   // patched with mud and sherds
   const C = LOST.court; { const x = C[0] - 1.6, z = C[1] - 0.8; lbox("plain", x, z, FY, FY + 0.18, 0.32, 0.32, 0, 0x7a5a44); put("cookpot", lathe([[0.0, 0], [0.12, 0.02], [0.17, 0.12], [0.15, 0.22], [0.13, 0.24], [0.0, 0.22]], 10), COARSE, AC.x + x, FY + 0.1, AC.z + z); T.hearth = [x, z]; }

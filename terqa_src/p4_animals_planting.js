@@ -63,7 +63,7 @@ const beast = (kind, x, z, ry, y) => put("b:" + kind, BEAST_G[kind], ANIMAL_M, x
 { const R = seeded(55); for (let k = 0; k < 4; k++) { const x = AC.x + 16 + R() * 3, z = AC.z + 22 + k * 2.4; beast(k % 2 ? "donkeyPack" : "donkey", x, z, Math.PI / 2 + (R() - 0.5) * 0.8); }
   for (let f = 0; f < 4; f++) { const a = Math.PI * (0.75 + f * 0.2), r = 420 + f * 70, cx = Math.cos(a) * r, cz = Math.sin(a) * r * 0.95; FLOCKS.push([cx, cz]); for (let k = 0; k < 22; k++) { const x = cx + (R() - 0.5) * 30, z = cz + (R() - 0.5) * 26; beast(R() < 0.65 ? "sheep" : "goat", x, z, R() * TAU); } }
   for (const [x, z] of PENS) for (let k = 0; k < 6; k++) beast(R() < 0.6 ? "sheep" : "goat", x + (R() - 0.5) * 7, z + (R() - 0.5) * 7, R() * TAU);
-  for (let k = 0; k < 10; k++) { const H = HOUSES[(R() * HOUSES.length) | 0]; if (!H) break; const x = H.door === "S" ? (H.x0 + H.x1) / 2 + 1.4 : H.x0 - 1.2, z = H.door === "S" ? H.z1 + 1.2 : (H.z0 + H.z1) / 2; beast("dog", x, z, R() * TAU, standH(x, z, 99)); } }
+  for (let k = 0; k < 10; k++) { const H = HOUSES[(R() * HOUSES.length) | 0]; if (!H) break; const x = H.dp[0] + 0.8, z = H.dp[1] + 0.4; beast("dog", x, z, R() * TAU, standH(x, z, 99)); } }
 
 // ---------- planting: date palms, trees on the banks, barley, reeds and grass ----------
 // Date palms in groves on the floodplain and along the canals, in the town's gardens; Euphrates poplars, tamarisk and willow on the banks.
@@ -117,6 +117,6 @@ function plantStep() { if (Math.hypot(P_.x - plantAt[0], P_.z - plantAt[1]) < 5)
   stableScatter(REEDS, REEDS.instanceMatrix.count, 1.5, 70, (x, z) => { const h = terrainH(x, z); if (h < -0.6 || h > 1.25) return false; return fbm(x / 40 + 7, z / 40 + 3, 2) > 0.42; },
     (x, z, r1, r2) => { const s = 0.8 + r1 * 0.5; O3.position.set(x, Math.max(terrainH(x, z), WATER - 0.5) - 0.05, z); O3.rotation.set(0, r2 * 3, 0); O3.scale.set(s * 1.3, s * (2.6 + r2 * 1.4), s * 1.3); O3.updateMatrix(); });
   stableScatter(GRASS, GRASS.instanceMatrix.count, 0.9, 40, (x, z, i, j) => { const lu = landUse(x, z); let p = lu === "palms" || lu === "fallow" ? 0.85 : lu === "glacis" ? 0.6 : lu === "steppe" ? 0.25 : lu === "wall" ? 0 : lu === "city" ? 0 : lu === "barley" ? 0.1 : 0;
-      if (lu === "city") { for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidTop(x + dx, z + dz) > 0) { p = 0.3; break; } } if (standH(x, z, 99) > terrainH(x, z) + 0.05) p = 0; return hash(i * 5 + 1, j * 3 + 2) < p; },
+      if (lu === "city") { for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidTop(x + dx, z + dz) > 0) { p = 0.12; break; } } if (standH(x, z, 99) > terrainH(x, z) + 0.05) p = 0; return hash(i * 5 + 1, j * 3 + 2) < p; },
     (x, z, r1, r2) => { const s = 0.45 + r1 * 0.5; O3.position.set(x, terrainH(x, z) - 0.02, z); O3.rotation.set(0, r2 * 6, 0); O3.scale.set(s * 1.3, s * (0.55 + r2 * 0.5), s * 1.3); O3.updateMatrix(); }); }
 

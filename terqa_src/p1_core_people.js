@@ -36,6 +36,21 @@ const MUD_TEX = tex(512, 512, (g, w, h) => { g.fillStyle = "#b8986e"; g.fillRect
   g.lineWidth = 1.2; for (let k = 0; k < 60; k++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, a = rnd() * TAU; g.strokeStyle = "rgba(218,196,158,.18)"; g.beginPath(); g.arc(x, y, r, a, a + 0.8 + rnd()); g.stroke(); }
   for (let k = 0; k < 700; k++) { g.strokeStyle = rnd() < 0.7 ? "rgba(224,200,140,.5)" : "rgba(120,96,62,.4)"; g.lineWidth = 0.8 + rnd() * 0.7; const x = rnd() * w, y = rnd() * h, a = rnd() * TAU, L = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
   g.strokeStyle = "rgba(96,74,50,.35)"; g.lineWidth = 0.7; for (let k = 0; k < 14; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (rnd() - 0.5) * 26; y += 4 + rnd() * 12; g.lineTo(x, y); } g.stroke(); } });
+// the houses of the town: square mud bricks about 36 x 36 x 11 cm (Puzurum's house: 35 x 35 x 11-12; Haradum: 36-37 x 36-37 x 11), laid in
+// courses in mud mortar under a plaster of mud and straw, smoothed by hand, worn by rain to the brick in places; 2 m square
+const HOUSE_TEX = tex(512, 512, (g, w, h) => { const bc = document.createElement("canvas"); bc.width = w; bc.height = h; const b = bc.getContext("2d"), CH = 33.3, BW = 97.3;
+  b.fillStyle = "#6e5a42"; b.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) { const off = r % 2 ? BW / 2 : 0; for (let x = -BW + off; x < w; x += BW) { b.fillStyle = ["#a48a66", "#9c8260", "#ac926c", "#967c5a", "#a8906a"][(rnd() * 5) | 0]; b.fillRect(x + 3, r * CH + 3, BW - 6, CH - 6); } }
+  g.fillStyle = "#b8986e"; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 80; k++) { const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() < 0.5 ? "rgba(210,186,148,.35)" : "rgba(150,122,88,.3)"); gr.addColorStop(1, "rgba(180,148,110,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  g.lineWidth = 1.2; for (let k = 0; k < 60; k++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, a = rnd() * TAU; g.strokeStyle = "rgba(218,196,158,.18)"; g.beginPath(); g.arc(x, y, r, a, a + 0.8 + rnd()); g.stroke(); }
+  for (let k = 0; k < 40; k++) { const x = rnd() * w, y0 = rnd() * h, L = 60 + rnd() * 260, wd = 2 + rnd() * 7, gr = g.createLinearGradient(0, y0, 0, y0 + L); gr.addColorStop(0, "rgba(120,96,70,.25)"); gr.addColorStop(1, "rgba(120,96,70,0)"); g.fillStyle = gr; g.fillRect(x, y0, wd, L); }
+  for (let k = 0; k < 4; k++) { const cx = rnd() * w, cy = rnd() * h, rx = 40 + rnd() * 70, ry = 25 + rnd() * 40;
+    for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const path = () => { g.beginPath(); for (let q = 0; q <= 18; q++) { const a = q / 18 * TAU, f = 0.7 + 0.2 * Math.sin(a * 3 + k) + 0.15 * Math.sin(a * 7 + 2 * k); g.lineTo(cx + dx + Math.cos(a) * rx * f, cy + dy + Math.sin(a) * ry * f); } g.closePath(); };
+      g.save(); path(); g.clip(); g.globalAlpha = 0.28; g.drawImage(bc, 0, 0); g.restore(); g.strokeStyle = "rgba(212,192,156,.12)"; g.lineWidth = 1.2; path(); g.stroke(); } }
+  for (let k = 0; k < 800; k++) { g.strokeStyle = rnd() < 0.7 ? "rgba(224,200,140,.5)" : "rgba(120,96,62,.4)"; g.lineWidth = 0.8 + rnd() * 0.7; const x = rnd() * w, y = rnd() * h, a = rnd() * TAU, L = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  g.strokeStyle = "rgba(96,74,50,.35)"; g.lineWidth = 0.7; for (let k = 0; k < 16; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (rnd() - 0.5) * 26; y += 4 + rnd() * 12; g.lineTo(x, y); } g.stroke(); } });
+// river pebbles laid as a drain down the middle of a lane (Haradum)
+const PEBBLE_TEX = tex(256, 256, (g, w, h) => { g.fillStyle = "#7a6a56"; g.fillRect(0, 0, w, h); for (let k = 0; k < 420; k++) { const x = rnd() * w, y = rnd() * h, r = 4 + rnd() * 9; g.fillStyle = ["#b4a890", "#9a907e", "#c2b8a2", "#8a8070", "#a89a84"][(rnd() * 5) | 0]; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, TAU); g.fill(); g.fillStyle = "rgba(255,250,235,.18)"; g.beginPath(); g.ellipse(x - r * 0.25, y - r * 0.25, r * 0.4, r * 0.3, 0, 0, TAU); g.fill(); } });
 // the city walls and the temple: big mud bricks (about 40 cm) laid in courses, the plaster worn off in places so the courses show
 const BRICK_TEX = tex(512, 512, (g, w, h) => { g.fillStyle = "#b49470"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -20 : 0; x < w; x += 40) { g.fillStyle = ["#b8986e", "#ae8e66", "#bea076", "#a88a62"][(rnd() * 4) | 0]; g.fillRect(x + 1.5, y + 1.5, 37, 13); }
   for (let k = 0; k < 70; k++) { const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 80, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(196,170,132,.7)"); gr.addColorStop(1, "rgba(196,170,132,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
@@ -174,9 +189,12 @@ const GEOM = new Map();
 const MATS = { mud: new THREE.MeshStandardMaterial({ map: MUD_TEX, vertexColors: true, roughness: 0.95 }), brick: new THREE.MeshStandardMaterial({ map: BRICK_TEX, vertexColors: true, roughness: 0.95 }),
   pave: new THREE.MeshStandardMaterial({ map: PAVE_TEX, vertexColors: true, roughness: 0.8 }), wood: new THREE.MeshStandardMaterial({ map: WOOD_TEX, vertexColors: true, roughness: 0.85 }),
   reed: new THREE.MeshStandardMaterial({ map: REEDMAT_TEX, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), dark: new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 1, vertexColors: true }),
-  plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), wall: new THREE.MeshStandardMaterial({ map: WALL_TEX, vertexColors: true, roughness: 0.97 }) };
-const TEX_M = { mud: 2, brick: 3, pave: 1.4, wood: 1.5, reed: 1.5, dark: 1, plain: 1, wall: 4 };   // metres per texture tile
-function geomFor(mat, x, z) { const key = mat + "@" + Math.floor(x / 160) + "," + Math.floor(z / 160); if (!GEOM.has(key)) GEOM.set(key, { mat, p: [], n: [], u: [], c: [] }); return GEOM.get(key); }
+  plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), wall: new THREE.MeshStandardMaterial({ map: WALL_TEX, vertexColors: true, roughness: 0.97 }),
+  house: new THREE.MeshStandardMaterial({ map: HOUSE_TEX, vertexColors: true, roughness: 0.96 }), pebble: new THREE.MeshStandardMaterial({ map: PEBBLE_TEX, vertexColors: true, roughness: 0.9 }) };
+const TEX_M = { mud: 2, brick: 3, pave: 1.4, wood: 1.5, reed: 1.5, dark: 1, plain: 1, wall: 4, house: 2, pebble: 0.8 };   // metres per texture tile
+// GEOM_LAYER: "" always drawn; "N" drawn only near you, "F" its plain stand-in drawn only further off (both in 48 m squares)
+let GEOM_LAYER = ""; const GEOM_LOD = [];
+function geomFor(mat, x, z) { const cs = GEOM_LAYER ? 48 : 160, i = Math.floor(x / cs), j = Math.floor(z / cs), key = mat + "@" + i + "," + j + GEOM_LAYER; if (!GEOM.has(key)) GEOM.set(key, { mat, p: [], n: [], u: [], c: [], layer: GEOM_LAYER, cx: (i + 0.5) * cs, cz: (j + 0.5) * cs }); return GEOM.get(key); }
 const _bv = V3(), _bn = V3();
 // a box from (x0,y0,z0) to (x1,y1,z1), optionally turned by ry about its centre; texture tiled in metres; a colour tint and a shade toward the foot
 function addBox(mat, x0, x1, y0, y1, z0, z1, o = {}) { const G = geomFor(mat, (x0 + x1) / 2, (z0 + z1) / 2), tm = TEX_M[mat], tint = new THREE.Color(o.col ?? 0xffffff), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ry = o.ry || 0, cs = Math.cos(ry), sn = Math.sin(ry);
@@ -187,7 +205,10 @@ function addBox(mat, x0, x1, y0, y1, z0, z1, o = {}) { const G = geomFor(mat, (x
     for (const k of [0, 1, 2, 0, 2, 3]) { const v = vs[k]; G.p.push(v[0], v[1], v[2]); G.n.push(_bn.x, _bn.y, _bn.z); const [u, w] = uvOf(v, k); G.u.push(u, w); const foot = o.footShade ? 1 - 0.18 * (1 - clampN((v[1] - y0) / 1.2, 0, 1)) : 1, sh = nrm[1] === -1 ? 0.55 : 1; G.c.push(tint.r * foot * sh, tint.g * foot * sh, tint.b * foot * sh); } }
   if (o.solid !== false && !ry) markSolid(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), y1); }
 function buildGeometry() { const meshes = []; for (const [key, G] of GEOM) { if (!G.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(G.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(G.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(G.u, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(G.c, 3));
-    g.computeBoundingSphere(); const m = new THREE.Mesh(g, MATS[G.mat]); m.castShadow = m.receiveShadow = true; scene.add(m); meshes.push(m); } GEOM.clear(); return meshes; }
+    g.computeBoundingSphere(); const m = new THREE.Mesh(g, MATS[G.mat]); m.castShadow = G.layer !== "F"; m.receiveShadow = true; scene.add(m); meshes.push(m); if (G.layer) { m.userData.lod = G; GEOM_LOD.push(m); } } GEOM.clear(); return meshes; }
+// the town's houses in full near you, as plain blocks further off
+const NEAR_R = IS_HEADSET ? 46 : 110; let geoLodT = 0;
+function geoLod(force) { if (!force && (geoLodT -= 1) > 0) return; geoLodT = 12; for (const m of GEOM_LOD) { const G = m.userData.lod, near = Math.hypot(G.cx - P_.x, G.cz - P_.z) < NEAR_R + 34; m.visible = G.layer === "N" ? near : !near; } }
 
 // ---------- the people of Terqa ----------
 // Dress about 1700 BC, after the nearest pictures in time and place, the wall paintings of the palace of Mari (18th century BC; the

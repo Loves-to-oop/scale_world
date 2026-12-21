@@ -24,10 +24,10 @@ function pathAt(path, s) { for (let k = 1; k < path.length; k++) { const [ax, az
   for (const s of [-1, 1]) { const a = GATE.a + s * 0.012; agent("soldier", { x: Math.cos(a) * 306, z: Math.sin(a) * 306, kind: "guard", h: -GATE.a + Math.PI / 2 }); }
   agent("soldier", { x: Math.cos(SALLY.a) * 308, z: Math.sin(SALLY.a) * 308 + 1.6, kind: "guard", h: Math.PI / 2 });
   // the houses: women grinding and baking in courtyards, spinning; men at their doors; someone on a roof (all part of the reconstructed town)
-  for (const H of HOUSES) { if (R() > 0.2) continue; const ccx = (H.cx0 + H.cx1) / 2, ccz = (H.cz0 + H.cz1) / 2 + 0.6, r = R();
-    if (r < 0.35) agent("woman", { x: ccx + 0.8, z: ccz - 0.45, kind: "kneel", h: 0, y: H.fy }); else if (r < 0.55) agent("woman", { x: H.cx1 - 1.4, z: H.cz1 - 0.7, kind: "knead", h: Math.PI / 2, y: H.fy }); else if (r < 0.7) agent("woman", { x: ccx - 0.8, z: ccz, kind: "spin", h: R() * TAU, y: H.fy });
-    else if (r < 0.85) { const dx = H.door === "E" ? H.x1 + 0.7 : H.door === "W" ? H.x0 - 0.7 : (H.x0 + H.x1) / 2 + 1.2, dz = H.door === "S" ? H.z1 + 0.7 : H.door === "N" ? H.z0 - 0.7 : (H.z0 + H.z1) / 2 + 1.2; agent("man", { x: dx, z: dz, kind: "talk", h: R() * TAU }); agent(R() < 0.5 ? "man" : "elder", { x: dx + 0.9, z: dz + 0.5, kind: "talk", h: R() * TAU }); }
-    else agent(R() < 0.5 ? "woman" : "child", { x: H.x0 + 2, z: H.z0 + 1.6, kind: "sitground", h: R() * TAU, y: H.fy + H.H + 0.3 }); }
+  for (const H of HOUSES) { if (R() > 0.2) continue; const ccx = (H.cx0 + H.cx1) / 2, ccz = (H.cz0 + H.cz1) / 2, r = H.court ? R() : 0.7 + R() * 0.3;
+    if (r < 0.35) agent("woman", { x: ccx + 0.8, z: ccz - 0.45, kind: "kneel", h: 0, y: H.fy }); else if (r < 0.55) agent("woman", { x: ccx + 0.6, z: ccz + 0.6, kind: "knead", h: Math.PI / 2, y: H.fy }); else if (r < 0.7) agent("woman", { x: ccx - 0.8, z: ccz, kind: "spin", h: R() * TAU, y: H.fy });
+    else if (r < 0.85) { const [dx, dz] = H.dp; agent("man", { x: dx, z: dz, kind: "talk", h: R() * TAU }); agent(R() < 0.5 ? "man" : "elder", { x: dx + 0.9, z: dz + 0.5, kind: "talk", h: R() * TAU }); }
+    else { const rx = H.court ? H.x0 + 1.2 : (H.x0 + H.x1) / 2, rz = H.court ? H.z0 + 1.2 : (H.z0 + H.z1) / 2; agent(R() < 0.5 ? "woman" : "child", { x: rx, z: rz, kind: "sitground", h: R() * TAU, y: standH(rx, rz, 99) }); } }
   // outside the walls: reapers in the barley (it ripens in April and May), shepherds with the flocks, gardeners
   let reap = 0; for (let k = 0; k < 4000 && reap < 14; k++) { const a = R() * TAU, r = 420 + R() * 500, x = Math.cos(a) * r, z = Math.sin(a) * r; if (landUse(x, z) !== "barley") continue; for (let q = 0; q < 2; q++) agent(q ? "woman" : "worker", { x: x + q * 2.5, z: z + q * 0.6, kind: "reap", h: R() * TAU }); reap += 2; }
   for (const [x, z] of FLOCKS) agent("worker", { x: x + 12, z: z - 6, kind: "guard", h: R() * TAU });

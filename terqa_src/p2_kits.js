@@ -1,6 +1,8 @@
 // ---------- small things, many times over: instanced by kind ----------
 const KIT = {};
-const KIT_FAR = /^(pop|wil|tam|pile|b:horse)/; function put(key, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) { if (!KIT_FAR.test(key)) key += "@" + Math.floor(x / 140) + "," + Math.floor(z / 140); if (!KIT[key]) KIT[key] = { geo, mat, list: [], near: !KIT_FAR.test(key), cx: (Math.floor(x / 140) + 0.5) * 140, cz: (Math.floor(z / 140) + 0.5) * 140 }; KIT[key].list.push([x, y, z, sx, sy, sz, ry, rx, rz]); }
+// the small things of the town's houses (jars, ovens, ladders, pole ends...) are drawn in 48 m squares, only as near as the houses' detail
+const KIT_FAR = /^(pop|wil|tam|pile|b:horse)/, KIT_TOWN = new Set(["jar", "sjar", "oven", "ovenfire", "polend", "ladder", "socket", "ash", "quern", "rubber"]); let KIT_TOWN_ON = false;
+function put(key, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) { const town = KIT_TOWN_ON && KIT_TOWN.has(key), cs = town ? 48 : 140; if (!KIT_FAR.test(key)) key += (town ? "#" : "@") + Math.floor(x / cs) + "," + Math.floor(z / cs); if (!KIT[key]) KIT[key] = { geo, mat, list: [], near: !KIT_FAR.test(key), town, cx: (Math.floor(x / cs) + 0.5) * cs, cz: (Math.floor(z / cs) + 0.5) * cs }; KIT[key].list.push([x, y, z, sx, sy, sz, ry, rx, rz]); }
 function buildKits() { for (const k in KIT) { const K = KIT[k]; if (!K.list.length) continue; const im = new THREE.InstancedMesh(K.geo, K.mat, K.list.length); K.list.forEach(([x, y, z, sx, sy, sz, ry, rx, rz], i) => { O3.position.set(x, y, z); O3.rotation.set(rx, ry, rz); O3.scale.set(sx, sy, sz); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); });
     im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); K.im = im; } }
 const lathe = (pts, seg = 10) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);

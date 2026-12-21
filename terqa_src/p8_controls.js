@@ -16,13 +16,13 @@ const ROOM_G = Object.fromEntries(AREA_C.rooms.map(r => [r.name, grow(r.poly, 0.
 const inRoom = (n, x, z) => inPoly(x - AC.x, z - AC.z, ROOM_G[n]);
 // indoors (under a roof): you carry an oil lamp, as people did; rooms had no windows and were lit by their doorways and by lamps
 const LAMP = new THREE.PointLight(0xffc488, 0, 9, 1.4); LAMP.position.set(0.25, -0.35, -0.2); camera.add(LAMP);
-function indoors(x, z, y) { for (const r of AREA_C.rooms) if (r.name !== "T2" && inRoom(r.name, x, z)) return true; const H = HOUSES.find(H => x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1); if (H && y < H.fy + 2) return !(x > H.cx0 && x < H.cx1 && z > H.cz0 && z < H.cz1); const lx = x - AC.x, lz = z - AC.z; return false; }
+function indoors(x, z, y) { for (const r of AREA_C.rooms) if (r.name !== "T2" && inRoom(r.name, x, z)) return true; const H = houseAt(x, z); if (H && y < H.fy + 2) return !(H.court && x > H.cx0 && x < H.cx1 && z > H.cz0 && z < H.cz1); const lx = x - AC.x, lz = z - AC.z; return false; }
 function district(x, z, y) { const R2 = { T1: "in the temple's entry room", T2: "in the courtyard of the temple of Ninkarrak", T3: "in the cella of Ninkarrak, before the altar", T4: "in the temple's sacristy", T5: "in room 5 of the temple", T5a: "in room 5 of the temple",
     T7: "in the temple's service rooms", T8: "in the temple's service rooms", T9: "in the temple's service rooms", T10: "in the temple's service rooms", T11: "in the temple's service rooms", P1: "in Puzurum's storeroom, the 'archive'", P2: "in a storeroom of Puzurum's house", P3: "in Puzurum's pantry", B1: "in the house next to Puzurum's" };
   for (const r of AREA_C.rooms) if (inRoom(r.name, x, z)) return R2[r.name] || "in Area C";
   const lx = x - AC.x, lz = z - AC.z; if (Math.hypot(lx - LOST.court[0], lz - LOST.court[1]) < 7 && lx > 9) return "in Puzurum's house (this part reconstructed)"; if (lx > -2 && lx < 12 && lz > -16 && lz < 2) return "in the alley between the temple and the houses";
   if (x > PLAZA.x0 && x < PLAZA.x1 && z > PLAZA.z0 && z < PLAZA.z1) return "on the plaza before the temple";
-  const lu = landUse(x, z); if (lu === "city") { const H = HOUSES.find(H => x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1); if (H) return y > H.fy + 2 ? "on a roof (the town is reconstructed)" : "in a house (the town is reconstructed)"; return "in the streets (the town is reconstructed)"; }
+  const lu = landUse(x, z); if (lu === "city") { const H = houseAt(x, z); if (H) return y > H.fy + 2 ? "on a roof (the town is reconstructed)" : "in a house (the town is reconstructed)"; return "in the streets (the town is reconstructed)"; }
   if (lu === "wall") return "in the walls"; if (lu === "glacis") return "outside the walls, by the moat"; if (lu === "water") return "in the river"; return { palms: "in a palm grove", barley: "in the barley", fallow: "on the fallow", reeds: "in the reeds", steppe: "on the steppe" }[lu] || "in the valley"; }
 
 // ---------- the screen: what you are looking at, the card, the buttons ----------
@@ -96,9 +96,9 @@ document.getElementById("vr")?.addEventListener("click", async e => { e.stopProp
 if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { const b = document.getElementById("vr"); if (ok && b) { b.textContent = "Enter VR"; b.style.display = "block"; } }).catch(() => {});
 
 // ---------- each frame ----------
-buildGeometry(); buildPrisms(); buildKits();
+buildGeometry(); buildPrisms(); buildKits(); geoLod(true);
 // the small things are drawn only near you
-const KIT_R = IS_HEADSET ? 170 : 340; let kitT = 0; function kitLod() { if ((kitT -= 1) > 0) return; kitT = 20; for (const k in KIT) { const K = KIT[k]; if (K.im && K.near) K.im.visible = Math.hypot(K.cx - P_.x, K.cz - P_.z) < KIT_R + 70; } }
+const KIT_R = IS_HEADSET ? 170 : 340; let kitT = 0; function kitLod() { if ((kitT -= 1) > 0) return; kitT = 20; for (const k in KIT) { const K = KIT[k]; if (K.im && K.near) K.im.visible = Math.hypot(K.cx - P_.x, K.cz - P_.z) < (K.town ? NEAR_R + 34 : KIT_R + 70); } }
 const clock = new THREE.Clock(), fwd = V3(), side = V3(); let hudT = 0;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, vr = renderer.xr.isPresenting; let mx = 0, my = 0, run = 1;
   if (vr) { const v = vrInput(dt); mx = v.mx; my = v.my; run = v.run; rig.rotation.y = vrYaw; fwd.set(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); }
@@ -116,7 +116,7 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), t 
   sky.position.copy(rig.position); sun.position.copy(rig.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(rig.position);
   NINK_LIGHT.intensity = Math.hypot(P_.x - NINK_LIGHT.position.x, P_.z - NINK_LIGHT.position.z) < 30 ? 9 * (0.9 + 0.1 * Math.sin(t * 9)) : 0;
   { const on = indoors(P_.x, P_.z, P_.y); LAMP.intensity += ((on ? 5 * (0.92 + 0.08 * Math.sin(t * 11) * Math.sin(t * 7.3)) : 0) - LAMP.intensity) * Math.min(1, dt * 4); }
-  netStep(dt); SOUND.step(dt); kitLod();
+  netStep(dt); SOUND.step(dt); kitLod(); geoLod();
   lookT -= dt; if (lookT <= 0) { lookT = 0.15; LOOK = started ? pickInfo() : null; }
   cardT -= dt; if (cardT <= 0 && CARD.style.display !== "none") { CARD.style.display = "none"; cardText = ""; }
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; if (!vr && started) HUD.innerHTML = `<b>Terqa, land of Hana · about 1700 BC, under King Kashtiliashu</b> · ${district(P_.x, P_.z, P_.y)}<br>` + (LOOK ? `<span style="color:#e8c86a">E: read about <b>${LOOK.name}</b></span>` : `<span style="color:#c8b898">look at something to read about it</span>`)
