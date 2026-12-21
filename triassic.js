@@ -91,8 +91,8 @@ function freshLevel(x, z) { const c = landMask(x, z);
   if (c > -0.03 && c < 0.012) { const h = creek(x, z, baseH0(x, z, c), c), p = tidePool(x, z, h); return h - 0.08 - 3.6 * Math.max(0, 0.15 - p); }   // a pool left by the tide: full nearly to its rim
   if (c <= 0) return -1e9;
   const wet = wetness(x, z), w = washW(x, z), k = sstepN(c, 0, 0.004); let L = -1e9;
-  if (w < RIVER_W * 3) L = plainH(x, z) - 0.15 - 2 * Math.max(0, w - RIVER_W * 1.8) / RIVER_W;   // the river, at its level in the channel
-  const S = 1.4 * sstepN(fbm(x / 90 + 40, z / 90, 3), 0.55, 0.7) * sstepN(wet, 0.56, 0.6) * (1 - sstepN(c, 0.1, 0.14)); if (S > 0.05) L = Math.max(L, baseH(x, z) + S - 0.45);   // a pond in a hollow
+  if (w < RIVER_W * 3) L = plainH(x, z) - 0.15 - 0.95 * SEASON.dry - 2 * Math.max(0, w - RIVER_W * 1.8) / RIVER_W;   // the river, at its level in the channel (low in the dry season: threads between bars)
+  const S = 1.4 * sstepN(fbm(x / 90 + 40, z / 90, 3), 0.55, 0.7) * sstepN(wet, 0.56, 0.6) * (1 - sstepN(c, 0.1, 0.14)); if (S > 0.05) L = Math.max(L, baseH(x, z) + S - 0.45 - 0.6 * SEASON.dry);   // a pond in a hollow
   return L; }
 const waterLevel = (x, z) => Math.max(SEA, freshLevel(x, z));
 function biomeAt(x, z) { const c = landMask(x, z), h = baseH(x, z);
@@ -142,8 +142,15 @@ const _c1 = new THREE.Color();
 // ---------- the ground: nested grids, each twice as coarse as the last, that follow you ----------
 // Heights and colours are kept from step to step; only the new rows and columns are worked out.
 const GN = IS_HEADSET ? 96 : 128, NLV = IS_HEADSET ? 8 : 9, CELL0 = IS_HEADSET ? 2 : 1;
+// ---------- seasons, and ash ----------
+// The climate was seasonal, a summer monsoon and a long dry season (Currie et al. 2009; Tabor et al.): SEASON.dry is 0 in the wet season,
+// 1 at the height of the dry - rivers shrunk to threads between bare bars, ponds low, foliage browning, dust on the wind, no rain.
+// SEASON.ash: fresh volcanic ash lying on the ground and the plants after an ash fall (0..1); ashFall: seconds of falling ash left.
+const SEASON = { dry: 0, ash: 0, ashFall: 0 }, SEASON_U = { uDry: { value: 0 }, uAsh: { value: 0 } };
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95,
   map: tex(256, 256, speckle("#c4c4c4", 6000, ["#eeeeee", "#8a8a8a", "#a8a8a8", "#d8d8d8"], 1.5, 3)) });
+groundMat.onBeforeCompile = sh => { sh.uniforms.uDry = SEASON_U.uDry; sh.uniforms.uAsh = SEASON_U.uAsh;
+  sh.fragmentShader = "uniform float uDry, uAsh;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.1, 1.03, 0.92) + 0.03, uDry * 0.6);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.69, 0.66), uAsh * 0.85);"); };
 const LEVELS = [];
 for (let k = 0; k < NLV; k++) { const n = GN + 1, geo = new THREE.BufferGeometry(), idx = new Uint16Array(GN * GN * 6); let o = 0;
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.set([a, c, b, b, c, d], o); o += 6; }
@@ -549,6 +556,16 @@ BODY.wormcasts = o => { const r = seeded(919), C = [], H = []; for (let k = 0; k
     if (k % 2) { for (let q = 0; q < 6; q++) { const a = q * 1.1, rr = 0.012 - q * 0.0015; C.push([SPH(5, 3), TM(x + Math.cos(a) * rr, 0.004 + q * 0.003, z + Math.sin(a) * rr, 0.006, 0.004, 0.006)]); } }
     else H.push([new THREE.CylinderGeometry(0.006, 0.004, 0.004, 8), TM(x, 0.0015, z)]); }
   return colourParts([[C, 0x6e6456], [H, 0x1c1a16]]); };
+// a dragonfly-like flyer (an odonatopteran): a long thin abdomen, a stout thorax, big eyes, two pairs of long narrow wings held out flat
+BODY.odonate = o => { const L = o.L, B = [], Wg = [], E = [];
+  B.push([SPH(6, 4), TM(0, 0, L * 0.3, L * 0.06, L * 0.06, L * 0.09)]); for (const sd of [-1, 1]) E.push([SPH(5, 4), TM(sd * L * 0.045, L * 0.01, L * 0.4, L * 0.045, L * 0.045, L * 0.045)]);
+  B.push(between(V3(0, 0, L * 0.22), V3(0, 0, -L * 0.6), L * 0.022, 4));
+  for (const [z, sw] of [[0.3, 1], [0.2, 0.92]]) for (const sd of [-1, 1]) Wg.push([BOX(), TM(sd * L * 0.42 * sw, L * 0.03, L * z, L * 0.8 * sw, L * 0.004, L * 0.12, 0, (sd * 0.08), 0)]);
+  return colourParts([[B, o.body ?? 0x4a5a3a], [Wg, 0xd8dcd0], [E, 0x2a3020]]); };
+// a beetle: an oval, domed body with hard wing-cases, a small head, six short legs
+BODY.beetle = o => { const L = o.L, B = [], D = []; B.push([SPH(8, 6), TM(0, L * 0.25, -L * 0.05, L * 0.32, L * 0.22, L * 0.42)]); D.push([SPH(6, 4), TM(0, L * 0.2, L * 0.4, L * 0.16, L * 0.12, L * 0.12)]);
+  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) D.push(between(V3(sd * L * 0.2, L * 0.15, L * (0.2 - k * 0.2)), V3(sd * L * 0.45, 0, L * (0.25 - k * 0.25)), L * 0.03, 3));
+  return colourParts([[B, o.body ?? 0x2a2a20], [D, 0x14140e]]); };
 // a centipede: a flattened body of segments, one pair of long legs to each, long feelers, and poison fangs at the front
 BODY.centipede = o => { const L = o.L, P = [];
   for (let k = 0; k < 16; k++) { const z = L / 2 - k * L / 16, x = Math.sin(k * 0.4) * L * 0.03; P.push([SPH(6, 3), TM(x, L * 0.025, z, L * 0.045, L * 0.018, L * 0.03)]);
@@ -656,6 +673,7 @@ const TEX_GINKGO = leafTex(256, 256, (g, W, H, r) => { const c = W / 2;
 const folMat = (t, dead) => { const m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85 });
   m.customProgramCacheKey = () => dead ? "dead" : "live";
   m.onBeforeCompile = s => { if (dead) s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.2);");
+    s.uniforms.uDry = SEASON_U.uDry; s.uniforms.uAsh = SEASON_U.uAsh; s.fragmentShader = "uniform float uDry, uAsh;\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.08, 0.42) + vec3(0.04, 0.02, 0.0), uDry * 0.85);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.60), uAsh * 0.7);");
     s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>",   // (the chunk is still an #include at this point: expand it, then edit it)
     THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;") +
     "\n if (dot(normal, normalize(vViewPosition)) < 0.0) diffuseColor.rgb *= 0.62;"); }; return m; };   // seen from beneath, the light comes through, dimmer
@@ -895,7 +913,8 @@ function tetraBody(o) { const L = o.L, lod = o.lod ? 1 : 0, RS = lod ? 8 : 14, N
     return [y, w, h]; };
   const secs = []; for (let i = 0; i <= NS; i++) { const z = zT + (zS - zT) * Math.pow(i / NS, 1); const [y, w, h] = prof(z), pts = [];
     for (let j = 0; j < RS; j++) { const a = j / RS * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); pts.push([c * w / 2, y + s * h / 2 * (s < 0 ? (o.belly ?? 1) : 1)]); } secs.push({ z, pts }); }
-  const body = loft(secs); P.push([body, I4, 0]);
+  const body = loft(secs); { const ix = body.index.array; for (let k = 0; k < ix.length; k += 3) { const t = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = t; } body.computeVertexNormals(); }   // (turned outward: the fish's loft faces in, which their two-sided skin hid)
+  P.push([body, I4, 0]);
   // eyes, nostrils, mouth line
   const [ey, ew, eh] = prof(zS - hl * (o.eyeAt ?? 0.62)); for (const sd of [-1, 1]) { const er = Math.max(0.004, hl * (o.eye ?? 0.07));
     P.push([SPH(lod ? 4 : 6, lod ? 3 : 4), TM(sd * ew * (o.eyesTop ? 0.25 : 0.46), ey + eh * (o.eyesTop ? 0.5 : 0.18), zS - hl * (o.eyeAt ?? 0.62), er, er, er), 3]); }
@@ -986,7 +1005,7 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
     while (h < t) { const k = q[h++], x = k % W; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= N || (m === k - 1 && x === 0) || (m === k + 1 && x === W - 1)) continue; push(m); } }
     for (let i = 0; i < N; i++) ins[i] = bg[i] ? 0 : 1; }
   // the colours bled out past the outline a few pixels, so no white fringe shows where the body's edge samples the picture
-  for (let pass = 0; pass < 6; pass++) { const nx = new Uint8Array(ins); for (let i = 0; i < N; i++) { if (ins[i]) continue; const x = i % W; for (const m of [i - 1, i + 1, i - W, i + W]) { if (m < 0 || m >= N || (m === i - 1 && x === 0) || (m === i + 1 && x === W - 1) || !ins[m]) continue; px[4 * i] = px[4 * m]; px[4 * i + 1] = px[4 * m + 1]; px[4 * i + 2] = px[4 * m + 2]; nx[i] = 1; break; } } ins.set(nx); }
+  for (let pass = 0; pass < 14; pass++) { const nx = new Uint8Array(ins); for (let i = 0; i < N; i++) { if (ins[i]) continue; const x = i % W; for (const m of [i - 1, i + 1, i - W, i + W]) { if (m < 0 || m >= N || (m === i - 1 && x === 0) || (m === i + 1 && x === W - 1) || !ins[m]) continue; px[4 * i] = px[4 * m]; px[4 * i + 1] = px[4 * m + 1]; px[4 * i + 2] = px[4 * m + 2]; nx[i] = 1; break; } } ins.set(nx); }
   g.putImageData(d, 0, 0);
   // the outline, column by column
   let xa = W, xb = 0, yG = 0; const top = new Float32Array(W).fill(-1), bot = new Float32Array(W).fill(-1);
@@ -998,7 +1017,9 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
   // span the belly is bridged across from either side; the legs are built there, and painted from inside the picture's legs.
   const bb = new Float32Array(W); for (let x = xa; x <= xb; x++) bb[x] = bot[x];
   const spans = [["fore", cfg.fore ?? cfg.arm], ["hind", cfg.hind]].filter(q => q[1]).map(([k, [fa, fb]]) => ({ k, a: Math.round(xa + fa * len), b: Math.round(xa + fb * len) }));
-  for (const sp2 of spans) { const l = Math.max(xa, sp2.a - 1), r = Math.min(xb, sp2.b + 1); for (let x = sp2.a; x <= sp2.b; x++) bb[x] = Math.min(bot[x], lerpN(bot[l], bot[r], (x - l) / Math.max(1, r - l))); }
+  if (cfg.belly) { let mt0 = H; for (let x = xa; x <= xb; x++) mt0 = Math.min(mt0, top[x]); const B = cfg.belly;   // (a belly line given by hand, where arms hang across it)
+    for (let k = 0; k < B.length - 1; k++) { const xA = Math.round(xa + B[k][0] * len), xB = Math.round(xa + B[k + 1][0] * len); for (let x = xA; x <= xB; x++) { const fy = lerpN(B[k][1], B[k + 1][1], (x - xA) / Math.max(1, xB - xA)); bb[x] = Math.min(bot[x], yG - fy * (yG - mt0)); } } }
+  for (const sp2 of spans.filter(q => !cfg.belly || q.k !== "fore")) { const l = Math.max(xa, sp2.a - 1), r = Math.min(xb, sp2.b + 1); for (let x = sp2.a; x <= sp2.b; x++) bb[x] = Math.min(bot[x], lerpN(bot[l], bot[r], (x - l) / Math.max(1, r - l))); }
   // for each span, row by row from the belly down, where the picture's leg is (the middle of the leg pixels in that row)
   const legRow = sp2 => { const m = new Float32Array(H).fill(-1); let prev = -1;   // (following one leg up from its foot: with near and far legs side by side, an average fell between them)
     for (let y = H - 1; y >= 0; y--) { const runs = []; let st = -1; for (let x = sp2.a; x <= sp2.b + 1; x++) { const on = x <= sp2.b && lab[y * W + x] === best; if (on && st < 0) st = x; if (!on && st >= 0) { runs.push([st, x - 1]); st = -1; } }
@@ -1014,8 +1035,9 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
   const build = (NC, M) => { const P = [], UV = [], IDX = [];
     for (let i = 0; i <= NC; i++) { const f = i / NC, x = Math.min(xb, Math.round(xa + f * (len - 1))); let tt = top[x] + 1, b = bb[x] - 1; if (i === 0 || i === NC) { const cm = (tt + b) / 2; tt = b = cm; }
       const hh = (b - tt) / 2, cy = (tt + b) / 2, taperW = f < 0.06 ? 0.6 + 6 * f : 1;
-      for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, yy = cy - hh * Math.sin(a); P.push(hh * wid * taperW * Math.cos(a) * sc, Y(yy), Z(x)); UV.push(x / W, 1 - yy / H); } }
-    for (let i = 0; i < NC; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b2 = i * M + (j + 1) % M; IDX.push(a, b2, a + M, b2, b2 + M, a + M); }
+      for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, yy = cy - hh * Math.sin(a); P.push(hh * wid * taperW * Math.cos(a) * sc, Y(yy), Z(x)); UV.push(clampN(x, xa + 4, xb - 4) / W, 1 - yy / H); } }
+    // (wound so the faces look outward: wound the other way the bodies were inside out, and you saw into them through the near side)
+    for (let i = 0; i < NC; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b2 = i * M + (j + 1) % M; IDX.push(a, a + M, b2, b2, a + M, b2 + M); }
     const gb = new THREE.BufferGeometry(); gb.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); gb.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); gb.setIndex(IDX); gb.computeVertexNormals();
     const parts = [gb.toNonIndexed()];
     // the legs, built standing where the picture's legs are, and painted from the picture by where they stand in it
@@ -1023,12 +1045,12 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
     const groups = [[legs.filter(l => l.k === "hind"), 3], [legs.filter(l => l.k === "fore"), 1]];
     const ud = { zH: 0, zN: 0, zT: -L / 2, neckY: 0, hipLen: 0.3, biped, L };
     for (const [grp, id0] of groups) { if (!grp.length) continue; const lx = grp[0].x, lw = grp[0].w * 0.5, xi = Math.round(lx), xLeg = grp[0].lowX;
-      const yTop = (top[xi] + bb[xi]) / 2, yFoot = id0 === 1 && biped ? Math.max(...grp.map(l => bot[Math.round(l.x)])) : yG, r0 = (bb[xi] - top[xi]) * sc * (cfg.legT ?? (biped && id0 === 3 ? 0.26 : id0 === 1 && biped ? 0.1 : 0.2)), Ltot = Y(yTop) - Y(yFoot);
+      const yTop = (top[xi] + bb[xi]) / 2, yFoot = id0 === 1 && biped ? Math.max(...grp.map(l => bot[Math.round(l.x)])) : yG, r0 = (bb[xi] - top[xi]) * sc * (cfg.legT ?? (biped && id0 === 3 ? 0.36 : id0 === 1 && biped ? 0.1 : 0.2)) + (biped && id0 === 3 ? L * 0.012 : 0), Ltot = Y(yTop) - Y(yFoot);
       if (id0 === 3) { ud.zH = Z(lx); ud.hipLen = Ltot; }
       for (const sd of [-1, 1]) { const halfW = (bb[xi] - top[xi]) / 2 * wid * sc * 0.75, hip = V3(sd * halfW, Y(yTop), Z(lx)), fore = id0 === 1, knee = hip.clone().add(V3(sd * r0 * 0.3, -Ltot * 0.48, (fore ? -0.08 : 0.1) * Ltot)),
           ank = V3(hip.x + sd * r0 * 0.3, Ltot * 0.1 + Y(yFoot), hip.z + (fore ? 0.0 : -0.06) * Ltot), toe = ank.clone().add(V3(0, -Ltot * 0.08, Ltot * (biped && !fore ? 0.28 : 0.18)));
         const pieces = [[taper(hip, knee, r0, r0 * 0.62, M > 8 ? 8 : 5), 0], [taper(knee, ank, r0 * 0.58, r0 * 0.36, M > 8 ? 7 : 5), 1], [taper(ank, toe, r0 * 0.42, r0 * 0.22, 5), 1],
-          [SPH(M > 8 ? 8 : 5, M > 8 ? 6 : 4).applyMatrix4(TM(hip.x * 0.85, hip.y, hip.z, r0 * 0.85, r0 * 1.0, r0 * 1.0)), 0], [SPH(5, 4).applyMatrix4(TM(knee.x, knee.y, knee.z, r0 * 0.62, r0 * 0.62, r0 * 0.62)), 1]];
+          [SPH(M > 8 ? 8 : 5, M > 8 ? 6 : 4).applyMatrix4(TM(hip.x * 0.85, hip.y, hip.z, r0 * (biped ? 1.05 : 0.85), r0 * (biped ? 1.35 : 1.0), r0 * (biped ? 1.3 : 1.0))), 0], [SPH(5, 4).applyMatrix4(TM(knee.x, knee.y, knee.z, r0 * 0.62, r0 * 0.62, r0 * 0.62)), 1]];
         for (const [geo, seg] of pieces) { const gq = (geo.index ? geo.toNonIndexed() : geo); gq.deleteAttribute("uv"); const pp = gq.attributes.position, uv = new Float32Array(pp.count * 2);
           // paint each leg from the picture's leg (by where its rest position falls in the picture, a little toward the leg's middle)
           // (the picture's legs are drawn mid-stride, so the leg is painted from inside the picture's leg: around its middle, by height)
@@ -1047,7 +1069,7 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
   let mt = H; for (let x = xa; x <= xb; x++) mt = Math.min(mt, top[x]);
   return { near, far, mat, legs: legs.length, prof: Array.from({ length: 50 }, (_, i) => Math.round(100 * (yG - bot[Math.round(xa + i / 49 * (len - 1))]) / (yG - mt))) }; }
 // how each walker is cut from its side-view reconstruction (which way it faces; where its legs are, measured from the picture's outline)
-const TPIC = {"Herrerasaurus ischigualastensis": {"headLeft": true, "wid": 0.55, "headTo": 0.12, "arm": [0.17, 0.23], "hind": [0.21, 0.57]}, "Eoraptor lunensis": {"headLeft": true, "wid": 0.55, "headTo": 0.12, "arm": [0.15, 0.25], "hind": [0.29, 0.52]}, "Eodromaeus murphi": {"headLeft": false, "crop": [0, 0, 1, 0.885], "drop": [[234, 220, 206], 42], "wid": 0.55, "headTo": 0.1, "arm": [0.13, 0.23], "hind": [0.28, 0.49]}, "Panphagia protos": {"headLeft": true, "bg": "grow", "wid": 0.55, "headTo": 0.1, "arm": [0.17, 0.29], "hind": [0.4, 0.55]}, "Pisanosaurus mertii": {"headLeft": true, "wid": 0.6, "headTo": 0.12, "hind": [0.22, 0.66]}, "Saurosuchus galilei": {"headLeft": false, "wid": 0.65, "headTo": 0.14, "fore": [0.17, 0.33], "hind": [0.37, 0.57]}, "Sillosuchus longicervix": {"headLeft": true, "wid": 0.5, "headTo": 0.08, "arm": [0.25, 0.32], "hind": [0.37, 0.54]}, "Aetosauroides scagliai": {"headLeft": true, "wid": 1.1, "headTo": 0.08, "fore": [0.25, 0.39], "hind": [0.39, 0.53]}, "Hyperodapedon sanjuanensis": {"headLeft": true, "wid": 0.95, "headTo": 0.25, "fore": [0.26, 0.55], "hind": [0.6, 0.95]}, "Exaeretodon argentinus": {"headLeft": false, "wid": 0.8, "headTo": 0.2, "fore": [0.31, 0.45], "hind": [0.6, 0.76]}, "Chiniquodon theotonicus": {"headLeft": false, "dropBlue": true, "wid": 0.7, "headTo": 0.15, "fore": [0.29, 0.41], "hind": [0.48, 0.93]}, "Ischigualastia jenseni": {"headLeft": true, "dropBlue": true, "wid": 1.0, "headTo": 0.15, "fore": [0.21, 0.62], "hind": [0.64, 0.93]}, "Proterochampsa barrionuevoi": {"headLeft": false, "drop": [[204, 204, 153], 34], "wid": 0.9, "headTo": 0.2, "fore": [0.29, 0.37], "hind": [0.46, 0.53]}, "Pseudochampsa ischigualastensis": {"headLeft": true, "wid": 0.8, "headTo": 0.1, "fore": [0.11, 0.28], "hind": [0.39, 0.58]}, "Promastodonsaurus bellmani": {"headLeft": true, "wid": 1.4, "headTo": 0.2, "fore": [0.33, 0.4], "hind": [0.51, 0.59]}};
+const TPIC = {"Herrerasaurus ischigualastensis": {"headLeft": true, "wid": 0.55, "headTo": 0.12, "arm": [0.17, 0.23], "hind": [0.21, 0.57]}, "Eoraptor lunensis": {"headLeft": true, "wid": 0.55, "headTo": 0.12, "arm": [0.15, 0.25], "hind": [0.29, 0.52]}, "Eodromaeus murphi": {"headLeft": false, "crop": [0, 0, 1, 0.885], "drop": [[234, 220, 206], 42], "wid": 0.55, "headTo": 0.1, "arm": [0.13, 0.23], "hind": [0.28, 0.49], "belly": [[0.1, 0.66], [0.22, 0.52], [0.32, 0.46]]}, "Panphagia protos": {"headLeft": true, "bg": "grow", "wid": 0.55, "headTo": 0.1, "arm": [0.17, 0.29], "hind": [0.4, 0.55]}, "Pisanosaurus mertii": {"headLeft": true, "wid": 0.6, "headTo": 0.12, "hind": [0.22, 0.66]}, "Saurosuchus galilei": {"headLeft": false, "wid": 0.65, "headTo": 0.14, "fore": [0.17, 0.33], "hind": [0.37, 0.57]}, "Sillosuchus longicervix": {"headLeft": true, "wid": 0.5, "headTo": 0.08, "arm": [0.25, 0.32], "hind": [0.37, 0.54]}, "Aetosauroides scagliai": {"headLeft": true, "wid": 1.1, "headTo": 0.08, "fore": [0.25, 0.39], "hind": [0.39, 0.53]}, "Hyperodapedon sanjuanensis": {"headLeft": true, "wid": 0.95, "headTo": 0.25, "fore": [0.26, 0.55], "hind": [0.6, 0.95]}, "Exaeretodon argentinus": {"headLeft": false, "wid": 0.8, "headTo": 0.2, "fore": [0.31, 0.45], "hind": [0.6, 0.76]}, "Chiniquodon theotonicus": {"headLeft": false, "dropBlue": true, "wid": 0.7, "headTo": 0.15, "fore": [0.29, 0.41], "hind": [0.48, 0.93]}, "Ischigualastia jenseni": {"headLeft": true, "dropBlue": true, "wid": 1.0, "headTo": 0.15, "fore": [0.21, 0.62], "hind": [0.64, 0.93]}, "Proterochampsa barrionuevoi": {"headLeft": false, "drop": [[204, 204, 153], 34], "wid": 0.9, "headTo": 0.2, "fore": [0.29, 0.37], "hind": [0.46, 0.53]}, "Pseudochampsa ischigualastensis": {"headLeft": true, "wid": 0.8, "headTo": 0.1, "fore": [0.11, 0.28], "hind": [0.39, 0.58]}, "Promastodonsaurus bellmani": {"headLeft": true, "wid": 1.4, "headTo": 0.2, "fore": [0.33, 0.4], "hind": [0.51, 0.59]}};
 // ---------- fish made from their reconstructions ----------
 // For a fish with a clean side-view reconstruction on its card, the 3D body is built from that picture: its outline is read from the image,
 // the fins are told from the body (they are the narrow parts that stick out), a body of that depth is lofted along it, and the painting is
@@ -1588,6 +1610,9 @@ function simStep(t, dt, cam) { dt = Math.min(dt, 0.1); SIMG.clear(); SIMG2.clear
       else { spd = s.st === "go" ? cruise : 0; const w = t * 0.03 + a.ph; dx = Math.sin(w) + hx / R * (hd > R ? 2 : 0.2); dz = Math.cos(w) + hz / R * (hd > R ? 2 : 0.2); agil = 1; if (t > s.tt) { s.st = s.st === "go" ? "rest" : "go"; s.tt = t + (s.st === "go" ? 4 + Math.random() * 6 : 20 + Math.random() * 40); }
         if ((t * 7 + a.ph) % 2 < 0.05) { let best = null, bd = Ls * 1.2 + 1; for (const L2 of LIFE) { if (L2 === a.L || (L2.sp.o.L ?? 1) > Ls * 0.8) continue; for (const o of L2.act) { if (o.dead || !o.sv) continue; const d = Math.hypot(o.sv.x - s.x, o.sv.z - s.z); if (d < bd) { bd = d; best = o; } } }
           if (best && Math.random() < 0.5) { s.st = "strike"; s.prey = best; s.tt = t + 1.2; if (best.sv) { best.sv.st = "flee"; best.sv.tt = t + 2; best.sv.react = t + 0.15; const ex = best.sv.x - s.x, ez = best.sv.z - s.z, ed = Math.hypot(ex, ez) + 1e-3; best.sv.ax = ex / ed; best.sv.az = ez / ed; } } } } }
+    else if (role === "fly") {   // darting and hovering: a short fast flight, a pause on the wing, again; staying near home
+      if (t > s.tt) { s.st = s.st === "hover" ? "go" : "hover"; s.tt = t + (s.st === "hover" ? 0.4 + Math.random() * 1.6 : 0.3 + Math.random() * 1.2); s.dirA = Math.random() * 6.283; }
+      if (s.st === "hover") { spd = 0.12; dx = Math.sin(t * 3 + a.ph); dz = Math.cos(t * 2.7 + a.ph); agil = 6; } else { dx = Math.cos(s.dirA ?? 0) + hx / R * (hd > R ? 3 : 0.3); dz = Math.sin(s.dirA ?? 0) + hz / R * (hd > R ? 3 : 0.3); spd = sp.sprint ?? 4; agil = 8; } }
     else if (role === "school") {   // stay with the shoal, match its heading, keep a little apart, drift about together
       let n = 0, mx = 0, my = 0, mz = 0, ax = 0, az = 0, sx = 0, sz = 0;
       near(s.x, s.z, o => { if (o === a || o.L !== a.L || !o.sv || o.dead) return; const ox = o.sv.x - s.x, oz = o.sv.z - s.z, d = Math.hypot(ox, oz); if (d > 1.2) return; n++; mx += ox; my += o.sv.y - s.y; mz += oz; ax += o.sv.vx; az += o.sv.vz; if (d < Ls * 1.3) { sx -= ox / (d + 1e-3); sz -= oz / (d + 1e-3); } });
@@ -1609,12 +1634,13 @@ function simStep(t, dt, cam) { dt = Math.min(dt, 0.1); SIMG.clear(); SIMG2.clear
       else { const w = t * 0.15 + a.ph; dx = Math.sin(w) + hx / R * (hd > R ? 2 : 0.4); dz = Math.cos(w * 1.3) + hz / R * (hd > R ? 2 : 0.4); spd = cruise * (role === "swim" ? 1 : 2.5); agil = 2.5;
         if (t > s.tt) { s.st = sp.air && Math.random() < (a.trapT > 25 ? 0.5 : 0.12) ? "air" : "rest"; s.tt = t + (role === "swim" ? 2 + Math.random() * 6 : 3 + Math.random() * 15); } } }
     // keep to water (or land): heading into the shallows (or the water) turns it back toward home
-    const tooShallow = !land && role !== "lurk" && s.fl > Wl - clampN(Ls * 0.5, 0.08, 0.3), wet = land && role !== "lurk" && s.fl < Wl + 0.05 - (sp.wade ?? 0); if (tooShallow || wet) { dx = hx; dz = hz; if (s.st === "flee") s.st = "go"; }
+    const tooShallow = !land && role !== "lurk" && role !== "fly" && s.fl > Wl - clampN(Ls * 0.5, 0.08, 0.3), wet = land && role !== "lurk" && role !== "fly" && s.fl < Wl + 0.05 - (sp.wade ?? 0); if (tooShallow || wet) { dx = hx; dz = hz; if (s.st === "flee") s.st = "go"; }
     if (gasp && s.st !== "flee") spd *= 0.4;
     const dl = Math.hypot(dx, dz) || 1, tvx = dx / dl * spd, tvz = dz / dl * spd, k = Math.min(1, dt * agil);
     s.vx += (tvx - s.vx) * k; s.vz += (tvz - s.vz) * k; s.x += s.vx * dt; s.z += s.vz * dt;
     // height: crawlers on the floor; swimmers at their usual height over it, never above the surface
-    if (sp.plan === "tetra") { const depth = Wl - s.fl; s.y = role === "lurk" && depth > 0.35 ? Wl - Ls * 0.04 : s.fl;   // walkers on the ground; a lurker floats with its back awash
+    if (role === "fly") { const [h0, h1] = sp.alt ?? [0.5, 2.5], ty = Math.max(s.fl, Wl) + h0 + (h1 - h0) * a.lift + 0.15 * Math.sin(t * 2 + a.ph); s.y += (ty - s.y) * Math.min(1, dt * 3); }
+    else     if (sp.plan === "tetra") { const depth = Wl - s.fl; s.y = role === "lurk" && depth > 0.35 ? Wl - Ls * 0.04 : s.fl;   // walkers on the ground; a lurker floats with its back awash
       const v = Math.hypot(s.vx, s.vz), ud = a.L.ud; s.ph = ((s.ph ?? Math.random()) + v * dt / Math.max(0.2, ud.hipLen * 1.6)) % 1; s.amp = clampN(v / (ud.hipLen * 2.2), 0, 1) * 0.6; s.hd = (s.hd ?? 0) + ((s.hdT ?? 0) - (s.hd ?? 0)) * Math.min(1, dt * 1.5);
       s.y += Math.abs(Math.sin(s.ph * Math.PI * 2)) * s.amp * ud.hipLen * 0.04;
       // now and then a call (more at dawn and dusk); a big animal's footfalls close by
@@ -1761,7 +1787,7 @@ function say(t, secs = 14) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.st
 // birds are all far later; whether fishes grunted, as many do today, is unknown, so none is invented). What there was: wind, the
 // rustle of leafy branch systems, surf and lapping water, splashes, your own steps. All made here from filtered noise, no recordings.
 const INSECTS = [{ f: 4500, rate: 160, dur: 0.28, gap: 2.4, vol: 0.05, next: 1 }, { f: 6500, rate: 220, dur: 0.18, gap: 1.6, vol: 0.045, next: 2 }, { f: 9000, rate: 300, dur: 0.12, gap: 1.1, vol: 0.04, next: 3 }, { f: 13000, rate: 380, dur: 0.08, gap: 0.8, vol: 0.035, next: 1.5 }, { f: 15200, rate: 420, dur: 0.06, gap: 0.6, vol: 0.03, next: 2.5 }];
-const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0, shoreFresh = false;
+const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0, gurT = 0, shoreFresh = false;
   const noiseBuf = () => { const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let p = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = 0.97 * p + 0.03 * w; d[i] = w * 0.5 + p * 2.5; } return b; };   // white with some weight below
   const bed = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
@@ -1781,7 +1807,7 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
     // (the rustle: stiff, leathery Dicroidium and conifer foliage, harsher than soft leaves)
     init() { if (ctx) { ctx.resume(); return; } const AL = new THREE.AudioListener(); camera.add(AL); ctx = AL.context; ctx.resume(); noise = noiseBuf();
       master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); uw = ctx.createBiquadFilter(); uw.type = "lowpass"; uw.frequency.value = 18000; uw.connect(master);
-      beds.wind = bed("bandpass", 420, 0.6); beds.rustle = bed("bandpass", 2400, 0.7); beds.rain = bed("highpass", 2600, 0.3); beds.patter = bed("bandpass", 1100, 0.9); beds.surf = bed("lowpass", 650, 0.7); beds.under = bed("lowpass", 160, 0.7); },
+      beds.wind = bed("bandpass", 650, 1.1); beds.river = bed("bandpass", 1600, 0.45); beds.rustle = bed("bandpass", 2400, 0.7); beds.rain = bed("highpass", 2600, 0.3); beds.patter = bed("bandpass", 1100, 0.9); beds.surf = bed("lowpass", 650, 0.7); beds.under = bed("lowpass", 160, 0.7); },
     toggle() { on = !on; if (master) master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.1); return on; },
     // thunder: after the flash, by its distance - a sharp crack close by, a long low rumble far off
     thunder(delay, km) { if (!ctx || !on) return; setTimeout(() => { const near = km < 2.5;
@@ -1811,7 +1837,7 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
       // the wind: gusting, stronger on high open ground, softer down among trees; leafy branches rustle with it
       gustT -= dt; if (gustT < 0) { gustT = 2 + Math.random() * 6; gust = (0.25 + Math.random() * 0.75) * (1 + 0.5 * WEATHER.rain + 1.4 * WEATHER.storm); }
       const g0 = groundAt(P_.x, P_.z), b = biomeAt(P_.x, P_.z), forest = b === "humid" || b === "river" ? 1 : b === "plain" ? 0.3 : 0, high = clampN((g0 - 2) / 30, 0, 1);
-      level(beds.wind, under ? 0 : 0.05 + 0.16 * gust * (0.5 + 0.7 * high) * (1 - 0.5 * forest), 1.2); beds.wind.fl.frequency.setTargetAtTime(300 + 260 * gust, ctx.currentTime, 1);
+      level(beds.wind, under ? 0 : 0.02 + 0.09 * gust * (0.4 + 0.8 * high) * (1 - 0.5 * forest), 1.2); beds.wind.fl.frequency.setTargetAtTime(550 + 450 * gust, ctx.currentTime, 1);   // (higher and softer: a low whoosh sounded like distant surf)
       level(beds.rustle, under ? 0 : 0.11 * forest * gust * gust, 0.8);
       level(beds.rain, under ? 0.02 : 0.22 * WEATHER.rain * (0.8 + 0.4 * forest), 1); level(beds.patter, under ? 0 : 0.12 * WEATHER.rain * (forest ? 1.4 : 1), 1);   // rain: a hiss, and its patter on leaves
       // Night: the insects. Katydid relatives (haglids) sang with toothed files on their forewings by the Triassic - pure tones of 4-16 kHz,
@@ -1819,7 +1845,7 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
       // the plants around you; quiet in rain and under water. (No frogs: none is known here, and frog choruses are younger.)
       const sunUp = Math.sin((clockH / ENV.dayH * 24 - 6) / 12 * Math.PI), night = 1 - sstepN(sunUp, -0.15, 0.12);
       for (const I of INSECTS) { I.next -= dt; if (I.next > 0) continue; I.next = I.gap * (0.6 + 0.8 * Math.random()) / Math.max(0.05, night);
-        if (under || night < 0.1 || WEATHER.rain > 0.4 || Math.random() > night * (0.3 + 0.7 * Math.max(forest, 0.4))) continue;
+        if (under || night < 0.1 || WEATHER.rain > 0.4 || Math.random() > night * (0.3 + 0.7 * Math.max(forest, 0.4)) * (1 - 0.65 * SEASON.dry)) continue;
         const a = Math.random() * 6.283, r = 3 + Math.random() * 22, t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createPanner(); p.panningModel = "HRTF"; p.refDistance = 2; p.rolloffFactor = 1.3;
         p.positionX.value = P_.x + Math.cos(a) * r; p.positionY.value = groundAt(P_.x, P_.z) + 0.5 + Math.random() * 2; p.positionZ.value = P_.z + Math.sin(a) * r;
         o.frequency.value = I.f * (0.98 + 0.04 * Math.random()); const pulses = new Float32Array(Math.round(I.dur * I.rate) * 2 + 2); for (let k = 0; k < pulses.length; k++) pulses[k] = k % 2 ? 0 : I.vol;
@@ -1829,7 +1855,13 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
       shoreT -= dt; if (shoreT < 0) { shoreT = 0.6; shoreR = 120; for (const r of [1.5, 4, 9, 18, 35, 70, 120]) { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; const qx = P_.x + Math.cos(a) * r, qz = P_.z + Math.sin(a) * r; if (groundAt(qx, qz) < waterLevel(qx, qz)) { shoreR = r; shoreFresh = freshLevel(qx, qz) > SEA; break; } } if (shoreR <= r) break; } }
       const sw = SITE.swell ?? 0.3, wave = 0.55 + 0.45 * Math.sin(t * 2 * Math.PI / 8) * Math.sin(t * 2 * Math.PI / 21 + 1), near = shoreR >= 120 ? 0 : clampN(1 - shoreR / 160, 0, 1) ** 1.5;   // (surf carries a long way)
       level(beds.surf, under ? 0.05 : shoreFresh ? 0 : (0.03 + 0.4 * sw) * near * wave, 0.4);   // (a river or pond has no surf, only lapping)
-      lapT -= dt; if (!under && shoreR < 5 && lapT < 0) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, WL, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: shoreFresh ? 0.08 : 0.12 + 0.2 * sw }); }   // water lapping at the edge
+      // a river: the rush of moving water, and its gurgles and plinks, louder as you come to it (there is no sea here)
+      const riv = shoreFresh && !under ? clampN(1 - shoreR / 45, 0, 1) : 0; level(beds.river, 0.16 * riv * riv * (1 + 0.6 * WEATHER.rain), 0.6);
+      gurT -= dt; if (riv > 0.05 && gurT < 0) { gurT = (0.08 + Math.random() * 0.35) / (0.3 + riv); const t0 = ctx.currentTime, o = ctx.createOscillator(), gg = ctx.createGain(), p = ctx.createPanner(), a = Math.random() * 6.283, f0 = 300 + Math.random() * 1100;
+        p.panningModel = "HRTF"; p.refDistance = 3; p.positionX.value = P_.x + Math.cos(a) * shoreR; p.positionY.value = WL; p.positionZ.value = P_.z + Math.sin(a) * shoreR;
+        o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f0 * (1.4 + Math.random() * 0.6), t0 + 0.05); gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(0.05 * riv, t0 + 0.005); gg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.09);
+        o.connect(gg).connect(p).connect(uw); o.start(t0); o.stop(t0 + 0.12); }
+      lapT -= dt; if (!under && shoreR < 5 && lapT < 0 && !shoreFresh) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, WL, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: shoreFresh ? 0.08 : 0.12 + 0.2 * sw }); }   // water lapping at the edge
       // under water: the world above goes dull and distant, a low hum of moving water instead
       uw.frequency.setTargetAtTime(under ? 420 : 18000, ctx.currentTime, 0.15); level(beds.under, under ? 0.35 : 0, 0.3);
       // your steps: every ~0.7 m when walking on the ground - dry sand and gravel, crackling litter under trees, wet mud, splashing in shallows
@@ -1886,9 +1918,10 @@ function drawTravelMap() { const g = TMAP.getContext("2d"), N = 140, img = g.cre
 function toggleTravel() { if (TRAVEL.style.display !== "none") { TRAVEL.style.display = "none"; return; }
   TRAVEL.innerHTML = `<b style="font-size:17px">Travel</b> · about 230 million years ago (three moments in the Ischigualasto Formation, ~230-228 Ma)<div style="color:#8ab0ac;font-size:12.5px">Jump to another moment in the valley's history, or click the map to go anywhere nearby. Everything is open; there is nothing to unlock.</div>` +
     Object.entries(SITES).map(([k, S]) => `<div data-s="${k}" style="padding:4px 8px;margin-top:3px;border-radius:7px;cursor:pointer;background:${k === SITE_KEY ? "#2a4a46" : "#16282c"}">${k === SITE_KEY ? "▸" : "⤳"} <b>${S.name}</b> <span style="color:#8ab0ac;font-size:12px">· ${S.age}</span></div>`).join("") +
+    `<div style="margin-top:6px">Season: <button data-season="0">${SEASON.dry ? "" : "▸ "}wet (monsoon)</button> <button data-season="1">${SEASON.dry ? "▸ " : ""}dry</button> &nbsp; <button data-ash="1">witness an ash fall (rare)</button></div>` +
     `<div style="margin-top:6px">Map: <button data-z="10000">10 km</button> <button data-z="40000">40 km</button> <button data-z="150000">150 km</button> &nbsp; <button data-x="1">close</button></div>`;
   TRAVEL.append(TMAP); drawTravelMap(); TRAVEL.style.display = "block"; }
-TRAVEL.addEventListener("click", e => { e.stopPropagation(); const s = e.target.closest("[data-s]"); if (s) { TRAVEL.style.display = "none"; goSite(s.dataset.s); return; }
+TRAVEL.addEventListener("click", e => { e.stopPropagation(); const sn = e.target.closest("[data-season]"), ash = e.target.closest("[data-ash]"); if (sn || ash) { TRAVEL.style.display = "none"; start(); if (sn) setSeason(+sn.dataset.season); else startAshFall(); return; } const s = e.target.closest("[data-s]"); if (s) { TRAVEL.style.display = "none"; goSite(s.dataset.s); return; }
   if (e.target.dataset.z) { mapSpan = +e.target.dataset.z; drawTravelMap(); return; } if (e.target.dataset.x) { TRAVEL.style.display = "none"; return; }
   if (e.target === TMAP) { const r = TMAP.getBoundingClientRect(), x = P_.x + ((e.clientX - r.left) / r.width - 0.5) * mapSpan, z = P_.z + ((e.clientY - r.top) / r.height - 0.5) * mapSpan; TRAVEL.style.display = "none"; jumpTo(x, z); } });
 function jumpTo(x, z) { waterAt = null; waterJob = null; P_.x = x; P_.z = z; const g = baseH(x, z), wl = waterLevel(x, z); P_.y = g < wl - 1.3 ? wl + 0.3 - camera.position.y : g; flying = false; lifeAt = null; rocksAt = null; tracesAt = null; decalAt = null; litterAt = null; updateGround(P_.x, P_.z, 99);
@@ -2118,7 +2151,7 @@ renderer.setAnimationLoop(() => { try { frame(); } catch (e) { if (loopErrs++ < 
 let gameH = 0;   // hours since you arrived (the clock's hour wraps each day; this does not)
 const WEATHER = { cloud: 0, rain: 0, storm: 0, flash: 0, flashT: 8, said: 0 };
 function weatherStep(dt, el, under, cam) { const h = gameH + (SITE_MA[SITE_KEY] ?? 0) * 3.1;   // (each site its own weather)
-  const w = 0.5 + 0.22 * Math.sin(h * 0.29) + 0.17 * Math.sin(h * 0.113 + 1.7) + 0.11 * Math.sin(h * 0.71 + 4.1);
+  const w = 0.5 + 0.22 * Math.sin(h * 0.29) + 0.17 * Math.sin(h * 0.113 + 1.7) + 0.11 * Math.sin(h * 0.71 + 4.1) + 0.08 - 0.42 * SEASON.dry;   // (the monsoon brings the rain; the dry season almost none)
   const W = WEATHER; W.cloud = sstepN(w, 0.5, 0.68); W.rain = sstepN(w, 0.62, 0.74); W.storm = sstepN(w, 0.78, 0.86);
   if (W.rain > 0.3 && W.said !== 1 && !under) { W.said = 1; say(W.storm > 0.2 ? "A storm is breaking over you." : "Rain sweeps in.", 5); } else if (W.rain < 0.05 && W.said === 1) { W.said = 2; say("The rain passes.", 4); }
   // lightning: a flash, and the thunder after it, later the further off it struck
@@ -2131,6 +2164,18 @@ function weatherStep(dt, el, under, cam) { const h = gameH + (SITE_MA[SITE_KEY] 
 const RAIN = (() => { const N = 1400, p = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 30, y = Math.random() * 18 - 8, z = (Math.random() - 0.5) * 30; p.set([x, y, z, x - 0.06, y + 0.55, z], i * 6); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
   const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xc8d0d8, transparent: true, opacity: 0, depthWrite: false })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; })();
+// falling ash: pale grey flakes drifting down around you, slowly; as it falls, everything is coated
+const ASHP = (() => { const N = 2500, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) p.set([(Math.random() - 0.5) * 40, Math.random() * 20 - 6, (Math.random() - 0.5) * 40], i * 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8c6c0, size: 0.035, transparent: true, opacity: 0.85, depthWrite: false }));
+  m.frustumCulled = false; m.visible = false; scene.add(m); return m; })();
+function seasonStep(dt, cam) { SEASON_U.uDry.value = SEASON.dry; SEASON_U.uAsh.value = SEASON.ash;
+  ASHP.visible = SEASON.ashFall > 0; if (SEASON.ashFall > 0) { SEASON.ashFall -= dt; SEASON.ash = Math.min(1, SEASON.ash + dt / 150); ASHP.position.set(cam.x, cam.y, cam.z);
+    const a = ASHP.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (0.35 + 0.2 * ((i * 7) % 5) / 5), x = a.getX(i) + dt * 0.4 * Math.sin(i + y); if (y < -6) y += 20; a.setXYZ(i, x > 20 ? x - 40 : x, y, a.getZ(i)); } a.needsUpdate = true;
+    if (SEASON.ashFall <= 0) say("The ash has stopped falling. It lies over everything, a few millimetres deep; the next rains will wash it into the rivers and the low ground, where layers like it are found in the rocks today.", 10); } }
+// a change of season: rivers, ponds and what grows where are worked out again
+function setSeason(dry) { SEASON.dry = dry; waterAt = null; waterJob = null; floraAt0 = null; CELLS.clear(); lifeAt = null; rocksAt = null; litterAt = null;
+  say(dry ? "The dry season: the rivers have shrunk to threads between bare bars, the ponds are low, the Dicroidium is browning and shedding, and dust hangs in the air. No rain for months." : "The wet season: the summer monsoon. The rivers run full and brown, everything is green, and storms build most afternoons.", 8); }
+function startAshFall() { SEASON.ashFall = 150; say("Ash is falling: a volcano far to the west has erupted. A fall like this is rare here - see the card on ash in the rocks. The sky darkens, and a fine grey ash settles on everything.", 10); }
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, vr = renderer.xr.isPresenting;
   if (started) { clockH = (clockH + dt * ENV.dayH / (DAY_REAL_MIN * 60)) % ENV.dayH; gameH += dt * ENV.dayH / (DAY_REAL_MIN * 60); }
@@ -2167,13 +2212,15 @@ function frame() {
   sun.position.copy(rig.position).addScaledVector(sunDir, 800); sun.target.position.copy(rig.position);
   const day = clampN(el * 3 + 0.3, 0, 1), dusk = clampN(1 - Math.abs(el) * 4, 0, 1) * (el > -0.15 ? 1 : 0), under = depthNow > 0.05, att = under ? Math.exp(-depthNow / 9) : 1;
   weatherStep(dt, el, under, camera.getWorldPosition(V3(0, 0, 0))); const Wc = WEATHER.cloud, Wf = WEATHER.flash;
-  SOUND.step(dt, null, under, t); netStep(dt);
+  SOUND.step(dt, null, under, t); netStep(dt); seasonStep(dt, camera.getWorldPosition(V3(0, 0, 0)));
   sun.intensity = 2.5 * ENV.sunL * clampN(el * 3, 0, 1) * att * (1 - 0.8 * Wc); sun.color.setRGB(1, 0.9 - 0.3 * dusk, 0.78 - 0.45 * dusk); hemi.intensity = ((0.12 + 1.0 * day) * (1 - 0.3 * Wc) + 2.5 * Wf) * (under ? 0.5 + 0.5 * att : 1);   // (a lightning flash lights everything)
   const upC = ENV.skyUp.clone().multiplyScalar(0.05 + 0.95 * day), hor = ENV.skyHor.clone().multiplyScalar(0.06 + 0.94 * day).lerp(new THREE.Color(0.95, 0.5, 0.28), dusk * 0.65);
   { const grey = new THREE.Color(0.42, 0.45, 0.48).multiplyScalar(0.08 + 0.92 * day); upC.lerp(grey, Wc * 0.85); hor.lerp(grey.multiplyScalar(1.1), Wc * 0.75); if (Wf > 0) { upC.lerp(new THREE.Color(0.9, 0.92, 1), Wf * 0.7); hor.lerp(new THREE.Color(0.9, 0.92, 1), Wf * 0.7); } }   // cloud, and lightning
+  { const dust = SEASON.dry * 0.35, ashS = Math.min(1, SEASON.ashFall / 20) * (SEASON.ashFall > 0 ? 1 : 0); hor.lerp(new THREE.Color(0.86, 0.79, 0.66).multiplyScalar(0.1 + 0.9 * day), dust); upC.lerp(hor, dust * 0.4);   // dry-season dust; falling ash
+    const ag = new THREE.Color(0.55, 0.54, 0.52).multiplyScalar(0.1 + 0.9 * day); upC.lerp(ag, ashS * 0.85); hor.lerp(ag, ashS * 0.8); sun.intensity *= 1 - 0.75 * ashS; }
   skyMat.uniforms.up.value.copy(upC); skyMat.uniforms.hor.value.copy(hor); sky.position.copy(rig.position);
   if (under) { const u = new THREE.Color(...SITE.water).multiplyScalar((0.2 + 0.8 * day) * (0.35 + 0.65 * att)); scene.fog.color.copy(u); scene.fog.density = ENV.murk; renderer.setClearColor(u); sky.visible = false; }
-  else { scene.fog.color.copy(hor); scene.fog.density = (IS_HEADSET ? 0.00016 : 0.00011) * (1 + 12 * WEATHER.rain + 25 * WEATHER.storm); sky.visible = true; }   // rain closes the view in
+  else { scene.fog.color.copy(hor); scene.fog.density = (IS_HEADSET ? 0.00016 : 0.00011) * (1 + 12 * WEATHER.rain + 25 * WEATHER.storm + 3 * SEASON.dry + (SEASON.ashFall > 0 ? 30 : 0)); sky.visible = true; }   // rain closes the view in
   sunDisc.position.copy(rig.position).addScaledVector(sunDir, 45000); sunDisc.lookAt(rig.position); sunDisc.visible = el > -0.05 && !under && Wc < 0.7; sunDisc.material.color.setRGB(1, 0.95 - 0.35 * dusk, 0.85 - 0.5 * dusk);
   const moonDir = V3(Math.cos(dayA + 2.4), Math.sin(dayA + 2.4) * 0.8 + 0.1, -0.25).normalize(); moonDisc.position.copy(rig.position).addScaledVector(moonDir, 45000); moonDisc.lookAt(rig.position); moonDisc.visible = moonDir.y > 0 && !under; moonDisc.material.opacity = 0.35 + 0.65 * (1 - day);
   placeWater(); const U = WATER_U; U.uT.value = t; U.uSea.value = SEA; U.uSwell.value = (SITE.swell ?? 0.45) * (1 + 0.5 * WEATHER.rain + 1.6 * WEATHER.storm); U.uSky.value.copy(upC); U.uHor.value.copy(hor); U.uSun.value.copy(sunDir);
