@@ -40,8 +40,13 @@ const MUD_TEX = tex(512, 512, (g, w, h) => { g.fillStyle = "#b8986e"; g.fillRect
 const BRICK_TEX = tex(512, 512, (g, w, h) => { g.fillStyle = "#b49470"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -20 : 0; x < w; x += 40) { g.fillStyle = ["#b8986e", "#ae8e66", "#bea076", "#a88a62"][(rnd() * 4) | 0]; g.fillRect(x + 1.5, y + 1.5, 37, 13); }
   for (let k = 0; k < 70; k++) { const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 80, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(196,170,132,.7)"); gr.addColorStop(1, "rgba(196,170,132,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   for (let k = 0; k < 400; k++) { g.strokeStyle = "rgba(224,200,140,.4)"; g.lineWidth = 0.8; const x = rnd() * w, y = rnd() * h, a = rnd() * TAU; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6); g.stroke(); } });
+// the city walls: courses of big mud bricks, the plaster mostly weathered away, darker streaks where rain has run down; 4 m to the tile
+const WALL_TEX = tex(512, 512, (g, w, h) => { g.fillStyle = "#8e7050"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 13) for (let x = (y / 13) % 2 ? -26 : 0; x < w; x += 52) { g.fillStyle = ["#a88a64", "#9e8060", "#b0926a", "#a4865e", "#96785a"][(rnd() * 5) | 0]; g.fillRect(x + 1.5, y + 1.5, 49, 10.5); }
+  for (let k = 0; k < 40; k++) { const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 80, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(190,164,124,.75)"); gr.addColorStop(1, "rgba(190,164,124,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  for (let k = 0; k < 26; k++) { const x = rnd() * w, wd = 2 + rnd() * 6, gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(70,52,36,.0)"); gr.addColorStop(0.15, "rgba(70,52,36,.35)"); gr.addColorStop(1, "rgba(70,52,36,.05)"); g.fillStyle = gr; g.fillRect(x, 0, wd, h * (0.4 + rnd() * 0.6)); }
+  for (let k = 0; k < 300; k++) { g.fillStyle = "rgba(60,44,30,.35)"; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 1.5); } });
 // baked brick, square (about 33 cm), set in bitumen: the temple courtyard's paving
-const PAVE_TEX = tex(256, 256, (g, w, h) => { g.fillStyle = "#3a2c22"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { g.fillStyle = ["#9a6c4e", "#8e6448", "#a07456", "#86604a", "#94705a", "#a87c5c"][(rnd() * 6) | 0]; g.fillRect(x + 1.5, y + 1.5, 29, 29); g.fillStyle = `rgba(60,40,30,${rnd() * 0.25})`; g.fillRect(x + 1.5, y + 1.5, 29, 29);
+const PAVE_TEX = tex(256, 256, (g, w, h) => { g.fillStyle = "#5a4636"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { g.fillStyle = ["#8e6a52", "#86644e", "#927058", "#82624e", "#8a6c56", "#967460"][(rnd() * 6) | 0]; g.fillRect(x + 1.5, y + 1.5, 29, 29); g.fillStyle = `rgba(60,40,30,${rnd() * 0.25})`; g.fillRect(x + 1.5, y + 1.5, 29, 29);
   g.fillStyle = "rgba(255,230,200,.08)"; g.fillRect(x + 3, y + 3, 12 + rnd() * 10, 4); } });
 // the ground: river silt, a little mottled, with clods, small cracks, straw and grass; drawn near white, as the land's colour multiplies it
 const GROUND_TEX = tex(512, 512, (g, w, h) => { g.fillStyle = "#e6e0d4"; g.fillRect(0, 0, w, h);
@@ -58,7 +63,7 @@ const WOOD_TEX = tex(256, 256, (g, w, h) => { g.fillStyle = "#7a5e44"; g.fillRec
 // downstream the floodplain (the zor), 2 m above the water, carries the palm groves and the barley; across the river the plain is wide;
 // a few kilometres off, the valley's edge rises to the steppe.
 const WATER = 0;
-const riverX = z => 470 + 70 * Math.sin((z + 600) / 1500) + 25 * Math.sin(z / 420), RIVER_HW = 165;
+const riverX = z => 415 + 70 * Math.sin((z + 600) / 1500) + 25 * Math.sin(z / 420), RIVER_HW = 110;
 const bankW = z => riverX(z) - RIVER_HW;   // the west bank
 const CITY = { rx: 380, rz: 330, cx: -10, cz: 10 };   // the walled city: an oval closed by the bluff on the east
 const cityR = (x, z) => Math.hypot((x - CITY.cx) / CITY.rx, (z - CITY.cz) / CITY.rz);   // 1 at the inner wall
@@ -72,8 +77,9 @@ function terrainH(x, z) { const n1 = fbm(x / 140, z / 140, 3), n2 = fbm(x / 900 
   // the bluff: east of its top the ground drops to the harbour strip
   const bx = BLUFF_X(z); if (x > bx - 6 && terrace > 0.01) { const t = sstepN(x, bx - 2, bx + 20); h = lerpN(h, 2.6 + 0.2 * (n1 - 0.5), t); }
   // the river: banks, then the bed
-  if (x > bw - 30) { const d = x - bw; h = lerpN(h, Math.min(h, 1.2 - d * 0.08), sstepN(d, -30, 0)); if (d > 0) h = Math.min(h, -0.3 - 3.5 * sstepN(d, 0, 40)); }
-  const be = riverX(z) + RIVER_HW; if (x < be + 30 && x > bw) { const d = be - x; if (d > -30) h = lerpN(Math.min(h, -0.3 - 3.5 * sstepN(d, 0, 40)), h, sstepN(-d, 0, 30)); }
+  // the river between its banks: shelving down from each bank to a bed about 4 m deep; the east bank rising again to the floodplain
+  const be = riverX(z) + RIVER_HW; if (x > bw - 30 && x < be + 30) { const dW = x - bw, dE = be - x, inn = Math.min(dW, dE);
+    if (inn < 0) h = lerpN(h, Math.min(h, 1.2 + inn * 0.03), sstepN(inn, -30, 0)); else h = Math.min(h, -0.3 - 3.5 * sstepN(inn, 0, 40)); }
   // the irrigation canals, taken off the river upstream, and a few sandbanks in the stream
   for (const C of CANALS) { const d = C.d(x, z); if (d < 6) h = Math.min(h, lerpN(-0.5, h, sstepN(d, 1.4, 4.5))); else if (d < 9) h += 0.35 * (1 - sstepN(d, 6, 9)); }
   for (const [sx, sz, sr] of BARS) { const d = Math.hypot((x - sx) / 1.0, (z - sz) / 2.6); if (d < sr) h = Math.max(h, 0.35 * (1 - d / sr) + 0.15 - 0.5 * sstepN(d, sr * 0.7, sr)); }
@@ -164,8 +170,8 @@ const GEOM = new Map();
 const MATS = { mud: new THREE.MeshStandardMaterial({ map: MUD_TEX, vertexColors: true, roughness: 0.95 }), brick: new THREE.MeshStandardMaterial({ map: BRICK_TEX, vertexColors: true, roughness: 0.95 }),
   pave: new THREE.MeshStandardMaterial({ map: PAVE_TEX, vertexColors: true, roughness: 0.8 }), wood: new THREE.MeshStandardMaterial({ map: WOOD_TEX, vertexColors: true, roughness: 0.85 }),
   reed: new THREE.MeshStandardMaterial({ map: REEDMAT_TEX, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), dark: new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 1, vertexColors: true }),
-  plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }) };
-const TEX_M = { mud: 2, brick: 3, pave: 1.4, wood: 1.5, reed: 1.5, dark: 1, plain: 1 };   // metres per texture tile
+  plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), wall: new THREE.MeshStandardMaterial({ map: WALL_TEX, vertexColors: true, roughness: 0.97 }) };
+const TEX_M = { mud: 2, brick: 3, pave: 1.4, wood: 1.5, reed: 1.5, dark: 1, plain: 1, wall: 4 };   // metres per texture tile
 function geomFor(mat, x, z) { const key = mat + "@" + Math.floor(x / 160) + "," + Math.floor(z / 160); if (!GEOM.has(key)) GEOM.set(key, { mat, p: [], n: [], u: [], c: [] }); return GEOM.get(key); }
 const _bv = V3(), _bn = V3();
 // a box from (x0,y0,z0) to (x1,y1,z1), optionally turned by ry about its centre; texture tiled in metres; a colour tint and a shade toward the foot
@@ -202,7 +208,7 @@ function foldTube(rTop, rBot, h, segs, folds, amp, open = 0, thetaStart = 0, see
     p.setXYZ(i, x * k, y - t * t * 0.015 * (1 + Math.sin(a * 3 + seed)), z * k); const s = 0.86 + 0.14 * wv * t - 0.08 * t; sh[i * 3] = sh[i * 3 + 1] = sh[i * 3 + 2] = s; }
   g.setAttribute("color", new THREE.BufferAttribute(sh, 3)); g.computeVertexNormals(); return g; }
 // a head: a sphere shaped into skull, cheeks and jaw, with nose, ears and brow
-function headGeo() { const g = new THREE.SphereGeometry(0.1, 16, 12), p = g.attributes.position;
+function headGeo() { const g = new THREE.SphereGeometry(0.1, 12, 9), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { let x = p.getX(i) / 0.1, y = p.getY(i) / 0.1, z = p.getZ(i) / 0.1;
     x *= 0.84; y *= 1.12; if (y < 0) { x *= 1 - 0.28 * -y; if (z > 0) z = z * (1 - 0.1 * -y) + 0.06 * -y; } if (z < 0) z *= 1.06; if (z > 0.6 && y > 0.32 && y < 0.5) z += 0.025;   // jaw narrows, chin forward, brow
     p.setXYZ(i, x * 0.1, y * 0.1, z * 0.1); } g.computeVertexNormals();
@@ -221,13 +227,13 @@ function shawlBand() { const P = [[0.14, -0.02], [0.13, 0.12], [0.15, 0.25], [0.
   for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 const PG = {
-  thigh: G1(new THREE.CylinderGeometry(0.078, 0.058, THIGH, 9).translate(0, -THIGH / 2, 0)),
+  thigh: G1(new THREE.CylinderGeometry(0.078, 0.058, THIGH, 7).translate(0, -THIGH / 2, 0)),
   shin: mergeG([[new THREE.SphereGeometry(0.058, 7, 5), MT(0, 0, 0)], [new THREE.LatheGeometry([[0.044, -SHIN], [0.048, -SHIN * 0.75], [0.058, -SHIN * 0.35], [0.055, -0.04], [0.05, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 9), MT(0, 0, 0)]]),
   shoe: mergeG([[new THREE.BoxGeometry(0.09, 0.065, 0.2), MT(0, -0.035, 0.035)], [new THREE.SphereGeometry(0.046, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), MT(0, -0.068, 0.13, 1, 0.9, 1.15)], [new THREE.SphereGeometry(0.048, 7, 4), MT(0, -0.03, -0.035, 1, 0.8, 1)]]),
-  uarm: mergeG([[new THREE.SphereGeometry(0.062, 8, 6), MT(0, 0, 0)], [new THREE.CylinderGeometry(0.058, 0.047, UARM, 9).translate(0, -UARM / 2, 0), MT(0, 0, 0)]]),
-  farm: mergeG([[new THREE.SphereGeometry(0.048, 7, 5), MT(0, 0, 0)], [new THREE.CylinderGeometry(0.047, 0.036, FARM, 9).translate(0, -FARM / 2, 0), MT(0, 0, 0)]]),
+  uarm: mergeG([[new THREE.SphereGeometry(0.062, 8, 6), MT(0, 0, 0)], [new THREE.CylinderGeometry(0.058, 0.047, UARM, 7).translate(0, -UARM / 2, 0), MT(0, 0, 0)]]),
+  farm: mergeG([[new THREE.SphereGeometry(0.048, 7, 5), MT(0, 0, 0)], [new THREE.CylinderGeometry(0.047, 0.036, FARM, 7).translate(0, -FARM / 2, 0), MT(0, 0, 0)]]),
   hand: mergeG([[new THREE.SphereGeometry(0.038, 7, 5), MT(0, -0.05, 0.005, 0.85, 1.35, 0.6)], [new THREE.SphereGeometry(0.016, 5, 4), MT(0.03, -0.03, 0.02, 1, 1.9, 1, 0, 0.5)]]),
-  torso: mergeG([[new THREE.LatheGeometry([[0.14, -0.02], [0.13, 0.12], [0.15, 0.25], [0.165, 0.34], [0.17, 0.42], [0.12, 0.49], [0.055, 0.52]].map(([r, y]) => new THREE.Vector2(r, y)), 14), MT(0, 0, 0, 1, 1, 0.68)],
+  torso: mergeG([[new THREE.LatheGeometry([[0.14, -0.02], [0.13, 0.12], [0.15, 0.25], [0.165, 0.34], [0.17, 0.42], [0.12, 0.49], [0.055, 0.52]].map(([r, y]) => new THREE.Vector2(r, y)), 10), MT(0, 0, 0, 1, 1, 0.68)],
     [new THREE.SphereGeometry(0.07, 8, 6), MT(0.155, 0.43, 0)], [new THREE.SphereGeometry(0.07, 8, 6), MT(-0.155, 0.43, 0)]]),
   head: headGeo(),
   eyeW: mergeG([[new THREE.SphereGeometry(0.014, 6, 4), MT(0.033, 0.694, 0.089, 1, 0.75, 0.55)], [new THREE.SphereGeometry(0.014, 6, 4), MT(-0.033, 0.694, 0.089, 1, 0.75, 0.55)]]),
@@ -237,8 +243,8 @@ const PG = {
   hairLong: mergeG([[faceCap(0.108, Math.PI * 0.56, Math.PI * 0.3, Math.PI * 0.42), MT(0, 0.672, -0.006, 0.9, 1.12, 1.04)], [foldTube(0.085, 0.1, 0.34, 12, 9, 0.12, Math.PI * 0.85, Math.PI * 0.425), MT(0, 0.5, -0.025)]]),
   bun: mergeG([[faceCap(0.11, Math.PI * 0.55, Math.PI * 0.3, Math.PI * 0.42), MT(0, 0.672, -0.006, 0.9, 1.12, 1.04)], [new THREE.SphereGeometry(0.065, 8, 6), MT(0, 0.75, -0.1, 1, 0.9, 1)]]),   // the hair gathered up behind
   fillet: G1(new THREE.TorusGeometry(0.104, 0.012, 4, 20).rotateX(Math.PI / 2).scale(0.93, 1, 1.06).translate(0, 0.73, -0.005)),   // a band round the head
-  kilt: G1(foldTube(0.15, 0.24, 0.5, 20, 8, 0.07, 0, 0, 3).scale(1, 1, 0.82).translate(0, -0.18, 0)),   // a wrapped kilt, waist to knee
-  wrap: G1(foldTube(0.15, 0.3, 0.88, 22, 9, 0.07, 0, 0, 2).scale(1, 1, 0.82).translate(0, -0.38, 0)),   // a wrap to the ankle
+  kilt: G1(foldTube(0.15, 0.24, 0.5, 16, 8, 0.07, 0, 0, 3).scale(1, 1, 0.82).translate(0, -0.18, 0)),   // a wrapped kilt, waist to knee
+  wrap: G1(foldTube(0.15, 0.3, 0.88, 16, 9, 0.07, 0, 0, 2).scale(1, 1, 0.82).translate(0, -0.38, 0)),   // a wrap to the ankle
   wraptop: G1(new THREE.LatheGeometry([[0.146, -0.04], [0.136, 0.12], [0.158, 0.25], [0.172, 0.34], [0.175, 0.4]].map(([r, y]) => new THREE.Vector2(r, y)), 14).scale(1, 1, 0.7)),   // the wrap's upper part, over the breast
   shawl: mergeG([[shawlBand(), MT(0, 0, 0)], [new THREE.SphereGeometry(0.083, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), MT(0.155, 0.425, 0, 1, 0.75, 1)]]),   // a shawl over the left shoulder, wound round the body under the right arm
   loincloth: mergeG([[new THREE.BoxGeometry(0.22, 0.32, 0.012), MT(0, -0.1, 0.15)], [new THREE.BoxGeometry(0.22, 0.3, 0.012), MT(0, -0.1, -0.14)], [new THREE.CylinderGeometry(0.143, 0.143, 0.05, 14, 1, true), MT(0, 0.05, 0, 1, 1, 0.72)]]),
@@ -250,9 +256,11 @@ const PG = {
   cap: G1(faceCap(0.114, Math.PI * 0.42, Math.PI * 0.27, Math.PI * 0.42).scale(0.95, 1.22, 1.05).translate(0, 0.676, -0.006)),   // a rounded cap of felt or cloth
   helmet: mergeG([[new THREE.ConeGeometry(0.105, 0.16, 14, 1, true).translate(0, 0.08, 0), MT(0, 0.745, -0.006, 0.95, 1, 1.05)], [faceCap(0.116, Math.PI * 0.4, Math.PI * 0.3, Math.PI * 0.4), MT(0, 0.672, -0.006, 0.92, 1.1, 1.05)]]),   // a pointed bronze helmet
   veil: mergeG([[faceCap(0.12, Math.PI * 0.62, Math.PI * 0.29, Math.PI * 0.42), MT(0, 0.672, -0.006, 0.92, 1.12, 1.06)], [foldTube(0.1, 0.17, 0.44, 12, 8, 0.1, Math.PI * 0.9, Math.PI * 0.45), MT(0, 0.46, -0.03)]]),   // a cloth over the head and down the back
-  hem: G1(new THREE.CylinderGeometry(0.296, 0.31, 0.09, 22, 1, true).scale(1, 1, 0.82).translate(0, -0.79, 0)) };   // the coloured border at the robe's foot
-const PARTS = ["legL", "legR", "shinL", "shinR", "shoeL", "shoeR", "armL", "armR", "foreL", "foreR", "handL", "handR", "torso", "head", "eyeW", "eyes", "brows", "hairShort", "hairLong", "bun", "fillet", "kilt", "wrap", "wraptop", "shawl", "loincloth", "beads", "marks", "seal", "belt", "beard", "cap", "helmet", "veil", "hem"];
-const PGEO = { legL: PG.thigh, legR: PG.thigh, shinL: PG.shin, shinR: PG.shin, shoeL: PG.shoe, shoeR: PG.shoe, armL: PG.uarm, armR: PG.uarm, foreL: PG.farm, foreR: PG.farm, handL: PG.hand, handR: PG.hand };
+  hem: G1((() => { const g = new THREE.CylinderGeometry(0.296, 0.31, 0.1, 32, 1, true), q = g.attributes.position; for (let i = 0; i < q.count; i++) if (q.getY(i) < 0) q.setY(i, q.getY(i) - ((i % 2) ? 0.05 : 0)); g.computeVertexNormals(); return g; })().scale(1, 1, 0.82).translate(0, -0.8, 0)),   // the border, fringed
+  sleeve: mergeG([[new THREE.CylinderGeometry(0.074, 0.068, UARM + 0.04, 8, 1, true).translate(0, -UARM / 2 + 0.02, 0), MT(0, 0, 0)], [new THREE.SphereGeometry(0.076, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), MT(0, 0.02, 0)]]),   // closed over the shoulder
+  cuff: G1(new THREE.CylinderGeometry(0.06, 0.07, FARM - 0.02, 8, 1, true).translate(0, -FARM / 2 + 0.01, 0)) };   // the coloured border at the robe's foot
+const PARTS = ["legL", "legR", "shinL", "shinR", "shoeL", "shoeR", "armL", "armR", "foreL", "foreR", "handL", "handR", "torso", "head", "eyeW", "eyes", "brows", "hairShort", "hairLong", "bun", "fillet", "kilt", "wrap", "wraptop", "shawl", "loincloth", "beads", "marks", "seal", "belt", "beard", "cap", "helmet", "veil", "hem", "sleeveL", "sleeveR", "cuffL", "cuffR"];
+const PGEO = { sleeveL: PG.sleeve, sleeveR: PG.sleeve, cuffL: PG.cuff, cuffR: PG.cuff, legL: PG.thigh, legR: PG.thigh, shinL: PG.shin, shinR: PG.shin, shoeL: PG.shoe, shoeR: PG.shoe, armL: PG.uarm, armR: PG.uarm, foreL: PG.farm, foreR: PG.farm, handL: PG.hand, handR: PG.hand };
 for (const k in PG) if (!PG[k].attributes.color) PG[k] = G1(PG[k]);
 const METAL = new Set(["helmet"]);
 const personMat = new THREE.MeshStandardMaterial({ roughness: 0.88, side: THREE.DoubleSide, vertexColors: true });
@@ -281,12 +289,14 @@ function shows(L, p) { const r = L.role, w = isWoman(L), man = !w && r !== "chil
     case "fillet": return L.fillet && !L.shaven && !covered && r !== "child";
     case "kilt": return (man && r !== "boatman" && !L.robe) || (r === "child" && !L.girl && !L.naked); case "wrap": return r === "woman" || (r === "child" && L.girl && !L.naked) || L.robe; case "wraptop": return r === "woman" || L.robe;
     case "hem": return L.robe || (r === "woman" && L.hemC !== L.cloth); case "shawl": return L.shawl; case "loincloth": return r === "boatman"; case "beads": return L.beads; case "marks": return false;
-    case "belt": return (man && r !== "boatman") || r === "woman"; case "beard": return L.beard; case "seal": return !!L.seal; case "cap": return L.cap; case "helmet": return L.helmet; case "veil": return L.veil;
+    case "belt": return (man && r !== "boatman") || r === "woman"; case "beard": return L.beard;
+    // sleeves: long on the robe (as on the Syrians painted in Rekhmire's tomb), short on a woman's dress
+    case "sleeveL": case "sleeveR": return L.robe || r === "woman"; case "cuffL": case "cuffR": return L.robe; case "seal": return !!L.seal; case "cap": return L.cap; case "helmet": return L.helmet; case "veil": return L.veil;
     default: return !(r === "child" && L.naked && false); } }
 function colorOf(L, p) {
   if (p.startsWith("leg") || p.startsWith("shin") || p.startsWith("hand") || p === "head" || p === "torso" || p.startsWith("arm") || p.startsWith("fore")) return L.skin; if (p.startsWith("shoe")) return L.sandals ? 0x6a4a2a : L.skin;
   switch (p) { case "eyes": return 0x1e140c; case "eyeW": return 0xe8e4dc; case "brows": case "hairShort": case "hairLong": case "bun": case "beard": return L.hair; case "fillet": return 0x8a3a2a;
-    case "kilt": case "wrap": case "wraptop": case "loincloth": return L.cloth; case "shawl": return L.cloth2; case "hem": return L.hemC; case "cap": return L.capC; case "helmet": return 0xb08a4a; case "veil": return L.veil && L.cloth2 !== L.cloth ? (L.alewife ? 0xd8ccb0 : 0xe2d8c0) : 0xe2d8c0;
+    case "kilt": case "wrap": case "wraptop": case "loincloth": case "sleeveL": case "sleeveR": case "cuffL": case "cuffR": return L.cloth; case "shawl": return L.cloth2; case "hem": return L.hemC; case "cap": return L.capC; case "helmet": return 0xb08a4a; case "veil": return L.veil && L.cloth2 !== L.cloth ? (L.alewife ? 0xd8ccb0 : 0xe2d8c0) : 0xe2d8c0;
     case "beads": return 0xd8b060; case "seal": return 0x2a3a6a; case "belt": return 0x6a4a2a; } return 0xffffff; }
 // poses: hip flex (l), knee bend (k), shoulder swing (a), elbow bend (e, negative = forearm forward), skirt tilt (sk)
 function poseOf(kind, t, ph, walkAmt = 1) { const c = t * 7 + ph, w = Math.sin(c), sway = 0.04 * Math.sin(t * 0.8 + ph);
@@ -323,7 +333,7 @@ function poseOf(kind, t, ph, walkAmt = 1) { const c = t * 7 + ph, w = Math.sin(c
   return P; }
 const _b = new THREE.Matrix4(), _hm = new THREE.Matrix4(), _sk = new THREE.Matrix4(), _j = new THREE.Matrix4(), _tmp = new THREE.Matrix4(), _q2 = new THREE.Quaternion(), _e2 = new THREE.Euler(), ZEROM = new THREE.Matrix4().makeScale(0, 0, 0), _p = V3(0, 0, 0), _s = V3(1, 1, 1);
 
-const _M = {}, LIMB = new Set(["legL", "legR", "shinL", "shinR", "shoeL", "shoeR", "armL", "armR", "foreL", "foreR", "handL", "handR"]), SKIRT = new Set(["kilt", "wrap", "loincloth", "hem"]);
+const _M = {}, LIMB = new Set(["legL", "legR", "shinL", "shinR", "shoeL", "shoeR", "armL", "armR", "foreL", "foreR", "handL", "handR", "sleeveL", "sleeveR", "cuffL", "cuffR"]), SKIRT = new Set(["kilt", "wrap", "loincloth", "hem"]);
 function partMatrices(x, y, z, h, L, P, out) { _e2.set(0, h, 0); _q2.setFromEuler(_e2); _b.compose(_p.set(x, y, z), _q2, _s.set(L.s, L.s, L.s));
   _hm.copy(_b).multiply(_tmp.makeTranslation(0, HIPY - P.drop, 0)).multiply(_j.makeRotationX(P.lean)); _sk.copy(_hm).multiply(_j.makeRotationX(P.sk - P.lean * 0.5));
   const leg = (sx, l, k, side) => { const th = _b.clone().multiply(_tmp.makeTranslation(sx, HIPY - P.drop, 0)); if (P.spr) th.multiply(_tmp.makeRotationZ(P.spr * Math.sign(sx))); th.multiply(_j.makeRotationX(l));
@@ -331,7 +341,7 @@ function partMatrices(x, y, z, h, L, P, out) { _e2.set(0, h, 0); _q2.setFromEule
     _M["leg" + side] = th; _M["shin" + side] = sh; _M["shoe" + side] = sh.clone().multiply(_tmp.makeTranslation(0, -SHIN, 0)).multiply(_j.makeRotationX(-(l + k) * 0.85)); };
   leg(0.085, P.lL, P.kL, "L"); leg(-0.085, P.lR, P.kR, "R");
   const arm = (sx, a, e, sp, side) => { const u = _hm.clone().multiply(_tmp.makeTranslation(sx, 0.43, 0)).multiply(_j.makeRotationX(a)).multiply(_tmp.makeRotationZ(sp)), f = u.clone().multiply(_tmp.makeTranslation(0, -UARM, 0)).multiply(_j.makeRotationX(e)), hd = f.clone().multiply(_tmp.makeTranslation(0, -FARM, 0));
-    _M["arm" + side] = u; _M["fore" + side] = f; _M["hand" + side] = hd; return [f, hd]; };
+    _M["arm" + side] = u; _M["fore" + side] = f; _M["hand" + side] = hd; _M["sleeve" + side] = u; _M["cuff" + side] = f; return [f, hd]; };
   arm(0.19, P.aL, P.eL, P.spL ?? -0.07, "L"); arm(-0.19, P.aR, P.eR, P.spR ?? 0.07, "R");
   for (const p of PARTS) { if (!shows(L, p)) { out.push(ZEROM); continue; } out.push(LIMB.has(p) ? _M[p] : SKIRT.has(p) ? _sk.clone() : _hm.clone()); } }
 // the crowd: one instanced mesh per garment or part; each packs only the people wearing it into its first slots, so nothing unworn is drawn
@@ -375,16 +385,26 @@ const RINGS = [{ k: 1.0, t: 9, h: 10.5 }, { k: 1.075, t: 7, h: 8 }, { k: 1.15, t
 const GATES = [{ a: Math.PI, w: 5.5, name: "west" }, { a: -Math.PI * 0.58, w: 5, name: "north" }, { a: Math.PI * 0.6, w: 5, name: "south" }];   // angles round the oval (0 = east)
 const ringPt = (k, a) => [CITY.cx + Math.cos(a) * CITY.rx * k, CITY.cz + Math.sin(a) * CITY.rz * k];
 const atGate = (k, a) => GATES.some(G => { const d = Math.abs(Math.atan2(Math.sin(a - G.a), Math.cos(a - G.a))) * CITY.rx * k; return d < G.w / 2; });
-{ for (const R of RINGS) { const per = TAU * CITY.rx * R.k, n = Math.ceil(per / 5);
+// a box in a wall's own frame: centred `along` the wall and `across` it (negative across = outward, away from the city) from (cx, cz)
+function wb(mat, cx, cz, ry, along, across, hl, ha, y0, y1, o = {}) { const th = -ry, x = cx + Math.cos(th) * along - Math.sin(th) * across, z = cz + Math.sin(th) * along + Math.cos(th) * across; addBox(mat, x - hl, x + hl, y0, y1, z - ha, z + ha, { ...o, ry }); }
+{ const RR = seeded(4321);
+  for (const R of RINGS) { const per = TAU * CITY.rx * R.k, n = Math.ceil(per / 4), towerEvery = R.k === 1.0 ? 22 : R.k < 1.1 ? 30 : 0; let since = 0;
     for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2, [x0, z0] = ringPt(R.k, a0), [x1, z1] = ringPt(R.k, a1), [xm, zm] = ringPt(R.k, am);
-      if (xm > BLUFF_X(zm) - 8 || atGate(R.k, am)) continue; const L = Math.hypot(x1 - x0, z1 - z0) + 0.15, ry = -Math.atan2(z1 - z0, x1 - x0), g = Math.min(terrainH(x0, z0), terrainH(x1, z1), terrainH(xm, zm)) - 1.2;
-      // the wall in two steps: a broad base, the narrower upper wall; crenels along the inner ring's top
-      addBox("brick", xm - L / 2, xm + L / 2, g, g + R.h * 0.45 + 1.2, zm - R.t / 2, zm + R.t / 2, { ry, footShade: true, col: 0xf2eadc });
-      addBox("brick", xm - L / 2, xm + L / 2, g + R.h * 0.45 + 1.2, g + R.h + 1.2, zm - R.t * 0.34, zm + R.t * 0.34, { ry });
-      if (R.k === 1.0) for (const f of [-0.25, 0.25]) addBox("brick", xm - L * 0.12 + f * L, xm + L * 0.12 + f * L, g + R.h + 1.2, g + R.h + 2.1, zm - R.t * 0.34, zm - R.t * 0.2, { ry }); } }
-  // the gates: a passage through each ring, between two towers
-  for (const G of GATES) for (const R of RINGS) { const da = G.w / 2 / (CITY.rx * R.k) + 0.012; for (const s of [-1, 1]) { const a = G.a + s * (da + 0.012), [x, z] = ringPt(R.k, a), g = terrainH(x, z) - 1.2, ry = -Math.atan2(Math.cos(a) * CITY.rz, -Math.sin(a) * CITY.rx);
-      addBox("brick", x - 3.5, x + 3.5, g, g + R.h + 3.4, z - R.t * 0.75, z + R.t * 0.75, { ry, footShade: true, col: 0xf0e6d4 }); } } }
+      if (xm > BLUFF_X(zm) - 8 || atGate(R.k, am)) { since = 0; continue; } const L = Math.hypot(x1 - x0, z1 - z0) + 0.12, ry = -Math.atan2(z1 - z0, x1 - x0), g = Math.min(terrainH(x0, z0), terrainH(x1, z1), terrainH(xm, zm)) - 1.2;
+      // each stretch a little different in colour and height: patched, rebuilt, weathered over a thousand years
+      const o = { col: 0xffffff - (((RR() * 14) | 0) * 0x010101) - (RR() < 0.15 ? 0x0a0806 : 0), solid: false }, H = R.h * (0.96 + RR() * 0.06), T = R.t;
+      wb("wall", xm, zm, ry, 0, 0, L / 2, T * 0.6, g, g + 2.2, { ...o, footShade: true });   // the battered foot, wider
+      wb("wall", xm, zm, ry, 0, 0, L / 2, T * 0.52, g + 2.2, g + 3.4, o); wb("wall", xm, zm, ry, 0, 0, L / 2, T * 0.42, g + 3.4, g + H + 1.2, o);
+      // the crenels: stepped merlons along the outer edge of the top, a lower parapet on the inner edge
+      for (const f of [-0.25, 0.25]) { wb("wall", xm, zm, ry, f * L, -T * 0.42 + 0.35, L * 0.13, 0.35, g + H + 1.2, g + H + 2.1, o); wb("wall", xm, zm, ry, f * L, -T * 0.42 + 0.35, L * 0.07, 0.35, g + H + 2.1, g + H + 2.5, o); }
+      wb("wall", xm, zm, ry, 0, T * 0.42 - 0.3, L / 2, 0.3, g + H + 1.2, g + H + 1.8, o);
+      // towers, projecting outward, two metres higher, crenellated
+      since += L; if (towerEvery && since >= towerEvery) { since = 0; const across = -T * 0.42 - 1.2, Tw = T * 0.84 + 2.4;
+        wb("wall", xm, zm, ry, 0, across + 1.2 - Tw / 2 + T * 0.42, 3.6, Tw / 2, g, g + H + 3.4, { ...o, footShade: true });
+        for (const fa of [-2.6, 0, 2.6]) wb("wall", xm, zm, ry, fa, -Tw + 0.35, 0.55, 0.35, g + H + 3.4, g + H + 4.3, o); } } }
+  // the gates: a passage through each ring between two big towers
+  for (const G of GATES) for (const R of RINGS) { const da = G.w / 2 / (CITY.rx * R.k) + 0.012; for (const sg of [-1, 1]) { const a = G.a + sg * (da + 0.014), [x, z] = ringPt(R.k, a), g = terrainH(x, z) - 1.2, ry = -Math.atan2(Math.cos(a) * CITY.rz, -Math.sin(a) * CITY.rx);
+      wb("wall", x, z, ry, 0, 0, 3.8, R.t * 0.8, g, g + R.h + 4.4, { footShade: true, col: 0xf0e6d4, solid: false }); for (const fa of [-2.6, 0, 2.6]) wb("wall", x, z, ry, fa, -R.t * 0.8 + 0.35, 0.55, 0.35, g + R.h + 4.4, g + R.h + 5.3, { solid: false, col: 0xf0e6d4 }); } } }
 // walking into the walls: blocked inside a ring's band, except at the gates; the bluff wall likewise, except at the river gate
 const RIVER_GATE = { z0: 76, z1: 82 }, OVERLOOK = { z0: -52, z1: 8 };
 function wallBlocks(x, z) { const r = cityR(x, z); if (r > 0.97 && r < 1.19 && x < BLUFF_X(z) - 7) { const a = Math.atan2((z - CITY.cz) / CITY.rz, (x - CITY.cx) / CITY.rx);
@@ -392,7 +412,8 @@ function wallBlocks(x, z) { const r = cityR(x, z); if (r > 0.97 && r < 1.19 && x
   const bx = BLUFF_X(z); if (cityR(x, z) < 1.05 && x > bx - 5.5 && x < bx - 1 && !(z > RIVER_GATE.z0 && z < RIVER_GATE.z1)) return true; return false; }
 // the bluff wall, along the top of the bluff; low (a parapet) at the overlook, cut by the river gate
 { for (let z = -330; z < 340; z += 4) { const zm = z + 2; if (cityR(BLUFF_X(zm) - 3, zm) > 1.02) continue; if (zm > RIVER_GATE.z0 - 1 && zm < RIVER_GATE.z1 + 1) continue; if (zm > OVERLOOK.z0 + 1 && zm < OVERLOOK.z1 - 1) continue; const bx = BLUFF_X(zm), g = terrainH(bx - 3, zm) - 1.5;
-    addBox("brick", bx - 5.5, bx - 1, g, g + 7.5, z, z + 4.05, { footShade: true, col: 0xf0e6d4, solid: false }); }
+    addBox("wall", bx - 5.5, bx - 1, g, g + 7.5, z, z + 4.05, { footShade: true, col: 0xf0e6d4, solid: false }); for (const f of [0.6, 2.6]) addBox("wall", bx - 1.7, bx - 1, g + 7.5, g + 8.4, z + f, z + f + 1.1, { solid: false, col: 0xf0e6d4 });
+    if (((z + 330) / 4) % 6 === 0) { addBox("wall", bx - 6, bx + 1.5, g, g + 9.5, z - 2, z + 4, { footShade: true, col: 0xf0e6d4, solid: false }); for (const f of [-1.5, 1, 3.5]) addBox("wall", bx + 0.6, bx + 1.5, g + 9.5, g + 10.4, z + f - 0.5, z + f + 0.5, { solid: false, col: 0xf0e6d4 }); } }
   // the river gate: two towers, and a timber lintel over the passage
   const gz = (RIVER_GATE.z0 + RIVER_GATE.z1) / 2, bx = BLUFF_X(gz), gy = terrainH(bx - 6, gz);
   for (const z of [RIVER_GATE.z0 - 4.5, RIVER_GATE.z1 + 4.5]) addBox("brick", bx - 7, bx + 0.5, gy - 3, gy + 9.5, z - 3.5, z + 3.5, { footShade: true, col: 0xf0e6d4 });
@@ -444,18 +465,21 @@ const TEMPLE = (() => { const cx = 120, cz = -24, W = 76, D = 60; let top = -1e9
   addBox("plain", cella.x1 - 5.6, cella.x1 - 4.6, y, y + 0.9, cz - 0.9, cz + 0.9, { col: 0x8a6a48 });
   for (const s of [-1, 1]) { put("incense", CYL_G, KM.potRed, cella.x1 - 4, y, cz + s * 2.8, 0.18, 1.1, 0.18); put("lamp", BOWL_G, KM.pot, cella.x1 - 4, y + 1.1, cz + s * 2.8, 0.8, 0.8, 0.8); }
   // the image: Dagan seated, bearded, in a horned cap (his look is not known: the horns mark a god), of wood overlaid with gold and silver
-  const god = new THREE.Group(), gold = M(0xc8a040, { metalness: 0.85, roughness: 0.3 }), silver = M(0xd0ccc0, { metalness: 0.75, roughness: 0.35 }), robe = M(0x3a2a5a, { roughness: 0.6 }), trim = M(0xb08a3a, { metalness: 0.5, roughness: 0.4 }), lapis = M(0x1a2244, { roughness: 0.5 }), wood = KM.wood;
-  const part = (g, m, px, py, pz, sx = 1, sy = 1, sz = 1, rx = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.scale.set(sx, sy, sz); o.rotation.x = rx; o.castShadow = true; god.add(o); return o; };
-  // the throne, with a high back; the god seated, in a robe of tiered flounces (as gods wear in Syrian and Mesopotamian art), hands before him
-  part(BOX_G, wood, 0, 0, -0.1, 0.95, 0.55, 0.8); part(BOX_G, wood, 0, 0.55, -0.45, 0.95, 1.1, 0.12); part(BOX_G, gold, 0, 0.53, -0.1, 0.97, 0.04, 0.82);
-  part(lathe([[0.36, 0], [0.4, 0.18], [0.33, 0.2], [0.37, 0.38], [0.3, 0.4], [0.33, 0.58], [0.25, 0.6], [0.27, 0.75], [0.2, 0.95], [0.18, 1.05], [0, 1.08]], 18), robe, 0, 0.55, 0.05, 1, 1, 0.8);
-  for (let k = 0; k < 3; k++) part(new THREE.TorusGeometry(0.37 - k * 0.04, 0.012, 4, 20), trim, 0, 0.55 + 0.19 + k * 0.19, 0.05, 1, 1, 0.8, Math.PI / 2);
-  part(BOX_G, robe, 0, 0.55, 0.32, 0.62, 0.3, 0.4);   // the lap
-  part(new THREE.SphereGeometry(0.15, 14, 10), silver, 0, 1.78, 0.06, 0.9, 1.1, 1); part(new THREE.SphereGeometry(0.11, 10, 8, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), lapis, 0, 1.68, 0.12, 1, 1.4, 0.8);   // face of silver, beard of lapis
-  part(new THREE.CylinderGeometry(0.12, 0.17, 0.36, 14), gold, 0, 1.92, 0.04); for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) part(new THREE.TorusGeometry(0.1, 0.018, 4, 10, Math.PI * 0.8), gold, sx * 0.1, 1.94 + k * 0.1, 0.1, 1, 1, 1, 0).rotation.set(0, sx * 0.4, sx > 0 ? -0.4 : Math.PI + 0.4);   // the horned crown: horns, pair over pair, mark a god
-  for (const sx of [-1, 1]) { part(new THREE.CylinderGeometry(0.06, 0.05, 0.42, 8), robe, sx * 0.3, 1.32, 0.12, 1, 1, 1, 0.7); part(new THREE.SphereGeometry(0.05, 8, 6), silver, sx * 0.18, 1.16, 0.34); }
-  part(BOWL_G, gold, 0.18, 1.18, 0.36, 0.6, 0.8, 0.6);   // a cup in his hand
-  god.rotation.y = -Math.PI / 2; god.position.set(cella.x1 - 1.4, y + 1.1, cz); god.scale.setScalar(1.15); scene.add(god);
+  // The image of Dagan. How he was shown is not known; this follows the seated gods of Syria in this period (the gilded bronze figures from
+  // Ugarit; the god El on his throne): a long robe with a fringed border, a horned crown, the right hand raised in blessing, a cup in the
+  // left. Cult images were of wood overlaid with gold, the eyes inlaid, the beard of lapis lazuli, dressed in costly garments.
+  const god = new THREE.Group(), gold = M(0xd4aa48, { metalness: 0.85, roughness: 0.28 }), lapis = M(0x1c2a5a, { roughness: 0.45 }), robeM = M(0x6a2430, { roughness: 0.6 }), band = M(0xb8902e, { metalness: 0.6, roughness: 0.4 }), wood = KM.wood;
+  { const L = { role: "man", s: 1.35, skin: 0, hair: 0, cloth: 0, cloth2: 0, hemC: 0, robe: true, shawl: true, beard: true, longHair: true, sandals: true }, P = poseOf("sit", 0, 0); Object.assign(P, { aR: -1.45, eR: -1.65, spR: 0.35, aL: -0.55, eL: -1.05 });
+    const out = []; partMatrices(0, 0, 0, 0, L, P, out); const matFor = pn => /^(leg|shin|arm|fore|hand|head|torso)/.test(pn) ? gold : /hair|beard|brows/.test(pn) ? lapis : pn === "eyes" ? M(0x101010) : pn === "eyeW" ? M(0xf0ece0) : /hem|shawl|belt|seal/.test(pn) ? band : /shoe/.test(pn) ? gold : robeM;
+    PARTS.forEach((pn, k) => { if (out[k] === ZEROM) return; const m = new THREE.Mesh(PGEO[pn] || PG[pn], matFor(pn)); m.applyMatrix4(out[k]); m.castShadow = true; god.add(m); });
+    const head = out[PARTS.indexOf("head")], crown = new THREE.Group(); crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.115, 0.3, 14), gold)); crown.children[0].position.y = 0.15;
+    for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) { const hn = new THREE.Mesh(new THREE.TorusGeometry(0.085 - k * 0.01, 0.012, 4, 10, Math.PI * 0.75), gold); hn.position.set(sx * 0.07, 0.05 + k * 0.08, 0.02); hn.rotation.set(0, Math.PI / 2, sx > 0 ? -0.2 : Math.PI + 0.2); crown.add(hn); }
+    crown.applyMatrix4(new THREE.Matrix4().copy(head).multiply(new THREE.Matrix4().makeTranslation(0, 0.755, -0.006))); god.add(crown);
+    const cup = new THREE.Mesh(BOWL_G, gold); cup.applyMatrix4(new THREE.Matrix4().copy(out[PARTS.indexOf("handL")]).multiply(new THREE.Matrix4().makeTranslation(0, -0.08, 0.04).multiply(new THREE.Matrix4().makeScale(0.6, 0.7, 0.6)))); god.add(cup);
+    // the throne, its seat at the height of his knees; a footstool
+    const seat = 0.47 * 1.35; for (const [w, h, d, y, z] of [[0.95, seat, 0.75, 0, -0.05], [0.95, 1.0, 0.12, seat, -0.42], [0.8, 0.18, 0.4, 0, 0.55]]) { const b = new THREE.Mesh(BOX_G, wood); b.scale.set(w, h, d); b.position.set(0, y, z); b.castShadow = true; god.add(b); }
+    const gtrim = new THREE.Mesh(BOX_G, band); gtrim.scale.set(0.97, 0.04, 0.77); gtrim.position.set(0, seat - 0.02, -0.05); god.add(gtrim); }
+  god.rotation.y = -Math.PI / 2; god.position.set(cella.x1 - 1.4, y + 1.1, cz); scene.add(god);
   const light = new THREE.PointLight(0xffb070, 0, 14, 1.6); light.position.set(cella.x1 - 4, y + 2, cz); scene.add(light);
   // in the courtyard: the altar for burnt offerings, a basin, a stand of jars
   addBox("brick", cx - 22, cx - 19, top, top + 1.1, cz - 1.5, cz + 1.5, { col: 0xf0e6d6 }); put("basin", BOWL_G, KM.stone, cx - 30, top, cz + 14, 7, 4, 7); for (let k = 0; k < 5; k++) jar(cx + 30, cz - 26 + k * 1.2, 1, top);
@@ -501,6 +525,14 @@ function addHouse(x0, z0, w, d, door, o = {}) { let fy = -1e9, gmin = 1e9; for (
   if (R2() < 0.8) oven(cx1 - 0.7, cz1 - 0.7, fy); for (let k = 0; k < 1 + (R2() * 3 | 0); k++) jar(cx0 + 0.6 + k * 0.8, cz1 - 0.55, 0.85 + R2() * 0.2, fy);
   if (R2() < 0.6) { put("quern", BOX_G, KM.stone, ccx + 0.8, fy, ccz, 0.55, 0.18, 0.32, R2()); put("rubber", BOX_G, KM.stone, ccx + 0.8, fy + 0.18, ccz, 0.25, 0.08, 0.14, R2()); }
   if (R2() < 0.75) { const ax0 = ccx - cw * 0.3, ax1 = ccx + cw * 0.3, az0 = ccz - cd * 0.2, az1 = ccz + cd * 0.3; for (const [px, pz] of [[ax0, az0], [ax1, az0], [ax0, az1], [ax1, az1]]) put("pole", CYL_G, KM.wood, px, fy, pz, 0.05, 2.5, 0.05); addBox("reed", ax0 - 0.2, ax1 + 0.2, fy + 2.45, fy + 2.5, az0 - 0.2, az1 + 0.2, { solid: false }); }
+  // the street door's wooden leaf, standing open against the passage wall; small vents high in the outer walls
+  { const mid = door === "N" || door === "S" ? (x0 + x1) / 2 : (z0 + z1) / 2; if (door === "S") addBox("wood", mid + 0.45, mid + 0.52, fy, fy + 1.95, z1 - t - 0.95, z1 - t, { solid: false }); else if (door === "N") addBox("wood", mid + 0.45, mid + 0.52, fy, fy + 1.95, z0 + t, z0 + t + 0.95, { solid: false });
+    else if (door === "E") addBox("wood", x1 - t - 0.95, x1 - t, fy, fy + 1.95, mid + 0.45, mid + 0.52, { solid: false }); else addBox("wood", x0 + t, x0 + t + 0.95, fy, fy + 1.95, mid + 0.45, mid + 0.52, { solid: false });
+    for (const f of [0.25, 0.75]) { addBox("dark", x0 + w * f - 0.18, x0 + w * f + 0.18, fy + 2.35, fy + 2.6, z0 - 0.02, z0 + 0.1, { solid: false }); addBox("dark", x0 + w * f - 0.18, x0 + w * f + 0.18, fy + 2.35, fy + 2.6, z1 - 0.1, z1 + 0.02, { solid: false }); } }
+  // on some roofs a room (for sleeping in the hot months, or storage); on others firewood, reed bundles, jars, a mat
+  { const RR = seeded((x0 * 7 + z0 * 13) | 0), rr = RR(); if (rr < 0.22) { const rx0 = x0 + 0.1, rz0 = z0 + 0.1, rw = Math.min(4.2, (w - cw) / 2 + 2), rd = 3.6, ry0 = R + 0.3; for (const [a0, a1, b0, b1] of [[rx0, rx0 + rw, rz0, rz0 + 0.5], [rx0, rx0 + 0.5, rz0, rz0 + rd], [rx0 + rw - 0.5, rx0 + rw, rz0, rz0 + rd]]) addBox("mud", a0, a1, ry0, ry0 + 2.4, b0, b1, { col });
+      addBox("mud", rx0, rx0 + rw * 0.3, ry0, ry0 + 2.4, rz0 + rd - 0.5, rz0 + rd, { col }); addBox("mud", rx0 + rw * 0.3 + 0.9, rx0 + rw, ry0, ry0 + 2.4, rz0 + rd - 0.5, rz0 + rd, { col }); addBox("mud", rx0, rx0 + rw, ry0 + 2.4, ry0 + 2.65, rz0, rz0 + rd, { col, solid: false }); }
+    else if (rr < 0.6) { const ry0 = R + 0.3, bx = x1 - 2.2, bz = z1 - 2; for (let k = 0; k < 3; k++) put("firewood", CYL_G, KM.wood, bx - k * 0.3, ry0 + 0.15, bz, 0.12, 1.5, 0.12, 0.2 * k, 0, Math.PI / 2); for (let k = 0; k < 2; k++) put("reedbundle", CYL_G, KM.straw, x0 + 1.5, ry0 + 0.2 + k * 0.35, z1 - 2 - k * 0.1, 0.18, 2.6, 0.18, Math.PI / 2, Math.PI / 2); if (RR() < 0.5) sjar(x1 - 1.2, z0 + 1.2, 0.9, ry0); addBox("reed", x0 + 1, x0 + 2.8, ry0 + 0.01, ry0 + 0.03, z0 + 1, z0 + 2.2, { solid: false }); } }
   const Hh = { x0, z0, x1, z1, w, d, fy, H, door, cx0, cx1, cz0, cz1, col, ...o }; HOUSES.push(Hh); return Hh; }
 
 // ---------- the streets ----------
@@ -525,7 +557,7 @@ const SHOPS = [];
     addBox("mud", x, x + 5.2, fy + H, fy + H + 0.35, z0, z1, { col, solid: false });   // the roof; the street side open, with a reed awning out over the street
     const fz = side < 0 ? z1 : z0; for (const px of [x + 0.4, x + 4.8]) put("pole", CYL_G, KM.wood, px, fy, side < 0 ? z1 + 1.6 : z0 - 1.6, 0.05, 2.4, 0.05); addBox("reed", x, x + 5.2, fy + 2.35, fy + 2.4, side < 0 ? z1 : z0 - 1.8, side < 0 ? z1 + 1.8 : z0, { solid: false });
     const kind = ["pots", "baskets", "cloth", "copper", "jars", "pots", "bread", "sandals"][(R() * 8) | 0], gz = side < 0 ? z1 - 1.2 : z0 + 1.2, S = { x: x + 2.6, z: (z0 + z1) / 2, fz, side, kind, fy }; SHOPS.push(S);
-    for (let k = 0; k < 5; k++) { const gx = x + 0.9 + k * 0.85; if (kind === "pots") put("bowl", BOWL_G, KM.potRed, gx, fy, gz, 1.3, 1.3, 1.3); else if (kind === "baskets") put("basket", CYL_G, KM.basket, gx, fy, gz, 0.28, 0.32, 0.28); else if (kind === "cloth") addBox("plain", gx - 0.3, gx + 0.3, fy, fy + 0.25 + 0.15 * (k % 2), gz - 0.4, gz + 0.4, { col: [0xece4d0, 0x9a2a22, 0x2a3a7a, 0xd6caae, 0xb0802a][k], solid: false });
+    for (let k = 0; k < 5; k++) { const gx = x + 0.9 + k * 0.85; if (kind === "pots") put("bowl", BOWL_G, KM.potRed, gx, fy, gz, 1.3, 1.3, 1.3); else if (kind === "baskets") put("basket", CYL_G, KM.basket, gx, fy, gz, 0.28, 0.32, 0.28); else if (kind === "cloth") for (let q = 0; q < 4 + (k % 3); q++) addBox("plain", gx - 0.3 + (q % 2) * 0.02, gx + 0.3 - (q % 3) * 0.02, fy + q * 0.06, fy + q * 0.06 + 0.055, gz - 0.38 + (q % 2) * 0.03, gz + 0.38, { col: [0xe6dcc4, 0x8a4a36, 0x4a5272, 0xd0c4a6, 0xa08048, 0x6a5a48][(k + q) % 6], solid: false });
       else if (kind === "copper") put("ingot", BOX_G, KM.bronze, gx, fy, gz, 0.5, 0.05, 0.3, R()); else if (kind === "jars") sjar(gx, gz, 1, fy); else if (kind === "bread") put("loaf", SPHERE_G, KM.straw, gx, fy + 0.05, gz, 0.15, 0.04, 0.15); else put("sandal", BOX_G, KM.wood, gx, fy, gz, 0.1, 0.02, 0.26); }
     reserve(x, x + 5.2, Math.min(z0, z0 - 2), Math.max(z1, z1 + 2)); } }
 // The inn by the river gate: where boatmen, drivers and travellers drank and slept. Beer was brewed from barley in big jars and drunk
@@ -794,7 +826,7 @@ function pathAt(path, s) { for (let k = 1; k < path.length; k++) { const [ax, az
   for (const [x, z] of FLOCKS) agent("worker", { x: x + 12, z: z - 6, kind: "guard", h: R() * TAU });
   for (const [x0, x1, z0, z1] of GARDENS.slice(0, 10)) agent("worker", { x: (x0 + x1) / 2, z: (z0 + z1) / 2, kind: "hoe", h: R() * TAU }); }
 function RAMP_PATH() { const pts = [[RAMP.x0 - 6, RAMP.gz]]; for (let k = 0; k <= 8; k++) { const [x, z] = RAMP.at(k / 8); pts.push([x - 0.8, z]); } pts.push([RAMP.x1 - 1, RAMP.z1 + 3]); return pts; }
-const SHOW_R = IS_HEADSET ? 170 : 260;
+const SHOW_R = IS_HEADSET ? 140 : 260;
 function peopleStep(dt, t) { for (const A of AG) { if (A.path) { A.s += A.sp * dt * (A.dir || 1); if (A.s > A.plen) { A.s = A.plen; A.dir = -1; } else if (A.s < 0) { A.s = 0; A.dir = 1; } const [x, z, h] = pathAt(A.path, A.s); A.x = x; A.z = z; A.h = (A.dir || 1) > 0 ? h : h + Math.PI; A.y = standH(x, z, A.y + 0.5); A.cur = (A.dir || 1) > 0 ? A.kind : A.back; }
     const d = Math.hypot(A.x - P_.x, A.z - P_.z); if (d > SHOW_R) { if (A.shown) { crowd.hide(A.i); A.shown = false; } continue; }
     A.shown = true; crowd.set(A.i, A.x, A.y, A.z, A.h, A.cur || A.kind, t + A.ph, A.path ? 1 : 0); }
@@ -872,6 +904,7 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     man(o, t) { voice(o, t, 115 + R() * 30, 0.4 + R() * 0.4, 0.1); if (R() < 0.5) voice(o, t + 0.55, 120 + R() * 20, 0.35, 0.08); }, laugh(o, t) { const f = 140 + R() * 80; for (let k = 0; k < 4; k++) voice(o, t + k * 0.16, f * (1 - k * 0.04), 0.12, 0.07); },
     quern(o, t) { const f = hiss(o, t, 0.5, "bandpass", 500, 1.2, 0.12, 0.08); f.frequency.linearRampToValueAtTime(900, t + 0.45); }, slap(o, t) { hiss(o, t, 0.06, "lowpass", 900, 1, 0.3, 0.001); tone(o, t, "sine", 90, 60, 0.08, 0.25, 0.002); },
     clink(o, t) { for (const [f, v] of [[1400, 0.06], [2210, 0.04]]) tone(o, t, "sine", f, f * 0.99, 0.18, v, 0.001); }, oar(o, t) { hiss(o, t, 0.35, "lowpass", 1100, 0.7, 0.14, 0.05); }, creak(o, t) { tone(o, t, "sawtooth", 180 + R() * 60, 150, 0.5, 0.025, 0.08, filt("bandpass", 700, 6)); },
+    gurgle(o, t) { for (let k = 0, n = 1 + (R() * 3 | 0); k < n; k++) { const s = t + k * (0.05 + R() * 0.12), f = 300 + R() * 500; tone(o, s, "sine", f, f * (1.6 + R()), 0.06 + R() * 0.05, 0.05, 0.004); } },
     splash(o, t) { hiss(o, t, 0.25, "lowpass", 1600, 0.7, 0.2, 0.002); for (let k = 0; k < 3; k++) tone(o, t + 0.04 + R() * 0.12, "sine", 600 + R() * 600, 1400 + R() * 800, 0.05, 0.04, 0.002); } };
   function call(kind, x, y, z, vol = 1, ref = 6) { if (!ctx || muted) return; CALLS[kind](at(x, y, z, vol, ref), ctx.currentTime + 0.02); }
   function init() { if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -881,7 +914,7 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     const verb = ctx.createConvolver(); verb.buffer = buf(2.2, (d, sr) => { for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.55)); }); verbSend = gain(0); outLP.connect(verbSend); chain(verbSend, verb, master);
     const bed = (src, ...fs) => { const g = gain(0); chain(src, ...fs, g, outBus); return g; };
     // the river: the hiss and rush of the current, its low roar, the lap of water on the quay
-    beds.river = bed(loop(WHITE, 0.8), filt("bandpass", 700, 0.6)); beds.riverLow = bed(loop(BROWN, 0.9), filt("lowpass", 260)); beds.lap = bed(loop(BROWN, 1.8), filt("bandpass", 420, 1.5));
+    beds.river = bed(loop(WHITE, 0.9), filt("bandpass", 1900, 1.6)); beds.riverLow = bed(loop(BROWN, 0.9), filt("lowpass", 180)); beds.lap = bed(loop(BROWN, 1.8), filt("bandpass", 520, 2.5));
     beds.wind = bed(loop(BROWN, 0.7), filt("lowpass", 420)); beds.palms = bed(loop(WHITE), filt("bandpass", 3400, 0.5)); beds.reeds = bed(loop(WHITE, 1.1), filt("highpass", 2500));
     beds.murmur = bed(loop(WHITE, 0.8), filt("bandpass", 520, 1.4), filt("peaking", 1300, 1)); beds.murmur2 = bed(loop(BROWN, 1.3), filt("bandpass", 260, 1.2)); }
   const set = (g, v, k = 0.4) => g.gain.setTargetAtTime(v, ctx.currentTime, k);
@@ -893,7 +926,8 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     let roofed = false; { const L2 = SURF_GRID.get(sgKey(Math.floor(x / 20), Math.floor(z / 20))); if (L2) for (const S of L2) if (x >= S.x0 && x <= S.x1 && z >= S.z0 && z <= S.z1 && surfTop(S, x, z) > y + 1.8) { roofed = true; break; } }
     outLP.frequency.setTargetAtTime(roofed ? 1400 : 18000, ctx.currentTime, 0.2); set(verbSend, hall ? 0.6 : 0, 0.3);
     // the river is loud at the quay, a steady rush on the bluff above, faint in the town's lanes; the town's walls shelter it
-    const rv = Math.exp(-Math.max(0, dWater - 3) / 60) * (city ? 0.35 : 1) * (y > 8 && !city ? 0.8 : 1); set(beds.river, 0.12 * rv, 0.8); set(beds.riverLow, 0.12 * rv, 0.8); set(beds.lap, dWater < 12 ? 0.08 : 0, 0.5);
+    const rv = Math.exp(-Math.max(0, dWater - 3) / 60) * (city ? 0.35 : 1) * (y > 8 && !city ? 0.8 : 1); set(beds.river, 0.025 * rv, 0.8); set(beds.riverLow, 0.02 * rv, 0.8); set(beds.lap, dWater < 12 ? 0.05 * (0.6 + 0.4 * Math.sin(ctx.currentTime * 1.3) * Math.sin(ctx.currentTime * 0.47)) : 0, 0.3);
+    if (rv > 0.15 && R() < dt * 3 * rv) { const gx = bankW(z) + 2 + R() * 25, gz = z + (R() - 0.5) * 60; call("gurgle", gx, 0.1, gz, 0.6 * rv, 4); }
     gustT -= dt; if (gustT <= 0) { gustT = 1.5 + R() * 4; gust = 0.35 + R() * 0.65; } const open = city ? 0.4 : 1;
     let palms = 0; if (palmCrowns.count) for (const [px, pz] of PALMS_NEAR()) if (Math.abs(px - x) < 50 && Math.abs(pz - z) < 50) palms++;
     set(beds.wind, (0.05 + (y > 15 ? 0.04 : 0)) * open * gust, 1.2); set(beds.palms, Math.min(0.06, palms * 0.004) * gust, 0.8); set(beds.reeds, lu === "reeds" || dWater < 25 ? 0.02 * gust : 0, 0.8);
@@ -912,8 +946,6 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     const inInn = x > INN.x0 - 6 && x < INN.x1 + 6 && z > INN.z0 - 8 && z < INN.z1 + 4; if (inInn && roll(0.35)) call(R() < 0.35 ? "laugh" : R() < 0.5 ? "clink" : "man", INN.x0 + R() * 24, INN.fy + 1.2, INN.z0 + 1 + R() * 6, 1, 3);
     if (city && roll(0.3)) { const A = AG.find(B => B.shown && (B.kind === "kneel" || B.kind === "knead") && Math.hypot(B.x - x, B.z - z) < 40); if (A) call(A.kind === "kneel" ? "quern" : "slap", A.x, A.y + 0.4, A.z, 0.8, 3); }
     if (rv > 0.3 && roll(0.25)) { const B = BOATS[(R() * BOATS.length) | 0]; if (Math.hypot(B.x - x, B.z - z) < 90) call(B.small ? "oar" : "creak", B.x, 1, B.z, 0.8, 4); }
-    // your footsteps
-    if (last && Math.hypot(x - last[0], z - last[1]) < 5) { stepAcc += Math.hypot(x - last[0], z - last[1]); if (stepAcc > 0.78) { stepAcc = 0; if (terrainH(x, z) < WATER - 0.05 && y < 0.3) call("splash", x, y, z, 0.6, 2); else { const o = at(x, y, z, 0.5, 2), t = ctx.currentTime + 0.01; hiss(o, t, 0.07, "lowpass", 900 + R() * 500, 0.8, 0.25, 0.003); tone(o, t, "sine", 80, 55, 0.05, 0.12, 0.002); } } }
     last = [x, z]; }
   return { init, step, call, context: () => ctx, get muted() { return muted; }, set muted(v) { muted = v; } }; })();
 const PALMS_NEAR = (() => { let cache = [], at = [1e9, 1e9]; return () => { if (Math.hypot(P_.x - at[0], P_.z - at[1]) > 30) { at = [P_.x, P_.z]; cache = PALMS.concat(PALMS_AT.map(([x, z]) => [x, z, 1])).filter(([x, z]) => Math.abs(x - P_.x) < 60 && Math.abs(z - P_.z) < 60); } return cache; }; })();
@@ -1077,7 +1109,7 @@ if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { c
 // ---------- each frame ----------
 buildGeometry(); buildKits();
 // the small things are drawn only near you
-const KIT_R = IS_HEADSET ? 200 : 340; let kitT = 0; function kitLod() { if ((kitT -= 1) > 0) return; kitT = 20; for (const k in KIT) { const K = KIT[k]; if (K.im && K.near) K.im.visible = Math.hypot(K.cx - P_.x, K.cz - P_.z) < KIT_R + 70; } }
+const KIT_R = IS_HEADSET ? 170 : 340; let kitT = 0; function kitLod() { if ((kitT -= 1) > 0) return; kitT = 20; for (const k in KIT) { const K = KIT[k]; if (K.im && K.near) K.im.visible = Math.hypot(K.cx - P_.x, K.cz - P_.z) < KIT_R + 70; } }
 const clock = new THREE.Clock(), fwd = V3(), side = V3(); let hudT = 0;
 renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, vr = renderer.xr.isPresenting; let mx = 0, my = 0, run = 1;
   if (vr) { const v = vrInput(dt); mx = v.mx; my = v.my; run = v.run; rig.rotation.y = vrYaw; fwd.set(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); }
