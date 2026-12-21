@@ -9,7 +9,7 @@ GROUPS = [
     ("Ten thousand times smaller", "You shrink, or the very small grows, until cells are pebbles.",
      ["scale_world", "proteins", "poles", "melanoma", "backyard", "sink", "glass", "apple", "microbes", "brain", "ear", "throat", "elegans", "drosophila"]),
     ("Space", "Worlds, stars and black holes at real scale.",
-     ["solar_system", "globe", "gravity", "catch", "galaxy", "universe", "starship", "betelgeuse", "blackhole", "stellarhole",
+     ["solar_system", "globe", "gravity", "catch", "galaxy", "universe", "starship", "sun", "betelgeuse", "blackhole", "stellarhole",
       "galileo_probe", "great_red_spot", "europa", "io", "titan", "mars", "moon_baseball"]),
     ("Deep time", "Life hundreds of millions of years ago, and our closest relatives.",
      ["torridon", "rhynie", "cambrian", "burgess", "devonian", "neanderthals"]),

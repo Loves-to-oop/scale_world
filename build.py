@@ -1773,6 +1773,32 @@ CARP = CARP[:i0] + """<div id="intro"><div class="card">
 (HERE / "car.html").write_text(CARP.replace("__THREE__", three).replace("__SCENE__", (HERE / "car.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote car.html")
 
+# The life of the Sun in your backyard, at the scale where the Earth is a 12-inch globe (mixed reality)
+SUNP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The life of the Sun, in your backyard</title>").replace("background:#c8d4d8", "background:#101420")
+i0, i1 = SUNP.index('<div id="intro">'), SUNP.index('<button id="vr">')
+SUNP = SUNP[:i0] + """<div id="intro"><div class="card">
+  <h1>The life of the Sun, in your backyard</h1>
+  <p>Make the Earth a 12-inch desktop globe, and the Sun is 33 m (109 ft) across, and the Earth's orbit is 3.6 km (2.2 miles) away. In mixed reality
+  the Sun stands in your backyard at that size, its centre 60 m (200 ft) out, with a wedge cut out of it facing you so you can see inside: the core
+  where hydrogen fuses, the radiative zone, the boiling convective zone. The 12-inch globe floats beside you.</p>
+  <p>Then watch its whole life: a cloud of gas collapsing and heating up; the newborn Sun shrinking until fusion starts; ten billion years on the
+  main sequence; the swelling into a red giant, 170 times its size, 3 km across your neighbourhood (you will be inside it); the helium flash;
+  the thermal pulses that blow its outer layers away; and the bare core, a white dwarf no bigger than the globe, cooling for ever.</p>
+  <p>Graphs beside you show why each stage happens: brightness and colour (the H&ndash;R diagram); the core's density and temperature, against the
+  temperatures each kind of fusion needs and the line where the core turns degenerate; and white dwarfs' mass against size, with the
+  Chandrasekhar limit, which is why the Sun stays a white dwarf.</p>
+  <p><b>Quest 3:</b> the panel on your left wrist runs it; point with your right controller and pull the trigger. <b>A</b> play / pause, <b>B</b> faster,
+  right stick left&ndash;right: back and forward in time, <b>X</b>/<b>Y</b>: back / on a stage. &ldquo;Move the Sun&rdquo; and point at your lawn to put it elsewhere.</p>
+  <p>On a screen: <kbd>Space</kbd> play, <kbd>1</kbd>&ndash;<kbd>8</kbd> jump to a stage, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> time, <kbd>C</kbd> cutaway, <kbd>G</kbd> graphs, <kbd>X</kbd> shrink, drag to look, scroll to zoom.</p>
+  <p class="dim">The star's size, brightness, colour, mass and core come from the MIST stellar-evolution models (v1.2, 1 solar mass; Choi et al. 2016,
+  computed with MESA). The layers inside follow the standard solar model for today and are approximate for later stages; the cloud's collapse,
+  the planetary nebula and the white dwarf's last cooling are illustrations. Earth texture: NASA Blue Marble. Click to begin.</p>
+</div></div>
+""" + SUNP[i1:]
+SUNP = SUNP.replace("__SCENE__", 'const EARTH_JPG = "__EARTH__";\n__SCENE__')
+(HERE / "sun.html").write_text(SUNP.replace("__THREE__", three).replace("__EARTH__", img("earth.jpg")).replace("__SCENE__", (HERE / "sun_data" / "sun_track.js").read_text(encoding="utf-8") + (HERE / "sun.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote sun.html")
+
 # A Starship launch from your back porch at full size: liftoff, the booster's return and catch, the ship's return and catch (mixed reality)
 LP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Starship from your back porch</title>").replace("background:#c8d4d8", "background:#202428")
 i0, i1 = LP.index('<div id="intro">'), LP.index('<button id="vr">')
