@@ -1708,3 +1708,26 @@ print("  wrote penthouse.html")
 
 (HERE / "melanoma.html").write_text(MLH.replace("__THREE__", three).replace("__SCENE__", (HERE / "melanoma.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote melanoma.html")
+
+# A see-through car in your room: every system working, from the fuel pump and the four strokes to the gearbox, the differential and the brakes
+CARP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The see-through car</title>").replace("background:#c8d4d8", "background:#1a1d22")
+i0, i1 = CARP.index('<div id="intro">'), CARP.index('<button id="vr">')
+CARP = CARP[:i0] + """<div id="intro"><div class="card">
+  <h1>The see-through car</h1>
+  <p>A rear-wheel-drive saloon with a 1.8-litre four-cylinder petrol engine and a five-speed manual gearbox, built entirely of glass so you
+  can see every part working: the pistons and the four strokes (firing order 1-3-4-2), the camshafts opening the valves, the spark plugs,
+  the fuel injectors, the air coming in and the exhaust going out through the catalytic converter, the coolant and oil going round, the
+  starter, the alternator and the battery, the clutch, every gear in the gearbox, the driveshaft, the differential, the brakes and the steering.
+  Its rear wheels sit on a rolling road, so you can drive it without it going anywhere.</p>
+  <p><b>Mixed reality</b> (Quest 3): the car stands in your room, full size, or at table size. A panel on your left wrist starts it, changes gear,
+  slows time and shows or hides each system. Point with your right hand at any part to name it; pull the trigger to read about it.
+  Right stick: throttle and brake &nbsp;&middot;&nbsp; left grip: clutch &nbsp;&middot;&nbsp; <b>A</b>/<b>B</b> gear up/down &nbsp;&middot;&nbsp; <b>X</b> start &nbsp;&middot;&nbsp; <b>Y</b> drive for me.</p>
+  <p>On a screen: drag to turn round the car, scroll to come closer, right-drag to move. <kbd>E</kbd> start &nbsp;&middot;&nbsp; <kbd>W</kbd> throttle &nbsp;&middot;&nbsp;
+  <kbd>S</kbd> brake &nbsp;&middot;&nbsp; <kbd>C</kbd> clutch &nbsp;&middot;&nbsp; <kbd>1</kbd>&ndash;<kbd>5</kbd> <kbd>R</kbd> <kbd>N</kbd> gears &nbsp;&middot;&nbsp;
+  <kbd>[</kbd> <kbd>]</kbd> slower/faster time &nbsp;&middot;&nbsp; <kbd>P</kbd> pause &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>D</kbd> drive for me.
+  It starts at a fifth of real time: at idle the crankshaft turns 14 times a second, too fast to follow.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + CARP[i1:]
+(HERE / "car.html").write_text(CARP.replace("__THREE__", three).replace("__SCENE__", (HERE / "car.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote car.html")
