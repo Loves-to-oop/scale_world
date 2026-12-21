@@ -1,12 +1,12 @@
-// terqa.js -- Terqa (Tell Ashara, Syria), capital of the Kingdom of Hana, about 1450 BC, when Hana was a vassal of Mittani: the city on
-// its terrace above the Euphrates, walked at real size, alone or with a partner. Built into terqa.html by build.py.
+// terqa.js -- Terqa (Tell Ashara, Syria), capital of the kingdom of Hana (Khana), in the reign of King Kashtiliashu, about 1700 BC
+// (middle chronology; about 1640 BC on the low chronology), walked at real size, alone or with a partner. Built into terqa.html by build.py.
 //
-// What it rests on: the excavations at Terqa by Giorgio Buccellati and Marilyn Kelly-Buccellati (IIMAS, 1976-86) and Olivier Rouault
-// (1987-2010): the triple city wall of the early third millennium, the temple of Ninkarrak, and the house of Puzurum with its archive of
-// Hana contracts and its jar of cloves; the Hana texts (land sales and royal grants, with their year-names of Hana's kings); the Mari
-// letters, which make Terqa the city of Dagan; and for dress and equipment the Egyptian tomb paintings of Syrians of this very time (the
-// tomb of Rekhmire, about 1450 BC), Mittani seals, and the chariots of the Late Bronze Age. Much is not known: where the temple of Dagan
-// stood, the plan of the streets, the course of the river then. Those are reconstructed, and each thing's card says how well it is known.
+// What it rests on: the excavations of G. Buccellati and M. Kelly-Buccellati (IIMAS, 1976-86) and their publications: "Terqa: An
+// Introduction to the Site" (1983), "Terqa: The First Eight Seasons" (AAAS 33, 1983), the preliminary reports; R. Liggett, "Ancient Terqa
+// and its Temple of Ninkarrak" (NEASB 19, 1982); O. Rouault, L'Archive de Puzurum (Terqa Final Reports 1, 1984), whose Fig. 1, the plan of
+// Area C in the Kashtiliashu phase, is traced here wall for wall (see terqa_areaC.js). Area C, the temple of Ninkarrak and the house of
+// Puzurum across the alley from it, is as excavated, with the finds where they were found; the parts the river has destroyed, and the rest
+// of the city beyond the excavations, are reconstructions, and each thing's card says which.
 const IS_HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 const PAGE_KEY = "terqa";
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: !IS_HEADSET });
@@ -20,7 +20,7 @@ const rig = new THREE.Group(); rig.add(camera); scene.add(rig); camera.position.
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
 const O3 = new THREE.Object3D(), clampN = THREE.MathUtils.clamp, sstepN = THREE.MathUtils.smoothstep, lerpN = THREE.MathUtils.lerp, UP = V3(0, 1, 0), TAU = Math.PI * 2;
-const SEED = 1450; let s0 = 48271 * 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+const SEED = 1700; let s0 = 48271 * 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 const seeded = n => { let s = (Math.imul(n | 0, 2654435761) ^ (SEED * 40503)) >>> 0 || 1; return () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296; };
 
 // ---------- noise ----------
@@ -58,29 +58,32 @@ const REEDMAT_TEX = tex(256, 256, (g, w, h) => { g.fillStyle = "#b8a070"; g.fill
 const WOOD_TEX = tex(256, 256, (g, w, h) => { g.fillStyle = "#7a5e44"; g.fillRect(0, 0, w, h); for (let k = 0; k < 120; k++) { g.strokeStyle = `rgba(${rnd() < 0.5 ? "60,44,30" : "150,120,90"},.35)`; g.lineWidth = 1 + rnd() * 2; const y = rnd() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (rnd() - 0.5) * 10, w * 0.7, y + (rnd() - 0.5) * 10, w, y); g.stroke(); } });
 
 // ---------- where things are: metres, x east, z south, y up; level 0 is the river's surface in spring ----------
-// The Euphrates runs south-east past the city, along its east side; the city stands on a terrace about 12 m above the water, its edge a
-// steep bluff (the river has since cut away the eastern part of the tell). Below the bluff, a strip of bank for the harbour. Up- and
-// downstream the floodplain (the zor), 2 m above the water, carries the palm groves and the barley; across the river the plain is wide;
-// a few kilometres off, the valley's edge rises to the steppe.
+// The city about 1700 BC, after Buccellati, "Terqa: An Introduction to the Site" (1983) and Liggett, NEASB 19 (1982):
+//  - a walled circle almost 2 km round (the reconstruction projects the circle over the part since eroded by the river): three contiguous
+//    rings of mud brick on boulder footings, about 20 m thick in all (inner 5-6 m, middle 9-10 m, outer 4-6.5 m), towers, and a moat;
+//    built 2900-2700 BC and still in use, repaired, in the Khana period;
+//  - Area C (the temple of Ninkarrak and the house of Puzurum) in the south-east of the city, about 100 m inside the south wall (Area B);
+//  - the city's ground: its own accumulated ruins, some metres above the plain (the wall today stands 6 m above a plain that is itself
+//    about 8 m above the ancient one);
+//  - the Euphrates to the east. Its course then is not known: the river has since eaten away the eastern part of the city (about half,
+//    the excavators estimate), so it ran further east than it does today. Here it is put beyond the walls and the moat: a conjecture.
 const WATER = 0;
-const riverX = z => 415 + 70 * Math.sin((z + 600) / 1500) + 25 * Math.sin(z / 420), RIVER_HW = 110;
+const riverX = z => 545 + 45 * Math.sin((z + 600) / 1500) + 20 * Math.sin(z / 420), RIVER_HW = 110;
 const bankW = z => riverX(z) - RIVER_HW;   // the west bank
-const CITY = { rx: 380, rz: 330, cx: -10, cz: 10 };   // the walled city: an oval closed by the bluff on the east
-const cityR = (x, z) => Math.hypot((x - CITY.cx) / CITY.rx, (z - CITY.cz) / CITY.rz);   // 1 at the inner wall
-const BLUFF_X = z => bankW(z) - 48;   // the top of the bluff
-function terrainH(x, z) { const n1 = fbm(x / 140, z / 140, 3), n2 = fbm(x / 900 + 7, z / 900, 3), bw = bankW(z);
-  let h = 2.1 + 0.6 * (n2 - 0.5) + 0.25 * (n1 - 0.5);                                                                    // the floodplain
-  // the valley sides: up to the steppe, about 2.5 km west and 4 km east of the river
-  h += 26 * sstepN(-x, 2300, 3200) + 30 * sstepN(x, 4300, 5400) + 3 * (fbm(x / 400 + 3, z / 400, 3) - 0.5) * sstepN(Math.abs(x - 900), 2800, 3400);
-  // the terrace the city stands on (a little wider than the walls), and the tell: centuries of the city's own ruins, highest near the temple
-  const cr = cityR(x, z), terrace = 1 - sstepN(cr, 1.13, 1.32); if (terrace > 0) { const tell = 8.5 * Math.exp(-(((x - 120) / 260) ** 2 + ((z + 20) / 230) ** 2)); h = lerpN(h, 12.5 + tell + 0.5 * (n1 - 0.5), terrace); }
-  // the bluff: east of its top the ground drops to the harbour strip
-  const bx = BLUFF_X(z); if (x > bx - 6 && terrace > 0.01) { const t = sstepN(x, bx - 2, bx + 20); h = lerpN(h, 2.6 + 0.2 * (n1 - 0.5), t); }
-  // the river: banks, then the bed
-  // the river between its banks: shelving down from each bank to a bed about 4 m deep; the east bank rising again to the floodplain
+const CITY = { cx: 0, cz: 0, r: 310 };   // the inner face of the inner ring
+const RING = { inner: [310, 315.5], middle: [315.5, 325], outer: [325, 330], moat: [336, 358] };
+const cityR = (x, z) => Math.hypot(x - CITY.cx, z - CITY.cz) / CITY.r;   // 1 at the inner face of the walls
+const AC = { x: 188, z: 132 };   // where Area C stands in the city (the plan's origin)
+const PLAIN = 2.1, TOWN = 10.4;   // the plain about 2 m above the river in spring; the town's streets about 8 m higher
+function terrainH(x, z) { const n1 = fbm(x / 140, z / 140, 3), n2 = fbm(x / 900 + 7, z / 900, 3), bw = bankW(z), r = Math.hypot(x - CITY.cx, z - CITY.cz);
+  let h = PLAIN + 0.6 * (n2 - 0.5) + 0.25 * (n1 - 0.5);                                                                      // the floodplain
+  h += 26 * sstepN(-x, 2300, 3200) + 30 * sstepN(x, 4300, 5400) + 3 * (fbm(x / 400 + 3, z / 400, 3) - 0.5) * sstepN(Math.abs(x - 900), 2800, 3400);   // the valley's edges
+  // the town on its mound: level within the walls (rising a little to the middle), the walls' foot, the moat outside
+  if (r < 372) { const town = TOWN + 1.6 * Math.exp(-((r / 230) ** 2)) + 0.25 * (n1 - 0.5); h = r < 330 ? Math.max(h, lerpN(town, PLAIN + 0.8, sstepN(r, 316, 334))) : h;
+    if (r > RING.moat[0] - 4 && r < RING.moat[1] + 4) h = Math.min(h, lerpN(PLAIN - 2.6, h, sstepN(Math.abs(r - (RING.moat[0] + RING.moat[1]) / 2), (RING.moat[1] - RING.moat[0]) / 2 - 5, (RING.moat[1] - RING.moat[0]) / 2 + 3))); }
+  // the river between its banks
   const be = riverX(z) + RIVER_HW; if (x > bw - 30 && x < be + 30) { const dW = x - bw, dE = be - x, inn = Math.min(dW, dE);
     if (inn < 0) h = lerpN(h, Math.min(h, 1.2 + inn * 0.03), sstepN(inn, -30, 0)); else h = Math.min(h, -0.3 - 3.5 * sstepN(inn, 0, 40)); }
-  // the irrigation canals, taken off the river upstream, and a few sandbanks in the stream
   for (const C of CANALS) { const d = C.d(x, z); if (d < 6) h = Math.min(h, lerpN(-0.5, h, sstepN(d, 1.4, 4.5))); else if (d < 9) h += 0.35 * (1 - sstepN(d, 6, 9)); }
   for (const [sx, sz, sr] of BARS) { const d = Math.hypot((x - sx) / 1.0, (z - sz) / 2.6); if (d < sr) h = Math.max(h, 0.35 * (1 - d / sr) + 0.15 - 0.5 * sstepN(d, sr * 0.7, sr)); }
   for (const f of EXTRA_H) { const e = f(x, z); if (e > h) h = e; }
@@ -88,16 +91,17 @@ function terrainH(x, z) { const n1 = fbm(x / 140, z / 140, 3), n2 = fbm(x / 900 
 // a canal: a polyline with a distance test
 function line(P) { const S = []; for (let i = 1; i < P.length; i++) S.push([P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]]); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   return { P, d(x, z) { if (x < x0 - 30 || x > x1 + 30 || z < z0 - 30 || z > z1 + 30) return 1e9; let best = 1e18; for (const [ax, az, bx, bz] of S) { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = l2 ? clampN(((x - ax) * dx + (z - az) * dz) / l2, 0, 1) : 0, ex = ax + t * dx - x, ez = az + t * dz - z; best = Math.min(best, ex * ex + ez * ez); } return Math.sqrt(best); } }; }
-const CANALS = [line([[bankW(-2400) + 4, -2400], [-200, -1900], [-900, -1500], [-1500, -900], [-1900, -200], [-2000, 600]]), line([[-900, -1500], [-700, -800], [-640, -480]]), line([[bankW(-1200) + 4, -1200], [300, -900], [80, -620]]),
+// irrigation canals off the river, watering the fields of the valley (the Mari letters speak of the canals of the district of Terqa)
+const CANALS = [line([[bankW(-2400) + 4, -2400], [-200, -1900], [-900, -1500], [-1500, -900], [-1900, -200], [-2000, 600]]), line([[-900, -1500], [-700, -800], [-560, -520]]),
   line([[riverX(-1800) + RIVER_HW - 4, -1800], [1100, -900], [1250, 200], [1300, 1400], [1150, 2600]]), line([[-1500, -900], [-1300, 800], [-900, 1900], [-200, 2600]])];
 const BARS = [[riverX(-900) + 40, -900, 70], [riverX(700) - 20, 700, 90], [riverX(1900) + 30, 1900, 80]];
 const EXTRA_H = [];
-// land use, for the colour of the ground and what grows: city, harbour, palm grove, barley, fallow, reeds, steppe
-const inCity = (x, z) => cityR(x, z) < 1.0 && x < BLUFF_X(z) - 2;
-function landUse(x, z) { if (inCity(x, z)) return "city"; const h = terrainH(x, z), bw = bankW(z);
-  if (h < 0.15) return "water"; if (x > BLUFF_X(z) && x < bw && Math.abs(z - 40) < 260) return "harbour"; if (cityR(x, z) < 1.32) return "glacis";
-  if (h > 9 && Math.abs(x - 900) > 2400) return "steppe"; const n = fbm(x / 260 + 4, z / 260, 3), dr = Math.min(Math.abs(x - bw), Math.abs(x - (riverX(z) + RIVER_HW)));
-  if (h < 1.2) return "reeds"; if (dr < 420 + 200 * n) return n > 0.42 ? "palms" : "barley"; return n > 0.56 ? "fallow" : "barley"; }
+// land use, for the colour of the ground and what grows
+const inCity = (x, z) => cityR(x, z) < 1.0;
+function landUse(x, z) { if (inCity(x, z)) return "city"; const h = terrainH(x, z), r = Math.hypot(x - CITY.cx, z - CITY.cz);
+  if (h < 0.15) return "water"; if (r < RING.outer[1] + 2) return "wall"; if (r < RING.moat[1] + 14) return "glacis";
+  if (h > 9 && Math.abs(x - 900) > 2400) return "steppe"; const n = fbm(x / 260 + 4, z / 260, 3), dr = Math.min(Math.abs(x - bankW(z)), Math.abs(x - (riverX(z) + RIVER_HW)));
+  if (h < 1.2) return "reeds"; if (dr < 380 + 200 * n) return n > 0.45 ? "palms" : "barley"; return n > 0.56 ? "fallow" : "barley"; }
 
 // ---------- sky, sun and haze: late morning in spring (mid April), 35.0 N ----------
 // The sun about 60 degrees up in the south-east; a pale blue sky, whitening to a warm haze over the river and the plain.
@@ -129,7 +133,7 @@ const _gc = new THREE.Color(), _c1 = new THREE.Color();
 // streets and the harbour, the steppe pale grey-beige above the valley
 function groundColor(x, z, h, c) { const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x / 500 + 5, z / 500, 3), lu = landUse(x, z);
   c.setRGB(0.42 + 0.06 * n2, 0.5 + 0.05 * n1, 0.26 + 0.03 * n1);
-  if (lu === "city") c.setRGB(0.6 + 0.04 * n1, 0.5 + 0.04 * n1, 0.38); else if (lu === "harbour") c.setRGB(0.46 + 0.04 * n1, 0.41, 0.33); else if (lu === "glacis") { c.setRGB(0.42 + 0.05 * n2, 0.47 + 0.05 * n1, 0.27); c.lerp(_c1.setRGB(0.58, 0.5, 0.38), 0.25 * n1); }
+  if (lu === "city") c.setRGB(0.6 + 0.04 * n1, 0.5 + 0.04 * n1, 0.38); else if (lu === "wall") c.setRGB(0.6, 0.52, 0.4); else if (lu === "glacis") { c.setRGB(0.42 + 0.05 * n2, 0.47 + 0.05 * n1, 0.27); c.lerp(_c1.setRGB(0.58, 0.5, 0.38), 0.25 * n1); }
   else if (lu === "steppe") c.setRGB(0.74 + 0.04 * n1, 0.68 + 0.04 * n1, 0.56); else if (lu === "reeds") c.setRGB(0.36, 0.42, 0.24); else if (lu === "palms") c.lerp(_c1.setRGB(0.36, 0.4, 0.24), 0.6);
   else if (lu === "barley") { const row = Math.sin((x * 0.3 + z) * 2.2) > 0.2; c.setRGB(row ? 0.44 : 0.5, row ? 0.56 : 0.52, row ? 0.24 : 0.3); } else if (lu === "fallow") c.lerp(_c1.setRGB(0.6, 0.55, 0.4), 0.5);
   if (h < 0.6 && lu !== "water") c.lerp(_c1.setRGB(0.42, 0.38, 0.3), clampN((0.6 - h) * 1.4, 0, 0.8));   // wet mud at the water's edge
@@ -186,10 +190,11 @@ function buildGeometry() { const meshes = []; for (const [key, G] of GEOM) { if 
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, MATS[G.mat]); m.castShadow = m.receiveShadow = true; scene.add(m); meshes.push(m); } GEOM.clear(); return meshes; }
 
 // ---------- the people of Terqa ----------
-// Dress about 1450 BC, from the Egyptian tomb paintings of Syrians of this very time (the tomb of Rekhmire), Syrian and Mittani seals and
-// figurines: men in a long robe of wool or linen wound round the body in a spiral, its edge a coloured, often fringed border, or in a kilt for
-// work; hair to the shoulders held by a band, and a beard; women in a long dress with a fringed shawl, often a cloth over the head; most
-// people in sandals or barefoot. The Mittani envoy in a fine robe, a cap and a cylinder seal; soldiers in pointed bronze helmets.
+// Dress about 1700 BC, after the nearest pictures in time and place, the wall paintings of the palace of Mari (18th century BC; the
+// "Investiture of Zimri-Lim" and the sacrifice scenes) and Old Syrian seals: men in long garments of wool, wrapped round the body and
+// edged with fringe, a fringed shawl over the shoulder, a rounded cap, a beard; women in long dresses with shawls; workers in kilts. No
+// pictures of people have been found at Terqa itself (a seal impression there shows the "hem of the garment" used as a seal), so all of
+// this is inferred from Mari.
 const SKINS = [0xb88a64, 0xa87a56, 0xc49670, 0x9a6c4a, 0xb08060, 0x8e6242];
 const UNDYED = [0xece4d0, 0xe2d8c0, 0xd6caae, 0xc8b898], BROWNS = [0x9a8a6e, 0x7a6a52, 0x8a7a60, 0x6e5e48], DYED = [0x8a3a2a, 0x3a4a7a, 0xa8742e, 0x6a2a3a, 0x5a6a4a];
 const BANDS = [0x9a2a22, 0x2a3a7a, 0xb0802a, 0x5a2a4a, 0x2a5a4a];   // the borders: madder red, blue, yellow, purple, green
@@ -270,12 +275,12 @@ function looks(i, role) { const h = k => hash(i * 13 + k, 77), pick = (A, k) => 
   const L = { role: r, s: 0.92 + h(5) * 0.12, skin: pick(SKINS, 4), hair: r === "elder" && h(6) < 0.7 ? 0x8a8478 : pick(HAIRS, 6), cloth: pick(UNDYED, 7), cloth2: pick(BANDS, 8), hemC: pick(BANDS, 9), capC: 0xe8e0cc,
     shawl: false, beard: false, beads: false, fillet: false, sandals: h(13) < 0.55, girl: h(14) < 0.5, naked: r === "child" && h(15) < 0.35, shaven: false, robe: false, longHair: false, cap: false, helmet: false, veil: false, seal: false };
   switch (r) {
-    case "man": case "elder": Object.assign(L, { robe: h(20) < 0.8, shawl: h(21) < 0.7, beard: h(10) < 0.8, longHair: h(22) < 0.7, fillet: h(12) < 0.5, seal: h(23) < 0.2 }); break;
+    case "man": case "elder": Object.assign(L, { robe: h(20) < 0.75, shawl: h(21) < 0.8, beard: h(10) < 0.85, longHair: h(22) < 0.6, cap: h(12) < 0.45, capC: pick([0xece4d0, 0xd8ccb0, 0x8a3a2a, 0x3a4a6a], 25), fillet: h(12) >= 0.45 && h(26) < 0.5, seal: h(23) < 0.2 }); break;
     case "worker": Object.assign(L, { cloth: pick(UNDYED.concat(BROWNS), 7), beard: h(10) < 0.6, fillet: h(12) < 0.3 }); break;
     case "woman": Object.assign(L, { shawl: h(9) < 0.6, veil: h(24) < 0.45, beads: h(11) < 0.6, fillet: h(12) < 0.3, cloth: h(7) < 0.7 ? pick(UNDYED, 7) : pick(DYED, 7) }); break;
     case "child": L.s = 0.58 + h(5) * 0.18; break;
     case "boatman": Object.assign(L, { cloth: pick(BROWNS, 7), beard: h(10) < 0.5, sandals: false }); break;
-    case "scribe": Object.assign(L, { robe: true, shawl: h(21) < 0.5, beard: h(10) < 0.6, seal: true, longHair: h(22) < 0.5 }); break;
+    case "scribe": Object.assign(L, { robe: true, shawl: h(21) < 0.6, beard: h(10) < 0.7, seal: true, longHair: h(22) < 0.5, cap: h(12) < 0.5 }); break;
     case "priest": Object.assign(L, { robe: true, cloth: 0xeee8da, cloth2: 0xeee8da, hemC: 0xd8d0be, shaven: true, beard: false, shawl: true, sandals: false }); break;
     case "soldier": Object.assign(L, { cloth: pick(UNDYED, 7), helmet: true, beard: h(10) < 0.7, sandals: true }); break;
     case "envoy": Object.assign(L, { robe: true, shawl: true, cloth: pick([0xece4d0, 0xdcd2ba], 7), cloth2: pick([0x2a3a8a, 0x8a2a2a, 0x5a2a5a], 8), hemC: pick([0x2a3a8a, 0x8a2a2a], 9), beard: true, longHair: true, cap: true, capC: pick([0xece4d0, 0x8a2a2a, 0x2a3a6a], 25), seal: true, sandals: true, s: 1.0 + h(5) * 0.05 }); break;
@@ -290,8 +295,8 @@ function shows(L, p) { const r = L.role, w = isWoman(L), man = !w && r !== "chil
     case "kilt": return (man && r !== "boatman" && !L.robe) || (r === "child" && !L.girl && !L.naked); case "wrap": return r === "woman" || (r === "child" && L.girl && !L.naked) || L.robe; case "wraptop": return r === "woman" || L.robe;
     case "hem": return L.robe || (r === "woman" && L.hemC !== L.cloth); case "shawl": return L.shawl; case "loincloth": return r === "boatman"; case "beads": return L.beads; case "marks": return false;
     case "belt": return (man && r !== "boatman") || r === "woman"; case "beard": return L.beard;
-    // sleeves: long on the robe (as on the Syrians painted in Rekhmire's tomb), short on a woman's dress
-    case "sleeveL": case "sleeveR": return L.robe || r === "woman"; case "cuffL": case "cuffR": return L.robe; case "seal": return !!L.seal; case "cap": return L.cap; case "helmet": return L.helmet; case "veil": return L.veil;
+    // sleeves: short, on a woman's dress
+    case "sleeveL": case "sleeveR": return r === "woman"; case "cuffL": case "cuffR": return false; case "seal": return !!L.seal; case "cap": return L.cap; case "helmet": return L.helmet; case "veil": return L.veil;
     default: return !(r === "child" && L.naked && false); } }
 function colorOf(L, p) {
   if (p.startsWith("leg") || p.startsWith("shin") || p.startsWith("hand") || p === "head" || p === "torso" || p.startsWith("arm") || p.startsWith("fore")) return L.skin; if (p.startsWith("shoe")) return L.sandals ? 0x6a4a2a : L.skin;
@@ -358,6 +363,9 @@ class Crowd { constructor(n) { this.n = n; this.L = []; this.P = PARTS.map(p => 
   done() { for (const Q of this.P) { Q.im.count = Q.count; Q.im.instanceMatrix.needsUpdate = true; if (Q.dirty && Q.im.instanceColor) { Q.im.instanceColor.needsUpdate = true; Q.dirty = false; } } } }
 
 
+// Area C at Terqa in the reign of Kastiliasu (about 1700 BC): walls, rooms and doorways traced from O. Rouault, Terqa Final Reports 1 (1984), Fig. 1
+// (schematic plan of Area C, Kastiliasu phase); room numbers after R. Liggett, NEASB 19 (1982), Fig. 6. Metres; x east, z south; origin arbitrary.
+const AREA_C = {"walls":[{"outer":[[9.404,-18.123],[9.007,-17.816],[8.953,-17.455],[8.664,-17.13],[8.664,-16.859],[9.152,-16.444],[10.181,-15.217],[10.217,-15.072],[8.809,-13.971],[8.628,-13.971],[8.484,-14.278],[8.321,-14.332],[7.924,-14.061],[7.888,-13.736],[7.599,-13.682],[7.545,-13.52],[7.581,-13.231],[7.816,-13.159],[8.285,-12.437],[8.628,-12.04],[8.646,-11.895],[7.852,-11.065],[6.751,-10.108],[6.697,-9.964],[6.823,-9.729],[6.787,-9.657],[6.588,-9.639],[6.318,-9.729],[6.083,-9.603],[5.866,-9.693],[5.776,-9.639],[5.722,-9.404],[5.632,-9.368],[5.469,-9.693],[5.253,-9.693],[5.162,-9.495],[5.415,-9.097],[5.397,-8.881],[4.549,-8.141],[4.332,-8.032],[4.097,-8.321],[3.177,-10.036],[3.357,-10.235],[4.26,-10.686],[4.458,-10.596],[4.747,-10.162],[4.892,-10.126],[5.307,-10.397],[5.343,-10.523],[5.054,-10.993],[5.018,-11.227],[4.765,-11.282],[4.567,-11.173],[4.477,-11.3],[4.26,-11.372],[3.863,-11.191],[3.845,-10.975],[3.755,-10.848],[3.592,-10.884],[3.592,-11.155],[3.484,-11.245],[3.321,-11.245],[3.069,-11.119],[2.942,-10.939],[2.798,-10.975],[2.726,-11.191],[2.545,-11.227],[2.437,-11.137],[2.419,-10.884],[2.581,-10.56],[2.455,-10.433],[2.256,-10.578],[1.949,-11.155],[1.805,-11.191],[1.679,-11.029],[3.574,-7.599],[4.296,-6.715],[4.404,-6.3],[5.939,-4.495],[6.011,-4.188],[6.462,-3.646],[6.643,-3.61],[6.895,-3.971],[6.877,-4.188],[6.968,-4.422],[7.184,-4.458],[7.365,-4.314],[7.401,-4.097],[7.202,-3.953],[7.094,-3.61],[7.13,-3.357],[7.292,-3.267],[7.653,-3.303],[8.249,-2.635],[8.177,-2.527],[7.96,-2.617],[7.617,-2.563],[7.563,-2.437],[7.599,-2.292],[9.567,0.108],[9.838,0.343],[10.271,1.047],[10.433,1.101],[10.65,0.921],[10.74,0.74],[10.614,0.433],[10.578,0.054],[10.632,-0.271],[10.56,-0.451],[10.56,-0.921],[10.686,-1.498],[10.542,-1.913],[10.614,-2.455],[10.505,-2.69],[10.487,-3.032],[10.325,-3.087],[10.181,-2.996],[10.144,-2.888],[10.271,-0.939],[10.181,-0.903],[9.783,-1.318],[9.567,-1.715],[8.827,-2.491],[8.466,-3.087],[8.087,-3.43],[7.888,-3.791],[7.978,-4.007],[7.924,-4.26],[7.383,-4.874],[7.076,-4.928],[6.823,-5.181],[6.534,-5.596],[6.119,-6.011],[6.011,-6.227],[5.866,-6.3],[5.451,-6.787],[5.253,-7.112],[5.379,-7.347],[5.903,-7.78],[6.173,-8.123],[6.39,-8.213],[6.643,-8.538],[6.751,-8.538],[7.112,-7.978],[7.545,-7.581],[7.762,-7.22],[8.321,-6.679],[8.412,-6.426],[8.502,-6.372],[8.466,-6.155],[7.726,-5.487],[7.671,-5.325],[7.744,-5.126],[8.141,-4.657],[8.321,-4.531],[8.466,-4.531],[9.152,-5.054],[9.242,-5.199],[9.639,-5.451],[10.018,-5.866],[10.343,-6.101],[10.361,-6.39],[10.144,-6.697],[10.217,-6.787],[10.451,-6.823],[10.487,-6.949],[10.361,-7.274],[10.668,-7.527],[10.776,-7.834],[10.722,-7.96],[10.578,-7.996],[10.379,-7.888],[10.108,-7.563],[10.054,-7.383],[10.126,-7.184],[10.108,-6.877],[10.0,-6.877],[9.765,-7.058],[9.422,-7.004],[8.736,-7.762],[8.484,-8.159],[8.069,-8.556],[7.978,-8.773],[7.545,-9.188],[7.545,-9.296],[9.404,-10.975],[10.018,-10.217],[10.253,-10.072],[10.921,-9.386],[11.227,-8.971],[11.047,-8.502],[10.812,-8.267],[10.848,-8.051],[11.065,-8.051],[12.184,-9.224],[12.04,-10.09],[11.841,-10.235],[11.679,-10.523],[11.805,-10.866],[11.625,-11.137],[11.751,-11.588],[11.715,-11.697],[11.552,-11.751],[11.3,-11.57],[11.282,-11.065],[11.408,-10.74],[11.282,-10.65],[11.065,-10.812],[10.993,-11.209],[10.668,-11.282],[10.487,-11.588],[10.181,-11.805],[9.874,-12.256],[9.567,-12.491],[11.39,-13.953],[11.823,-14.188],[11.949,-14.007],[11.895,-13.863],[11.931,-13.051],[11.823,-12.888],[11.606,-12.04],[11.733,-11.877],[11.877,-11.913],[12.112,-12.238],[12.112,-12.996],[12.31,-13.538],[12.383,-13.592],[12.635,-13.538],[12.816,-13.592],[12.96,-14.332],[12.563,-14.711],[12.491,-14.964],[12.202,-15.181],[12.04,-15.487],[11.769,-15.56],[11.498,-15.848],[11.48,-16.011],[11.588,-16.245],[11.552,-16.354],[11.372,-16.408],[11.209,-16.282],[11.137,-16.3],[9.585,-18.087]],"holes":[[[9.874,-0.542],[10.162,-0.307],[10.217,0.144],[10.144,0.235],[10.018,0.199],[9.91,0.0],[9.928,-0.235],[9.801,-0.451]],[[9.585,-11.751],[9.693,-11.751],[10.253,-11.137],[10.235,-10.993],[10.054,-10.975],[9.856,-11.119],[9.603,-11.516]],[[9.585,-6.227],[9.585,-6.408],[9.711,-6.498],[9.856,-6.444],[9.801,-6.209]],[[8.412,-2.256],[8.646,-2.166],[8.935,-1.715],[9.314,-1.318],[9.314,-0.921],[9.549,-0.903],[9.621,-0.812],[9.513,-0.668],[9.314,-0.74],[9.296,-0.884],[9.17,-0.903],[8.466,-1.751],[8.357,-1.986]],[[7.942,-10.632],[7.978,-10.83],[8.195,-10.903],[8.267,-11.065],[8.466,-11.137],[8.556,-11.318],[8.863,-11.264],[8.809,-11.083],[8.448,-10.903],[8.321,-10.56]],[[2.744,-10.361],[2.78,-10.523],[3.051,-10.614],[3.105,-10.704],[3.303,-10.668],[3.267,-10.505],[2.996,-10.361]]]},{"outer":[[-10.65,9.242],[-7.617,16.769],[-7.401,16.895],[-6.227,16.155],[-5.866,16.191],[-5.686,16.101],[-5.596,15.722],[-2.599,13.773],[-2.401,13.502],[-2.292,13.105],[0.776,11.245],[2.599,10.018],[4.17,9.061],[4.892,8.809],[5.415,8.466],[5.83,8.069],[7.545,7.058],[7.599,6.913],[7.78,6.787],[7.816,6.39],[7.31,5.632],[7.166,5.596],[5.668,6.715],[4.801,7.202],[4.224,6.264],[3.935,6.083],[3.736,6.083],[3.087,6.516],[3.051,6.661],[3.61,7.69],[3.574,7.888],[-0.036,10.072],[-0.199,10.217],[-0.271,10.505],[-0.397,10.686],[-0.614,10.704],[-0.812,10.632],[-2.942,12.076],[-3.123,12.094],[-3.845,11.913],[-4.224,12.13],[-4.314,12.365],[-4.061,12.924],[-4.061,13.123],[-6.769,14.91],[-6.931,14.838],[-8.069,12.13],[-7.996,12.022],[-6.083,10.921],[-6.011,10.83],[-6.011,10.65],[-6.245,10.181],[-6.444,10.126],[-8.249,11.191],[-8.448,11.245],[-9.116,9.711],[-9.025,9.585],[-6.318,8.231],[-6.227,8.303],[-5.65,9.513],[-5.65,9.639],[-5.812,9.892],[-5.596,10.379],[-5.451,10.487],[-5.235,10.469],[-4.928,11.065],[-4.783,11.173],[-4.332,10.993],[-4.17,10.812],[-4.043,10.126],[-4.819,8.141],[-4.693,7.996],[-4.242,7.762],[-4.152,7.545],[-4.549,6.733],[-4.783,6.625],[-5.866,7.094],[-6.011,7.076],[-6.173,6.823],[-6.336,6.787],[-7.78,7.563],[-7.888,7.545],[-8.61,4.332],[-8.791,4.17],[-9.224,4.242],[-9.386,4.35],[-9.422,4.477],[-8.7,7.996],[-8.863,8.159],[-10.469,9.007]],"holes":[[[6.661,6.426],[6.805,6.227],[7.094,6.155],[7.401,6.3],[7.491,6.625],[7.419,6.715],[7.184,6.643],[6.913,6.661]],[[5.758,7.256],[5.704,7.166],[5.758,6.968],[5.957,6.949],[5.993,7.022],[5.921,7.22]],[[4.783,7.942],[4.675,7.798],[4.729,7.617],[4.819,7.581],[4.946,7.726],[4.892,7.906]],[[3.664,6.606],[3.971,6.552],[4.097,6.679],[4.188,6.968],[4.097,7.004],[3.664,6.715]],[[2.112,9.26],[2.256,9.224],[2.365,9.296],[2.383,9.513],[2.509,9.675],[2.473,9.747],[2.292,9.711],[2.112,9.495]]]},{"outer":[[-12.365,-3.52],[-12.347,-3.339],[-12.076,-3.123],[-12.292,-2.762],[-12.166,-2.545],[-12.112,-2.22],[-11.895,-2.04],[-11.083,-0.469],[-10.903,-0.307],[-10.542,-0.469],[-10.415,-0.415],[-9.856,2.256],[-10.0,2.437],[-11.841,3.051],[-12.13,3.087],[-12.292,3.574],[-12.094,3.845],[-9.838,3.123],[-9.711,3.141],[-9.621,3.375],[-9.495,3.466],[-9.025,3.394],[-8.845,3.249],[-8.881,2.816],[-8.809,2.69],[-6.282,1.697],[-5.036,4.043],[-4.892,4.152],[-4.657,4.152],[-4.296,4.783],[-4.116,4.856],[-3.484,4.458],[-3.448,4.35],[-3.845,3.592],[-3.989,3.484],[-4.567,3.791],[-4.693,3.736],[-5.812,1.552],[-5.686,1.408],[-3.989,0.74],[-3.267,1.841],[-1.552,4.765],[-1.643,4.928],[-2.671,5.523],[-2.834,5.451],[-3.051,5.018],[-3.213,4.874],[-3.412,4.928],[-3.935,5.289],[-3.953,5.469],[-3.682,5.993],[-3.736,6.336],[-3.357,7.094],[-3.231,7.184],[-2.834,7.04],[-0.668,5.866],[1.679,4.368],[1.859,4.44],[2.509,5.668],[2.726,5.776],[3.303,5.397],[3.412,5.253],[3.484,4.946],[3.285,4.531],[3.375,4.386],[4.134,3.953],[6.588,2.292],[6.733,2.347],[7.184,3.141],[8.357,4.747],[8.357,4.928],[8.141,5.108],[8.105,5.235],[8.52,5.884],[8.845,6.011],[9.097,5.993],[9.603,5.722],[10.036,5.289],[10.036,5.108],[9.711,4.549],[9.44,4.278],[9.404,4.134],[8.863,3.357],[8.718,3.267],[8.448,2.744],[7.924,1.986],[7.671,1.751],[7.617,1.57],[7.292,1.119],[7.292,0.975],[7.581,0.722],[7.563,0.523],[7.31,0.162],[7.076,0.126],[5.379,-2.491],[4.801,-2.13],[6.173,-0.036],[6.101,0.199],[6.661,1.029],[6.606,1.227],[3.032,3.538],[2.87,3.574],[2.726,3.448],[2.419,2.834],[2.329,2.491],[0.993,0.325],[0.776,0.217],[0.325,0.487],[0.217,0.704],[1.083,2.166],[1.101,2.365],[-1.047,3.773],[-1.155,3.736],[-2.599,1.372],[-2.527,1.191],[-1.137,0.253],[-1.119,0.054],[-1.48,-0.542],[-1.661,-0.578],[-3.051,0.343],[-3.267,0.361],[-4.91,-2.31],[-4.838,-2.473],[-2.762,-3.953],[-2.635,-3.971],[-2.455,-3.791],[-2.31,-3.755],[-1.733,-4.188],[-1.733,-4.422],[-2.058,-4.946],[-2.202,-5.054],[-2.401,-5.0],[-5.884,-2.455],[-5.848,-2.202],[-4.477,-0.144],[-4.422,0.108],[-5.072,0.433],[-8.863,1.841],[-9.007,1.805],[-9.242,0.271],[-9.332,0.036],[-9.296,-0.126],[-9.422,-1.083],[-9.332,-1.209],[-5.433,-3.502],[-2.834,-5.126],[0.722,-7.599],[0.884,-7.527],[3.303,-3.935],[2.996,-3.592],[2.563,-3.375],[2.491,-3.267],[1.823,-2.87],[1.733,-2.744],[1.3,-2.527],[1.209,-2.383],[1.011,-2.329],[0.704,-2.058],[-0.036,-1.606],[-0.162,-1.643],[-1.354,-3.484],[-1.552,-3.52],[-1.841,-3.339],[-1.986,-3.177],[-1.986,-3.032],[-0.866,-1.282],[-0.866,-1.119],[-1.065,-0.957],[-1.101,-0.83],[-0.758,-0.235],[-0.65,-0.162],[-0.397,-0.199],[-0.126,0.054],[0.072,0.0],[0.433,-0.289],[0.343,-0.65],[0.397,-0.776],[3.791,-3.069],[3.899,-3.051],[4.296,-2.563],[4.495,-2.599],[5.054,-3.014],[5.036,-3.267],[1.3,-8.845],[1.047,-9.116],[0.848,-9.061],[-4.982,-4.982],[-10.668,-1.715],[-10.83,-1.787],[-11.769,-3.628],[-12.13,-3.791]],"holes":[[[7.545,2.292],[7.653,2.329],[7.996,2.708],[7.942,2.942],[8.051,3.177],[7.906,3.448],[7.744,3.375],[7.347,2.744]],[[6.588,1.895],[6.588,1.787],[6.697,1.715],[6.805,1.48],[7.022,1.408],[7.184,1.534],[7.22,1.733],[7.058,1.823],[7.004,1.986]],[[5.74,2.256],[5.74,2.148],[6.011,1.968],[6.227,1.986],[6.155,2.202],[5.884,2.329]],[[4.422,3.267],[4.44,3.014],[4.639,2.978],[4.621,3.249]],[[3.61,-4.206],[3.989,-4.242],[4.134,-4.061],[4.17,-3.845],[4.007,-3.773],[3.7,-3.917]],[[2.834,-5.776],[3.051,-5.686],[3.087,-5.542],[3.032,-5.451],[2.924,-5.451],[2.816,-5.578]],[[2.653,5.018],[2.617,4.946],[2.744,4.567],[2.834,4.531],[3.051,4.819],[3.051,4.964]]]}],"rooms":[{"name":"T7","c":[-7.184,-0.487],"poly":[[-9.35,-0.957],[-9.116,1.101],[-8.863,1.48],[-8.574,1.606],[-8.159,1.552],[-5.144,0.415],[-4.838,0.181],[-4.729,-0.054],[-4.801,-0.578],[-5.939,-2.383],[-6.137,-2.599],[-6.426,-2.726],[-6.787,-2.69],[-9.097,-1.336]]},{"name":"T5","c":[-6.57,4.711],"poly":[[-8.682,2.762],[-8.953,3.502],[-8.953,3.827],[-8.592,4.332],[-8.087,6.697],[-7.816,7.13],[-7.31,7.256],[-6.336,6.769],[-5.939,6.931],[-5.614,6.949],[-4.783,6.606],[-4.224,6.606],[-3.917,6.372],[-3.791,5.975],[-4.061,5.036],[-4.368,4.711],[-4.513,4.422],[-5.054,4.043],[-5.993,2.202],[-6.191,1.986],[-6.48,1.859],[-6.769,1.877],[-8.303,2.491]]},{"name":"T4","c":[-7.365,9.711],"poly":[[-8.917,10.162],[-8.718,10.65],[-8.52,10.866],[-8.231,10.993],[-7.942,10.975],[-6.588,10.181],[-6.047,9.982],[-5.83,9.711],[-5.794,9.278],[-6.011,8.791],[-6.191,8.592],[-6.48,8.466],[-6.805,8.484],[-8.628,9.404],[-8.881,9.711]]},{"name":"T3","c":[-5.993,12.617],"poly":[[-7.112,14.332],[-6.733,14.603],[-6.3,14.585],[-4.567,13.466],[-4.296,13.195],[-4.206,12.852],[-4.332,12.365],[-4.206,11.859],[-4.26,11.588],[-4.477,11.318],[-4.856,11.155],[-5.199,10.776],[-5.433,10.686],[-5.794,10.722],[-7.563,11.787],[-7.816,12.04],[-7.888,12.563]]},{"name":"T5a","c":[-3.682,2.96],"poly":[[-5.289,1.282],[-5.505,1.552],[-5.542,2.022],[-4.91,3.267],[-4.477,3.538],[-3.917,3.502],[-3.448,4.278],[-3.357,4.675],[-2.834,5.199],[-2.383,5.289],[-2.058,5.144],[-1.805,4.765],[-1.841,4.296],[-3.7,1.173],[-4.007,0.939],[-4.35,0.903]]},{"name":"T9","c":[-2.87,-1.805],"poly":[[-4.657,-2.473],[-4.711,-2.184],[-4.585,-1.769],[-3.646,-0.253],[-3.249,0.108],[-2.888,0.144],[-2.617,0.036],[-1.733,-0.56],[-1.336,-0.686],[-1.065,-0.993],[-1.065,-1.534],[-1.949,-2.924],[-2.094,-3.484],[-2.437,-3.773],[-2.834,-3.809],[-3.069,-3.718],[-4.44,-2.744]]},{"name":"T2","c":[-0.794,8.249],"poly":[[-4.206,11.588],[-3.809,11.895],[-3.285,12.04],[-2.924,12.004],[-0.975,10.686],[-0.487,10.523],[-0.036,10.054],[3.303,7.978],[3.412,7.744],[3.412,7.419],[3.051,6.733],[3.014,6.137],[2.798,5.866],[2.491,5.668],[2.148,5.0],[1.913,4.729],[1.625,4.603],[1.282,4.639],[-0.668,5.884],[-3.123,7.202],[-3.682,7.166],[-4.043,7.419],[-4.17,7.708],[-4.567,8.069],[-4.657,8.412],[-4.025,10.126],[-4.079,10.56],[-4.278,11.083]]},{"name":"T10","c":[-0.722,1.751],"poly":[[-2.383,1.336],[-2.383,1.661],[-1.444,3.249],[-1.083,3.502],[-0.758,3.52],[-0.523,3.43],[0.632,2.671],[0.903,2.274],[0.866,1.841],[0.217,0.776],[0.126,0.307],[-0.343,-0.036],[-0.668,-0.054],[-0.957,0.072],[-1.191,0.325],[-2.13,0.957]]},{"name":"T8","c":[0.415,-4.585],"poly":[[-2.094,-5.433],[-2.058,-4.964],[-1.697,-4.386],[-1.625,-3.755],[-1.318,-3.466],[-0.469,-2.112],[-0.108,-1.859],[0.271,-1.859],[2.744,-3.484],[3.051,-3.917],[3.051,-4.242],[2.924,-4.513],[1.155,-7.094],[0.794,-7.347],[0.505,-7.365],[0.271,-7.274],[-1.841,-5.812]]},{"name":"T11","c":[3.52,0.181],"poly":[[0.469,-0.596],[0.542,-0.072],[1.011,0.325],[2.347,2.491],[2.491,2.942],[2.708,3.195],[2.924,3.303],[3.249,3.321],[3.52,3.213],[6.137,1.516],[6.426,1.101],[6.426,0.758],[6.083,0.199],[5.957,-0.343],[4.747,-2.238],[4.567,-2.437],[3.863,-2.834],[3.502,-2.834],[3.159,-2.653],[0.83,-1.065],[0.578,-0.83]]},{"name":"T1","c":[5.74,4.765],"poly":[[3.43,5.578],[3.682,5.957],[4.26,6.282],[4.621,6.823],[5.126,6.949],[5.65,6.679],[7.058,5.632],[7.581,5.614],[7.87,5.487],[8.141,5.09],[8.177,4.621],[6.986,2.834],[6.679,2.599],[6.3,2.563],[5.83,2.798],[3.592,4.35],[3.484,4.585]]},{"name":"B1","c":[4.35,-9.44],"poly":[[3.682,-10.361],[3.466,-10.09],[3.43,-9.657],[3.863,-8.809],[4.296,-8.394],[4.639,-8.357],[4.874,-8.448],[5.126,-8.682],[5.235,-8.917],[5.235,-9.26],[5.054,-9.874],[4.35,-10.469],[4.007,-10.505]]},{"name":"P1","c":[6.895,-6.697],"poly":[[5.523,-7.347],[5.469,-7.076],[5.56,-6.733],[6.606,-5.487],[6.931,-5.235],[7.274,-5.199],[7.509,-5.289],[8.267,-6.065],[8.321,-6.354],[8.195,-6.751],[7.509,-7.581],[6.841,-8.159],[6.48,-8.195],[6.245,-8.105]]},{"name":"P2","c":[9.44,-8.989],"poly":[[7.852,-9.386],[7.852,-9.043],[8.105,-8.556],[8.953,-7.563],[9.422,-7.274],[9.657,-7.274],[9.946,-7.401],[10.379,-7.906],[10.758,-8.195],[11.065,-8.718],[11.065,-9.043],[10.939,-9.314],[9.711,-10.542],[9.422,-10.668],[8.917,-10.542],[8.032,-9.711]]},{"name":"P3","c":[10.903,-12.509],"poly":[[10.018,-12.076],[10.65,-11.516],[11.011,-11.48],[11.3,-11.606],[11.552,-11.913],[11.769,-12.617],[11.787,-13.051],[11.679,-13.285],[11.245,-13.556],[10.74,-13.43],[10.018,-12.78],[9.928,-12.437]]}],"doors":[[[-12.184,-2.365],[-12.184,-2.545],[-12.31,-2.762],[-12.112,-3.051],[-12.112,-3.177],[-12.365,-3.339],[-12.383,-3.61],[-12.635,-3.592],[-12.635,-2.455]],[[-9.404,3.484],[-9.296,3.827],[-9.296,4.224],[-8.863,4.152],[-8.971,3.827],[-8.971,3.412]],[[-6.516,-2.744],[-5.884,-2.473],[-2.401,-5.018],[-2.112,-5.072],[-2.112,-5.542],[-2.256,-5.523],[-4.603,-3.989],[-6.498,-2.87]],[[-6.227,10.09],[-5.975,10.74],[-5.668,10.668],[-5.144,10.74],[-5.235,10.487],[-5.451,10.505],[-5.614,10.379],[-5.83,9.892]],[[-4.513,6.661],[-4.17,7.437],[-4.061,7.437],[-3.736,7.166],[-3.412,7.13],[-3.755,6.3],[-3.863,6.3],[-4.224,6.625]],[[-3.989,5.199],[-3.863,5.199],[-3.321,4.874],[-3.43,4.531],[-3.556,4.531],[-4.097,4.856]],[[-2.238,-3.773],[-2.004,-3.303],[-1.552,-3.538],[-1.715,-4.079],[-1.859,-4.061]],[[-1.426,-0.632],[-1.426,-0.487],[-1.101,0.09],[-0.686,-0.054],[-1.101,-0.776]],[[0.018,0.036],[0.199,0.469],[0.343,0.469],[0.704,0.235],[0.487,-0.181]],[[1.769,-8.249],[2.166,-7.527],[4.152,-4.621],[4.278,-4.639],[4.314,-4.892],[4.549,-5.181],[4.838,-5.307],[5.144,-5.307],[5.144,-5.415],[4.386,-6.3],[4.278,-6.715],[3.556,-7.599],[2.834,-8.899],[2.726,-8.899],[2.653,-8.574],[2.401,-8.321],[2.166,-8.231]],[[2.816,5.74],[2.816,5.866],[3.032,6.137],[3.069,6.39],[3.213,6.39],[3.7,6.083],[3.7,5.975],[3.448,5.686],[3.394,5.415]],[[4.513,-2.491],[4.783,-2.202],[4.892,-2.202],[5.271,-2.437],[5.289,-2.563],[5.09,-2.924],[4.982,-2.924],[4.531,-2.617]],[[4.946,-10.144],[5.126,-9.711],[5.469,-9.711],[5.596,-9.404],[5.704,-9.404],[5.758,-9.747],[5.451,-9.982],[5.343,-10.325]],[[7.076,-3.502],[7.184,-3.953],[7.383,-4.097],[7.347,-4.314],[7.22,-4.422],[6.968,-4.404],[6.913,-3.971],[6.787,-3.863],[6.769,-3.592]],[[6.931,-5.199],[7.076,-4.946],[7.31,-4.928],[7.527,-4.765],[7.96,-4.206],[8.069,-4.206],[8.267,-4.44],[8.267,-4.549],[7.726,-5.126],[7.671,-5.307],[7.274,-5.181]],[[7.509,2.329],[7.383,2.798],[7.762,3.375],[7.942,3.412],[8.014,3.249],[7.924,2.942],[7.96,2.653],[7.653,2.347]],[[7.419,5.632],[7.78,6.264],[7.906,6.264],[8.141,6.029],[8.448,5.939],[8.141,5.361],[8.014,5.361],[7.708,5.596]],[[7.437,-3.249],[7.617,-2.617],[8.213,-2.563],[8.213,-2.69],[7.96,-2.888],[7.653,-3.285]],[[8.412,-2.238],[8.394,-1.931],[8.484,-1.751],[9.188,-0.903],[9.314,-0.884],[9.332,-0.74],[9.513,-0.686],[9.585,-0.866],[9.296,-0.921],[9.296,-1.318],[8.917,-1.715],[8.628,-2.166]],[[9.224,-2.166],[9.224,-2.04],[9.585,-1.715],[9.801,-1.318],[10.144,-0.939],[10.253,-0.939],[10.181,-2.473],[10.054,-2.473],[9.657,-2.166]],[[10.65,-11.48],[10.668,-11.3],[11.011,-11.209],[11.083,-10.812],[11.372,-10.686],[11.372,-10.884],[11.264,-11.065],[11.264,-11.516]],[[11.787,-13.069],[11.895,-13.069],[11.859,-14.152],[11.661,-14.116],[11.101,-13.682],[11.101,-13.574],[11.534,-13.448]]]};
 // ---------- small things, many times over: instanced by kind ----------
 const KIT = {};
 const KIT_FAR = /^(pop|wil|tam|pile|b:horse)/; function put(key, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) { if (!KIT_FAR.test(key)) key += "@" + Math.floor(x / 140) + "," + Math.floor(z / 140); if (!KIT[key]) KIT[key] = { geo, mat, list: [], near: !KIT_FAR.test(key), cx: (Math.floor(x / 140) + 0.5) * 140, cz: (Math.floor(z / 140) + 0.5) * 140 }; KIT[key].list.push([x, y, z, sx, sy, sz, ry, rx, rz]); }
@@ -371,127 +379,114 @@ const VAT_G = lathe([[0.02, 0], [0.4, 0.06], [0.58, 0.45], [0.6, 0.8], [0.52, 1.
 const BOWL_G = lathe([[0.0, 0], [0.12, 0.01], [0.17, 0.06], [0.18, 0.08], [0.16, 0.08], [0.11, 0.03], [0, 0.03]]);
 const OVEN_G = lathe([[0.42, 0], [0.42, 0.5], [0.3, 0.85], [0.16, 0.95], [0.14, 0.92], [0.27, 0.82]], 9);
 const CYL_G = new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0), BOX_G = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), SPHERE_G = new THREE.SphereGeometry(1, 10, 7);
-const KM = { pot: M(0xb88a5e, { roughness: 0.9 }), potRed: M(0xa8644a, { roughness: 0.85 }), clay: M(0x8a7254, { roughness: 1 }), seal: M(0x9a7a58, { roughness: 1 }), bitumen: M(0x1e1812, { roughness: 0.4 }), wood: new THREE.MeshStandardMaterial({ map: WOOD_TEX, roughness: 0.85 }),
+const KM = { pot: M(0xd8cca8, { roughness: 0.9 }), potRed: M(0xd0c09c, { roughness: 0.9 }),   // Khana pottery: pale yellow to white
+  clay: M(0x8a7254, { roughness: 1 }), seal: M(0x9a7a58, { roughness: 1 }), bitumen: M(0x1e1812, { roughness: 0.4 }), wood: new THREE.MeshStandardMaterial({ map: WOOD_TEX, roughness: 0.85 }),
   reed: new THREE.MeshStandardMaterial({ map: REEDMAT_TEX, roughness: 0.95, side: THREE.DoubleSide }), straw: M(0xc8b07a), cloth: M(0xd8ccb0, { side: THREE.DoubleSide }), stone: M(0x8a8478, { roughness: 0.9 }), tablet: M(0xa08462, { roughness: 0.95 }), basket: M(0xb09060, { roughness: 1 }),
   bronze: M(0xa8803a, { metalness: 0.75, roughness: 0.35 }), dark: M(0x1a140e, { roughness: 1 }), ash: M(0x4a4440, { roughness: 1 }), fire: new THREE.MeshBasicMaterial({ color: 0xff8a3a }) };
 const jar = (x, z, s = 1, y) => put("jar", JAR_G, KM.pot, x, y ?? standH(x, z, 99), z, s, s, s, hash(x | 0, z | 0) * 6);
 const sjar = (x, z, s = 1, y) => put("sjar", SJAR_G, KM.potRed, x, y ?? standH(x, z, 99), z, s, s, s, hash(x | 0, z | 0) * 6);
 const oven = (x, z, y) => { const gy = y ?? standH(x, z, 99); put("oven", OVEN_G, KM.clay, x, gy, z); put("ovenfire", CYL_G, KM.fire, x, gy + 0.05, z, 0.25, 0.04, 0.25); };
 
-// ---------- the walls: three rings on the landward side, one behind another; a single wall along the bluff over the river ----------
-// Terqa's triple defences were built early in the third millennium BC, each ring of mud brick many metres thick; a thousand years later
-// they still stood, patched and rebuilt, round the city of Hana. Here the inner ring is the tallest; each steps in as it rises.
-const RINGS = [{ k: 1.0, t: 9, h: 10.5 }, { k: 1.075, t: 7, h: 8 }, { k: 1.15, t: 6, h: 6 }];
-const GATES = [{ a: Math.PI, w: 5.5, name: "west" }, { a: -Math.PI * 0.58, w: 5, name: "north" }, { a: Math.PI * 0.6, w: 5, name: "south" }];   // angles round the oval (0 = east)
-const ringPt = (k, a) => [CITY.cx + Math.cos(a) * CITY.rx * k, CITY.cz + Math.sin(a) * CITY.rz * k];
-const atGate = (k, a) => GATES.some(G => { const d = Math.abs(Math.atan2(Math.sin(a - G.a), Math.cos(a - G.a))) * CITY.rx * k; return d < G.w / 2; });
-// a box in a wall's own frame: centred `along` the wall and `across` it (negative across = outward, away from the city) from (cx, cz)
+
+// ---------- the walls: three rings of mud brick, one against the next, about 20 m thick in all ----------
+// After Buccellati 1983 (Fig. 4) and "The First Eight Seasons": inner ring 5-6 m wide on a glacis of limestone boulders, middle ring 9-10 m
+// with a girdle of boulders, outer ring 4-6.5 m; towers projecting from the inner and the outer rings; a wide moat. Built 2900-2700 BC and
+// still in use, repaired, about 1700 BC. Their height then is not known (they stand some 6 m today); the heights here are a reconstruction,
+// as are the towers' spacing and the parapet. No gate has been found; a small stone-built sally port was (Area D, on the west).
+const GATE = { a: Math.PI * 0.4, w: 4.2 }, SALLY = { a: Math.PI, w: 1.1 };   // the gate is conjectural: where the excavators expected one, between Areas A and B
+const angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const inGap = (a, r, G) => angDist(a, G.a) * r < G.w / 2;
 function wb(mat, cx, cz, ry, along, across, hl, ha, y0, y1, o = {}) { const th = -ry, x = cx + Math.cos(th) * along - Math.sin(th) * across, z = cz + Math.sin(th) * along + Math.cos(th) * across; addBox(mat, x - hl, x + hl, y0, y1, z - ha, z + ha, { ...o, ry }); }
-{ const RR = seeded(4321);
-  for (const R of RINGS) { const per = TAU * CITY.rx * R.k, n = Math.ceil(per / 4), towerEvery = R.k === 1.0 ? 22 : R.k < 1.1 ? 30 : 0; let since = 0;
-    for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2, [x0, z0] = ringPt(R.k, a0), [x1, z1] = ringPt(R.k, a1), [xm, zm] = ringPt(R.k, am);
-      if (xm > BLUFF_X(zm) - 8 || atGate(R.k, am)) { since = 0; continue; } const L = Math.hypot(x1 - x0, z1 - z0) + 0.12, ry = -Math.atan2(z1 - z0, x1 - x0), g = Math.min(terrainH(x0, z0), terrainH(x1, z1), terrainH(xm, zm)) - 1.2;
-      // each stretch a little different in colour and height: patched, rebuilt, weathered over a thousand years
-      const o = { col: 0xffffff - (((RR() * 14) | 0) * 0x010101) - (RR() < 0.15 ? 0x0a0806 : 0), solid: false }, H = R.h * (0.96 + RR() * 0.06), T = R.t;
-      wb("wall", xm, zm, ry, 0, 0, L / 2, T * 0.6, g, g + 2.2, { ...o, footShade: true });   // the battered foot, wider
-      wb("wall", xm, zm, ry, 0, 0, L / 2, T * 0.52, g + 2.2, g + 3.4, o); wb("wall", xm, zm, ry, 0, 0, L / 2, T * 0.42, g + 3.4, g + H + 1.2, o);
-      // the crenels: stepped merlons along the outer edge of the top, a lower parapet on the inner edge
-      for (const f of [-0.25, 0.25]) { wb("wall", xm, zm, ry, f * L, -T * 0.42 + 0.35, L * 0.13, 0.35, g + H + 1.2, g + H + 2.1, o); wb("wall", xm, zm, ry, f * L, -T * 0.42 + 0.35, L * 0.07, 0.35, g + H + 2.1, g + H + 2.5, o); }
-      wb("wall", xm, zm, ry, 0, T * 0.42 - 0.3, L / 2, 0.3, g + H + 1.2, g + H + 1.8, o);
-      // towers, projecting outward, two metres higher, crenellated
-      since += L; if (towerEvery && since >= towerEvery) { since = 0; const across = -T * 0.42 - 1.2, Tw = T * 0.84 + 2.4;
-        wb("wall", xm, zm, ry, 0, across + 1.2 - Tw / 2 + T * 0.42, 3.6, Tw / 2, g, g + H + 3.4, { ...o, footShade: true });
-        for (const fa of [-2.6, 0, 2.6]) wb("wall", xm, zm, ry, fa, -Tw + 0.35, 0.55, 0.35, g + H + 3.4, g + H + 4.3, o); } } }
-  // the gates: a passage through each ring between two big towers
-  for (const G of GATES) for (const R of RINGS) { const da = G.w / 2 / (CITY.rx * R.k) + 0.012; for (const sg of [-1, 1]) { const a = G.a + sg * (da + 0.014), [x, z] = ringPt(R.k, a), g = terrainH(x, z) - 1.2, ry = -Math.atan2(Math.cos(a) * CITY.rz, -Math.sin(a) * CITY.rx);
-      wb("wall", x, z, ry, 0, 0, 3.8, R.t * 0.8, g, g + R.h + 4.4, { footShade: true, col: 0xf0e6d4, solid: false }); for (const fa of [-2.6, 0, 2.6]) wb("wall", x, z, ry, fa, -R.t * 0.8 + 0.35, 0.55, 0.35, g + R.h + 4.4, g + R.h + 5.3, { solid: false, col: 0xf0e6d4 }); } } }
-// walking into the walls: blocked inside a ring's band, except at the gates; the bluff wall likewise, except at the river gate
-const RIVER_GATE = { z0: 76, z1: 82 }, OVERLOOK = { z0: -52, z1: 8 };
-function wallBlocks(x, z) { const r = cityR(x, z); if (r > 0.97 && r < 1.19 && x < BLUFF_X(z) - 7) { const a = Math.atan2((z - CITY.cz) / CITY.rz, (x - CITY.cx) / CITY.rx);
-    for (const R of RINGS) { const halfK = R.t / 2 / CITY.rx * 1.05; if (Math.abs(r - R.k) < halfK && !atGate(R.k, a)) return true; } }
-  const bx = BLUFF_X(z); if (cityR(x, z) < 1.05 && x > bx - 5.5 && x < bx - 1 && !(z > RIVER_GATE.z0 && z < RIVER_GATE.z1)) return true; return false; }
-// the bluff wall, along the top of the bluff; low (a parapet) at the overlook, cut by the river gate
-{ for (let z = -330; z < 340; z += 4) { const zm = z + 2; if (cityR(BLUFF_X(zm) - 3, zm) > 1.02) continue; if (zm > RIVER_GATE.z0 - 1 && zm < RIVER_GATE.z1 + 1) continue; if (zm > OVERLOOK.z0 + 1 && zm < OVERLOOK.z1 - 1) continue; const bx = BLUFF_X(zm), g = terrainH(bx - 3, zm) - 1.5;
-    addBox("wall", bx - 5.5, bx - 1, g, g + 7.5, z, z + 4.05, { footShade: true, col: 0xf0e6d4, solid: false }); for (const f of [0.6, 2.6]) addBox("wall", bx - 1.7, bx - 1, g + 7.5, g + 8.4, z + f, z + f + 1.1, { solid: false, col: 0xf0e6d4 });
-    if (((z + 330) / 4) % 6 === 0) { addBox("wall", bx - 6, bx + 1.5, g, g + 9.5, z - 2, z + 4, { footShade: true, col: 0xf0e6d4, solid: false }); for (const f of [-1.5, 1, 3.5]) addBox("wall", bx + 0.6, bx + 1.5, g + 9.5, g + 10.4, z + f - 0.5, z + f + 0.5, { solid: false, col: 0xf0e6d4 }); } }
-  // the river gate: two towers, and a timber lintel over the passage
-  const gz = (RIVER_GATE.z0 + RIVER_GATE.z1) / 2, bx = BLUFF_X(gz), gy = terrainH(bx - 6, gz);
-  for (const z of [RIVER_GATE.z0 - 4.5, RIVER_GATE.z1 + 4.5]) addBox("brick", bx - 7, bx + 0.5, gy - 3, gy + 9.5, z - 3.5, z + 3.5, { footShade: true, col: 0xf0e6d4 });
-  addBox("wood", bx - 6.5, bx + 0.2, gy + 4.2, gy + 4.6, RIVER_GATE.z0 - 1, RIVER_GATE.z1 + 1, { solid: false }); addBox("brick", bx - 6.5, bx + 0.2, gy + 4.6, gy + 9.5, RIVER_GATE.z0 - 1, RIVER_GATE.z1 + 1, { solid: false }); }
+{ const RR = seeded(4321), tops = { inner: TOWN + 6.5, middle: TOWN + 4.8, outer: TOWN + 2.8 }, n = Math.ceil(TAU * 330 / 4);
+  for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2, ry = -(am + Math.PI / 2), col = 0xffffff - (((RR() * 12) | 0) * 0x010101) - (RR() < 0.12 ? 0x0a0806 : 0);
+    for (const k of ["inner", "middle", "outer"]) { const [r0, r1] = RING[k], rm = (r0 + r1) / 2; if (inGap(am, rm, GATE) || inGap(am, rm, SALLY)) continue; const L = TAU * rm / n + 0.12, cx = Math.cos(am) * rm, cz = Math.sin(am) * rm;
+      wb("wall", cx, cz, ry, 0, 0, L / 2, (r1 - r0) / 2 + 0.02, PLAIN - 1.5, tops[k] * (0.985 + RR() * 0.03), { col, solid: false, footShade: true }); }
+    // the boulder footings, showing at the outer foot of the outer ring above the moat
+    const rb = RING.outer[1] + 0.4; if (!inGap(am, rb, GATE)) for (let q = 0; q < 3; q++) { const aa = a0 + (q + RR()) / 3 * (a1 - a0); put("boulder", SPHERE_G, KM.stone, Math.cos(aa) * rb, PLAIN + 0.2 + RR() * 0.3, Math.sin(aa) * rb, 0.55 + RR() * 0.3, 0.4 + RR() * 0.2, 0.55 + RR() * 0.3, RR() * 6); }
+    // towers: outward from the outer ring every 30 m, inward from the inner ring every 40 m
+    const per = TAU * 330 / n * i; if (per % 30 < TAU * 330 / n && !inGap(am, 332, GATE) && !inGap(am, 332, SALLY)) wb("wall", Math.cos(am) * 333, Math.sin(am) * 333, ry, 0, 0, 3.2, 3.2, PLAIN - 1.5, tops.outer + 1.6, { col, solid: false, footShade: true });
+    if (per % 40 < TAU * 330 / n && !inGap(am, 307, GATE) && !inGap(am, 307, SALLY)) wb("wall", Math.cos(am) * 307.5, Math.sin(am) * 307.5, ry, 0, 0, 3, 2.6, TOWN - 1, tops.inner + 1.4, { col, solid: false }); }
+  // the gate (conjectural): a passage through all three rings, a tower each side, a timber lintel
+  for (const s of [-1, 1]) { const a = GATE.a + s * (GATE.w / 2 + 3.2) / 320, ry = -(a + Math.PI / 2); wb("wall", Math.cos(a) * 320, Math.sin(a) * 320, ry, 0, 0, 3.2, 11.5, PLAIN - 1.5, tops.inner + 1.6, { solid: false, footShade: true, col: 0xf2e8d8 }); }
+  { const a = GATE.a, ry = -(a + Math.PI / 2); wb("wood", Math.cos(a) * 310.5, Math.sin(a) * 310.5, ry, 0, 0, GATE.w / 2 + 0.4, 0.5, TOWN + 3.6, TOWN + 4.0, { solid: false }); wb("wall", Math.cos(a) * 310.5, Math.sin(a) * 310.5, ry, 0, 0, GATE.w / 2 + 0.4, 0.5, TOWN + 4.0, tops.inner, { solid: false }); }
+  // the sally port (Area D): a narrow passage lined with stone, under a great stone lintel at its inner end
+  { const a = SALLY.a, ry = -(a + Math.PI / 2); for (const s of [-1, 1]) wb("plain", Math.cos(a) * 313, Math.sin(a) * 313, ry, s * 0.75, 0, 0.2, 3.6, TOWN - 0.5, TOWN + 1.9, { col: 0xb8b0a0, solid: false });
+    wb("plain", Math.cos(a) * 310.3, Math.sin(a) * 310.3, ry, 0, 0, 1.15, 0.45, TOWN + 1.9, TOWN + 2.45, { col: 0xc4bcac, solid: false }); wb("wall", Math.cos(a) * 310.3, Math.sin(a) * 310.3, ry, 0, 0, 1.15, 0.45, TOWN + 2.45, tops.inner, { solid: false }); } }
+// a ramp of earth from the gate down across the moat (a causeway): conjectural like the gate
+EXTRA_H.push((x, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); if (r < 310 || r > 372 || angDist(a, GATE.a) * r > 3.2) return -1e9; return lerpN(TOWN, PLAIN + 0.4, sstepN(r, 312, 370)); });
+function wallBlocks(x, z) { const r = Math.hypot(x, z); if (r < RING.inner[0] - 0.2 || r > RING.outer[1] + 0.2) return false; const a = Math.atan2(z, x); return !(inGap(a, r, GATE) || inGap(a, r, SALLY)); }
 
-// ---------- the ramp: from the river gate down the face of the bluff to the harbour ----------
-const RAMP = (() => { const gz = (RIVER_GATE.z0 + RIVER_GATE.z1) / 2, x0 = BLUFF_X(gz) + 0.5, y0 = terrainH(BLUFF_X(gz) - 6, gz), z1 = 210, x1 = BLUFF_X(z1) + 22, y1 = 2.75, W = 5;
-  // a level landing outside the gate, then the ramp, built of earth faced with brick, a low wall on its outer side
-  addSurf(x0 - 7, x0 + 6, gz - 4, gz + 6, y0); addBox("brick", x0, x0 + 6, y0 - 8, y0, gz - 4, gz + 6, { solid: false, footShade: true });
-  const zs = gz + 6, n = Math.ceil((z1 - zs) / 2); const at = f => [lerpN(x0 + 3, x1, f), lerpN(zs, z1, f), lerpN(y0, y1, f)];
-  for (let i = 0; i < n; i++) { const [xa, za, ya] = at(i / n), [xb, zb, yb] = at((i + 1) / n); const xm = (xa + xb) / 2;
-    addSurf(xm - W / 2, xm + W / 2, za, zb + 0.01, ya, yb, "z"); const base = Math.min(ya, yb) - 6;
-    addBox("brick", xm - W / 2, xm + W / 2, base, Math.max(ya, yb) - 0.12, za, zb + 0.02, { solid: false, footShade: true, col: 0xe8dccb });
-    addBox("brick", xm + W / 2, xm + W / 2 + 0.6, Math.min(ya, yb) - 0.5, Math.max(ya, yb) + 0.9, za, zb + 0.02, { solid: false }); }
-  return { x0, y0, gz, x1, z1, y1, W, at, n }; })();
-function rampBlocks(x, z, y) { if (z < RAMP.gz + 6 || z > RAMP.z1) return false; const f = (z - RAMP.gz - 6) / (RAMP.z1 - RAMP.gz - 6), [xm, , ym] = RAMP.at(f);
-  if (Math.abs(y - ym) > 1.2) return false; return x > xm + RAMP.W / 2 - 0.1 && x < xm + RAMP.W / 2 + 0.8; }
+// ---------- Area C: the temple of Ninkarrak and the house of Puzurum, as excavated ----------
+// The walls, rooms and doorways are traced from the plan of Area C in the reign of Kashtiliashu (Rouault 1984, Fig. 1), placed at AC.
+const AC_FY = TOWN + 0.4;   // the floors and the alley, built up level
+EXTRA_H.push((x, z) => (x > AC.x - 16 && x < AC.x + 30 && z > AC.z - 24 && z < AC.z + 40) ? AC_FY - 0.02 : -1e9);
+const acW = ([x, z]) => [AC.x + x, AC.z + z];
+// a polygon wall (or roof, or lintel) as an extruded prism, merged into one geometry per material
+const PRISMS = {};
+function prism(mat, outer, holes, y0, y1, tint = 0xffffff) { const sh = new THREE.Shape(outer.map(([x, z]) => new THREE.Vector2(AC.x + x, -(AC.z + z)))); for (const h of holes || []) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(AC.x + x, -(AC.z + z)))));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0); const tm = TEX_M[mat] || 2, uv = g.attributes.uv, p = g.attributes.position, nr = g.attributes.normal, c = new THREE.Color(tint), col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const ny = Math.abs(nr.getY(i)), nx = Math.abs(nr.getX(i)); uv.setXY(i, ny > 0.5 ? p.getX(i) / tm : (nx > 0.7 ? p.getZ(i) : p.getX(i) + p.getZ(i) * 0.3) / tm, ny > 0.5 ? p.getZ(i) / tm : p.getY(i) / tm); const foot = 1 - 0.16 * (1 - clampN((p.getY(i) - y0) / 1.2, 0, 1)); col[i * 3] = c.r * foot; col[i * 3 + 1] = c.g * foot; col[i * 3 + 2] = c.b * foot; }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); (PRISMS[mat] = PRISMS[mat] || []).push(g); return g; }
+function buildPrisms() { for (const k in PRISMS) { const gs = PRISMS[k], out = new THREE.BufferGeometry(); for (const a of ["position", "normal", "uv", "color"]) out.setAttribute(a, new THREE.Float32BufferAttribute(gs.flatMap(g => [...(g.index ? g.toNonIndexed() : g).attributes[a].array]), a === "uv" ? 2 : 3));
+    const m = new THREE.Mesh(out, MATS[k]); m.castShadow = m.receiveShadow = true; scene.add(m); } }
+// fine collision for Area C: 10 cm cells, filled from the wall polygons (the coarse map's half-metre cells would close the doorways)
+const ACG = { x0: AC.x - 16, z0: AC.z - 24, c: 0.1, w: 460, h: 640 }; ACG.top = new Float32Array(ACG.w * ACG.h);
+function acFill(poly, holes, top) { const P = poly.map(acW), Hs = (holes || []).map(h => h.map(acW)), inside = (x, z, Q) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [xi, zi] = Q[i], [xj, zj] = Q[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  for (let j = Math.max(0, Math.floor((z0 - ACG.z0) / ACG.c)); j <= Math.min(ACG.h - 1, Math.ceil((z1 - ACG.z0) / ACG.c)); j++) for (let i = Math.max(0, Math.floor((x0 - ACG.x0) / ACG.c)); i <= Math.min(ACG.w - 1, Math.ceil((x1 - ACG.x0) / ACG.c)); i++) {
+    const x = ACG.x0 + (i + 0.5) * ACG.c, z = ACG.z0 + (j + 0.5) * ACG.c; if (inside(x, z, P) && !Hs.some(H => inside(x, z, H))) ACG.top[j * ACG.w + i] = Math.max(ACG.top[j * ACG.w + i], top); } }
+const acTop = (x, z) => { const i = Math.floor((x - ACG.x0) / ACG.c), j = Math.floor((z - ACG.z0) / ACG.c); return i < 0 || j < 0 || i >= ACG.w || j >= ACG.h ? 0 : ACG.top[j * ACG.w + i]; };
+// which walls are the temple's, which the houses': by where they stand (the houses lie east of the alley)
+const AC_ROOM = Object.fromEntries(AREA_C.rooms.map(r => [r.name, r]));
+const TEMPLE_H = 5.2, HOUSE_H = 3.3;   // reconstructed heights: the walls stand some 2 m today
+const roomOf = n => AC_ROOM[n];
+{ for (const w of AREA_C.walls) { const cx = w.outer.reduce((s, p) => s + p[0], 0) / w.outer.length, isTemple = w.outer.length > 150 || cx < 3; const H = isTemple ? TEMPLE_H : HOUSE_H;
+    prism("mud", w.outer, w.holes, AC_FY - 0.6, AC_FY + H + (isTemple ? 0.5 : 0.45), isTemple ? 0xfaf4ea : 0xf2e8d8); acFill(w.outer, w.holes, AC_FY + H + 0.5); }
+  // over every doorway a lintel of wood and the wall above it
+  for (const d of AREA_C.doors) { const cx = d.reduce((s, p) => s + p[0], 0) / d.length, isT = cx < 3, H = isT ? TEMPLE_H : HOUSE_H; prism("wood", d, null, AC_FY + 2.05, AC_FY + 2.2); prism("mud", d, null, AC_FY + 2.2, AC_FY + H + 0.45, isT ? 0xfaf4ea : 0xf2e8d8); } }
+// roofs: poles, matting and packed earth over each room; the temple's courtyard (T2) and Puzurum's courtyard open to the sky
+const grow = (poly, k) => { const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length; return poly.map(([x, z]) => { const dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1; return [x + dx / l * k, z + dz / l * k]; }); };
+for (const r of AREA_C.rooms) { if (r.name === "T2") continue; const H = r.name[0] === "T" ? TEMPLE_H : HOUSE_H; prism("mud", grow(r.poly, 0.75), null, AC_FY + H - 0.05, AC_FY + H + 0.3, 0xe8dcc8); }
 
-// ---------- the temple of Dagan, on the summit of the tell ----------
-// Dagan was the great god of the Middle Euphrates, "lord of Terqa" in the letters from Mari; kings of Mari and of Hana brought him offerings.
-// His temple at Terqa is known from texts, but has not been found. This one follows the temples of the region in this period (Emar,
-// Ekalte, Munbaqa): a long room entered at one end through a porch between the side walls ("in antis"), the god's image at the far end,
-// raised on a podium; the outer walls articulated with buttresses and recesses in the old Mesopotamian way; a courtyard paved with baked
-// brick set in bitumen; a precinct wall.
-const TEMPLE = (() => { const cx = 120, cz = -24, W = 76, D = 60; let top = -1e9; for (let x = cx - W / 2; x <= cx + W / 2; x += 4) for (let z = cz - D / 2; z <= cz + D / 2; z += 4) top = Math.max(top, terrainH(x, z)); top += 0.6;
-  // the platform, faced with brick, paved on top; steps up on the west, where the street arrives
-  const low = terrainH(cx - W / 2, cz); addBox("brick", cx - W / 2, cx + W / 2, low - 3, top - 0.15, cz - D / 2, cz + D / 2, { solid: false, footShade: true, col: 0xf0e6d6 });
-  addBox("pave", cx - W / 2, cx + W / 2, top - 0.15, top, cz - D / 2, cz + D / 2, { solid: false }); addSurf(cx - W / 2, cx + W / 2, cz - D / 2, cz + D / 2, top);
-  const steps = Math.ceil((top - low) / 0.3); for (let k = 0; k < steps; k++) { const y = low + (k + 1) * (top - low) / steps, x = cx - W / 2 - (steps - k) * 0.4; addBox("brick", x, x + 0.42, low - 1, y, cz - 4, cz + 4, { solid: false, col: 0xf0e6d6 }); addSurf(x, x + 0.42, cz - 4, cz + 4, y); }
-  // the precinct wall, with its gateway on the west
-  const pw = 0.9, ph = 3.4; for (const [x0, x1, z0, z1] of [[cx - W / 2, cx + W / 2, cz - D / 2, cz - D / 2 + pw], [cx - W / 2, cx + W / 2, cz + D / 2 - pw, cz + D / 2], [cx + W / 2 - pw, cx + W / 2, cz - D / 2, cz + D / 2], [cx - W / 2, cx - W / 2 + pw, cz - D / 2, cz - 4.5], [cx - W / 2, cx - W / 2 + pw, cz + 4.5, cz + D / 2]])
-    addBox("mud", x0, x1, top - 0.2, top + ph, z0, z1, { col: 0xf6eee2 });
-  for (const s of [-1, 1]) addBox("mud", cx - W / 2 - 0.6, cx - W / 2 + 2.2, top - 0.2, top + ph + 1.6, cz + s * 6 - 1.5, cz + s * 6 + 1.5, { col: 0xf6eee2 });
-  // the temple: 30 m by 15 m outside, walls 2.6 m thick, 10 m high, a porch between the projecting side walls, the cella behind
-  const tx0 = cx - 8, tx1 = tx0 + 30, tz0 = cz - 7.5, tz1 = cz + 7.5, tw = 2.6, th = 10, y = top, porch = 6;
-  addBox("brick", tx0 + porch, tx1, y, y + th, tz0, tz0 + tw, { col: 0xf4ecde }); addBox("brick", tx0 + porch, tx1, y, y + th, tz1 - tw, tz1, { col: 0xf4ecde }); addBox("brick", tx1 - tw, tx1, y, y + th, tz0, tz1, { col: 0xf4ecde });
-  for (const s of [-1, 1]) addBox("brick", tx0, tx0 + porch, y, y + th - 1, s < 0 ? tz0 : tz1 - tw, s < 0 ? tz0 + tw : tz1, { col: 0xf4ecde });   // the antae: the side walls run forward to frame the porch
-  addBox("brick", tx0 + porch, tx0 + porch + tw, y, y + th, tz0 + tw, cz - 1.6, { col: 0xf4ecde }); addBox("brick", tx0 + porch, tx0 + porch + tw, y, y + th, cz + 1.6, tz1 - tw, { col: 0xf4ecde });   // the front wall of the cella, its door 3.2 m wide
-  addBox("brick", tx0 + porch, tx0 + porch + tw, y + 5.2, y + th, cz - 1.6, cz + 1.6, { col: 0xf4ecde, solid: false }); addBox("wood", tx0 + porch - 0.1, tx0 + porch + tw + 0.1, y + 4.9, y + 5.2, cz - 2, cz + 2, { solid: false });
-  addBox("wood", tx0 + porch + tw, tx1 - tw, y + th - 0.4, y + th, tz0 + tw, tz1 - tw, { solid: false }); addBox("mud", tx0 + porch + tw, tx1 - tw, y + th, y + th + 0.4, tz0 + tw, tz1 - tw, { solid: false });   // the roof: timber beams under earth
-  addBox("wood", tx0, tx0 + porch, y + th - 1.3, y + th - 1, tz0 + tw, tz1 - tw, { solid: false });
-  // the buttresses and recesses down the long sides and the back: a rhythm of light and shadow
-  for (let x = tx0 + 1.6; x < tx1 - 1; x += 2.4) for (const s of [-1, 1]) addBox("brick", x - 0.6, x + 0.6, y, y + th + 0.3, s < 0 ? tz0 - 0.45 : tz1, s < 0 ? tz0 : tz1 + 0.45, { col: 0xf8f0e2, solid: false });
-  for (let z = tz0 + 1.5; z < tz1 - 1; z += 2.4) addBox("brick", tx1, tx1 + 0.45, y, y + th + 0.3, z - 0.6, z + 0.6, { col: 0xf8f0e2, solid: false });
-  // inside: the podium at the far end with the god's seated image; an offering table, incense stands, lamps
-  const cella = { x0: tx0 + porch + tw, x1: tx1 - tw, z0: tz0 + tw, z1: tz1 - tw };
-  addBox("brick", cella.x1 - 3, cella.x1, y, y + 1.1, cz - 2.5, cz + 2.5, { col: 0xe8dcc8 }); addSurf(cella.x1 - 3, cella.x1, cz - 2.5, cz + 2.5, y + 1.1);
-  for (let k = 0; k < 4; k++) addBox("brick", cella.x1 - 3 - (k + 1) * 0.35, cella.x1 - 3 - k * 0.35, y, y + 1.1 * (4 - k) / 5, cz - 1.2, cz + 1.2, { col: 0xe8dcc8, solid: false });
-  addBox("plain", cella.x1 - 5.6, cella.x1 - 4.6, y, y + 0.9, cz - 0.9, cz + 0.9, { col: 0x8a6a48 });
-  for (const s of [-1, 1]) { put("incense", CYL_G, KM.potRed, cella.x1 - 4, y, cz + s * 2.8, 0.18, 1.1, 0.18); put("lamp", BOWL_G, KM.pot, cella.x1 - 4, y + 1.1, cz + s * 2.8, 0.8, 0.8, 0.8); }
-  // the image: Dagan seated, bearded, in a horned cap (his look is not known: the horns mark a god), of wood overlaid with gold and silver
-  // The image of Dagan. How he was shown is not known; this follows the seated gods of Syria in this period (the gilded bronze figures from
-  // Ugarit; the god El on his throne): a long robe with a fringed border, a horned crown, the right hand raised in blessing, a cup in the
-  // left. Cult images were of wood overlaid with gold, the eyes inlaid, the beard of lapis lazuli, dressed in costly garments.
-  const god = new THREE.Group(), gold = M(0xd4aa48, { metalness: 0.85, roughness: 0.28 }), lapis = M(0x1c2a5a, { roughness: 0.45 }), robeM = M(0x6a2430, { roughness: 0.6 }), band = M(0xb8902e, { metalness: 0.6, roughness: 0.4 }), wood = KM.wood;
-  { const L = { role: "man", s: 1.35, skin: 0, hair: 0, cloth: 0, cloth2: 0, hemC: 0, robe: true, shawl: true, beard: true, longHair: true, sandals: true }, P = poseOf("sit", 0, 0); Object.assign(P, { aR: -1.45, eR: -1.65, spR: 0.35, aL: -0.55, eL: -1.05 });
-    const out = []; partMatrices(0, 0, 0, 0, L, P, out); const matFor = pn => /^(leg|shin|arm|fore|hand|head|torso)/.test(pn) ? gold : /hair|beard|brows/.test(pn) ? lapis : pn === "eyes" ? M(0x101010) : pn === "eyeW" ? M(0xf0ece0) : /hem|shawl|belt|seal/.test(pn) ? band : /shoe/.test(pn) ? gold : robeM;
-    PARTS.forEach((pn, k) => { if (out[k] === ZEROM) return; const m = new THREE.Mesh(PGEO[pn] || PG[pn], matFor(pn)); m.applyMatrix4(out[k]); m.castShadow = true; god.add(m); });
-    const head = out[PARTS.indexOf("head")], crown = new THREE.Group(); crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.115, 0.3, 14), gold)); crown.children[0].position.y = 0.15;
-    for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) { const hn = new THREE.Mesh(new THREE.TorusGeometry(0.085 - k * 0.01, 0.012, 4, 10, Math.PI * 0.75), gold); hn.position.set(sx * 0.07, 0.05 + k * 0.08, 0.02); hn.rotation.set(0, Math.PI / 2, sx > 0 ? -0.2 : Math.PI + 0.2); crown.add(hn); }
-    crown.applyMatrix4(new THREE.Matrix4().copy(head).multiply(new THREE.Matrix4().makeTranslation(0, 0.755, -0.006))); god.add(crown);
-    const cup = new THREE.Mesh(BOWL_G, gold); cup.applyMatrix4(new THREE.Matrix4().copy(out[PARTS.indexOf("handL")]).multiply(new THREE.Matrix4().makeTranslation(0, -0.08, 0.04).multiply(new THREE.Matrix4().makeScale(0.6, 0.7, 0.6)))); god.add(cup);
-    // the throne, its seat at the height of his knees; a footstool
-    const seat = 0.47 * 1.35; for (const [w, h, d, y, z] of [[0.95, seat, 0.75, 0, -0.05], [0.95, 1.0, 0.12, seat, -0.42], [0.8, 0.18, 0.4, 0, 0.55]]) { const b = new THREE.Mesh(BOX_G, wood); b.scale.set(w, h, d); b.position.set(0, y, z); b.castShadow = true; god.add(b); }
-    const gtrim = new THREE.Mesh(BOX_G, band); gtrim.scale.set(0.97, 0.04, 0.77); gtrim.position.set(0, seat - 0.02, -0.05); god.add(gtrim); }
-  god.rotation.y = -Math.PI / 2; god.position.set(cella.x1 - 1.4, y + 1.1, cz); scene.add(god);
-  const light = new THREE.PointLight(0xffb070, 0, 14, 1.6); light.position.set(cella.x1 - 4, y + 2, cz); scene.add(light);
-  // in the courtyard: the altar for burnt offerings, a basin, a stand of jars
-  addBox("brick", cx - 22, cx - 19, top, top + 1.1, cz - 1.5, cz + 1.5, { col: 0xf0e6d6 }); put("basin", BOWL_G, KM.stone, cx - 30, top, cz + 14, 7, 4, 7); for (let k = 0; k < 5; k++) jar(cx + 30, cz - 26 + k * 1.2, 1, top);
-  return { cx, cz, W, D, top, tx0, tx1, tz0, tz1, cella, god, light, inCella: (x, z) => x > cella.x0 && x < cella.x1 && z > cella.z0 && z < cella.z1 }; })();
-// the overlook: a terrace on the bluff behind the temple, at its parapet the whole valley up and down stream
-const OVER = (() => { const z0 = OVERLOOK.z0 + 2, z1 = OVERLOOK.z1 - 2, xb = BLUFF_X((z0 + z1) / 2), x1 = xb - 5.5, x0 = x1 - 26; let y = -1e9, ylo = 1e9; for (let x = x0; x < x1; x += 2) for (let z = z0; z < z1; z += 2) { const h = terrainH(x, z); y = Math.max(y, h); ylo = Math.min(ylo, h); } y += 1.2;
-  addBox("brick", x0, x1, ylo - 2, y - 0.1, z0, z1, { solid: false, footShade: true, col: 0xf0e6d6 }); addBox("pave", x0, x1, y - 0.1, y, z0, z1, { solid: false }); addSurf(x0, x1, z0, z1, y);
-  addBox("brick", x1, x1 + 0.7, ylo - 2, y + 0.95, z0 - 1, z1 + 1, { col: 0xf0e6d6 }); addBox("brick", x1 + 0.7, x1 + 4.5, ylo - 2, y - 0.3, z0 - 1, z1 + 1, { col: 0xf0e6d6, solid: false });   // the parapet, waist high, at the brink
-  // steps up from the street on the west
-  const gy = terrainH(x0 - 3, (z0 + z1) / 2), n = Math.max(2, Math.ceil((y - gy) / 0.3)); for (let k = 0; k < n; k++) { const yy = gy + (k + 1) * (y - gy) / n, xx = x0 - (n - k) * 0.4; addBox("brick", xx, xx + 0.42, gy - 1, yy, (z0 + z1) / 2 - 3, (z0 + z1) / 2 + 3, { solid: false, col: 0xf0e6d6 }); addSurf(xx, xx + 0.42, (z0 + z1) / 2 - 3, (z0 + z1) / 2 + 3, yy); }
-  return { x0, x1, z0, z1, y }; })();
+// ---------- the parts the river has destroyed, and what stood round Area C: reconstructions ----------
+// Puzurum's house: "part of the house, perhaps half, was actually lost to river erosion" (Buccellati 1983). Its courtyard (STCA 4) is
+// completed here to the east, with two rooms beyond it and the street door on the east (the house had no door onto the alley).
+// A box in Area C's own frame, turned to the house's walls (they run with the alley), drawn and made solid in the fine collision map.
+const HU = [-0.47, -0.88], HV = [0.88, -0.47];   // along the alley (north-north-west), and across it (east-north-east), from the plan
+function hbox(cu, cv, hu, hv, y0, y1, o = {}) { const c = [AREA_LOST.o[0] + HU[0] * cu + HV[0] * cv, AREA_LOST.o[1] + HU[1] * cu + HV[1] * cv], ry = Math.atan2(HU[1], HU[0]) * -1;
+  const corners = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([a, b]) => [c[0] + HU[0] * a + HV[0] * b, c[1] + HU[1] * a + HV[1] * b]);
+  addBox(o.mat || "mud", AC.x + c[0] - hu, AC.x + c[0] + hu, y0, y1, AC.z + c[1] - hv, AC.z + c[1] + hv, { ...o, ry, solid: false }); if (o.solid !== false) acFill(corners, null, y1); }
+const AREA_LOST = { o: [12.6, -6.2] };   // the middle of the lost east part of Puzurum's house (local metres), beyond the cliff's line
+// Puzurum's house: "part of the house, perhaps half, was actually lost to river erosion" (Buccellati 1983). Here the courtyard (STCA 4)
+// runs on east of the cliff's line, with a range of two rooms beyond it and the street door in the east wall (the house had no door
+// onto the alley). The rooms that survive are as excavated; this part is a reconstruction.
+const LOST = (() => { const H = HOUSE_H + 0.45, t = 0.38, col = { col: 0xf2e8d8, footShade: true };
+  hbox(-5.75, 3.3, 0.85, t, AC_FY - 0.6, AC_FY + H, col); hbox(1.45, 3.3, 5.15, t, AC_FY - 0.6, AC_FY + H, col); hbox(-4.3, 3.3, 0.6, t, AC_FY + 2.1, AC_FY + H, { ...col, solid: false });   // the east wall, the street door in it
+  hbox(6.6, 0, t, 3.3, AC_FY - 0.6, AC_FY + H, col); hbox(-6.6, 0, t, 3.3, AC_FY - 0.6, AC_FY + H, col);   // the north and south walls
+  hbox(-3.4, 0.2, 3.2, t, AC_FY - 0.6, AC_FY + H, col); hbox(4.2, 0.2, 2.4, t, AC_FY - 0.6, AC_FY + H, col);   // the courtyard's east side, a doorway into the rooms
+  hbox(1.0, 1.8, t, 1.5, AC_FY - 0.6, AC_FY + H, col);                                             // between the two rooms
+  hbox(2.4, 1.75, 4.2, 1.55, AC_FY + HOUSE_H, AC_FY + HOUSE_H + 0.3, { col: 0xe8dcc8, solid: false });     // the roof over the rooms
+  const court = [AREA_LOST.o[0] + HU[0] * -2 + HV[0] * -1.5, AREA_LOST.o[1] + HU[1] * -2 + HV[1] * -1.5];
+  return { court }; })();
+// the plaza south of the temple, onto which its entry opened; a stone trough draining west (Liggett 1982); across it, a public building
+// excavated in part, which held a ceremonial double axe and a bronze scimitar inscribed with the goddess's name: its plan here is conjectural
+const PLAZA = { x0: AC.x - 12, x1: AC.x + 22, z0: AC.z + 15, z1: AC.z + 34 };
+{ const tx = AC.x + 3, tz = AC.z + 24; addBox("plain", tx - 4, tx + 4, AC_FY - 0.3, AC_FY + 0.35, tz - 0.6, tz + 0.6, { col: 0xa89c88, solid: false }); addBox("plain", tx - 3.8, tx + 3.8, AC_FY + 0.2, AC_FY + 0.36, tz - 0.42, tz + 0.42, { col: 0x5a6a62, solid: false });
+  addBox("plain", tx - 18, tx - 4, AC_FY - 0.3, AC_FY + 0.06, tz - 0.25, tz + 0.25, { col: 0x8a8070, solid: false });   // the drain, running west
+  const bx0 = AC.x - 6, bz0 = AC.z + 34, W = 18, D = 12, t = 1.1, H = 4.4, col = 0xf2e8d8, b = (a0, a1, c0, c1) => addBox("mud", a0, a1, AC_FY - 0.6, AC_FY + H, c0, c1, { col, footShade: true });
+  b(bx0, bx0 + W / 2 - 1, bz0, bz0 + t); b(bx0 + W / 2 + 1, bx0 + W, bz0, bz0 + t); addBox("mud", bx0 + W / 2 - 1, bx0 + W / 2 + 1, AC_FY + 2.3, AC_FY + H, bz0, bz0 + t, { solid: false, col }); b(bx0, bx0 + W, bz0 + D - t, bz0 + D); b(bx0, bx0 + t, bz0, bz0 + D); b(bx0 + W - t, bx0 + W, bz0, bz0 + D);
+  addBox("mud", bx0, bx0 + W, AC_FY + H, AC_FY + H + 0.35, bz0, bz0 + D, { solid: false, col: 0xe8dcc8 }); }
 
+// ---------- the rest of the town: a reconstruction ----------
+// Terqa's plan beyond the excavations is not known; the modern town of Ashara covers two thirds of the mound. The houses here are of the
+// kind found in Area C and in Khana-period houses elsewhere on the Middle Euphrates, packed along conjectural streets: a street in from the
+// (conjectural) south gate, one from the plaza of Area C to it, and a street running round inside the walls.
+const STREETS = [[[Math.cos(GATE.a) * 300, Math.sin(GATE.a) * 300], [Math.cos(GATE.a) * 160, Math.sin(GATE.a) * 160], [-20, 30], [-60, -40]], [[AC.x + 4, AC.z + 26], [AC.x - 30, AC.z + 30], [Math.cos(GATE.a) * 230 + 20, Math.sin(GATE.a) * 230]],
+  [[AC.x + 6, AC.z - 30], [AC.x - 20, AC.z - 60], [40, -60], [-60, -40]], Array.from({ length: 73 }, (_, k) => [Math.cos(k / 72 * TAU) * 300, Math.sin(k / 72 * TAU) * 300])].map(line);
+const RESERVED = [], GARDENS = [], PALMS_AT = [], PENS = [];
+const reserve = (x0, x1, z0, z1) => RESERVED.push([x0, x1, z0, z1]);
+const reserved = (x0, x1, z0, z1, m = 1) => RESERVED.some(([a0, a1, b0, b1]) => x1 + m > a0 && x0 - m < a1 && z1 + m > b0 && z0 - m < b1);
+reserve(AC.x - 16, AC.x + 30, AC.z - 24, AC.z + 50);   // Area C, its plaza, the building across it
 // ---------- houses: mud-brick courtyard houses, packed wall to wall along streets and narrow alleys ----------
 // A house of the Middle Euphrates in the second millennium: rooms round an open courtyard, the walls of mud brick plastered with mud,
 // flat roofs of poles, reed mats and packed earth, reached by a stair of mud brick from the courtyard; in the courtyard a bread oven, jars,
@@ -535,78 +530,13 @@ function addHouse(x0, z0, w, d, door, o = {}) { let fy = -1e9, gmin = 1e9; for (
     else if (rr < 0.6) { const ry0 = R + 0.3, bx = x1 - 2.2, bz = z1 - 2; for (let k = 0; k < 3; k++) put("firewood", CYL_G, KM.wood, bx - k * 0.3, ry0 + 0.15, bz, 0.12, 1.5, 0.12, 0.2 * k, 0, Math.PI / 2); for (let k = 0; k < 2; k++) put("reedbundle", CYL_G, KM.straw, x0 + 1.5, ry0 + 0.2 + k * 0.35, z1 - 2 - k * 0.1, 0.18, 2.6, 0.18, Math.PI / 2, Math.PI / 2); if (RR() < 0.5) sjar(x1 - 1.2, z0 + 1.2, 0.9, ry0); addBox("reed", x0 + 1, x0 + 2.8, ry0 + 0.01, ry0 + 0.03, z0 + 1, z0 + 2.2, { solid: false }); } }
   const Hh = { x0, z0, x1, z1, w, d, fy, H, door, cx0, cx1, cz0, cz1, col, ...o }; HOUSES.push(Hh); return Hh; }
 
-// ---------- the streets ----------
-// River Street runs in from the river gate; the West Street from the west gate; streets from the north and south gates meet it; a street
-// climbs north to the temple's gate. The rest is alleys between the houses, two or three metres wide.
-const GZ = (RIVER_GATE.z0 + RIVER_GATE.z1) / 2;
-const STREETS = [[[BLUFF_X(GZ) - 6, GZ], [-120, GZ]], [[ringPt(1, Math.PI)[0] + 6, ringPt(1, Math.PI)[1]], [60, 10]], [[60, GZ], [60, -24], [TEMPLE.cx - TEMPLE.W / 2 - 4, -24]],
-  [[ringPt(1, GATES[1].a)[0], ringPt(1, GATES[1].a)[1] + 6], [-104, 10]], [[ringPt(1, GATES[2].a)[0], ringPt(1, GATES[2].a)[1] - 6], [-127, 10]], [[-120, GZ], [-120, 10]], [[OVER.x0 - 6, (OVER.z0 + OVER.z1) / 2], [TEMPLE.cx + TEMPLE.W / 2 + 2, (OVER.z0 + OVER.z1) / 2]]].map(line);
-const nearStreet = (x, z, m) => STREETS.some(S => S.d(x, z) < m);
-// the districts' own buildings are placed first; houses fill round them
-const RESERVED = [], GARDENS = [], PALMS_AT = [], PENS = [];
-const reserve = (x0, x1, z0, z1) => RESERVED.push([x0, x1, z0, z1]);
-const reserved = (x0, x1, z0, z1, m = 1) => RESERVED.some(([a0, a1, b0, b1]) => x1 + m > a0 && x0 - m < a1 && z1 + m > b0 && z0 - m < b1);
-reserve(TEMPLE.cx - TEMPLE.W / 2 - 8, TEMPLE.cx + TEMPLE.W / 2 + 2, TEMPLE.cz - TEMPLE.D / 2 - 2, TEMPLE.cz + TEMPLE.D / 2 + 2); reserve(OVER.x0 - 8, OVER.x1 + 6, OVER.z0 - 2, OVER.z1 + 2);
-
-// ---------- River Street: shops and workshops open to the street, and the inn by the gate ----------
-// The shops: a room open on the street, its goods set out at the front: pots, baskets, cloth, copper, oil and wine in jars.
-const SHOPS = [];
-{ const R = seeded(77); for (const side of [-1, 1]) for (let x = 120; x < BLUFF_X(GZ) - 30; x += 5.2) { if (side > 0 && x > 214) continue; const z0 = side < 0 ? GZ - 3 - 5.5 : GZ + 3, z1 = z0 + 5.5, fy = Math.max(terrainH(x, z0), terrainH(x + 5, z1)) + 0.08, H = 3.0, col = 0xfaf2e6 - ((R() * 10) | 0) * 0x010101;
-    addBox("mud", x, x + 5.2, fy - 1, fy, z0, z1, { solid: false, col }); addSurf(x, x + 5.2, z0, z1, fy);
-    addBox("mud", x, x + 0.5, fy, fy + H, z0, z1, { col }); const back = side < 0 ? [z0, z0 + 0.5] : [z1 - 0.5, z1]; addBox("mud", x, x + 5.2, fy, fy + H, back[0], back[1], { col });
-    addBox("mud", x, x + 5.2, fy + H, fy + H + 0.35, z0, z1, { col, solid: false });   // the roof; the street side open, with a reed awning out over the street
-    const fz = side < 0 ? z1 : z0; for (const px of [x + 0.4, x + 4.8]) put("pole", CYL_G, KM.wood, px, fy, side < 0 ? z1 + 1.6 : z0 - 1.6, 0.05, 2.4, 0.05); addBox("reed", x, x + 5.2, fy + 2.35, fy + 2.4, side < 0 ? z1 : z0 - 1.8, side < 0 ? z1 + 1.8 : z0, { solid: false });
-    const kind = ["pots", "baskets", "cloth", "copper", "jars", "pots", "bread", "sandals"][(R() * 8) | 0], gz = side < 0 ? z1 - 1.2 : z0 + 1.2, S = { x: x + 2.6, z: (z0 + z1) / 2, fz, side, kind, fy }; SHOPS.push(S);
-    for (let k = 0; k < 5; k++) { const gx = x + 0.9 + k * 0.85; if (kind === "pots") put("bowl", BOWL_G, KM.potRed, gx, fy, gz, 1.3, 1.3, 1.3); else if (kind === "baskets") put("basket", CYL_G, KM.basket, gx, fy, gz, 0.28, 0.32, 0.28); else if (kind === "cloth") for (let q = 0; q < 4 + (k % 3); q++) addBox("plain", gx - 0.3 + (q % 2) * 0.02, gx + 0.3 - (q % 3) * 0.02, fy + q * 0.06, fy + q * 0.06 + 0.055, gz - 0.38 + (q % 2) * 0.03, gz + 0.38, { col: [0xe6dcc4, 0x8a4a36, 0x4a5272, 0xd0c4a6, 0xa08048, 0x6a5a48][(k + q) % 6], solid: false });
-      else if (kind === "copper") put("ingot", BOX_G, KM.bronze, gx, fy, gz, 0.5, 0.05, 0.3, R()); else if (kind === "jars") sjar(gx, gz, 1, fy); else if (kind === "bread") put("loaf", SPHERE_G, KM.straw, gx, fy + 0.05, gz, 0.15, 0.04, 0.15); else put("sandal", BOX_G, KM.wood, gx, fy, gz, 0.1, 0.02, 0.26); }
-    reserve(x, x + 5.2, Math.min(z0, z0 - 2), Math.max(z1, z1 + 2)); } }
-// The inn by the river gate: where boatmen, drivers and travellers drank and slept. Beer was brewed from barley in big jars and drunk
-// through long reed straws to leave the husks behind; the alewife ran the house (in Babylonian law the keeper of a beer house was usually a
-// woman). A front room open to the street with benches of mud brick under reed mats; behind, the courtyard with the ovens and the vats.
-const INN = (() => { const x0 = BLUFF_X(GZ) - 36, x1 = x0 + 24, z0 = GZ + 3, z1 = z0 + 20; reserve(x0 - 2, x1 + 2, z0 - 2, z1 + 2);
-  let fy = -1e9; for (let x = x0; x <= x1; x += 2) for (let z = z0; z <= z1; z += 2) fy = Math.max(fy, terrainH(x, z)); fy += 0.08; const H = 3.4, t = 0.6, col = 0xf6eee0;
-  addBox("mud", x0, x1, fy - 1.5, fy, z0, z1, { solid: false, col }); addSurf(x0, x1, z0, z1, fy);
-  // the front room: open to the street between brick piers, its roof on palm-trunk posts
-  for (const px of [x0, x0 + 8, x0 + 16, x1 - 0.6]) addBox("mud", px, px + 0.6, fy, fy + H, z0, z0 + 0.6, { col }); addBox("mud", x0, x1, fy + H - 0.5, fy + H, z0, z0 + 0.6, { col, solid: false });
-  addBox("mud", x0, x0 + t, fy, fy + H, z0, z1, { col }); addBox("mud", x1 - t, x1, fy, fy + H, z0, z1, { col }); addBox("mud", x0, x1, fy, fy + H, z1 - t, z1, { col });
-  const fr = z0 + 7; addBox("mud", x0, x0 + 10, fy, fy + H, fr, fr + 0.6, { col }); addBox("mud", x0 + 11.4, x1, fy, fy + H, fr, fr + 0.6, { col });
-  addBox("mud", x0, x1, fy + H, fy + H + 0.35, z0, fr + 0.6, { col, solid: false }); addBox("wood", x0, x1, fy + H - 0.3, fy + H, z0, z0 + 0.4, { solid: false });
-  // the benches: mud brick under reed mats, round the front room's walls; low tables of wood
-  for (const [a0, a1, b0, b1] of [[x0 + 0.6, x0 + 1.3, z0 + 1, fr - 0.2], [x1 - 1.3, x1 - 0.6, z0 + 1, fr - 0.2], [x0 + 1.5, x0 + 9.5, fr - 0.9, fr - 0.1], [x0 + 12, x1 - 1.5, fr - 0.9, fr - 0.1]]) { addBox("mud", a0, a1, fy, fy + 0.45, b0, b1, { col, solid: false }); addBox("reed", a0, a1, fy + 0.45, fy + 0.48, b0, b1, { solid: false }); }
-  for (const [tx, tz] of [[x0 + 5, z0 + 3.5], [x0 + 12, z0 + 3.5], [x0 + 19, z0 + 3.5]]) { addBox("wood", tx - 0.6, tx + 0.6, fy + 0.38, fy + 0.45, tz - 0.4, tz + 0.4, { solid: false }); for (const [lx, lz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) put("tleg", BOX_G, KM.wood, tx + lx, fy, tz + lz, 0.05, 0.38, 0.05); sjar(tx, tz, 0.6, fy + 0.45); put("bowl", BOWL_G, KM.potRed, tx - 0.35, fy + 0.45, tz + 0.1); }
-  // the courtyard: the beer vats in a row along the back, three bread ovens, jars of barley and of malt, a trough for the mash
-  const VATS = []; for (let k = 0; k < 6; k++) { const vx = x0 + 2 + k * 3.3, vz = z1 - 1.6; put("vat", VAT_G, KM.pot, vx, fy - 0.3, vz, 1, 1, 1, k); VATS.push([vx, vz]); for (let q = 0; q < 2; q++) put("straw", CYL_G, KM.straw, vx + (q - 0.5) * 0.3, fy + 0.6, vz + 0.1, 0.012, 1.4, 0.012, 0, 0.5 - q, 0.3); }
-  for (let k = 0; k < 3; k++) oven(x0 + 3 + k * 2.4, fr + 3, fy); for (let k = 0; k < 6; k++) jar(x1 - 1.2, fr + 2 + k * 1.1, 0.9, fy); addBox("mud", x0 + 10, x0 + 14, fy, fy + 0.7, fr + 5, fr + 6.2, { col, solid: false });
-  return { x0, x1, z0, z1, fy, fr, VATS }; })();
-
-// ---------- the scribe's house, like Puzurum's ----------
-// The house of Puzurum, excavated at Terqa, held an archive of tablets, contracts of the Hana kingdom (sales of houses and fields, loans,
-// with their year-names and the seals of the witnesses), and a small jar of cloves: the earliest cloves known outside the Moluccas,
-// carried more than 7,000 km. That house is older than this day by some two and a half centuries; this house is in its manner. In the room
-// inside the street door: the scribe's workroom, with baskets of damp clay from the river, styluses of reed and bone, cylinder seals,
-// tablets drying, and wooden shelves of tablets: land sales and royal grants, each in its clay envelope.
-const SCRIBE = (() => { const x0 = 98, z0 = GZ - 3 - 16.3, H = addHouse(x0, z0, 16, 16, "S", { col: 0xfaf2e4 }); reserve(x0 - 1, x0 + 17, z0 - 1, z0 + 17);
-  const fy = H.fy, rz0 = H.cz1 + 0.5, rz1 = H.z1 - 0.6, rx0 = H.cx0, rx1 = H.cx1;   // the middle room on the street side
-  // shelves along the room's side walls, three planks high, stacked with tablets
-  for (const sx of [rx0 + 0.3, rx1 - 0.3]) { for (const y of [0.5, 1.05, 1.6]) { addBox("wood", sx - 0.25, sx + 0.25, fy + y, fy + y + 0.04, rz0 + 0.2, rz1 - 0.2, { solid: false });
-      for (let z = rz0 + 0.35; z < rz1 - 0.3; z += 0.13) if (hash(z * 100 | 0, y * 10 | 0) < 0.85) put("tablet", BOX_G, KM.tablet, sx, fy + y + 0.04, z, 0.08 + hash(z * 50 | 0, 3) * 0.04, 0.1 + hash(z * 70 | 0, 9) * 0.05, 0.11, 0, 0, (hash(z * 30 | 0, 1) - 0.5) * 0.3); }
-    for (const z of [rz0 + 0.25, rz1 - 0.25]) put("shelfpost", BOX_G, KM.wood, sx, fy, z, 0.06, 1.75, 0.06); }
-  const bx = (rx0 + rx1) / 2 + 1.2, bz = (rz0 + rz1) / 2;
-  addBox("mud", bx - 0.9, bx + 0.9, fy, fy + 0.4, bz - 0.35, bz + 0.35, { col: 0xf0e6d8, solid: false }); addBox("reed", bx - 0.9, bx + 0.9, fy + 0.4, fy + 0.43, bz - 0.35, bz + 0.35, { solid: false });   // the scribe's bench
-  for (let k = 0; k < 3; k++) { put("clay", CYL_G, KM.basket, bx - 2 + k * 0.55, fy, bz + 0.9, 0.22, 0.3, 0.22); put("clayin", CYL_G, KM.clay, bx - 2 + k * 0.55, fy + 0.27, bz + 0.9, 0.19, 0.04, 0.19); }   // baskets of damp clay
-  const tray = [bx - 0.5, fy + 0.43, bz]; for (let k = 0; k < 4; k++) put("tabletdry", BOX_G, KM.tablet, tray[0] - 0.9 + k * 0.17, fy, bz - 0.9, 0.1, 0.03, 0.13);   // tablets drying on a board
-  for (let k = 0; k < 3; k++) put("stylus", CYL_G, k ? KM.straw : M(0xe8e0d0), bx - 0.2 + k * 0.05, fy + 0.44, bz + 0.15, 0.006, 0.16, 0.006, 0, Math.PI / 2, 0.3);   // styluses: two of reed, one of bone
-  for (let k = 0; k < 3; k++) put("cseal", CYL_G, KM.stone, bx + 0.3 + k * 0.06, fy + 0.44, bz + 0.18, 0.011, 0.03, 0.011);   // cylinder seals
-  sjar(rx0 + 0.9, rz1 - 0.5, 0.45, fy + 1.05 + 0.04); put("lid", CYL_G, KM.clay, rx0 + 0.9, fy + 1.05 + 0.04 + 0.24, rz1 - 0.5, 0.05, 0.02, 0.05);   // on the top shelf, a little jar: cloves
-  jar(rx1 - 1, rz0 + 0.6, 0.8, fy); return { H, fy, rx0, rx1, rz0, rz1, bx, bz }; })();
-
 // ---------- the houses of the town ----------
 // Thick in the east, by the river, the temple and River Street; thinner to the west, among walled gardens, pens and open ground.
 { const R = seeded(1450); const sp = 16.5; let n = 0;
   for (let gz = -320; gz < 330; gz += sp) { const shift = (R() - 0.5) * 6; for (let gx = -380; gx < 300; gx += sp) { const w = 11.5 + R() * 3, d = 11.5 + R() * 3, x0 = gx + shift + (R() - 0.5) * 1.5, z0 = gz + (R() - 0.5) * 1.5, x1 = x0 + w, z1 = z0 + d, cxm = (x0 + x1) / 2, czm = (z0 + z1) / 2;
-      if (cityR(x0, z0) > 0.93 || cityR(x1, z1) > 0.93 || cityR(x0, z1) > 0.93 || cityR(x1, z0) > 0.93 || x1 > BLUFF_X(czm) - 9) continue;
+      if (cityR(x0, z0) > 0.95 || cityR(x1, z1) > 0.95 || cityR(x0, z1) > 0.95 || cityR(x1, z0) > 0.95) continue;
       if (reserved(x0, x1, z0, z1, 1.5)) continue; let st = false; for (const S of STREETS) if (S.d(cxm, czm) < Math.max(w, d) / 2 + 3.2) { st = true; break; } if (st) continue;
-      const west = cxm < -110, keep = west ? R() < 0.32 : R() < 0.93; if (!keep) { if (west && R() < 0.35) { GARDENS.push([x0, x1, z0, z1]); } continue; }
+      const far = Math.hypot(cxm - AC.x, czm - AC.z) > 230, keep = far ? R() < 0.45 : R() < 0.9; if (!keep) { if (far && R() < 0.35) { GARDENS.push([x0, x1, z0, z1]); } continue; }
       // the door: toward the nearest street if one is close, else to the south (the alley)
       let door = "S", best = 1e9; for (const [s, px, pz] of [["N", cxm, z0 - 3], ["S", cxm, z1 + 3], ["W", x0 - 3, czm], ["E", x1 + 3, czm]]) { const dd = Math.min(...STREETS.map(S => S.d(px, pz))); if (dd < best) { best = dd; door = s; } } if (best > 12) door = ["S", "S", "E", "W", "N"][(R() * 5) | 0];
       addHouse(x0, z0, w, d, door); reserve(x0, x1, z0, z1); n++; } }
@@ -617,20 +547,10 @@ function buildGardens() { const R = seeded(808); for (const [x0, x1, z0, z1] of 
     for (const [a0, a1, b0, b1] of [[x0, x1, z0, z0 + 0.4], [x0, x1, z1 - 0.4, z1], [x0, x0 + 0.4, z0, z1], [x1 - 0.4, x1, z0, (z0 + z1) / 2 - 0.6], [x1 - 0.4, x1, (z0 + z1) / 2 + 0.6, z1]]) addBox("mud", a0, a1, gy - 0.5, gy + (pen ? 1.3 : 1.6), b0, b1, { col });
     if (!pen) for (let k = 0; k < 2; k++) PALMS_AT.push([x0 + 2 + R() * (x1 - x0 - 4), z0 + 2 + R() * (z1 - z0 - 4)]); else PENS.push([(x0 + x1) / 2, (z0 + z1) / 2]); } }
 
-// ---------- the harbour: a quay faced with brick along the bank, timber jetties, boats, jars and donkeys ----------
-// The Euphrates was the road of the Middle Euphrates: the Mari letters tell of boats carrying grain, wine, oil, timber and stone up and down
-// it, and of Terqa as a stopping place. Boats went down with the current and were towed or sailed back up. Rafts on inflated skins (keleks)
-// carried goods downstream and were broken up at the end; reed skiffs coated with bitumen served the fishermen and the ferry.
-const HARB = { z0: -110, z1: 262, y: 2.4 };
-EXTRA_H.push((x, z) => (z > HARB.z0 && z < HARB.z1 && x > BLUFF_X(z) + 15 && x < bankW(z) + 0.6) ? HARB.y + 0.05 * Math.sin(x * 0.7 + z * 0.3) * 0 : -1e9);
-{ for (let z = HARB.z0; z < HARB.z1; z += 4) { const bw = bankW(z + 2); addBox("brick", bw - 0.2, bw + 0.8, -2.5, HARB.y, z, z + 4.05, { col: 0xe0d2bc, footShade: true }); } }
-const JETTIES = [10, 70, 130, 190].map(z => { const bw = bankW(z), x0 = bw + 0.8, x1 = x0 + 16, deck = 1.05;
-  addBox("wood", x0, x1, deck - 0.18, deck, z - 1.6, z + 1.6, { solid: false }); addSurf(x0 - 0.2, x1, z - 1.6, z + 1.6, deck);
-  for (let x = x0 + 1; x < x1; x += 3) for (const s of [-1, 1]) put("pile", CYL_G, KM.wood, x, -2.5, z + s * 1.5, 0.13, 3.5 + deck - 0.2, 0.13);
-  // steps down from the quay
-  for (let k = 0; k < 4; k++) { const y = HARB.y - (k + 1) * (HARB.y - deck) / 4, xx = bw - 0.2 - (3 - k) * 0.5; addBox("brick", bw - 2.4 + k * 0.5, bw - 1.9 + k * 0.5 + 0.01, deck - 1, HARB.y - k * (HARB.y - deck) / 4, z - 1.4, z + 1.4, { solid: false, col: 0xe0d2bc }); }
-  addSurf(bw - 2.4, bw + 0.9, z - 1.4, z + 1.4, deck, HARB.y, "x"); for (let k = 0; k < 2; k++) put("bollard", CYL_G, KM.wood, x1 - 1 - k * 7, deck, z + 1.4, 0.12, 0.6, 0.12);
-  return { z, x0, x1, deck }; });
+
+// ---------- the river: boats (conjectural, like the river's course) ----------
+// The Mari letters tell of boats on the Euphrates carrying grain, wine, oil, timber and stone, and of Terqa on the way. Where the river ran
+// by Terqa about 1700 BC is not known; here a cargo boat goes down it, and reed skiffs lie at a landing below the city.
 // a hull: a lofted shell, its ends rising, closed on top by a deck or the bundles
 function hullGeo(L, B, D, rise, sheer = 0.25) { const NU = 18, NV = 8, pos = [], idx = []; for (let i = 0; i <= NU; i++) { const u = i / NU, z = (u - 0.5) * L, e = Math.abs(2 * u - 1), w = Math.max(0.05, 1 - e ** 2.2), up = rise * e ** 3.2 + sheer * e * e;
     for (let j = 0; j <= NV; j++) { const a = Math.PI * j / NV; pos.push(Math.cos(a) * B / 2 * w, D - Math.sin(a) * D * Math.max(0.35, Math.sqrt(w)) + up, z); } }
@@ -650,20 +570,8 @@ function cargoBoat(x, z, ry, cargo) { const G = new THREE.Group(), L = 14, B = 3
   G.position.set(x, -0.35, z); G.rotation.y = ry; scene.add(G); BOATS.push({ G, x, z, ry, ph: x + z }); return G; }
 const REEDBOAT_G = hullGeo(5.5, 1.1, 0.5, 0.9, 0.1);
 function skiff(x, z, ry) { const m = new THREE.Mesh(REEDBOAT_G, KM.bitumen); m.position.set(x, -0.12, z); m.rotation.y = ry; m.castShadow = true; scene.add(m); BOATS.push({ G: m, x, z, ry, ph: x * 3 + z, small: true }); return m; }
-function kelek(x, z, ry) { const G = new THREE.Group(), skin = M(0x4a3424, { roughness: 0.6 });
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(SPHERE_G, skin); s.scale.set(0.32, 0.26, 0.5); s.position.set((i - 1.5) * 0.9, 0.05, (j - 2) * 1.15); G.add(s); }
-  for (let k = 0; k < 9; k++) { const p = new THREE.Mesh(CYL_G, KM.wood); p.scale.set(0.06, 6, 0.06); p.rotation.x = Math.PI / 2; p.position.set((k - 4) * 0.42, 0.33, -3); G.add(p); }
-  for (let k = 0; k < 5; k++) { const p = new THREE.Mesh(CYL_G, KM.wood); p.scale.set(0.05, 3.8, 0.05); p.rotation.z = Math.PI / 2; p.position.set(1.9, 0.4, (k - 2) * 1.3); G.add(p); }
-  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(JAR_G, KM.pot); m.position.set(((k % 2) - 0.5) * 1, 0.42, (Math.floor(k / 2) - 0.5) * 1.3); m.scale.setScalar(0.75); G.add(m); }
-  G.position.set(x, 0, z); G.rotation.y = ry; scene.add(G); BOATS.push({ G, x, z, ry, ph: z, raft: true }); return G; }
-cargoBoat(JETTIES[1].x0 + 8, JETTIES[1].z + 3.9, 0 + Math.PI / 2 + 0.02, "jars"); cargoBoat(JETTIES[2].x0 + 9, JETTIES[2].z - 3.9, Math.PI / 2 - 0.03, "timber");
-cargoBoat(riverX(-300) + 30, -300, -0.3, "jars");   // one under way downstream, mid-river
-skiff(JETTIES[0].x0 + 4, JETTIES[0].z + 2.6, Math.PI / 2 + 0.1); skiff(JETTIES[0].x0 + 11, JETTIES[0].z + 2.4, Math.PI / 2 - 0.2); skiff(JETTIES[3].x0 + 6, JETTIES[3].z - 2.5, Math.PI / 2 + 0.15); skiff(riverX(40) - 60, 40, 0.4); skiff(riverX(260) - 40, 260, -0.2);
-kelek(bankW(235) + 9, 235, 0.05);
-// on the quay: storage jars, sealed, waiting to go up to the city or out on the boats; reed bundles; a heap of grain sacks
-{ const R = seeded(31); const bx = z => bankW(z) - 8; for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { const x = bx(40) - i * 1.05, z = 30 + j * 1.05 + (i % 2) * 0.5; jar(x, z, 0.95 + R() * 0.12, HARB.y); put("stopper", SPHERE_G, KM.seal, x, HARB.y + 1.04, z, 0.18, 0.1, 0.18); }
-  for (let j = 0; j < 8; j++) { const x = bx(100) - (j % 2) * 1.1, z = 95 + j * 0.8; put("sack", SPHERE_G, KM.cloth, x, HARB.y + 0.28, z, 0.45, 0.3, 0.32, R()); }
-  for (let j = 0; j < 6; j++) put("reedbundle", CYL_G, KM.straw, bx(155) - 2, HARB.y + 0.25 + (j % 2) * 0.4, 150 + j * 0.7, 0.25, 4, 0.25, Math.PI / 2, Math.PI / 2); }
+cargoBoat(riverX(-300) + 30, -300, -0.3, "jars");   // under way downstream, mid-river
+skiff(bankW(140) + 3, 140, Math.PI / 2 + 0.1); skiff(bankW(150) + 3.5, 150, Math.PI / 2 - 0.2); skiff(riverX(40) - 50, 40, 0.4);
 
 // ---------- animals: built at their real size, from their body plan ----------
 function quadGeo(o) { const parts = [], col = o.col, leg = o.leg ?? col, legH = o.H * 0.58, by = legH + o.g * 0.36, L = o.L, g = o.g;
@@ -700,31 +608,11 @@ const BEAST_G = {   // nr, nf: how high and how far forward the poll is from the
   dog: quadGeo({ L: 0.75, H: 0.62, g: 0.3, nr: 0.32, nf: 0.2, hl: 0.26, ha: 1.3, ear: 0.1, tail: 0.4, ta: -0.9, col: 0xc8a070 }) };   // a saluki-like hound
 const beast = (kind, x, z, ry, y) => put("b:" + kind, BEAST_G[kind], ANIMAL_M, x, y ?? standH(x, z, 99), z, 1, 1, 1, ry);
 // donkeys on the quay, some with packs, tethered by the jars; sheep and goats on the fallow and the stubble outside the walls; dogs in the town
-{ const R = seeded(55); for (let k = 0; k < 7; k++) { const z = 48 + k * 3.2, x = bankW(z) - 14 - R() * 3; beast(k % 3 ? "donkeyPack" : "donkey", x, z, Math.PI / 2 + (R() - 0.5) * 0.8, HARB.y); }
-  for (let f = 0; f < 4; f++) { const a = Math.PI * (0.75 + f * 0.17), r = 560 + f * 90, cx = CITY.cx + Math.cos(a) * r, cz = CITY.cz + Math.sin(a) * r * 0.9; FLOCKS.push([cx, cz]); for (let k = 0; k < 22; k++) { const x = cx + (R() - 0.5) * 30, z = cz + (R() - 0.5) * 26; beast(R() < 0.65 ? "sheep" : "goat", x, z, R() * TAU); } }
+// donkeys tethered in the town; sheep and goats outside the walls on the fallow, and in pens; dogs about the lanes
+{ const R = seeded(55); for (let k = 0; k < 4; k++) { const x = AC.x + 16 + R() * 3, z = AC.z + 22 + k * 2.4; beast(k % 2 ? "donkeyPack" : "donkey", x, z, Math.PI / 2 + (R() - 0.5) * 0.8); }
+  for (let f = 0; f < 4; f++) { const a = Math.PI * (0.75 + f * 0.2), r = 420 + f * 70, cx = Math.cos(a) * r, cz = Math.sin(a) * r * 0.95; FLOCKS.push([cx, cz]); for (let k = 0; k < 22; k++) { const x = cx + (R() - 0.5) * 30, z = cz + (R() - 0.5) * 26; beast(R() < 0.65 ? "sheep" : "goat", x, z, R() * TAU); } }
   for (const [x, z] of PENS) for (let k = 0; k < 6; k++) beast(R() < 0.6 ? "sheep" : "goat", x + (R() - 0.5) * 7, z + (R() - 0.5) * 7, R() * TAU);
-  for (let k = 0; k < 12; k++) { const H = HOUSES[(R() * HOUSES.length) | 0]; if (!H) break; const x = H.door === "S" ? (H.x0 + H.x1) / 2 + 1.4 : H.x0 - 1.2, z = H.door === "S" ? H.z1 + 1.2 : (H.z0 + H.z1) / 2; beast("dog", x, z, R() * TAU, standH(x, z, 99)); } }
-
-// ---------- the envoy from Mittani: a chariot and pair, at the foot of the ramp below the river gate ----------
-// Hana in the fifteenth century BC owed allegiance to the kings of Mittani, whose power rested on chariots: light two-wheeled cars of bent wood
-// and leather, with six-spoked wheels, drawn by a pair of small horses under a yoke, crewed by a driver and an archer (the maryannu, the
-// chariot nobility). The horse-training manual of Kikkuli, a Mittanian, survives in Hittite. An envoy came with gifts and letters sealed in clay.
-const ENVOY = (() => { const x = RAMP.x1 - 1.5, z = RAMP.z1 + 14, y = HARB.y, G = new THREE.Group(), leather = M(0x8a5a32, { roughness: 0.8 }), wood = KM.wood;
-  const wheel = () => { const W = new THREE.Group(), rim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 6, 24), wood); W.add(rim); for (let k = 0; k < 6; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.9, 5), wood); sp.rotation.z = k / 6 * Math.PI; W.add(sp); }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8), wood); hub.rotation.x = Math.PI / 2; W.add(hub); W.rotation.y = Math.PI / 2; return W; };
-  for (const s of [-1, 1]) { const w = wheel(); w.position.set(s * 0.82, 0.48, -0.25); G.add(w); }
-  const axle = new THREE.Mesh(CYL_G, wood); axle.scale.set(0.035, 1.85, 0.035); axle.rotation.z = Math.PI / 2; axle.position.set(0.92, 0.48, -0.25); G.add(axle);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 0.55), wood); floor.position.set(0, 0.62, -0.05); G.add(floor);
-  for (const [w, d, px, pz] of [[1.0, 0.04, 0, 0.22], [0.04, 0.55, 0.5, -0.05], [0.04, 0.55, -0.5, -0.05]]) { const sd = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), leather); sd.position.set(px, 0.98, pz); G.add(sd); }
-  const pole = new THREE.Mesh(CYL_G, wood); pole.scale.set(0.045, 2.9, 0.045); pole.rotation.x = Math.PI / 2 - 0.22; pole.position.set(0, 0.62, 0.2); G.add(pole);
-  const yoke = new THREE.Mesh(CYL_G, wood); yoke.scale.set(0.04, 1.4, 0.04); yoke.rotation.z = Math.PI / 2; yoke.position.set(0.7, 1.25, 3.0); G.add(yoke);
-  const quiver = new THREE.Mesh(CYL_G, leather); quiver.scale.set(0.09, 0.8, 0.09); quiver.rotation.z = 0.5; quiver.position.set(0.55, 0.7, 0.05); G.add(quiver);   // the bow case and quiver on the side
-  G.traverse(o => { if (o.isMesh) o.castShadow = true; }); G.position.set(x, y, z); G.rotation.y = Math.PI; scene.add(G);
-  for (const s of [-1, 1]) { const h = new THREE.Mesh(BEAST_G[s < 0 ? "horse" : "horse2"], ANIMAL_M); h.position.set(x - s * 0.45, y, z - 3.1); h.rotation.y = Math.PI; h.castShadow = true; scene.add(h); }
-  // the gifts, carried by donkeys behind: chests and jars
-  for (let k = 0; k < 3; k++) beast("donkeyPack", x + 2.5, z + 3 + k * 2.6, Math.PI, y);
-  for (let k = 0; k < 2; k++) addBox("wood", x - 2.6 - k * 0.8, x - 2.0 - k * 0.8, y, y + 0.45, z + 1, z + 1.5, { solid: false, col: 0xd8b880 });
-  return { x, y, z, G }; })();
+  for (let k = 0; k < 10; k++) { const H = HOUSES[(R() * HOUSES.length) | 0]; if (!H) break; const x = H.door === "S" ? (H.x0 + H.x1) / 2 + 1.4 : H.x0 - 1.2, z = H.door === "S" ? H.z1 + 1.2 : (H.z0 + H.z1) / 2; beast("dog", x, z, R() * TAU, standH(x, z, 99)); } }
 
 // ---------- planting: date palms, trees on the banks, barley, reeds and grass ----------
 // Date palms in groves on the floodplain and along the canals, in the town's gardens; Euphrates poplars, tamarisk and willow on the banks.
@@ -754,7 +642,7 @@ function palmStep(force) { if (!force && Math.hypot(P_.x - palmAt[0], P_.z - pal
   palmTrunks.count = palmCrowns.count = n; palmImp.count = f; for (const m of [palmTrunks, palmCrowns, palmImp]) m.instanceMatrix.needsUpdate = true; }
 // trees on the river banks: Euphrates poplars (grey-green), willows, tamarisk thickets
 { const R = seeded(909), trunkM = M(0x6a5a48, { roughness: 1 }), popM = new THREE.MeshStandardMaterial({ color: 0x7a9068, roughness: 0.95, flatShading: true }), wilM = new THREE.MeshStandardMaterial({ color: 0x6a8a4a, roughness: 0.95, flatShading: true }), tamM = new THREE.MeshStandardMaterial({ color: 0x8a9a70, roughness: 1, flatShading: true }), CAN = new THREE.IcosahedronGeometry(1, 1);
-  for (let z = -3200; z < 3200; z += 18 + R() * 22) for (const side of [-1, 1]) { if (R() < 0.35) continue; const xb = side < 0 ? bankW(z) - 4 - R() * 18 : riverX(z) + RIVER_HW + 4 + R() * 18; if (side < 0 && z > HARB.z0 - 30 && z < HARB.z1 + 20) continue; if (cityR(xb, z) < 1.3) continue;
+  for (let z = -3200; z < 3200; z += 18 + R() * 22) for (const side of [-1, 1]) { if (R() < 0.35) continue; const xb = side < 0 ? bankW(z) - 4 - R() * 18 : riverX(z) + RIVER_HW + 4 + R() * 18; if (cityR(xb, z) < 1.25) continue;
     const h = terrainH(xb, z); if (h < 0.4) continue; const k = R(); if (k < 0.45) { const H = 8 + R() * 6; put("poptrunk", PTRUNK_G, trunkM, xb, h - 0.2, z, 1.2, H * 0.6, 1.2, R() * 6); for (let q = 0; q < 3; q++) put("popcan", CAN, popM, xb + (R() - 0.5) * 2.4, h + H * (0.55 + q * 0.14), z + (R() - 0.5) * 2.4, 2.2 + R() * 1.4, 1.7 + R(), 2.2 + R() * 1.4, R() * 6); }
     else if (k < 0.65) { const H = 6 + R() * 3; put("wiltrunk", PTRUNK_G, trunkM, xb, h - 0.2, z, 1.6, H * 0.45, 1.6, R() * 6, (R() - 0.5) * 0.3); put("wilcan", CAN, wilM, xb, h + H * 0.62, z, 3 + R(), 2.2 + R(), 3 + R(), R() * 6); }
     else for (let q = 0; q < 3; q++) put("tam", CAN, tamM, xb + (R() - 0.5) * 4, h + 0.9, z + (R() - 0.5) * 4, 1.4 + R(), 1.2 + R() * 0.8, 1.4 + R(), R() * 6); } }
@@ -775,12 +663,105 @@ function stableScatter(IM, cap, sp, radius, accept, place) { const offs = IM.use
 let plantAt = [1e9, 1e9];
 function plantStep() { if (Math.hypot(P_.x - plantAt[0], P_.z - plantAt[1]) < 5) return; plantAt = [P_.x, P_.z];
   stableScatter(BARLEY, BARLEY.instanceMatrix.count, 1.0, 55, (x, z) => landUse(x, z) === "barley", (x, z, r1, r2) => { const s = 0.85 + r1 * 0.3; O3.position.set(x, terrainH(x, z) - 0.03, z); O3.rotation.set(0, r2 * 3, 0); O3.scale.set(s, s * (0.85 + r2 * 0.25), s); O3.updateMatrix(); });
-  stableScatter(REEDS, REEDS.instanceMatrix.count, 1.5, 70, (x, z) => { const h = terrainH(x, z); if (h < -0.6 || h > 1.25) return false; if (z > HARB.z0 && z < HARB.z1 && x < bankW(z) + 20 && x > BLUFF_X(z)) return false; return fbm(x / 40 + 7, z / 40 + 3, 2) > 0.42; },
+  stableScatter(REEDS, REEDS.instanceMatrix.count, 1.5, 70, (x, z) => { const h = terrainH(x, z); if (h < -0.6 || h > 1.25) return false; return fbm(x / 40 + 7, z / 40 + 3, 2) > 0.42; },
     (x, z, r1, r2) => { const s = 0.8 + r1 * 0.5; O3.position.set(x, Math.max(terrainH(x, z), WATER - 0.5) - 0.05, z); O3.rotation.set(0, r2 * 3, 0); O3.scale.set(s * 1.3, s * (2.6 + r2 * 1.4), s * 1.3); O3.updateMatrix(); });
-  stableScatter(GRASS, GRASS.instanceMatrix.count, 0.9, 40, (x, z, i, j) => { const lu = landUse(x, z); let p = lu === "palms" || lu === "fallow" ? 0.85 : lu === "glacis" ? 0.6 : lu === "steppe" ? 0.25 : lu === "harbour" ? 0.05 : lu === "city" ? 0 : lu === "barley" ? 0.1 : 0;
+  stableScatter(GRASS, GRASS.instanceMatrix.count, 0.9, 40, (x, z, i, j) => { const lu = landUse(x, z); let p = lu === "palms" || lu === "fallow" ? 0.85 : lu === "glacis" ? 0.6 : lu === "steppe" ? 0.25 : lu === "wall" ? 0 : lu === "city" ? 0 : lu === "barley" ? 0.1 : 0;
       if (lu === "city") { for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidTop(x + dx, z + dz) > 0) { p = 0.3; break; } } if (standH(x, z, 99) > terrainH(x, z) + 0.05) p = 0; return hash(i * 5 + 1, j * 3 + 2) < p; },
     (x, z, r1, r2) => { const s = 0.45 + r1 * 0.5; O3.position.set(x, terrainH(x, z) - 0.02, z); O3.rotation.set(0, r2 * 6, 0); O3.scale.set(s * 1.3, s * (0.55 + r2 * 0.5), s * 1.3); O3.updateMatrix(); }); }
 
+
+// ---------- Area C furnished: what was found in each room, where it was found (Liggett 1982; Buccellati 1983; Rouault 1984) ----------
+const inPoly = (x, z, Q) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [xi, zi] = Q[i], [xj, zj] = Q[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const centroid = Q => [Q.reduce((s, p) => s + p[0], 0) / Q.length, Q.reduce((s, p) => s + p[1], 0) / Q.length];
+// a random spot inside a room (local metres), away from its walls
+function spotIn(name, R, margin = 0.35) { const Q = roomOf(name).poly; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of Q) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  for (let k = 0; k < 200; k++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (inPoly(x, z, Q) && acTop(AC.x + x, AC.z + z) === 0 && acTop(AC.x + x + margin, AC.z + z) === 0 && acTop(AC.x + x - margin, AC.z + z) === 0 && acTop(AC.x + x, AC.z + z + margin) === 0 && acTop(AC.x + x, AC.z + z - margin) === 0) return [x, z]; } return centroid(Q); }
+// a doorway between two rooms: the door polygon nearest the midpoint of their centres; its width direction and its normal
+function doorBetween(a, b) { const A = roomOf(a).c, B = roomOf(b).c, mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; let best = null, bd = 1e9;
+  for (const d of AREA_C.doors) { const c = centroid(d), dd = Math.hypot(c[0] - mid[0], c[1] - mid[1]); if (dd < bd) { bd = dd; best = d; } }
+  const c = centroid(best); let sxx = 0, szz = 0, sxz = 0; for (const [x, z] of best) { sxx += (x - c[0]) ** 2; szz += (z - c[1]) ** 2; sxz += (x - c[0]) * (z - c[1]); }
+  const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz), w = [Math.cos(ang), Math.sin(ang)], n = [-w[1], w[0]]; let ext = 0; for (const [x, z] of best) ext = Math.max(ext, Math.abs((x - c[0]) * w[0] + (z - c[1]) * w[1]));
+  const towardB = (B[0] - c[0]) * n[0] + (B[1] - c[1]) * n[1] > 0 ? 1 : -1; return { c, w, n: [n[0] * towardB, n[1] * towardB], half: ext }; }
+const lw = ([x, z], y) => [AC.x + x, y, AC.z + z];
+// a small box in the local frame, turned by `ry`
+const lbox = (mat, x, z, y0, y1, hx, hz, ry, col) => { const [X, , Z] = lw([x, z], 0); addBox(mat, X - hx, X + hx, y0, y1, Z - hz, Z + hz, { ry, col, solid: false }); };
+const FY = AC_FY;
+// pottery of the Khana period at Terqa: wheel-made, pale yellow to white, mostly plain (Kelly-Buccellati and Shelby 1977): button-base goblets,
+// ovoid jars with mould-made lower parts, spheroid jars, cooking pots of a coarse ware with gypsum grit
+const PALE = M(0xdccfae, { roughness: 0.9 }), PALE2 = M(0xd2c4a0, { roughness: 0.9 }), COARSE = M(0x8a7a66, { roughness: 1 });
+const GOBLET_G = lathe([[0.0, 0], [0.018, 0], [0.02, 0.012], [0.01, 0.025], [0.022, 0.05], [0.038, 0.1], [0.045, 0.15], [0.046, 0.17], [0.04, 0.17], [0.035, 0.12], [0.0, 0.03]], 10);
+const OVOID_G = lathe([[0.0, 0], [0.05, 0.02], [0.16, 0.2], [0.2, 0.38], [0.18, 0.5], [0.09, 0.6], [0.07, 0.64], [0.085, 0.68], [0.0, 0.66]], 10);
+const STAND_G = lathe([[0.12, 0], [0.09, 0.08], [0.1, 0.16], [0.13, 0.18], [0.0, 0.18]], 10);
+// ---- the temple ----
+const NINK = (() => { const T = {};
+  // the south facade toward the plaza: semi-engaged columns of mould-made half-round bricks, its whole length
+  const A = [-7.4, 16.25], B = [7.22, 6.5], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], out = [-u[1], u[0]];   // the wall's line, and outward (south-east, to the plaza)
+  const HCOL_G = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false, 0, Math.PI).translate(0, 0.5, 0), HCOL_M = new THREE.MeshStandardMaterial({ map: MUD_TEX, roughness: 0.95, color: 0xf4ecde }); for (let s = 0.6; s < L - 0.4; s += 1.05) { const x = A[0] + u[0] * s + out[0] * 0.62, z = A[1] + u[1] * s + out[1] * 0.62; if (acTop(AC.x + A[0] + u[0] * s, AC.z + A[1] + u[1] * s) === 0) continue; put("hcol", HCOL_G, HCOL_M, AC.x + x, FY, AC.z + z, 0.24, TEMPLE_H + 0.3, 0.24, Math.atan2(out[0], out[1]) - Math.PI / 2); }
+  // the cella's doorway, rabbeted (recessed in steps), and three semi-engaged columns to its right; the entry's doorways rabbeted too
+  const D = doorBetween("T2", "T3"), D1 = doorBetween("T1", "T2"); T.cellaDoor = D;
+  for (const Dd of [D, D1]) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const off = Dd.half + 0.1 + k * 0.22, x = Dd.c[0] + Dd.w[0] * s * off - Dd.n[0] * (0.55 - k * 0.14), z = Dd.c[1] + Dd.w[1] * s * off - Dd.n[1] * (0.55 - k * 0.14); lbox("mud", x, z, FY, FY + TEMPLE_H - 0.6 + k * 0.2, 0.11, 0.11, -Math.atan2(Dd.w[1], Dd.w[0]), 0xfaf6ee); }
+  for (let k = 0; k < 3; k++) { const off = D.half + 0.7 + k * 0.62, x = D.c[0] + D.w[0] * off - D.n[0] * 0.6, z = D.c[1] + D.w[1] * off - D.n[1] * 0.6; put("hcol2", CYL_G, HCOL_M, AC.x + x, FY, AC.z + z, 0.2, TEMPLE_H, 0.2); }
+  // the courtyard: a hearth in the middle, low benches along the walls; benches in the entry room too
+  const c2 = roomOf("T2").c; lbox("plain", c2[0], c2[1], FY, FY + 0.12, 0.5, 0.5, 0, 0x7a5a44); lbox("plain", c2[0], c2[1], FY + 0.12, FY + 0.14, 0.36, 0.36, 0, 0x3a3430); T.hearth = c2;
+  for (const rn of ["T2", "T1"]) { const Q = roomOf(rn).poly, C = centroid(Q); for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.6) continue;
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; let nn = [-t[1], t[0]]; if ((C[0] - m[0]) * nn[0] + (C[1] - m[1]) * nn[1] < 0) nn = [-nn[0], -nn[1]];
+      lbox("mud", m[0] - nn[0] * 0.05, m[1] - nn[1] * 0.05, FY, FY + 0.42, l / 2 - 0.3, 0.22, -Math.atan2(t[1], t[0]), 0xf2eadc); } }
+  // the cella: the altar at its far (west) end, plastered and whitewashed, the goddess's image on it; beside it the little bronze dog,
+  // her animal, on its spike; on the floor nearby, hidden in a cloth bag, the hoard of 6,737 beads
+  const Q3 = roomOf("T3").poly, c3 = centroid(Q3); let wx = 1e9, wz = 0; for (const [x, z] of Q3) if (x < wx) { wx = x; wz = z; }
+  const al = [wx + 1.0, (wz + c3[1]) / 2], face = Math.atan2(D.c[0] - al[0], D.c[1] - al[1]); lbox("mud", al[0], al[1], FY, FY + 1.0, 0.75, 0.6, 0, 0xfbf8f2); lbox("mud", al[0] + 0.45, al[1], FY, FY + 0.35, 0.45, 0.5, 0, 0xfbf8f2); T.altar = al; T.face = face;
+  put("dog", (() => { const g = quadGeo({ L: 0.09, H: 0.07, g: 0.04, nr: 0.04, nf: 0.03, hl: 0.03, ha: 1.3, ear: 0.015, tail: 0.04, ta: -0.9, col: 0x6a5a3a }); return g; })(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.4 }), AC.x + al[0] + 0.95, FY + 0.35, AC.z + al[1] + 0.25, 1, 1, 1, face);
+  put("beadbag", SPHERE_G, M(0xc8bc9c), AC.x + al[0] + 1.1, FY + 0.1, AC.z + al[1] - 0.55, 0.13, 0.1, 0.13);
+  // the sacristy (T4): tablets, among them mathematical exercises and blank tablets ready for use: a place where scribes were trained
+  { const R = seeded(44), [sx, sz] = spotIn("T4", R, 0.4); lbox("mud", sx, sz, FY, FY + 0.45, 0.6, 0.3, 0, 0xf0e6d6); for (let k = 0; k < 8; k++) put("tab4", BOX_G, KM.tablet, AC.x + sx - 0.5 + k * 0.13, FY + 0.45, AC.z + sz + (R() - 0.5) * 0.3, 0.06, 0.025, 0.08, R()); T.sacristy = [sx, sz]; }
+  // room 5 (off the courtyard by an arched doorway of corbelled brick): two plastered tables of mud brick, about 80 cm high
+  { const D5 = doorBetween("T2", "T5"); for (const k of [1.2, 2.3]) { const x = D5.c[0] + D5.n[0] * 1.3 + D5.w[0] * k, z = D5.c[1] + D5.n[1] * 1.3 + D5.w[1] * k; lbox("mud", x, z, FY, FY + 0.8, 0.4, 0.4, -Math.atan2(D5.w[1], D5.w[0]), 0xf6f0e4); }
+    // the arch: corbelled courses stepping in over the doorway
+    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) lbox("mud", D5.c[0] + D5.w[0] * s * (D5.half - k * 0.12), D5.c[1] + D5.w[1] * s * (D5.half - k * 0.12), FY + 1.7 + k * 0.12, FY + 1.82 + k * 0.12, 0.12, 0.5, -Math.atan2(D5.w[1], D5.w[0]), 0xf2eadc); }
+  // room 7: a heap of sheep and goat bones, bronze tools; rooms 8-9: a grindstone, a tripod bowl of stone; storage jars in the service rooms
+  { const R = seeded(77), [bx, bz] = spotIn("T7", R, 0.5); for (let k = 0; k < 40; k++) put("bone", CYL_G, M(0xe8dcc0), AC.x + bx + (R() - 0.5) * 0.7, FY + R() * 0.12, AC.z + bz + (R() - 0.5) * 0.6, 0.015, 0.12 + R() * 0.15, 0.015, R() * 6, 1.2 + R(), R());
+    put("saw", BOX_G, KM.bronze, AC.x + bx + 0.7, FY, AC.z + bz, 0.03, 0.01, 0.3, 0.5);
+    const [gx, gz] = spotIn("T8", R, 0.5); put("quern", BOX_G, KM.stone, AC.x + gx, FY, AC.z + gz, 0.55, 0.18, 0.32, 0.4); put("rubber", BOX_G, KM.stone, AC.x + gx, FY + 0.18, AC.z + gz, 0.25, 0.08, 0.14, 0.4);
+    const [tx, tz] = spotIn("T9", R, 0.5); put("tripod", lathe([[0, 0.12], [0.16, 0.14], [0.2, 0.2], [0.18, 0.22], [0, 0.18]], 10), KM.stone, AC.x + tx, FY, AC.z + tz); for (let k = 0; k < 3; k++) put("tripleg", CYL_G, KM.stone, AC.x + tx + Math.cos(k * 2.1) * 0.1, FY, AC.z + tz + Math.sin(k * 2.1) * 0.1, 0.025, 0.13, 0.025);
+    for (const rn of ["T10", "T11"]) for (let k = 0; k < 3; k++) { const [x, z] = spotIn(rn, R, 0.4); put("pjar", OVOID_G, PALE, AC.x + x, FY, AC.z + z, 1.5, 1.5, 1.5, R() * 6); } }
+  // in the entry room, the bullae rolled with the seal that names Ninkarrak; before an arched doorway, the tablet listing offerings, Ninkarrak first
+  { const R = seeded(12), [ex, ez] = spotIn("T1", R, 0.5); for (let k = 0; k < 2; k++) put("bulla", SPHERE_G, KM.seal, AC.x + ex + k * 0.2, FY + 0.02, AC.z + ez, 0.04, 0.025, 0.035);
+    const D5 = doorBetween("T2", "T5"); put("offlist", BOX_G, KM.tablet, AC.x + D5.c[0] - D5.n[0] * 0.8, FY, AC.z + D5.c[1] - D5.n[1] * 0.8, 0.05, 0.02, 0.07, 0.3); }
+  return T; })();
+// ---- the house of Puzurum ----
+const PUZ = (() => { const T = {}, R = seeded(1725);
+  // the "archive" (STCA 1): not an archive at all but a storeroom of things out of use (Buccellati): some 100 pieces of tablets and their
+  // opened envelopes scattered in the debris, over 5,000 sherds, a broken oval tub (68 x 78 x 63 cm), a hematite weight in the shape of a duck,
+  // a silver crescent, deer antler, tokens, lids, bullae and tags
+  for (let k = 0; k < 70; k++) { const [x, z] = spotIn("P1", R, 0.15); put("tabfrag", BOX_G, KM.tablet, AC.x + x, FY + R() * 0.03, AC.z + z, 0.02 + R() * 0.04, 0.015, 0.02 + R() * 0.05, R() * 6, R() * 0.4, R() * 0.4); }
+  for (let k = 0; k < 90; k++) { const [x, z] = spotIn("P1", R, 0.1); put("sherd", BOX_G, PALE2, AC.x + x, FY + R() * 0.02, AC.z + z, 0.03 + R() * 0.05, 0.008, 0.02 + R() * 0.05, R() * 6, R() * 0.5, R() * 0.5); }
+  { const [x, z] = spotIn("P1", R, 0.5); const tub = lathe([[0.0, 0], [0.3, 0.02], [0.36, 0.3], [0.39, 0.6], [0.37, 0.63], [0.33, 0.33], [0.0, 0.05]], 14); put("tub", tub, PALE2, AC.x + x, FY, AC.z + z, 1, 1.05, 0.87, R()); T.tub = [x, z]; }
+  { const [x, z] = spotIn("P1", R, 0.3); put("duck", SPHERE_G, M(0x2a2a2e, { metalness: 0.5, roughness: 0.3 }), AC.x + x, FY + 0.01, AC.z + z, 0.012, 0.008, 0.02); put("antler", CYL_G, M(0xd8cab0), AC.x + x + 0.3, FY + 0.03, AC.z + z + 0.1, 0.02, 0.4, 0.02, 1.0, Math.PI / 2 - 0.1, 0.2); T.archive = [x, z]; }
+  // the room by it: a large bin, a door socket and threshold; here the letter "To my brother" was found
+  { const [x, z] = spotIn("P2", R, 0.6); lbox("mud", x, z, FY, FY + 0.7, 0.6, 0.4, R(), 0xe8dcc6); }
+  // the pantry (STCA 3), nearest the cliff, half of it lost: 76 vessels on the floor, big jars on stands, goblets nested round a cylindrical
+  // vessel, grinders; and among them a jar with its neck broken off, holding a handful of cloves
+  for (let k = 0; k < 40; k++) { const [x, z] = spotIn("P3", R, 0.12); const r = R(); if (r < 0.35) { put("pgob", GOBLET_G, PALE, AC.x + x, FY, AC.z + z, 1.1, 1.1, 1.1, R()); } else if (r < 0.7) { put("pjar", OVOID_G, PALE, AC.x + x, FY, AC.z + z, 0.9 + R() * 0.5, 0.9 + R() * 0.5, 0.9 + R() * 0.5, R() * 6); } else if (r < 0.85) { put("pstand", STAND_G, PALE2, AC.x + x, FY, AC.z + z, 1.4, 1.4, 1.4); put("pjar", OVOID_G, PALE, AC.x + x, FY + 0.25, AC.z + z, 1.4, 1.4, 1.4, R() * 6); } else put("grinder", BOX_G, KM.stone, AC.x + x, FY, AC.z + z, 0.3, 0.08, 0.18, R() * 6); }
+  { const [x, z] = spotIn("P3", R, 0.2); put("clovejar", lathe([[0.0, 0], [0.05, 0.01], [0.1, 0.1], [0.11, 0.17], [0.06, 0.24], [0.055, 0.24], [0.0, 0.22]], 10), PALE, AC.x + x, FY, AC.z + z, 1, 1, 1, 0, 0.6, 0.2); T.cloves = [x, z]; }
+  // the courtyard (STCA 4): a small hearth shaped to fit a cooking pot, an oven, a bin of packed mud; the walls plastered, worn by rain and
+  // patched with mud and sherds
+  const C = LOST.court; { const x = C[0] - 1.6, z = C[1] - 0.8; lbox("plain", x, z, FY, FY + 0.18, 0.32, 0.32, 0, 0x7a5a44); put("cookpot", lathe([[0.0, 0], [0.12, 0.02], [0.17, 0.12], [0.15, 0.22], [0.13, 0.24], [0.0, 0.22]], 10), COARSE, AC.x + x, FY + 0.1, AC.z + z); T.hearth = [x, z]; }
+  { const x = C[0] + 1.2, z = C[1] - 1.6; put("oven", OVEN_G, KM.clay, AC.x + x, FY, AC.z + z); T.oven = [x, z]; lbox("mud", C[0] + 0.2, C[1] + 1.8, FY, FY + 0.6, 0.55, 0.45, 0.3, 0xe8dcc6); }
+  return T; })();
+
+// the image of Ninkarrak on the altar: nothing of it survives and her form is not known. Here a seated figure in the dress of goddesses in
+// Old Babylonian art (a tiered, flounced robe, a horned crown), gilded, stands for it; the dog, her animal, is the excavated find beside it.
+{ const G = new THREE.Group(), gold = M(0xd4aa48, { metalness: 0.85, roughness: 0.28 }), lapis = M(0x1c2a5a, { roughness: 0.45 }), robeM = M(0xe8e0cc, { roughness: 0.6 }), band = M(0xb8902e, { metalness: 0.6, roughness: 0.4 });
+  const L = { role: "woman", s: 0.95, robe: false, shawl: true, veil: false, beads: true, sandals: true }, P = poseOf("sit", 0, 0); Object.assign(P, { aR: -0.7, eR: -1.2, aL: -0.6, eL: -1.1 });
+  const out = []; partMatrices(0, 0, 0, 0, L, P, out); const matFor = pn => /^(leg|shin|arm|fore|hand|head|torso)/.test(pn) ? gold : /hair|bun|brows/.test(pn) ? lapis : pn === "eyes" ? M(0x101010) : pn === "eyeW" ? M(0xf0ece0) : /shawl|belt|beads|hem/.test(pn) ? band : /shoe/.test(pn) ? gold : robeM;
+  PARTS.forEach((pn, k) => { if (out[k] === ZEROM) return; const m = new THREE.Mesh(PGEO[pn] || PG[pn], matFor(pn)); m.applyMatrix4(out[k]); m.castShadow = true; G.add(m); });
+  const head = out[PARTS.indexOf("head")], crown = new THREE.Group(); crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.12, 14), gold)); crown.children[0].position.y = 0.06;
+  for (let k = 0; k < 2; k++) for (const sx of [-1, 1]) { const hn = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 4, 10, Math.PI * 0.75), gold); hn.position.set(sx * 0.06, 0.03 + k * 0.06, 0.03); hn.rotation.set(0, Math.PI / 2, sx > 0 ? -0.2 : Math.PI + 0.2); crown.add(hn); }
+  crown.applyMatrix4(new THREE.Matrix4().copy(head).multiply(new THREE.Matrix4().makeTranslation(0, 0.755, -0.006))); G.add(crown);
+  const seat = new THREE.Mesh(BOX_G, KM.wood); seat.scale.set(0.6, 0.45, 0.55); seat.position.set(0, 0, -0.08); G.add(seat);
+  G.position.set(AC.x + NINK.altar[0], FY + 1.0, AC.z + NINK.altar[1]); G.rotation.y = NINK.face; G.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(G); }
+// a lamp burning in the cella, before the goddess
+const NINK_LIGHT = new THREE.PointLight(0xffb070, 0, 12, 1.6); NINK_LIGHT.position.set(AC.x + NINK.altar[0] + 1.6, FY + 2.0, AC.z + NINK.altar[1]); scene.add(NINK_LIGHT);
 // ---------- the people: who is where, doing what, on a spring morning ----------
 const NC = IS_HEADSET ? 280 : 440, crowd = new Crowd(NC), AG = [];
 function agent(role, o) { if (AG.length >= NC) return null; const i = AG.length, L = looks(i, role); crowd.look(i, L); const A = { i, L, role: L.role, h: 0, kind: "stand", ph: i * 1.7, shown: false, ...o };
@@ -788,91 +769,81 @@ function agent(role, o) { if (AG.length >= NC) return null; const i = AG.length,
 // walkers go back and forth along a path (a list of points), at a walking pace
 const walker = (role, path, o = {}) => { const P = line(path), L = path.slice(1).reduce((s, p, k) => s + Math.hypot(p[0] - path[k][0], p[1] - path[k][1]), 0); return agent(role, { x: path[0][0], z: path[0][1], path, plen: L, s: (o.s0 ?? Math.random()) * L, sp: 1.1 + Math.random() * 0.35, kind: o.kind || "walk", back: o.back || "walk", ...o }); };
 function pathAt(path, s) { for (let k = 1; k < path.length; k++) { const [ax, az] = path[k - 1], [bx, bz] = path[k], l = Math.hypot(bx - ax, bz - az); if (s <= l || k === path.length - 1) { const f = clampN(s / l, 0, 1); return [ax + (bx - ax) * f, az + (bz - az) * f, Math.atan2(bx - ax, bz - az)]; } s -= l; } return [...path[0], 0]; }
-{ const R = seeded(2024), bw = z => bankW(z);
-  // the harbour: porters carry jars between the boat and the quay; boatmen; a scribe tallies the jars; donkey drivers
-  const J1 = JETTIES[1]; for (let k = 0; k < 4; k++) walker(k % 2 ? "worker" : "boatman", [[J1.x0 + 7, J1.z - 0.8 + k * 0.5], [bw(J1.z) - 2.2, J1.z], [bw(40) - 9, 36 + k]], { kind: "shoulder", back: "walk", s0: k / 4 });
-  for (let k = 0; k < 2; k++) agent("boatman", { x: JETTIES[1].x0 + 6 + k * 3, z: JETTIES[1].z + 3.9 + (k - 0.5), y: 0.72, kind: k ? "lever" : "talk", h: Math.PI / 2 });
-  agent("scribe", { x: bw(40) - 6.5, z: 33, kind: "write", h: -Math.PI / 2, y: HARB.y }); agent("man", { x: bw(40) - 6.2, z: 34.5, kind: "talk", h: -Math.PI / 2 - 0.6, y: HARB.y });
-  for (let k = 0; k < 3; k++) agent(k ? "man" : "worker", { x: bw(55) - 16 - k * 1.5, z: 52 + k * 5, kind: k === 1 ? "talk" : "stand", h: R() * TAU, y: HARB.y });
-  agent("boatman", { x: bw(235) + 9, z: 235, y: 0.5, kind: "pole" }); for (const [sx, sz, sy] of [[riverX(40) - 60, 40, 0.1], [riverX(260) - 40, 260, 0.1]]) agent("boatman", { x: sx, z: sz, y: sy, kind: "paddle", h: 0.4 });
-  for (let k = 0; k < 4; k++) walker(k % 2 ? "worker" : "woman", RAMP_PATH(), { kind: k % 2 ? "shoulder" : "carry", back: "walk", s0: k / 4 });
-  // the envoy's party: the envoy, his attendants, the charioteer in the car, an official of Hana come down to greet him; soldiers at the ramp's foot and the gate
-  const E = ENVOY; agent("envoy", { x: E.x - 1.6, z: E.z - 0.5, kind: "talk", h: Math.PI, y: E.y }); agent("charioteer", { x: E.x, z: E.z - 0.05, y: E.y + 0.64, kind: "guard", h: Math.PI });
-  agent("man", { x: E.x - 1.7, z: E.z - 2.4, kind: "bow", h: 0, y: E.y }); for (let k = 0; k < 2; k++) agent("worker", { x: E.x + 1.4 + k * 0.8, z: E.z + 1.6, kind: "carry", h: Math.PI, y: E.y });
-  for (const s of [-1, 1]) agent("soldier", { x: RAMP.x1 + s * 3.2, z: RAMP.z1 - 1, kind: "guard", h: Math.PI, y: HARB.y }); for (const s of [-1, 1]) agent("soldier", { x: BLUFF_X(GZ) - 1, z: GZ + s * 3.6, kind: "guard", h: -Math.PI / 2 });
-  // River Street: the shopkeepers, their customers, people passing
-  SHOPS.forEach((S, k) => { if (k % 2) return; agent(R() < 0.25 ? "woman" : "man", { x: S.x, z: S.z + S.side * 0.6, kind: R() < 0.5 ? "sitground" : "sell", h: S.side < 0 ? 0 : Math.PI, y: S.fy }); if (R() < 0.4) agent(R() < 0.5 ? "woman" : "man", { x: S.x + 0.6, z: S.fz + (S.side < 0 ? 1.6 : -1.6), kind: "talk", h: S.side < 0 ? Math.PI : 0 }); });
-  const RS = STREETS[0].P, WS = STREETS[1].P, TS = STREETS[2].P; for (let k = 0; k < 16; k++) walker(null, [[RS[0][0] - 4, GZ + (R() - 0.5) * 3], [RS[1][0] + 30, GZ + (R() - 0.5) * 3]], { kind: R() < 0.25 ? "carry" : "walk", back: R() < 0.3 ? "carry" : "walk" });
-  for (let k = 0; k < 12; k++) walker(null, [[WS[0][0] + 4, WS[0][1] + (R() - 0.5) * 3], [WS[1][0], WS[1][1] + (R() - 0.5) * 3]]); for (let k = 0; k < 6; k++) walker(null, TS.map(([x, z]) => [x + (R() - 0.5) * 2, z]));
-  for (let k = 0; k < 6; k++) walker("child", [[40 + R() * 60, GZ - 1], [100 + R() * 60, GZ + 1]], { sp: 1.6 });
-  // the inn: the alewife at the vats, drinkers on the benches with their cups and at the vats with their straws, a baker at the ovens
-  const I = INN; agent("alewife", { x: I.VATS[2][0] + 1.6, z: I.VATS[2][1] - 1.2, kind: "talk", h: 0, y: I.fy }); for (let k = 0; k < 2; k++) agent(k ? "boatman" : "man", { x: I.VATS[k * 3 + 1][0], z: I.VATS[k * 3 + 1][1] - 1.0, kind: "bow", h: 0, y: I.fy });
-  for (const [bx, bz, h] of [[I.x0 + 1, I.z0 + 2.5, Math.PI / 2], [I.x0 + 1, I.z0 + 4.5, Math.PI / 2], [I.x1 - 1, I.z0 + 3.5, -Math.PI / 2], [I.x0 + 4, I.fr - 0.5, Math.PI], [I.x0 + 7, I.fr - 0.5, Math.PI], [I.x0 + 14, I.fr - 0.5, Math.PI]]) agent(R() < 0.3 ? "boatman" : "man", { x: bx, z: bz, kind: "sit", h, y: I.fy });
-  agent("woman", { x: I.x0 + 3, z: I.fr + 2.2, kind: "kneel", h: 0, y: I.fy });
-  // the scribe at his bench, an apprentice with the clay
-  const SC = SCRIBE; agent("scribe", { x: SC.bx, z: SC.bz, kind: "write", h: Math.PI, y: SC.fy + 0.31 }); agent("child", { x: SC.bx - 1.6, z: SC.bz + 0.4, kind: "sitground", h: Math.PI, y: SC.fy });
-  // the houses: women grinding grain and baking in the courtyards, spinning; men at their doors; someone on a roof
-  for (const H of HOUSES) { if (R() > 0.22) continue; const ccx = (H.cx0 + H.cx1) / 2, ccz = (H.cz0 + H.cz1) / 2 + 0.6, r = R();
+
+{ const R = seeded(2024), at = ([x, z]) => [AC.x + x, AC.z + z];
+  // the temple of Ninkarrak: a priest at the altar, one by the hearth; people at prayer in the courtyard; a pupil scribe in the sacristy
+  // with the practice tablets; a servant grinding grain in the service rooms
+  { const [x, z] = at(NINK.altar); agent("priest", { x: x + 1.6, z: z, y: FY, kind: "pray", h: NINK.face + Math.PI }); const [hx, hz] = at(NINK.hearth); agent("priest", { x: hx + 1.0, z: hz + 0.4, y: FY, kind: "talk", h: -1.2 });
+    for (let k = 0; k < 3; k++) agent(k === 1 ? "woman" : "man", { x: hx - 1.5 + k * 1.1, z: hz - 1.8, y: FY, kind: k === 1 ? "pray" : "bow", h: NINK.face + Math.PI });
+    const [sx, sz] = at(NINK.sacristy); agent("scribe", { x: sx, z: sz + 0.75, y: FY + 0.0, kind: "write", h: Math.PI });
+    const [gx, gz] = at(spotIn("T8", R, 0.6)); agent("woman", { x: gx, z: gz, y: FY, kind: "kneel", h: R() * TAU }); }
+  // the house of Puzurum: Puzurum, his cylinder seal at his neck; the household at the hearth and the oven; a child
+  { const [cx, cz] = at(PUZ.hearth), [ox, oz] = at(PUZ.oven); agent("scribe", { x: cx + 1.4, z: cz + 1.2, y: FY, kind: "talk", h: -2.2 }); agent("woman", { x: cx + 0.55, z: cz, y: FY, kind: "kneel", h: -Math.PI / 2 });
+    agent("woman", { x: ox - 0.7, z: oz, y: FY, kind: "knead", h: Math.PI / 2 }); agent("child", { x: cx + 2.4, z: cz - 0.6, y: FY, kind: "sitground", h: 1 }); }
+  // the plaza and the streets: people coming and going; at the gate and the sally port, guards
+  for (let k = 0; k < 10; k++) walker(null, [[AC.x + 6 + R() * 4, AC.z + 20 + R() * 4], [AC.x - 30, AC.z + 30], [Math.cos(GATE.a) * 230 + 20, Math.sin(GATE.a) * 230]], { kind: R() < 0.25 ? "carry" : "walk" });
+  for (let k = 0; k < 6; k++) walker(null, [[AC.x - 8, AC.z - 22], [AC.x - 20, AC.z - 60], [40, -60]]);
+  for (let k = 0; k < 10; k++) walker(null, STREETS[0].P.map(([x, z]) => [x + (R() - 0.5) * 2, z + (R() - 0.5) * 2]), { kind: R() < 0.3 ? "shoulder" : "walk" });
+  for (let k = 0; k < 4; k++) walker("child", [[AC.x - 4, AC.z + 18], [AC.x + 8, AC.z + 28]], { sp: 1.6 });
+  for (const s of [-1, 1]) { const a = GATE.a + s * 0.012; agent("soldier", { x: Math.cos(a) * 306, z: Math.sin(a) * 306, kind: "guard", h: -GATE.a + Math.PI / 2 }); }
+  agent("soldier", { x: Math.cos(SALLY.a) * 308, z: Math.sin(SALLY.a) * 308 + 1.6, kind: "guard", h: Math.PI / 2 });
+  // the houses: women grinding and baking in courtyards, spinning; men at their doors; someone on a roof (all part of the reconstructed town)
+  for (const H of HOUSES) { if (R() > 0.2) continue; const ccx = (H.cx0 + H.cx1) / 2, ccz = (H.cz0 + H.cz1) / 2 + 0.6, r = R();
     if (r < 0.35) agent("woman", { x: ccx + 0.8, z: ccz - 0.45, kind: "kneel", h: 0, y: H.fy }); else if (r < 0.55) agent("woman", { x: H.cx1 - 1.4, z: H.cz1 - 0.7, kind: "knead", h: Math.PI / 2, y: H.fy }); else if (r < 0.7) agent("woman", { x: ccx - 0.8, z: ccz, kind: "spin", h: R() * TAU, y: H.fy });
     else if (r < 0.85) { const dx = H.door === "E" ? H.x1 + 0.7 : H.door === "W" ? H.x0 - 0.7 : (H.x0 + H.x1) / 2 + 1.2, dz = H.door === "S" ? H.z1 + 0.7 : H.door === "N" ? H.z0 - 0.7 : (H.z0 + H.z1) / 2 + 1.2; agent("man", { x: dx, z: dz, kind: "talk", h: R() * TAU }); agent(R() < 0.5 ? "man" : "elder", { x: dx + 0.9, z: dz + 0.5, kind: "talk", h: R() * TAU }); }
     else agent(R() < 0.5 ? "woman" : "child", { x: H.x0 + 2, z: H.z0 + 1.6, kind: "sitground", h: R() * TAU, y: H.fy + H.H + 0.3 }); }
-  // the temple: priests before the god and at the altar, worshippers in the court; the door-keeper
-  const T = TEMPLE; agent("priest", { x: T.cella.x1 - 5, z: T.cz - 1.2, kind: "pray", h: Math.PI / 2, y: T.top }); agent("priest", { x: T.cella.x1 - 5.2, z: T.cz + 1.5, kind: "stand", h: Math.PI / 2, y: T.top });
-  agent("priest", { x: T.cx - 20.5, z: T.cz + 2.3, kind: "talk", h: Math.PI, y: T.top }); for (let k = 0; k < 4; k++) agent(k % 2 ? "woman" : "man", { x: T.cx - 25 + k * 1.3, z: T.cz + 5 + (k % 2), kind: k % 2 ? "pray" : "bow", h: Math.PI / 2, y: T.top });
-  agent("soldier", { x: T.cx - T.W / 2 - 1.5, z: T.cz - 5.5, kind: "guard", h: -Math.PI / 2, y: T.top - 0.2 }); for (let k = 0; k < 2; k++) agent(k ? "woman" : "elder", { x: OVER.x1 - 1, z: OVER.z0 + 10 + k * 1.2, kind: "stand", h: Math.PI / 2, y: OVER.y });
-  // at the gates, guards; outside, reapers in the barley, shepherds with the flocks, gardeners
-  for (const G of GATES) { const [x, z] = ringPt(1.18, G.a); for (const s of [-1, 1]) agent("soldier", { x: x + s * 3.5 * Math.sin(G.a), z: z - s * 3.5 * Math.cos(G.a), kind: "guard", h: G.a + Math.PI / 2 }); }
-  let reap = 0; for (let k = 0; k < 4000 && reap < 14; k++) { const a = R() * TAU, r = 520 + R() * 500, x = CITY.cx + Math.cos(a) * r, z = CITY.cz + Math.sin(a) * r; if (landUse(x, z) !== "barley") continue; for (let q = 0; q < 2; q++) agent(q ? "woman" : "worker", { x: x + q * 2.5, z: z + q * 0.6, kind: "reap", h: R() * TAU }); reap += 2; }
+  // outside the walls: reapers in the barley (it ripens in April and May), shepherds with the flocks, gardeners
+  let reap = 0; for (let k = 0; k < 4000 && reap < 14; k++) { const a = R() * TAU, r = 420 + R() * 500, x = Math.cos(a) * r, z = Math.sin(a) * r; if (landUse(x, z) !== "barley") continue; for (let q = 0; q < 2; q++) agent(q ? "woman" : "worker", { x: x + q * 2.5, z: z + q * 0.6, kind: "reap", h: R() * TAU }); reap += 2; }
   for (const [x, z] of FLOCKS) agent("worker", { x: x + 12, z: z - 6, kind: "guard", h: R() * TAU });
   for (const [x0, x1, z0, z1] of GARDENS.slice(0, 10)) agent("worker", { x: (x0 + x1) / 2, z: (z0 + z1) / 2, kind: "hoe", h: R() * TAU }); }
-function RAMP_PATH() { const pts = [[RAMP.x0 - 6, RAMP.gz]]; for (let k = 0; k <= 8; k++) { const [x, z] = RAMP.at(k / 8); pts.push([x - 0.8, z]); } pts.push([RAMP.x1 - 1, RAMP.z1 + 3]); return pts; }
+
 const SHOW_R = IS_HEADSET ? 140 : 260;
 function peopleStep(dt, t) { for (const A of AG) { if (A.path) { A.s += A.sp * dt * (A.dir || 1); if (A.s > A.plen) { A.s = A.plen; A.dir = -1; } else if (A.s < 0) { A.s = 0; A.dir = 1; } const [x, z, h] = pathAt(A.path, A.s); A.x = x; A.z = z; A.h = (A.dir || 1) > 0 ? h : h + Math.PI; A.y = standH(x, z, A.y + 0.5); A.cur = (A.dir || 1) > 0 ? A.kind : A.back; }
     const d = Math.hypot(A.x - P_.x, A.z - P_.z); if (d > SHOW_R) { if (A.shown) { crowd.hide(A.i); A.shown = false; } continue; }
     A.shown = true; crowd.set(A.i, A.x, A.y, A.z, A.h, A.cur || A.kind, t + A.ph, A.path ? 1 : 0); }
   crowd.done(); }
 
-// ---------- look and learn: no signs in the world; look at a thing (or point at it) and press E (or A) to read about it ----------
-// known: from excavation or texts; inferred: from evidence elsewhere in the region and time; reconstructed: how it may have been, filling a gap.
-const INFO = [];
-const info = (name, x, y, z, r, tag, text) => INFO.push({ name, x, y, z, r, tag, text });
-{ const bw = bankW;
-  info("The Euphrates", riverX(40), 1, 40, 150, "known", "The Euphrates in spring flood, fed by the snows of the Taurus: wide, fast and brown with silt. It was the road of the Middle Euphrates: the Mari letters tell of boats carrying grain, wine, oil, timber and stone, and of Terqa as a stopping place. The river has since moved and cut away the eastern part of the tell.");
-  info("The bluff", BLUFF_X(-150) + 8, 8, -150, 40, "known", "Terqa stands on the edge of a terrace over the river. Over the centuries the Euphrates has eaten into the tell from the east, so the city's eastern part is gone. Here the bluff is shown as it may have stood, with the harbour at its foot.");
-  info("The river gate", BLUFF_X(GZ) - 3, 6, GZ, 10, "reconstructed", "The gate from the harbour into the city, between two towers, its passage spanned by timber. That a river gate existed is likely; its form here is reconstructed. The ramp leads down the face of the bluff to the quays.");
-  info("The ramp", RAMP.at(0.5)[0], RAMP.at(0.5)[2] + 1, RAMP.at(0.5)[1], 6, "reconstructed", "A ramp of earth faced with mud brick, down the bluff from the river gate to the harbour: the way up for every jar, sack and log landed at the quays, carried on men's shoulders and donkeys' backs.");
-  info("The quay and jetties", bw(70) - 2, 2.6, 70, 8, "reconstructed", "A quay faced with mud brick along the bank, timber jetties on piles out into the stream. No quay of Terqa has been excavated; river harbours of the time are known from texts, and this is how such a landing may have looked.");
-  info("A cargo boat", JETTIES[1].x0 + 8, 1.5, JETTIES[1].z + 3.9, 8, "inferred", "A planked river boat about 14 m long, with a mast and a sail furled on its yard, steered by a big oar at the stern. Boats went downstream with the current and were towed or sailed back up. This one carries storage jars: oil, wine, grain.");
-  info("A timber boat", JETTIES[2].x0 + 9, 1.5, JETTIES[2].z - 3.9, 8, "inferred", "Logs of pine and cedar, cut in the hills to the west and north, came down the Euphrates to the treeless south; the Mari letters speak of such cargoes, and of the tolls levied on the boats.");
-  info("Reed skiffs", JETTIES[0].x0 + 7, 0.5, JETTIES[0].z + 2.5, 6, "inferred", "Small boats of reed bundles coated with bitumen against the water: the fishermen's boats, and the ferry across the river. Boats of this kind are as old as Mesopotamia.");
-  info("A raft on skins", bw(235) + 9, 0.5, 235, 6, "inferred", "A raft of poles on inflated goatskins (a kelek), loaded with jars. Keleks carried goods downstream; at the end of the voyage the poles were sold and the skins deflated and carried back up by donkey. They are shown on Assyrian reliefs and were used on the Euphrates and Tigris into the 20th century.");
-  info("Sealed storage jars", bw(40) - 9, 3.2, 34, 5, "known", "Pithoi, big storage jars, their mouths stopped with clay and sealed: a seal rolled over the wet clay of the stopper showed whose they were and that no one had opened them. Jar sealings with seal impressions are common finds at Terqa.");
-  info("Pack donkeys", bw(55) - 15, 3.4, 58, 7, "known", "Donkeys were the trucks of the Bronze Age: caravans of them carried tin, textiles and goods between the cities. These wear woven saddlebags across a pad. A donkey carried about 75 kg.");
-  info("The envoy from Mittani", ENVOY.x - 1.6, 4, ENVOY.z - 0.5, 4, "inferred", "In the fifteenth century BC Hana was a vassal of Mittani, the Hurrian kingdom whose heartland lay up the Khabur. An envoy brings letters, sealed in clay envelopes, and gifts. His dress follows Syrian and Mittani images of the time: a long robe with a coloured border wound round the body, a cap, a beard, a cylinder seal at the neck.");
-  info("The chariot", ENVOY.x, 1.5, ENVOY.z - 1, 4, "known", "A Mittani war chariot: a light car of bent wood and leather on six-spoked wheels, carrying a driver and an archer, a bow case and quiver at its side, drawn by two small horses under a yoke. Mittani's power rested on such chariots and their crews, the maryannu; the oldest horse-training manual, by Kikkuli of Mittani, survives in Hittite.");
-  info("The horses", ENVOY.x, 1.5, ENVOY.z - 3.2, 4, "known", "Horses of the Late Bronze Age were small, about 1.4 m at the withers. They were costly and prestigious, kept for chariots, not for farm work.");
-  info("River Street", 180, 2, GZ, 25, "reconstructed", "The street in from the river gate: shops and workshops open to the street under reed awnings. Pots, baskets, cloth, copper, oil and wine. The plan of Terqa's streets is not known; a street like this one ran in from every gate.");
-  info("Copper ingots", SHOPS.find(S => S.kind === "copper")?.x ?? 0, 2.6, SHOPS.find(S => S.kind === "copper")?.z ?? 0, 3, "known", "Copper came down the river and across the steppe in flat ingots, much of it from Cyprus and Anatolia; mixed with tin it made bronze. Prices in the Hana texts are reckoned in silver by weight.");
-  info("The inn", (INN.x0 + INN.x1) / 2, INN.fy + 1.6, INN.z0 + 3, 9, "inferred", "A beer house by the gate, where boatmen, donkey drivers and travellers ate, drank and slept. In the laws of Hammurabi the keeper of a beer house is a woman, the alewife. Here the front room opens to the street, with benches of mud brick under reed mats.");
-  info("Beer vats", INN.VATS[2][0], INN.fy + 1.2, INN.VATS[2][1], 5, "known", "Beer was brewed from barley in big jars and drunk through long straws to leave the husks and dregs behind, as seals and plaques of the time show. Barley beer was a staple: rations were paid in it.");
-  info("A bread oven", INN.x0 + 3, INN.fy + 0.6, INN.fr + 3, 3, "known", "The tannur: a clay oven like a beehive, fired inside; flat loaves were slapped onto its hot inner wall. Ovens like this are found in houses all over the ancient Near East, and are still used.");
-  info("The scribe's workroom", (SCRIBE.rx0 + SCRIBE.rx1) / 2, SCRIBE.fy + 1.2, (SCRIBE.rz0 + SCRIBE.rz1) / 2, 5, "known", "A scribe's room, like the archive found in the house of Puzurum at Terqa. Baskets of damp river clay; styluses of reed and bone; cylinder seals; tablets drying; shelves of tablets in their clay envelopes: sales of houses and fields, loans, royal grants of land with the curses that protect them, each dated by a year-name of a king of Hana.");
-  info("Tablets on the shelves", SCRIBE.rx0 + 0.3, SCRIBE.fy + 1.1, (SCRIBE.rz0 + SCRIBE.rz1) / 2, 3, "known", "Contracts of the Hana kingdom, in Akkadian cuneiform. A sale of a house or a field names the parties, the price in silver, the witnesses, and the year by a king's deed; the tablet was sealed and often sealed again inside a clay envelope bearing a copy, so the text could not be altered.");
-  info("A jar of cloves", SCRIBE.rx0 + 0.9, SCRIBE.fy + 1.35, SCRIBE.rz1 - 0.5, 1.6, "known", "In the house of Puzurum the excavators found a little jar of cloves: the earliest cloves known outside the Moluccas in Indonesia, more than 7,000 km away, where they grew. That house is older than this day by some 250 years; this jar remembers it.");
-  info("Cylinder seals", SCRIBE.bx + 0.36, SCRIBE.fy + 0.5, SCRIBE.bz + 0.18, 1.2, "known", "Small cylinders of stone carved with a scene in reverse, rolled across wet clay to sign a tablet or seal a jar. Seals of the Mittani style of this time show sacred trees, winged creatures, gods and worshippers.");
-  info("The walls", ringPt(1.075, Math.PI * 0.85)[0], 12, ringPt(1.075, Math.PI * 0.85)[1], 40, "known", "Terqa's defences: three walls, one behind another, of mud brick, many metres thick. They were built early in the third millennium BC, more than a thousand years before this day, and still stood, patched and rebuilt. Their height and the stepped form here are reconstructed.");
-  info("The temple of Dagan", (TEMPLE.tx0 + TEMPLE.tx1) / 2, TEMPLE.top + 5, TEMPLE.cz, 16, "inferred", "Dagan, the great god of the Middle Euphrates, 'lord of Terqa' in the letters from Mari. His temple at Terqa is named in texts but has not been found. This one follows the temples of the region at this time (Emar, Ekalte): a long room entered through a porch between the projecting side walls, the outer walls buttressed and recessed in the old Mesopotamian manner.");
-  info("The image of Dagan", TEMPLE.god.position.x, TEMPLE.god.position.y + 1.5, TEMPLE.god.position.z, 2.5, "reconstructed", "The god's image on its podium at the end of the cella, fed, clothed and served daily by his priests. How Dagan was shown is not known; the horned cap marks a god. Cult images were of wood overlaid with gold and silver and dressed in costly garments.");
-  info("The temple courtyard", TEMPLE.cx - 20, TEMPLE.top + 1, TEMPLE.cz, 12, "inferred", "Paved with baked brick set in bitumen, with an altar for burnt offerings. Kings of Mari and Hana sent sacrifices of sheep to Dagan of Terqa.");
-  info("The overlook", (OVER.x0 + OVER.x1) / 2, OVER.y + 1, (OVER.z0 + OVER.z1) / 2, 12, "reconstructed", "From the brink of the bluff the valley lies open up and down stream: the river, the palm groves and the barley on the floodplain, and a few kilometres off the valley's edge rising to the steppe. Some 20 km upstream the Khabur joins the Euphrates; about 70 km downstream lay Mari, destroyed by Hammurabi three centuries before.");
- }
-// a few kinds of thing, found by what is near you rather than by a place
-const NEAR_INFO = [
-  { name: "A courtyard house", tag: "known", test: (x, z) => HOUSES.find(H => x > H.x0 - 1 && x < H.x1 + 1 && z > H.z0 - 1 && z < H.z1 + 1), text: "A house of the Middle Euphrates: rooms round an open courtyard, mud-brick walls plastered with mud, a flat roof of poles, reed matting and packed earth, reached by a stair of mud brick from the courtyard. In the courtyard the bread oven, the grindstone, jars, an awning of reed matting. People slept on the roofs in the hot months." },
-  { name: "Date palms", tag: "known", test: (x, z) => landUse(x, z) === "palms", text: "The date palm: fruit for food and syrup, fronds for roofs, mats and baskets, trunks for beams. Groves grew on the floodplain by the river and along the canals, with barley and vegetables in their shade." },
-  { name: "Barley", tag: "known", test: (x, z) => landUse(x, z) === "barley", text: "Barley, sown in autumn after the floods and watered from the canals, ripening in April and May. The main crop of the valley: bread, beer and rations." },
-  { name: "Fat-tailed sheep and goats", tag: "known", test: (x, z) => FLOCKS.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 40), text: "Flocks grazed the fallow and the steppe. The fat-tailed sheep of the Near East, its tail a store of fat, appears in Mesopotamian art from the third millennium. Wool was the great product of the herds." }];
 
+// ---------- look and learn: no signs in the world; look at a thing (or point at it) and press E (or the trigger) to read about it ----------
+// known: excavated or written; inferred: from evidence elsewhere (Mari, the Middle Euphrates) or a specialist's reading; reconstructed: how
+// it may have looked, where the evidence runs out. Sources: B83 = Buccellati, Terqa: An Introduction to the Site (1983); L82 = Liggett,
+// NEASB 19 (1982); R84 = Rouault, L'Archive de Puzurum, Terqa Final Reports 1 (1984); KS77 = Kelly-Buccellati and Shelby, TPR 4 (1977).
+const INFO = [];
+const info = (name, lx, y, lz, r, tag, text, world = false) => INFO.push({ name, x: world ? lx : AC.x + lx, y, z: world ? lz : AC.z + lz, r, tag, text });
+{ const c = n => roomOf(n).c, Y = FY;
+  info("The temple of Ninkarrak", c("T2")[0], Y + 4, c("T2")[1], 9, "known", "The temple of Ninkarrak, goddess of healing, in its third phase, built under King Kashtiliashu about 1690 BC (middle chronology). Its plan here is traced wall for wall from the excavators' plan. You enter from the plaza on the south into an entry room, turn left into the courtyard, and face the cella beyond it: the 'bent axis' approach of Mesopotamian temples. Behind lie the service rooms. The identification as Ninkarrak's is probable rather than certain. (L82, B83, R84.)");
+  info("The half-columns of the facade", -1, Y + 2.5, 12.5, 6, "known", "The whole southern facade, toward the plaza, was decorated with semi-engaged columns built of mould-made half-round bricks, plastered. They are still visible in the excavated walls. Their height here is reconstructed. (L82, B83.)");
+  info("The courtyard and its hearth", c("T2")[0], Y + 0.3, c("T2")[1], 2.5, "known", "The ceremonial courtyard, with a hearth in its centre and low benches along the walls (benches line the entry room too). Its floor was a thick, plastered surface. Whether the courtyard was open to the sky is not known; here it is. (L82.)");
+  info("The cella", c("T3")[0], Y + 2.5, c("T3")[1], 4, "known", "The cella, the goddess's room: a large altar for her statue (only its base survived medieval pits), a doorway with stepped recesses ('rabbeted') on its jambs, and semi-engaged columns beside the door, all plastered and whitewashed. (L82, B83.)");
+  info("The image of the goddess", NINK.altar[0], Y + 1.6, NINK.altar[1], 1.6, "reconstructed", "The statue of Ninkarrak stood on the altar; nothing of it was found. Her form is not known. This simple image stands for it; the dog, her animal, is what the excavators found beside the altar.");
+  info("The bronze dog", NINK.altar[0] + 0.95, Y + 0.4, NINK.altar[1] + 0.25, 0.8, "known", "A small bronze figure of a seated dog wearing a collar, mounted on a spike to stand on a base, found in the cella next to the altar. The dog is the symbol of the goddess of healing, Ninkarrak (Gula in Akkadian): one of the clues to whose temple this was. (L82, B83.)");
+  info("The hoard of beads", NINK.altar[0] + 1.1, Y + 0.15, NINK.altar[1] - 0.55, 0.8, "known", "Here, a few feet from the altar, a small bag had been left on the floor and forgotten: 6,737 beads, over 10 pounds of them, in a bag about 10 inches across. Carnelian and agate, lapis lazuli, rock crystal, hematite, gypsum and frit; a few shaped as ducks, frogs and a cow; and seven scarabs of Egyptian type. (B83, L82.)");
+  info("The sacristy and its tablets", NINK.sacristy[0], Y + 0.7, NINK.sacristy[1], 2, "known", "A small room beside the cella. Here, and in the cella, lay tablets of this phase: practice mathematical texts, and many blank tablets ready for use, signs that scribes were trained in the temple. (L82.)");
+  info("Room 5 and its tables", c("T5")[0], Y + 1, c("T5")[1], 3, "known", "A large chamber off the courtyard, reached through a doorway with a corbelled arch (later bricked up). Inside, east of the door, two square tables of mud brick about 80 cm high, plastered, one with a step to a narrow partition. (L82.)");
+  info("Bones and bronze tools", c("T7")[0], Y + 0.3, c("T7")[1], 3, "known", "In this service room, a heap of sheep and goat bones and bronze tools, among them a saw with an antler handle: remains of sacrifice and of the temple's work. Elsewhere in the service rooms were a grindstone, an oven, and a tripod offering bowl of stone. (L82.)");
+  info("The list of offerings", c("T2")[0], Y + 0.1, c("T2")[1], 1.5, "known", "A small tablet found on the floor before an arched doorway, pierced at the top to be hung up: a list of personal names with Ninkarrak named first and then 'king', dated by a year-name of Kashtiliashu. (L82, B83.)");
+  info("The alley", 2.8, Y + 2, -3.2, 5, "known", "An alley ran between the temple and a row of private houses. The house of Puzurum had no doorway onto it; the temple had at most a service door. (B83, R84.)");
+  info("The house of Puzurum", 9, Y + 2, -7, 6, "known", "The house of Puzurum son of Namishum, a man of middle rank who bought houses and land round Terqa. A central courtyard where most of the household's work went on, and three storerooms on its north side. About half the house has since been lost to the river; the part shown east of the cliff's line is a reconstruction. It burned in a fierce fire, early in the reign of Kashtiliashu (about 1700 BC), which preserved what was inside. (B83, R84.)");
+  info("The 'archive'", PUZ.archive[0], Y + 0.5, PUZ.archive[1], 2.5, "known", "Not an archive at all, the excavators say, but an 'attic': a storeroom for things out of use. About 100 pieces of tablets lay scattered with the debris, 15 well preserved: twelve tablets in all, most of them contracts in which Puzurum buys land or houses, many in clay envelopes (one in a rare double envelope), the envelopes broken open and the pieces tossed in. They name about 300 people. A broken bathtub was stored here too. (B83, R84.)");
+  info("Contracts in clay envelopes", PUZ.archive[0] + 0.5, Y + 0.1, PUZ.archive[1] + 0.3, 1.2, "known", "A sale contract was written on a small pillow-shaped tablet, then sealed inside a clay envelope bearing a copy and the witnesses' seals; in a dispute the envelope was broken before a judge. The penalty for breaking a Khana contract: a fine to the palace, and hot asphalt poured on the offender's head. Most of these were dated under King Yadih-Abu (about 1725 BC). (B83, R84.)");
+  info("The broken tub", PUZ.tub[0], Y + 0.6, PUZ.tub[1], 1, "known", "An oval tub of fired clay, about 68 by 78 cm and 63 cm high, stored broken in the 'attic'. (L82 and the preliminary reports.)");
+  info("The hematite duck", PUZ.archive[0], Y + 0.05, PUZ.archive[1], 0.6, "known", "A weight of polished hematite in the shape of a duck, under 2 cm long: a merchant's or a household's weight for silver. Also in this room: a silver crescent, deer antler, tokens, lids, bullae and tags. (L82.)");
+  info("The pantry", c("P3")[0], Y + 0.5, c("P3")[1], 2.5, "known", "The small room nearest the river, only two of its walls left. On its floor, 76 vessels intact: big jars on stands, goblets nested round a cylindrical vessel, grinders; Khana pottery, wheel-made, pale yellow to white, mostly plain. Found in 1976, it became the type collection for the period. Under the floor, a child had been buried. (B83, KS77.)");
+  info("A jar of cloves", PUZ.cloves[0], Y + 0.2, PUZ.cloves[1], 0.8, "known", "In a partly overturned jar of medium size, its neck broken off: a handful of cloves. Cloves grew only in the Molucca islands of Indonesia, thousands of kilometres away: evidence of a long chain of trade reaching even a middle-class house at Terqa. (B83, L82.)");
+  info("The courtyard of Puzurum's house", PUZ.hearth[0] + 1, Y + 0.4, PUZ.hearth[1] + 0.5, 3, "known", "A small hearth shaped to fit a cooking pot, an oven, and a bin of packed mud (an unbaked tablet was found inside its mud). The courtyard walls were plastered but worn by rain, and patched with mud, tablet fragments and rows of sherds. The roof debris fell up to half a metre deep. (L82.)");
+  info("The lost half of the house", LOST.court[0] + 3, Y + 2, LOST.court[1] + 2, 5, "reconstructed", "East of the line of today's cliff, the river has taken the rest of the house. Its layout here (the courtyard completed, two rooms beyond, the street door on the east) is a reconstruction, on the pattern of the excavated part and of village houses of the region.");
+  info("The plaza and its trough", 3, Y + 0.6, 24, 6, "known", "The plaza onto which the temple opened: its ground a greenish organic deposit, a stone trough or pool draining west. (L82.) Its extent, and the trough's form, are reconstructed.");
+  info("The building across the plaza", 3, Y + 2.5, 40, 9, "inferred", "Public buildings stood across the plaza, facing the temple; in them, a ceremonial double axe and a bronze scimitar inscribed with the goddess's name. Built under Kashtiliashu like the temple (B83, L82). Only parts were excavated: this building's plan is conjectural.");
+  info("The city walls", Math.cos(Math.PI * 0.3) * 318, TOWN + 4, Math.sin(Math.PI * 0.3) * 318, 30, "known", "Three rings of mud brick, each built against the last, about 20 m thick in all (inner 5-6 m, middle 9-10 m, outer 4-6.5 m), on rows of boulders, with towers and a moat. Built about 2900-2700 BC, the largest early wall known in Syria and Mesopotamia, and still in regular use, repaired, in the Khana period. Their height then is not known; they stand some 6 m today. (B83, 'The First Eight Seasons'.)", true);
+  info("The sally port", Math.cos(SALLY.a) * 312, TOWN + 1.5, Math.sin(SALLY.a) * 312, 4, "known", "A narrow passage into the wall, built of stone and topped by a large stone lintel, found in Area D on the west. No main gate has yet been found. (L82.)", true);
+  info("The gate", Math.cos(GATE.a) * 315, TOWN + 3, Math.sin(GATE.a) * 315, 8, "reconstructed", "No gate of Terqa has been found. The excavators expected one between Areas A and B, on the south; it is put there, in conjectural form.", true);
+  info("The moat", Math.cos(Math.PI * 0.25) * 347, PLAIN, Math.sin(Math.PI * 0.25) * 347, 20, "known", "A wide moat ringed the walls; its slopes held pottery of the early third millennium. Its width and depth here are reconstructed. (B83.)", true);
+  info("The Euphrates", riverX(132) - 40, 1, 132, 120, "reconstructed", "The river ran past Terqa then as now, carrying the boats of the Middle Euphrates; but it has since moved west and destroyed perhaps half of the ancient city. Where its bed lay about 1700 BC is not known; here it is put beyond the walls.", true); }
+const NEAR_INFO = [
+  { name: "A house of the town", tag: "reconstructed", test: (x, z) => HOUSES.find(H => x > H.x0 - 1 && x < H.x1 + 1 && z > H.z0 - 1 && z < H.z1 + 1), text: "Terqa's plan beyond the excavated areas is not known (the modern town of Ashara covers most of the mound). These houses follow the pattern of Puzurum's: rooms round a courtyard, mud-brick walls, flat roofs. Their number, size and the streets between them are a reconstruction." },
+  { name: "Date palms", tag: "inferred", test: (x, z) => landUse(x, z) === "palms", text: "Dates were found among the plant remains at Terqa; palms grew on the floodplain by the river and along the canals." },
+  { name: "Barley", tag: "known", test: (x, z) => landUse(x, z) === "barley", text: "Barley, wheat, legumes and oilseeds are among the plant remains from Terqa. Barley, sown in autumn and watered from the canals, ripens in April and May." },
+  { name: "Sheep and goats", tag: "known", test: (x, z) => FLOCKS.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 40), text: "Sheep and goats: their bones lay heaped in the temple's service room. The flocks grazed the fallow and the steppe." }];
 // ---------- sound: the river, the wind in the palms, the town, the animals and birds; made in the browser, each sound from where it is ----------
 const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {}, last = null, stepAcc = 0, gust = 0.5, gustT = 0, muted = false;
   const R = Math.random, P = V3(), F = V3(), U = V3(), _q = new THREE.Quaternion();
@@ -922,7 +893,7 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
   function step(dt) { if (!ctx || dt <= 0) return; master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.1);
     camera.getWorldPosition(P); camera.getWorldQuaternion(_q); F.set(0, 0, -1).applyQuaternion(_q); U.set(0, 1, 0).applyQuaternion(_q); const L = ctx.listener;
     if (L.positionX) { L.positionX.value = P.x; L.positionY.value = P.y; L.positionZ.value = P.z; L.forwardX.value = F.x; L.forwardY.value = F.y; L.forwardZ.value = F.z; L.upX.value = U.x; L.upY.value = U.y; L.upZ.value = U.z; } else { L.setPosition(P.x, P.y, P.z); L.setOrientation(F.x, F.y, F.z, U.x, U.y, U.z); }
-    const x = P_.x, z = P_.z, y = P_.y, bw = bankW(z), dWater = Math.min(Math.abs(x - bw), Math.abs(x - riverX(z) - RIVER_HW)), lu = landUse(x, z), city = lu === "city", hall = TEMPLE.inCella(x, z) && y > TEMPLE.top - 0.5;
+    const x = P_.x, z = P_.z, y = P_.y, bw = bankW(z), dWater = Math.min(Math.abs(x - bw), Math.abs(x - riverX(z) - RIVER_HW)), lu = landUse(x, z), city = lu === "city", hall = inRoom("T3", x, z) || inRoom("T4", x, z);
     let roofed = false; { const L2 = SURF_GRID.get(sgKey(Math.floor(x / 20), Math.floor(z / 20))); if (L2) for (const S of L2) if (x >= S.x0 && x <= S.x1 && z >= S.z0 && z <= S.z1 && surfTop(S, x, z) > y + 1.8) { roofed = true; break; } }
     outLP.frequency.setTargetAtTime(roofed ? 1400 : 18000, ctx.currentTime, 0.2); set(verbSend, hall ? 0.6 : 0, 0.3);
     // the river is loud at the quay, a steady rush on the bluff above, faint in the town's lanes; the town's walls shelter it
@@ -937,13 +908,11 @@ const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {
     bird("sparrow", 0.5 * (city ? 1 : 0.4), null, 1, 3); bird("dove", 0.15, null, 1, 6); bird("swift", city ? 0.25 : 0.08, null, 0.8, 25); bird("hoopoe", city ? 0.02 : 0.05, null, 0.9, 1.5);
     bird("beeeater", 0.06 * rv, nearRiver, 0.9, 20); bird("kingfisher", 0.05 * rv, nearRiver, 0.9, 1.5); bird("heron", 0.015 * rv, nearRiver, 1, 2); bird("frog", 0.2 * Math.max(rv, lu === "reeds" ? 1 : 0), nearRiver, 0.7, 0.1);
     // the animals: the nearest of each kind calls now and then
-    if (roll(0.05)) { const d = Math.hypot(ENVOY.x - x, ENVOY.z - z); if (d < 120) call("horse", ENVOY.x, ENVOY.y + 1.6, ENVOY.z - 3, 1); }
     if (roll(0.025)) { const DL = Object.keys(KIT).filter(k => k.startsWith("b:donkey")).flatMap(k => KIT[k].list); const D = DL.reduce((b, p) => !b || Math.hypot(p[0] - x, p[2] - z) < Math.hypot(b[0] - x, b[2] - z) ? p : b, null); if (D && Math.hypot(D[0] - x, D[2] - z) < 150) call("donkey", D[0], D[1] + 1.3, D[2], 1); }
     if (roll(0.1)) { const F2 = FLOCKS.find(([fx, fz]) => Math.hypot(fx - x, fz - z) < 120); if (F2) call("sheep", F2[0] + (R() - 0.5) * 20, terrainH(F2[0], F2[1]) + 0.6, F2[1] + (R() - 0.5) * 20); }
     if (city && roll(0.03)) { const s = spot(20, 90); if (s) call("dog", s[0], terrainH(s[0], s[1]) + 0.6, s[1]); }
     // people: someone near you speaks; in the inn, talk and laughter; querns in the courtyards; dough slapped on the ovens
     if (roll(0.6 * Math.min(1, near / 6))) { let pick = null; for (let k = 0; k < 6 && !pick; k++) { const A = AG[(R() * AG.length) | 0]; if (A && A.shown && Math.hypot(A.x - x, A.z - z) < 35) pick = A; } if (pick) call(pick.role === "child" ? "child" : pick.role === "woman" ? "woman" : "man", pick.x, pick.y + 1.5, pick.z, 1, 3); }
-    const inInn = x > INN.x0 - 6 && x < INN.x1 + 6 && z > INN.z0 - 8 && z < INN.z1 + 4; if (inInn && roll(0.35)) call(R() < 0.35 ? "laugh" : R() < 0.5 ? "clink" : "man", INN.x0 + R() * 24, INN.fy + 1.2, INN.z0 + 1 + R() * 6, 1, 3);
     if (city && roll(0.3)) { const A = AG.find(B => B.shown && (B.kind === "kneel" || B.kind === "knead") && Math.hypot(B.x - x, B.z - z) < 40); if (A) call(A.kind === "kneel" ? "quern" : "slap", A.x, A.y + 0.4, A.z, 0.8, 3); }
     if (rv > 0.3 && roll(0.25)) { const B = BOATS[(R() * BOATS.length) | 0]; if (Math.hypot(B.x - x, B.z - z) < 90) call(B.small ? "oar" : "creak", B.x, 1, B.z, 0.8, 4); }
     last = [x, z]; }
@@ -1021,20 +990,31 @@ function netVoice(stream) { const ctx = SOUND.context(); if (!ctx || NET.voice) 
   const src = ctx.createMediaStreamSource(stream), pan = ctx.createPanner(); pan.panningModel = "HRTF"; pan.distanceModel = "inverse"; pan.refDistance = 2; pan.rolloffFactor = 0.6; const g = ctx.createGain(); g.gain.value = 1.4; src.connect(g); g.connect(pan); pan.connect(ctx.destination); NET.voice = { src, pan, el }; }
 
 // ---------- you ----------
-const START = { x: bankW(150) - 9, z: 150, lx: RAMP.at(0.5)[0], lz: RAMP.at(0.3)[1] };
-const P_ = { x: START.x, z: START.z, y: HARB.y }; let yaw = Math.atan2(-(START.lx - START.x), -(START.lz - START.z)), pitch = 0.12, started = false, vrYaw = 0;
+const START = { x: AC.x + 3.5, z: AC.z + 23, lx: AC.x - 1, lz: AC.z + 10 };   // on the plaza, facing the temple's facade
+const P_ = { x: START.x, z: START.z, y: AC_FY }; let yaw = Math.atan2(-(START.lx - START.x), -(START.lz - START.z)), pitch = 0.1, started = false, vrYaw = 0;
 const keys = {}, POINTER = { on: true };
 // can you step there? not into a wall, not over the edge of the ramp, not into deep water
-function blocked(x, z, y) { if (wallBlocks(x, z) && y < 40) return true; if (rampBlocks(x, z, y)) return true; if (solidTop(x, z) > y + 0.65) return true; if (terrainH(x, z) < -0.85 && standH(x, z, y) < -0.85) return true; return false; }
+function blocked(x, z, y) { if (wallBlocks(x, z) && y < 40) return true; if (acTop(x, z) > y + 0.65) return true; if (solidTop(x, z) > y + 0.65) return true; if (terrainH(x, z) < -0.85 && standH(x, z, y) < -0.85) return true; return false; }
 function teleport(x, z, lx, lz, y) { P_.x = x; P_.z = z; P_.y = y ?? standH(x, z, terrainH(x, z) + 0.5); yaw = Math.atan2(-(lx - x), -(lz - z)); pitch = 0.05; if (renderer.xr.isPresenting) { vrYaw = yaw; } NET.follow = false; updateGround(x, z, 99); palmStep(true); plantAt = [1e9, 1e9]; drawButtons(); }
-const PLACES = [["The harbour", START.x, START.z, START.lx, START.lz], ["The envoy and the chariot", ENVOY.x - 5, ENVOY.z - 7, ENVOY.x, ENVOY.z - 1], ["River Street", 200, GZ + 0.5, 100, GZ], ["The inn", INN.x0 + 12, INN.z0 + 4, INN.x0 + 12, INN.z1],
-  ["The scribe's house", (SCRIBE.rx0 + SCRIBE.rx1) / 2 - 1, SCRIBE.rz1 - 0.6, SCRIBE.bx, SCRIBE.bz, SCRIBE.fy], ["The temple of Dagan", TEMPLE.cx - 30, TEMPLE.cz, TEMPLE.cx, TEMPLE.cz, TEMPLE.top], ["Before the god", TEMPLE.cella.x0 + 2, TEMPLE.cz, TEMPLE.cella.x1, TEMPLE.cz, TEMPLE.top],
-  ["The overlook", OVER.x1 - 1.2, (OVER.z0 + OVER.z1) / 2, OVER.x1 + 120, (OVER.z0 + OVER.z1) / 2 + 160, OVER.y], ["The west gate", ringPt(1.3, Math.PI)[0], ringPt(1.3, Math.PI)[1], CITY.cx, CITY.cz], ["The fields", ringPt(1.6, Math.PI * 0.7)[0], ringPt(1.6, Math.PI * 0.7)[1], CITY.cx, CITY.cz]];
-function goPlace(k) { const [name, x, z, lx, lz, y] = PLACES[k]; teleport(x, z, lx, lz, y); if (name === "The overlook") pitch = -0.18; say(`<b>${name}</b>`, 3); }
-function district(x, z, y) { if (TEMPLE.inCella(x, z) && y > TEMPLE.top - 0.5) return "in the temple of Dagan, before the god"; if (x > TEMPLE.cx - TEMPLE.W / 2 && x < TEMPLE.cx + TEMPLE.W / 2 && z > TEMPLE.cz - TEMPLE.D / 2 && z < TEMPLE.cz + TEMPLE.D / 2) return "in the precinct of Dagan";
-  if (x > OVER.x0 && x < OVER.x1 + 5 && z > OVER.z0 && z < OVER.z1) return "on the overlook above the river"; if (x > INN.x0 && x < INN.x1 && z > INN.z0 && z < INN.z1) return "in the inn by the river gate"; if (x > SCRIBE.H.x0 && x < SCRIBE.H.x1 && z > SCRIBE.H.z0 && z < SCRIBE.H.z1) return "in the scribe's house";
-  const lu = landUse(x, z); if (lu === "harbour" || (z > HARB.z0 && z < HARB.z1 && x > BLUFF_X(z))) return "at the harbour, below the bluff"; if (lu === "city") { if (Math.abs(z - GZ) < 6 && x > 60) return "on River Street"; const H = HOUSES.find(H => x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1); if (H) return y > H.fy + 2 ? "on a roof" : "in a house"; return x > -110 ? "in the lanes of the town" : "among the gardens in the west of the town"; }
-  if (lu === "glacis") return "outside the walls"; if (lu === "water") return "in the river"; return { palms: "in a palm grove", barley: "in the barley", fallow: "on the fallow", reeds: "in the reeds", steppe: "on the steppe" }[lu] || "in the valley"; }
+const lp = (n, dx = 0, dz = 0) => { const c = roomOf(n).c; return [AC.x + c[0] + dx, AC.z + c[1] + dz]; };
+const PLACES = [["The plaza before the temple", START.x, START.z, START.lx, START.lz, AC_FY], ["The temple courtyard", ...lp("T2", 1.5, -1.5), ...lp("T3"), AC_FY], ["The cella of Ninkarrak", ...lp("T3", 0.8, 0), AC.x + NINK.altar[0], AC.z + NINK.altar[1], AC_FY],
+  ["The sacristy", ...lp("T4"), AC.x + NINK.sacristy[0], AC.z + NINK.sacristy[1], AC_FY], ["Room 5", ...lp("T5"), ...lp("T5a"), AC_FY], ["The alley", AC.x + 1.5, AC.z - 4, AC.x + 9, AC.z - 12, AC_FY],
+  ["The courtyard of Puzurum", AC.x + PUZ.hearth[0] + 2.4, AC.z + PUZ.hearth[1] + 1.2, AC.x + PUZ.hearth[0], AC.z + PUZ.hearth[1], AC_FY], ["Puzurum's 'archive'", ...lp("P1"), AC.x + PUZ.archive[0], AC.z + PUZ.archive[1], AC_FY], ["The pantry and the cloves", ...lp("P3"), AC.x + PUZ.cloves[0], AC.z + PUZ.cloves[1], AC_FY],
+  ["The walls, from the moat", Math.cos(Math.PI * 0.3) * 362, Math.sin(Math.PI * 0.3) * 362, 0, 0], ["The sally port", Math.cos(SALLY.a) * 303, Math.sin(SALLY.a) * 303, Math.cos(SALLY.a) * 340, 0], ["The gate (conjectural)", Math.cos(GATE.a) * 372, Math.sin(GATE.a) * 372, 0, 0],
+  ["The fields", Math.cos(Math.PI * 0.7) * 560, Math.sin(Math.PI * 0.7) * 560, 0, 0], ["The river", bankW(132) - 10, 132, bankW(132) + 200, 132]];
+function goPlace(k) { const [name, x, z, lx, lz, y] = PLACES[k]; teleport(x, z, lx, lz, y); if (/archive|pantry|sacristy/.test(name)) pitch = -0.55; say(`<b>${name}</b>`, 3); }
+const ROOM_G = Object.fromEntries(AREA_C.rooms.map(r => [r.name, grow(r.poly, 0.7)]));   // the rooms' outlines out to the walls' middle
+const inRoom = (n, x, z) => inPoly(x - AC.x, z - AC.z, ROOM_G[n]);
+// indoors (under a roof): you carry an oil lamp, as people did; rooms had no windows and were lit by their doorways and by lamps
+const LAMP = new THREE.PointLight(0xffc488, 0, 9, 1.4); LAMP.position.set(0.25, -0.35, -0.2); camera.add(LAMP);
+function indoors(x, z, y) { for (const r of AREA_C.rooms) if (r.name !== "T2" && inRoom(r.name, x, z)) return true; const H = HOUSES.find(H => x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1); if (H && y < H.fy + 2) return !(x > H.cx0 && x < H.cx1 && z > H.cz0 && z < H.cz1); const lx = x - AC.x, lz = z - AC.z; return false; }
+function district(x, z, y) { const R2 = { T1: "in the temple's entry room", T2: "in the courtyard of the temple of Ninkarrak", T3: "in the cella of Ninkarrak, before the altar", T4: "in the temple's sacristy", T5: "in room 5 of the temple", T5a: "in room 5 of the temple",
+    T7: "in the temple's service rooms", T8: "in the temple's service rooms", T9: "in the temple's service rooms", T10: "in the temple's service rooms", T11: "in the temple's service rooms", P1: "in Puzurum's storeroom, the 'archive'", P2: "in a storeroom of Puzurum's house", P3: "in Puzurum's pantry", B1: "in the house next to Puzurum's" };
+  for (const r of AREA_C.rooms) if (inRoom(r.name, x, z)) return R2[r.name] || "in Area C";
+  const lx = x - AC.x, lz = z - AC.z; if (Math.hypot(lx - LOST.court[0], lz - LOST.court[1]) < 7 && lx > 9) return "in Puzurum's house (this part reconstructed)"; if (lx > -2 && lx < 12 && lz > -16 && lz < 2) return "in the alley between the temple and the houses";
+  if (x > PLAZA.x0 && x < PLAZA.x1 && z > PLAZA.z0 && z < PLAZA.z1) return "on the plaza before the temple";
+  const lu = landUse(x, z); if (lu === "city") { const H = HOUSES.find(H => x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1); if (H) return y > H.fy + 2 ? "on a roof (the town is reconstructed)" : "in a house (the town is reconstructed)"; return "in the streets (the town is reconstructed)"; }
+  if (lu === "wall") return "in the walls"; if (lu === "glacis") return "outside the walls, by the moat"; if (lu === "water") return "in the river"; return { palms: "in a palm grove", barley: "in the barley", fallow: "on the fallow", reeds: "in the reeds", steppe: "on the steppe" }[lu] || "in the valley"; }
 
 // ---------- the screen: what you are looking at, the card, the buttons ----------
 const CSS = "background:rgba(30,24,18,.8);color:#f2e8d6;border-radius:10px;font:14px/1.5 -apple-system,Helvetica,sans-serif";
@@ -1071,7 +1051,7 @@ addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX - dr
 addEventListener("pointerup", () => drag = null);
 const intro = document.getElementById("intro");
 function start() { SOUND.init(); if (started) return; started = true; intro?.classList.add("gone"); HUD.style.display = "block"; drawButtons(); updateGround(P_.x, P_.z, 99); palmStep(true);
-  say("Terqa, capital of the land of Hana, a spring morning about 1450 BC. You stand on the quay below the city's bluff. Look at anything and press <b>E</b> to read about it; the menu below takes you to each quarter.", 14); }
+  say("Terqa, capital of the land of Hana, a spring morning in the reign of King Kashtiliashu, about 1700 BC. You stand on the plaza before the temple of Ninkarrak; across the alley beyond it is the house of Puzurum. Both are as the excavators found them. Look at anything and press <b>E</b> to read about it; the menu below takes you to each quarter.", 14); }
 intro?.addEventListener("click", start);
 // on the intro card: host or join a session
 { const card = intro?.querySelector(".card"), q = new URLSearchParams(location.search), jc = (q.get("join") || "").toUpperCase(); if (card) { const box = document.createElement("div"); box.style.cssText = "margin:10px 0;padding:10px 12px;border-radius:10px;background:rgba(90,60,30,.12)";
@@ -1107,7 +1087,7 @@ document.getElementById("vr")?.addEventListener("click", async e => { e.stopProp
 if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { const b = document.getElementById("vr"); if (ok && b) { b.textContent = "Enter VR"; b.style.display = "block"; } }).catch(() => {});
 
 // ---------- each frame ----------
-buildGeometry(); buildKits();
+buildGeometry(); buildPrisms(); buildKits();
 // the small things are drawn only near you
 const KIT_R = IS_HEADSET ? 170 : 340; let kitT = 0; function kitLod() { if ((kitT -= 1) > 0) return; kitT = 20; for (const k in KIT) { const K = KIT[k]; if (K.im && K.near) K.im.visible = Math.hypot(K.cx - P_.x, K.cz - P_.z) < KIT_R + 70; } }
 const clock = new THREE.Clock(), fwd = V3(), side = V3(); let hudT = 0;
@@ -1122,14 +1102,15 @@ renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.1), t 
   rig.position.set(P_.x, P_.y, P_.z);
   updateGround(P_.x, P_.z); palmStep(); plantStep(); peopleStep(dt, t);
   for (const B of BOATS) { const bob = Math.sin(t * (B.small ? 1.3 : 0.8) + B.ph); B.G.position.y = (B.raft ? 0 : B.small ? -0.12 : -0.35) + bob * (B.small ? 0.04 : 0.025); B.G.rotation.z = bob * 0.012; }
-  BOATS[2].G.position.z = -300 + ((t * 1.2) % 900); BOATS[2].G.position.x = riverX(BOATS[2].G.position.z) + 30;   // the boat under way drifts downstream with the current
+  BOATS[0].G.position.z = -300 + ((t * 1.2) % 900); BOATS[0].G.position.x = riverX(BOATS[0].G.position.z) + 30;   // the boat under way drifts downstream with the current
   waterMat.normalMap.offset.set(t * 0.004, t * 0.012); water.position.x = Math.round(P_.x / 400) * 400; water.position.z = Math.round(P_.z / 400) * 400;
   sky.position.copy(rig.position); sun.position.copy(rig.position).addScaledVector(SUN_DIR, 200); sun.target.position.copy(rig.position);
-  TEMPLE.light.intensity = TEMPLE.inCella(P_.x, P_.z) ? 30 * (0.9 + 0.1 * Math.sin(t * 9)) : 0;
+  NINK_LIGHT.intensity = Math.hypot(P_.x - NINK_LIGHT.position.x, P_.z - NINK_LIGHT.position.z) < 30 ? 9 * (0.9 + 0.1 * Math.sin(t * 9)) : 0;
+  { const on = indoors(P_.x, P_.z, P_.y); LAMP.intensity += ((on ? 5 * (0.92 + 0.08 * Math.sin(t * 11) * Math.sin(t * 7.3)) : 0) - LAMP.intensity) * Math.min(1, dt * 4); }
   netStep(dt); SOUND.step(dt); kitLod();
   lookT -= dt; if (lookT <= 0) { lookT = 0.15; LOOK = started ? pickInfo() : null; }
   cardT -= dt; if (cardT <= 0 && CARD.style.display !== "none") { CARD.style.display = "none"; cardText = ""; }
-  hudT -= dt; if (hudT <= 0) { hudT = 0.25; if (!vr && started) HUD.innerHTML = `<b>Terqa, land of Hana · about 1450 BC</b> · ${district(P_.x, P_.z, P_.y)}<br>` + (LOOK ? `<span style="color:#e8c86a">E: read about <b>${LOOK.name}</b></span>` : `<span style="color:#c8b898">look at something to read about it</span>`)
+  hudT -= dt; if (hudT <= 0) { hudT = 0.25; if (!vr && started) HUD.innerHTML = `<b>Terqa, land of Hana · about 1700 BC, under King Kashtiliashu</b> · ${district(P_.x, P_.z, P_.y)}<br>` + (LOOK ? `<span style="color:#e8c86a">E: read about <b>${LOOK.name}</b></span>` : `<span style="color:#c8b898">look at something to read about it</span>`)
       + (NET.av?.seen ? ` · <span style="color:#${(NET.role === "host" ? NET_COL.guest : NET_COL.host).toString(16)}">your partner is ${NET.av.dist.toFixed(0)} m away</span>` : "") + `<br><span style="color:#a89878;font-size:12.5px">WASD walk · drag to look · shift run · E read · 1-9 places · M sound${NET.role ? " · V mic" : ""}${NET.role === "guest" ? " · F follow guide" : ""}</span>`;
     if (vr) drawWrist(); }
   renderer.render(scene, camera); });

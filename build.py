@@ -1762,24 +1762,28 @@ _cc4 = "const CC0 = {" + ", ".join(f'{k}: "{img("cc0_" + k + ".jpg")}"' for k in
 (HERE / "launch.html").write_text(LP.replace("__THREE__", three).replace("__SCENE__", _cc4 + (HERE / "launch.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote launch.html")
 
-# Terqa, capital of the Kingdom of Hana, about 1450 BC: the city above the Euphrates, walked at real size, alone or with a partner
-TQ = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Terqa, land of Hana, about 1450 BC</title>").replace("background:#c8d4d8", "background:#d8ccb4").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+# Terqa, capital of the kingdom of Hana, about 1700 BC: Area C (temple of Ninkarrak, house of Puzurum) as excavated, the rest reconstructed
+TQ = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Terqa, land of Hana, about 1700 BC</title>").replace("background:#c8d4d8", "background:#d8ccb4").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
 i0, i1 = TQ.index('<div id="intro">'), TQ.index('<button id="vr">')
 TQ = TQ[:i0] + """<div id="intro"><div class="card">
-  <h1>Terqa, about 1450 BC</h1>
-  <p>Terqa (today Tell Ashara, in Syria) was the city of the god Dagan and the capital of the kingdom of Hana, on the Middle Euphrates
-  between the mouth of the Khabur and Mari. In the fifteenth century BC Hana owed allegiance to Mittani, the kingdom of chariots. Walk
-  the city at its real size on a spring morning: the harbour below the bluff, where boats unload and an envoy from Mittani has arrived
-  with his chariot; River Street with its shops and the inn, where beer is drunk through reed straws; the lanes of courtyard houses and a
-  scribe's room full of tablets; the temple of Dagan on the summit of the tell; the triple walls; and from the overlook, the green valley
-  of palms and barley, up and down the river.</p>
-  <p>There are no signs: look at anything (or point at it, in the headset) and press <b>E</b> (or the trigger) to read what it is and
-  how well it is known. Sound: the river, the wind in the palms, the town and its animals.</p>
+  <h1>Terqa, about 1700 BC</h1>
+  <p>Terqa (today Tell Ashara, in Syria), city of the god Dagan and capital of the kingdom of Hana (Khana) on the Middle Euphrates,
+  on a spring morning in the reign of King Kashtiliashu, about 1700 BC (middle chronology; some 60 years later on the low chronology).</p>
+  <p>At its heart is Area C as the excavators found it: the temple of the healing goddess Ninkarrak and, across an alley, the house of
+  Puzurum, a man who bought houses and land. Their walls, rooms and doorways are traced wall for wall from the excavators' plan of this
+  phase, and the finds lie where they were found: the facade of half-round columns, the courtyard hearth and benches, the altar with its
+  bronze dog and the hoard of 6,737 beads, the practice tablets of pupil scribes, Puzurum's storeroom of broken contracts in their clay
+  envelopes, his pantry of 76 pale Khana pots, and the jar of cloves from the Moluccas. Around it, the triple city wall at its measured
+  widths, with its moat and stone sally port.</p>
+  <p>What has not survived is reconstructed and says so: the half of Puzurum's house the river destroyed, the plaza's extent and the
+  building across it, the walls' height, the gate, the rest of the town (its plan is unknown), and the river's course then. Look at
+  anything and press <b>E</b> (or point and pull the trigger) for what it is, how it is known, and the source.</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; shift run &nbsp;&middot;&nbsp; <kbd>E</kbd> read &nbsp;&middot;&nbsp; <kbd>1</kbd>&ndash;<kbd>9</kbd> places &nbsp;&middot;&nbsp; <kbd>M</kbd> sound &nbsp;&middot;&nbsp; <kbd>P</kbd> pointer<br>
-  Quest: left stick walk (grip to run), right stick turn, point and pull the trigger to read, <b>B</b> next place; the panel on your left wrist mutes the sound or the mic.</p>
-  <p class="dim">After the excavations at Terqa by G. Buccellati and M. Kelly-Buccellati (1976-86) and O. Rouault (1987-2010), the Hana texts, the
-  Mari letters, and Egyptian paintings of Syrians of this very time. Where things are not known (the temple's site, the streets, the river's
-  course then), they are reconstructed, and each thing's card says so. Click to begin.</p>
+  Quest: left stick walk (grip to run), right stick turn, point and pull the trigger to read, <b>B</b> next place; the panel on your left wrist mutes the sound or the mic.
+  Indoors you carry an oil lamp: the rooms had no windows.</p>
+  <p class="dim">After G. Buccellati, Terqa: An Introduction to the Site (1983); G. Buccellati and M. Kelly-Buccellati, Terqa: The First Eight Seasons (1983);
+  R. Liggett, Ancient Terqa and its Temple of Ninkarrak (1982); O. Rouault, L'Archive de Puzurum (Terqa Final Reports 1, 1984), Fig. 1; dress after the
+  Mari wall paintings. Click to begin.</p>
 </div></div>
 """ + TQ[i1:]
 TQ = TQ.replace('<script type="module">', "<script>" + (HERE / "peerjs.min.js").read_text(encoding="utf-8").replace("//# sourceMappingURL=peerjs.min.js.map", "") + "</script>\n<script type=\"module\">", 1)   # PeerJS (MIT), for exploring together
