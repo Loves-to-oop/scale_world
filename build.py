@@ -516,6 +516,9 @@ ER = ER[:i0] + """<div id="intro"><div class="card">
   threshing, boat-builders binding reeds and coating them with bitumen, fishermen, women spinning, weaving and grinding grain. Go into the
   houses (E at a door). The country round the town is generated; the temple and its offerings, the cemetery and the crafts are from the
   excavations.</p>
+  <p>Listen as you go: sparrows and doves in the town, querns grinding grain in the yards, potters slapping clay, sickles in the barley,
+  cattle, sheep, goats, pigs and dogs; reed warblers, francolins, herons and ducks on the water, and the frogs' chorus at dusk; crickets,
+  jackals and owls at night. Each sound comes from where it is; indoors the outside is muffled.</p>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; shift run &nbsp;&middot;&nbsp; <kbd>−</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp; <kbd>E</kbd> read, ask, go in &nbsp;&middot;&nbsp;
   <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>M</kbd> map<br>
   In VR: left stick walk, right stick turn, trigger run, <b>A</b> read / go in, <b>B</b> next place, <b>X</b> next moment, <b>Y</b> time speed</p>

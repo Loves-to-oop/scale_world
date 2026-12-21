@@ -235,7 +235,7 @@ const LAGOON = { x: 3600, z: 2700, r: LATE ? 2000 : 2900 };
 const MARSH_IN = LATE ? 1500 : 340;   // where the wetland begins, toward the lagoon: close to the town in the Ubaid, further off by 2040 BC
 const marshMask = (x, z) => { const p = x * 0.8 + z * 0.6, q = -x * 0.6 + z * 0.8, n = fbm(x / 700 + 3, z / 700, 3), inner = MARSH_IN + n * 300 + Math.max(0, Math.abs(q) - 700) * 0.35;
   return sstepN(p - inner, 0, 320) * (1 - sstepN(Math.abs(q), 2600 + p * 0.4, 3400 + p * 0.4)); };   // 0 on dry land; 1 deep in the wetland
-const desertness = (x, z) => sstepN(-(x + z) * 0.707 - 1500 + 500 * (fbm(x / 1500 + 9, z / 1500, 2) - 0.5), 0, 1600);
+const desertness = (x, z) => sstepN((z - x) * 0.707 - 2900 + 500 * (fbm(x / 1500 + 9, z / 1500, 2) - 0.5), 0, 1400);   // the desert lies west and south-west, beyond the fields
 // about 2040 BC: the precinct and the small town's quarters (precinct coordinates: u along the stair axis, v across), and outside them the
 // low mounds of the larger earlier town, abandoned
 const LATE_BOXES = [[-100, 118, -88, 88], [124, 215, -140, 140], [-50, 118, 94, 165], [-30, 118, -165, -94]];
@@ -279,7 +279,7 @@ function rLine(L, w, v) { for (const [ax, az, bx, bz] of L.S) { const len = Math
 const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { up: { value: new THREE.Color() }, hor: { value: new THREE.Color() } },
   vertexShader: "varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-  fragmentShader: "uniform vec3 up, hor; varying vec3 vp; void main(){ float y = max(vp.y, 0.0); gl_FragColor = vec4(mix(hor, up, pow(y, 0.6)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
+  fragmentShader: "uniform vec3 up, hor; varying vec3 vp; void main(){ float y = max(vp.y, 0.0); gl_FragColor = vec4(mix(hor, up, pow(y, 0.42)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 16), skyMat); sky.renderOrder = -1; scene.add(sky);
 scene.fog = new THREE.FogExp2(0xd8d0c0, IS_HEADSET ? 0.00034 : 0.00024);
 const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); scene.add(sun, sun.target);
@@ -297,8 +297,14 @@ water.position.y = WATER; scene.add(water);
 // ---------- the ground: nested grids, each twice as coarse as the last, that follow you ----------
 
 const GN = IS_HEADSET ? 96 : 128, NLV = IS_HEADSET ? 7 : 8, CELL0 = 1;
+// the ground's surface: fine river silt, a little mottled, with clods, small cracks, bits of straw and grass; it is multiplied by the
+// land's colour (green where grass grows, tan on the lanes), so it is drawn close to white
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97,
-  map: tex(256, 256, speckle("#c4c4c4", 6000, ["#eeeeee", "#8a8a8a", "#a8a8a8", "#d8d8d8"], 1.5, 3)) });
+  map: tex(512, 512, (g, w, h) => { g.fillStyle = "#e6e0d4"; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? "190,178,158" : "250,246,236"},${0.12 + rnd() * 0.12})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 14 + rnd() * 50, 10 + rnd() * 36, rnd() * 3, 0, 6.283); g.fill(); }
+    for (let k = 0; k < 2600; k++) { const r = 0.6 + rnd() * 2.2, x = rnd() * w, y = rnd() * h; g.fillStyle = `rgba(150,136,112,${0.25 + rnd() * 0.3})`; g.beginPath(); g.ellipse(x, y, r, r * 0.8, rnd() * 3, 0, 6.283); g.fill(); g.fillStyle = "rgba(255,252,244,.35)"; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.5, r * 0.4, 0, 0, 6.283); g.fill(); }
+    g.strokeStyle = "rgba(120,104,82,.3)"; g.lineWidth = 0.8; for (let k = 0; k < 40; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 5; q++) { x += (rnd() - 0.5) * 22; y += (rnd() - 0.5) * 22; g.lineTo(x, y); } g.stroke(); }
+    for (let k = 0; k < 220; k++) { g.strokeStyle = rnd() < 0.6 ? "rgba(196,170,110,.55)" : "rgba(110,130,70,.4)"; g.lineWidth = 0.8 + rnd() * 0.6; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.283, L = 4 + rnd() * 10; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); } }) });
 const LEVELS = [];
 for (let k = 0; k < NLV; k++) { const n = GN + 1, geo = new THREE.BufferGeometry(), idx = new Uint16Array(GN * GN * 6); let o = 0;
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.set([a, c, b, b, c, d], o); o += 6; }
@@ -318,7 +324,7 @@ function levelRecentre(L, cx, cz) { const c = L.c, n = GN + 1, step = 2 * c, ox 
 function levelWrite(L, F) { const c = L.c, n = GN + 1, p = L.geo.attributes.position.array, uv = L.geo.attributes.uv.array, half = F ? GN / 2 * F.c - c * 1.01 : 0;
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, x = L.ox + (i - GN / 2) * c, z = L.oz + (j - GN / 2) * c;
     const ex = F ? Math.max(Math.abs(x - F.ox), Math.abs(z - F.oz)) : 1e9, inner = ex < half, edge = !inner && ex < half + c * 0.99;
-    p[3 * k] = x; p[3 * k + 1] = inner ? L.H[k] - 60 : edge ? L.H[k] - 0.15 - 0.03 * c : L.H[k]; p[3 * k + 2] = z; uv[2 * k] = x / 6; uv[2 * k + 1] = z / 6; }
+    p[3 * k] = x; p[3 * k + 1] = inner ? L.H[k] - 60 : edge ? L.H[k] - 0.15 - 0.03 * c : L.H[k]; p[3 * k + 2] = z; uv[2 * k] = x / 4; uv[2 * k + 1] = z / 4; }
   const nr = L.geo.attributes.normal.array, H = L.H;
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, gx = (H[j * n + Math.min(GN, i + 1)] - H[j * n + Math.max(0, i - 1)]) / ((Math.min(GN, i + 1) - Math.max(0, i - 1)) * c),
     gz = (H[Math.min(GN, j + 1) * n + i] - H[Math.max(0, j - 1) * n + i]) / ((Math.min(GN, j + 1) - Math.max(0, j - 1)) * c), l = Math.hypot(gx, 1, gz); nr[3 * k] = -gx / l; nr[3 * k + 1] = 1 / l; nr[3 * k + 2] = -gz / l; }
@@ -332,15 +338,16 @@ function updateGround(x, z, budget = 3) { const moved = [];
 // (yellow, some already reaped), green flax, the dark ground under the palms, the town's beaten earth and the white-plastered precinct
 function groundColor(x, z, h, c) {
   const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x / 600 + 5, z / 600, 3);
-  c.setRGB(0.64 + 0.06 * n2, 0.57 + 0.05 * n1, 0.43 + 0.03 * n1); c.lerp(_c1.setRGB(0.48, 0.52, 0.32), clampN((n1 - 0.45) * 2.2, 0, 0.6));   // alluvium with spring grass
+  c.setRGB(0.6 + 0.06 * n2, 0.53 + 0.05 * n1, 0.4 + 0.03 * n1); c.lerp(_c1.setRGB(0.42 + 0.06 * n2, 0.52 + 0.04 * n1, 0.26), clampN((n1 - 0.28) * 2.0, 0.25, 0.8));   // alluvium under a spring flush of grass and weeds
   const ds = desertness(x, z); if (ds > 0) c.lerp(_c1.setRGB(0.82 + 0.05 * n1, 0.72 + 0.05 * n1, 0.54), ds);
   if (LATE && x * x + z * z < 2.9e5) { const m = lateRuin(x, z); if (m > 0.05) c.lerp(_c1.setRGB(0.6 + 0.08 * n1, 0.52 + 0.06 * n1, 0.44), Math.min(0.85, m * 0.6)); }   // ruin mounds: eroded mud brick and sherds
   const mm = marshMask(x, z); if (mm > 0.02) { const rb = h < 0.6, tw = fbm(x / 90 + 2, z / 90 + 9, 2); c.lerp(rb ? _c1.setRGB(0.28 + 0.2 * tw, 0.4 + 0.08 * tw, 0.16 + 0.08 * tw) : _c1.setRGB(0.4 + 0.05 * n1, 0.48 + 0.05 * n1, 0.26), clampN(mm * 2, 0, 0.92)); }   // reed beds, green and tawny; islands grassy
-  if (nearWater(x, z, 40) && h > 0.3) c.lerp(_c1.setRGB(0.4, 0.5, 0.28), 0.45);                                                   // greener along the water
+  if (nearWater(x, z, 40) && h > 0.3) c.lerp(_c1.setRGB(0.34, 0.48, 0.22), 0.6);                                                   // greener along the water
   if (h < WATER + 0.4) c.lerp(_c1.setRGB(0.4, 0.36, 0.28), clampN((WATER + 0.4 - h) * 1.5, 0, 0.9));
   const k = rIdx(x, z), r = k < 0 ? 0 : RAS[k];
-  if (r === 1) c.setRGB(0.7 + 0.05 * n1, 0.62 + 0.05 * n1, 0.48);
-  else if (r === 2) c.lerp(_c1.setRGB(0.5, 0.42, 0.32), 0.9); else if (r === 3) c.lerp(_c1.setRGB(0.62 + 0.04 * n1, 0.54, 0.41), 0.8);
+  if (r === 0 && x * x + z * z < 440 * 440) c.lerp(_c1.setRGB(0.64 + 0.04 * n1, 0.55 + 0.04 * n1, 0.41), 0.82 * (1 - sstepN(Math.hypot(x, z), 380, 440)));   // open ground in the town: trodden bare
+  if (r === 1) c.setRGB(0.66 + 0.05 * n1, 0.56 + 0.05 * n1, 0.42);
+  else if (r === 2) c.lerp(_c1.setRGB(0.5, 0.42, 0.32), 0.9); else if (r === 3) { c.lerp(_c1.setRGB(0.6 + 0.04 * n1, 0.51, 0.38), 0.75); if (n1 > 0.58) c.lerp(_c1.setRGB(0.44, 0.5, 0.28), 0.5); }
   else if (r === 4) c.setRGB(0.8 + 0.03 * n1, 0.74 + 0.03 * n1, 0.62);
   else if (r === 5) { const cr = CROP[k], row = Math.sin((x + z) * 1.9) > 0.3;
     if (cr === 1) c.setRGB(0.84 + 0.04 * n1 - (row ? 0.05 : 0), 0.72 + 0.04 * n1 - (row ? 0.05 : 0), 0.4); else if (cr === 2) c.setRGB(0.78 + 0.04 * n1, 0.7, 0.5); else if (cr === 3) c.setRGB(0.4, 0.52, 0.44 + (fbm(x / 3, z / 3, 2) > 0.62 ? 0.12 : 0));
@@ -360,11 +367,17 @@ const mark = (name, x, z, tag, text, o = {}) => { const m = { name, x, z, tag, t
 const GT = (w, h, draw, metres) => { const t = tex(w, h, draw); t.repeat.set(1 / metres, 1 / metres); return t; };
 const G_TEX = {
   // walls of sun-dried mud brick, plastered with mud and chopped straw, smoothed by hand: 2 m square
-  mud: GT(256, 256, (g, w, h) => { speckle("#b89a74", 4000, ["#c4a882", "#a88a64", "#c8b08a", "#9a7e5a"], 3, 3)(g, w, h); for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? "90,70,46" : "214,196,160"},.1)`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 8 + rnd() * 26, 6 + rnd() * 18, rnd() * 3, 0, 6.283); g.fill(); }
-    g.strokeStyle = "rgba(220,200,160,.25)"; for (let k = 0; k < 120; k++) { const x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 * (rnd() - 0.5), y + 3); g.stroke(); } g.fillStyle = "rgba(70,52,34,.3)"; g.fillRect(0, h - 12, w, 12); }, 2),
+  mud: GT(512, 512, (g, w, h) => { g.fillStyle = "#b49470"; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 70; k++) { const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() < 0.5 ? "rgba(206,182,146,.35)" : "rgba(150,122,90,.3)"); gr.addColorStop(1, "rgba(180,148,112,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    g.lineWidth = 1.2; for (let k = 0; k < 60; k++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, a = rnd() * 6.28; g.strokeStyle = "rgba(214,192,156,.18)"; g.beginPath(); g.arc(x, y, r, a, a + 0.8 + rnd()); g.stroke(); }
+    for (let k = 0; k < 700; k++) { g.strokeStyle = rnd() < 0.7 ? "rgba(222,198,140,.55)" : "rgba(120,96,62,.4)"; g.lineWidth = 0.8 + rnd() * 0.7; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.283, L = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+    g.strokeStyle = "rgba(96,74,50,.35)"; g.lineWidth = 0.7; for (let k = 0; k < 14; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (rnd() - 0.5) * 26; y += 4 + rnd() * 12; g.lineTo(x, y); } g.stroke(); }
+    const foot = g.createLinearGradient(0, h - 60, 0, h); foot.addColorStop(0, "rgba(96,72,48,0)"); foot.addColorStop(1, "rgba(96,72,48,.4)"); g.fillStyle = foot; g.fillRect(0, h - 60, w, 60); }, 2),
   // the temple's walls: mud brick laid in courses, under a pale plaster
-  brick: GT(256, 256, (g, w, h) => { g.fillStyle = "#d4c4a4"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -16 : 0; x < w; x += 32) { g.fillStyle = ["#d8c8a8", "#ccbc9a", "#dccdae", "#c8b894"][(rnd() * 4) | 0]; g.fillRect(x + 1, y + 1, 30, 14); }
-    for (let k = 0; k < 40; k++) { g.fillStyle = "rgba(240,230,210,.25)"; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 20 + rnd() * 40, 10 + rnd() * 30, 0, 0, 6.283); g.fill(); } }, 2),
+  brick: GT(256, 256, (g, w, h) => { g.fillStyle = "#c8ae88"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -16 : 0; x < w; x += 32) { g.fillStyle = ["#c6ac86", "#c0a680", "#ccb28c", "#bea47e"][(rnd() * 4) | 0]; g.fillRect(x + 1, y + 1, 30, 14); }
+    // the plaster over the bricks: mud and straw, thicker in places so the courses show only faintly
+    for (let k = 0; k < 60; k++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(206,186,150,.55)"); gr.addColorStop(1, "rgba(206,186,150,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let k = 0; k < 300; k++) { g.strokeStyle = "rgba(224,204,150,.45)"; g.lineWidth = 0.8; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.283; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6); g.stroke(); } }, 2),
   // reed matting over the huts' arches; reed bundles
   reedmat: GT(256, 256, (g, w, h) => { g.fillStyle = "#b8a070"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 16) { g.fillStyle = (x / 16 + y / 8) % 2 ? "#c8b080" : "#a89060"; g.fillRect(x + ((y / 8) % 2 ? 8 : 0), y, 15, 7); }
     for (let k = 0; k < 600; k++) { g.fillStyle = "rgba(80,60,30,.15)"; g.fillRect(rnd() * w, rnd() * h, 1, 4 + rnd() * 8); } }, 1.5),
@@ -718,13 +731,20 @@ const CROPS_P = [[1, 0.42], [2, 0.2], [3, 0.1], [4, 0.1], [6, 0.03], [5, 0.15]];
       if (rRect(cx, cz, step - 2, len, a, 0, true)) rRect(cx, cz, step - 2, len, a, 5, false, crop); } } } }
 // date palms: along the banks, in groves, round the town; tamarisk scrub on the desert edge
 const PTRUNK_G = new THREE.CylinderGeometry(0.17, 0.24, 1, 7).translate(0, 0.5, 0);
-const PCROWN_G = (() => { const p = []; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, droop = 0.25 + (k % 3) * 0.3; p.push([new THREE.BoxGeometry(0.38, 0.02, 3.4).translate(0, 0, 1.7), new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationX(droop - 0.2 * (k % 2)))]); }
-  for (let k = 0; k < 6; k++) p.push([new THREE.BoxGeometry(0.3, 0.02, 2.2).translate(0, 0, 1.1), new THREE.Matrix4().makeRotationY(k + 0.5).multiply(new THREE.Matrix4().makeRotationX(-0.9))]); return mergeG(p); })();
-const frondM = M(0x52683a, { roughness: 0.9, side: THREE.DoubleSide }), tamM = new THREE.MeshStandardMaterial({ color: 0x6a7a52, roughness: 1, flatShading: true }), TAM_G = new THREE.IcosahedronGeometry(1, 0);
+const frondGeo = (L, W, droop) => { const g = new THREE.PlaneGeometry(W * 1.25, L, 1, 2).rotateX(-Math.PI / 2).translate(0, 0, L / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), f = z / L; p.setY(i, -droop * f * f * L); p.setX(i, p.getX(i) * (1 - 0.55 * f * f)); } g.computeVertexNormals(); return g; };
+const PCROWN_G = (() => { const p = []; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283 + (k % 2) * 0.17, tier = k % 3; p.push([frondGeo(3.6 - tier * 0.4, 1.3, 0.28 + tier * 0.12), new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationX(-0.55 + tier * 0.38))]); }
+  for (let k = 0; k < 5; k++) p.push([frondGeo(2.4, 1.0, 0.1), new THREE.Matrix4().makeRotationY(k * 1.3 + 0.5).multiply(new THREE.Matrix4().makeRotationX(-1.15))]);
+  // merged keeping the texture coordinates (the leaflets are a cut-out texture)
+  const gs = p.map(([g, m]) => g.toNonIndexed().applyMatrix4(m)), out = new THREE.BufferGeometry();
+  for (const [k, n] of [["position", 3], ["normal", 3], ["uv", 2]]) out.setAttribute(k, new THREE.Float32BufferAttribute(gs.flatMap(g => [...g.attributes[k].array]), n)); return out; })();
+const FROND_TEX = tex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = "#6a6a3a"; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+  // stiff grey-green leaflets, close-set in a V along the midrib (date palm leaflets are narrow but there are a hundred or more to a frond)
+  for (let y = 4; y < h - 4; y += 4.5) { const f = y / h, L = (w / 2 - 3) * (0.4 + 0.6 * Math.sin(Math.PI * Math.min(1, f * 1.1))); for (const s of [-1, 1]) { g.strokeStyle = ["#5a7448", "#647e4e", "#6e8656", "#52683e", "#7a8c5a"][(rnd() * 5) | 0]; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2 + s * L, y + 12 + 10 * f); g.stroke(); } } });
+const frondM = new THREE.MeshStandardMaterial({ map: FROND_TEX, alphaTest: 0.3, roughness: 0.85, side: THREE.DoubleSide }), tamM = new THREE.MeshStandardMaterial({ color: 0x6a7a52, roughness: 1, flatShading: true }), TAM_G = new THREE.IcosahedronGeometry(1, 0);
 const palm = (x, z, s) => { const h = groundH(x, z), R = seeded((x * 13 + z * 7) | 0), H = (7 + R() * 6) * s, lean = (R() - 0.5) * 0.12; put("ptrunk", PTRUNK_G, MAT.palm, x, h - 0.2, z, s, H, s, R() * 6, lean); put("pcrown", PCROWN_G, frondM, x + Math.sin(lean) * H * 0, h + H - 0.2, z, s, s, s, R() * 6); };
 { const R = seeded(71); let n = 0, cap = IS_HEADSET ? 2600 : 4200;
   for (let k = 0; k < 300000 && n < cap; k++) { const x = RX0 + R() * RW * RC, z = RZ0 + R() * RH * RC, h = groundH(x, z); if (h < 0.5) continue; const r = rGet(x, z); if (r === 1 || r === 2 || r === 4 || r === 10 || r === 11 || r === 12) continue;
-    const bank = nearWater(x, z, 16) && !nearWater(x, z, 3) ? 0.6 : 0, grove = r === 9 ? 0.8 : 0, town = Math.hypot(x, z) < 480 && (r === 3 || r === 8 || r === 0) ? 0.05 : 0, ds = desertness(x, z);
+    const bank = nearWater(x, z, 16) && !nearWater(x, z, 3) ? 0.6 : 0, grove = r === 9 ? 0.8 : 0, town = Math.hypot(x, z) < 480 && (r === 3 || r === 8 || r === 0) ? 0.4 : 0, ds = desertness(x, z);
     if (ds > 0.5) { if (R() < 0.02) { put("tamarisk", TAM_G, tamM, x, h + 0.6, z, 1.4 + R(), 1 + R() * 0.6, 1.4 + R(), R() * 6); n++; } continue; }
     if (R() < (bank + grove + town) * 0.25) { palm(x, z, 0.8 + R() * 0.45); n++; } } }
 // palm groves: stretches along the canals near the town, planted thick
@@ -749,7 +769,7 @@ const RBOAT_G = reedBoatGeo(), boatBitM = M(0x221c16, { roughness: 0.45, side: T
 { const R = seeded(808); let n = 0; for (let k = 0; k < 4000 && n < 40; k++) { const a = R() * 6.283, r = 300 + R() * 2500, x = Math.cos(a) * r, z = Math.sin(a) * r, h = groundH(x, z); if (h < -0.2 || h > 0.15) continue; if (marshMask(x, z) < 0.05 && !nearWater(x, z, 6)) continue;
     put(R() < 0.6 ? "rboatb" : "rboatr", RBOAT_G, R() < 0.6 ? boatBitM : boatReedM, x, WATER - 0.12, z, 1.1, 0.7, 6 + R() * 4, R() * 6); n++; } }
 // tall reeds round you in the marsh and along the water: Phragmites, three or four metres high
-const REED_N = IS_HEADSET ? 2200 : 4000, REEDS = new THREE.InstancedMesh((() => { const parts = [0, Math.PI / 3, Math.PI * 2 / 3].map(a => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(a).toNonIndexed()), out = new THREE.BufferGeometry();
+const REED_CLEAR = [], REED_N = IS_HEADSET ? 2200 : 4000, REEDS = new THREE.InstancedMesh((() => { const parts = [0, Math.PI / 3, Math.PI * 2 / 3].map(a => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(a).toNonIndexed()), out = new THREE.BufferGeometry();
   for (const k of ["position", "normal", "uv"]) out.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(g => [...g.attributes[k].array]), k === "uv" ? 2 : 3)); return out; })(),
   new THREE.MeshStandardMaterial({ map: tex(256, 512, (g, w, h) => { g.clearRect(0, 0, w, h); for (let k = 0; k < 90; k++) { const x = rnd() * w, tx = x + (rnd() - 0.5) * 24, ty = rnd() * 60; g.strokeStyle = ["#7a8a48", "#8a9a52", "#a8a064", "#6a7a3a"][(rnd() * 4) | 0]; g.lineWidth = 1.2 + rnd() * 0.8; g.beginPath(); g.moveTo(x, h); g.lineTo(tx, ty + 20); g.stroke();   // stems about a finger thick
       g.fillStyle = ["#c8b890", "#b8a47a", "#d0c09a"][(rnd() * 3) | 0]; g.beginPath(); g.ellipse(tx, ty + 14, 4, 16, (rnd() - 0.5) * 0.4, 0, 6.283); g.fill(); if (k % 2 === 0) { g.strokeStyle = "#6a8a3a"; g.lineWidth = 1.4; g.beginPath(); const y = 120 + rnd() * 300, xm = x + (tx - x) * (1 - y / h); g.moveTo(xm, y); g.lineTo(xm + (rnd() < 0.5 ? -26 : 26), y - 46); g.stroke(); } } }), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), REED_N);
@@ -761,7 +781,7 @@ function stableScatter(IM, cap, sp, radius, accept, place) { const offs = IM.use
     place(x, z, hash(i * 11, j * 13), hash(i * 17 + 3, j * 19 + 7)); IM.setMatrixAt(n++, O3.matrix); }
   IM.count = n; IM.instanceMatrix.needsUpdate = true; }
 function reedStep() { if (Math.hypot(P_.x - reedAt[0], P_.z - reedAt[1]) < 6) return; reedAt = [P_.x, P_.z];
-  stableScatter(REEDS, REED_N, 1.6, 85, (x, z) => { const h = groundH(x, z); if (h < -0.7 || h > 0.9 || rGet(x, z) === 2) return false; const mm = marshMask(x, z); return mm > 0.1 || nearWater(x, z, 5); },
+  stableScatter(REEDS, REED_N, 1.6, 85, (x, z) => { const h = groundH(x, z); if (h < -0.7 || h > 0.9 || rGet(x, z) === 2) return false; for (const [cx, cz, cr] of REED_CLEAR) if ((x - cx) ** 2 + (z - cz) ** 2 < cr * cr) return false; const mm = marshMask(x, z); return mm > 0.1 || (nearWater(x, z, 5) && fbm(x / 45 + 7, z / 45 + 3, 2) > 0.52); },
     (x, z, r1, r2) => { const s = 0.8 + r1 * 0.5; O3.position.set(x, Math.max(groundH(x, z), WATER - 0.6) - 0.05, z); O3.rotation.set(0, r2 * 3, 0); O3.scale.set(s * 1.3, s * (2.6 + r2 * 1.4), s * 1.3); O3.updateMatrix(); }); }
 // standing barley (and emmer) round you in the fields, ripe for the sickle
 const CROPV_N = IS_HEADSET ? 2600 : 4500, CROPV = new THREE.InstancedMesh(REEDS.geometry, new THREE.MeshStandardMaterial({ map: tex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let k = 0; k < 60; k++) { const x = rnd() * w, top = 10 + rnd() * 30; g.strokeStyle = ["#c8a850", "#d8b860", "#b89848", "#a88a40"][(rnd() * 4) | 0]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, h); g.lineTo(x + (rnd() - 0.5) * 8, top); g.stroke(); g.fillStyle = "#e0c060"; g.beginPath(); g.ellipse(x + (rnd() - 0.5) * 8, top, 3, 9, 0.2, 0, 6.283); g.fill(); } }), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), CROPV_N);
@@ -769,6 +789,32 @@ CROPV.frustumCulled = false; CROPV.count = 0; scene.add(CROPV); let cropAt = [1e
 function cropStep() { if (Math.hypot(P_.x - cropAt[0], P_.z - cropAt[1]) < 5) return; cropAt = [P_.x, P_.z];
   stableScatter(CROPV, CROPV_N, 1.05, 58, (x, z) => { const kk = rIdx(x, z); return kk >= 0 && RAS[kk] === 5 && (CROP[kk] === 1 || CROP[kk] === 4); },
     (x, z, r1, r2) => { const s = 0.8 + r1 * 0.3; O3.position.set(x, groundH(x, z) - 0.03, z); O3.rotation.set(0, r2 * 3, 0); O3.scale.set(s * 0.9, s * (0.85 + r2 * 0.2), s * 0.9); O3.updateMatrix(); }); }
+// grass and weeds round you: in spring after the winter rains the alluvium greens over wherever it is not trodden or tilled; weeds grow
+// along the walls and in the yards of the town, thick grass and flowers on the banks (yellow buttercups, white chamomile, red poppies)
+const GRASS_N = IS_HEADSET ? 3000 : 6000, GRASS = new THREE.InstancedMesh(REEDS.geometry, new THREE.MeshStandardMaterial({ map: tex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h);
+    for (let k = 0; k < 150; k++) { const x = 8 + rnd() * (w - 16), top = 30 + rnd() * 150, bend = (rnd() - 0.5) * 50; g.strokeStyle = ["#5a7a32", "#6a8a3a", "#4a6a2a", "#7a8a44", "#8a8a4a", "#a49a5a"][(rnd() * 6) | 0]; g.lineWidth = 1.5 + rnd() * 1.6;
+      g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + bend * 0.3, (h + top) / 2, x + bend, top); g.stroke(); }
+    for (let k = 0; k < 14; k++) { const x = 10 + rnd() * (w - 20), y = 60 + rnd() * 120; g.strokeStyle = "#6a8a3a"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, h); g.lineTo(x, y); g.stroke();
+      g.fillStyle = ["#e8c830", "#f4f0e4", "#c8302a", "#e8c830"][k % 4]; g.beginPath(); g.arc(x, y, 3.2 + rnd() * 2, 0, 6.283); g.fill(); } }), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 }), GRASS_N);
+GRASS.frustumCulled = false; GRASS.count = 0; scene.add(GRASS); let grassAt = [1e9, 1e9];
+function grassWhere(x, z, i, j) { const k = rIdx(x, z), r = k < 0 ? 0 : RAS[k]; if (r === 1 || r === 2 || r === 4 || r === 10 || r === 11 || r === 12 || r === 7) return 0;
+  if (r === 5) return CROP[k] === 5 || CROP[k] === 2 ? 0.55 : 0; const h = groundH(x, z); if (h < 0.2) return 0; if (desertness(x, z) > 0.5) return 0.05;
+  const town = Math.hypot(x, z) < 460; if (nearWater(x, z, 22)) return 1; if (r === 9) return 0.85; if (r === 8) return 0.5; if (r === 6) return 0.6; if (!town) return 0.8;
+  // in the town people and animals tread everything bare except close under the walls and in the corners of yards
+  let wall = false; for (const [dx, dz] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (rGet(x + dx, z + dz) === 2 || rGet(x + dx, z + dz) === 7) { wall = true; break; }
+  return wall ? (r === 3 ? 0.4 : 0.3) : r === 3 ? 0.06 : 0.04; }
+function grassStep() { if (INSIDE || Math.hypot(P_.x - grassAt[0], P_.z - grassAt[1]) < 4) return; grassAt = [P_.x, P_.z];
+  stableScatter(GRASS, GRASS_N, 0.9, 40, (x, z, i, j) => hash(i * 5 + 1, j * 3 + 2) < grassWhere(x, z, i, j),
+    (x, z, r1, r2) => { const s = 0.45 + r1 * 0.5; O3.position.set(x, groundH(x, z) - 0.02, z); O3.rotation.set(0, r2 * 6, 0); O3.scale.set(s * 1.3, s * (0.55 + r2 * 0.5), s * 1.3); O3.updateMatrix(); }); }
+// trees along the river and canals: Euphrates poplars (Populus euphratica, the native tree of the river banks, grey-green), willows,
+// and tamarisk thickets; the native riverine woodland of southern Mesopotamia, before people cleared most of it
+{ const R = seeded(909), trunkM = M(0x6a5a48, { roughness: 1 }), popM = new THREE.MeshStandardMaterial({ color: 0x7a9068, roughness: 0.95, flatShading: true }), wilM = new THREE.MeshStandardMaterial({ color: 0x6a8a4a, roughness: 0.95, flatShading: true }), tamB = new THREE.MeshStandardMaterial({ color: 0x8a9a70, roughness: 1, flatShading: true }), CAN = new THREE.IcosahedronGeometry(1, 1);
+  let n = 0; for (const C of [RIVER, ...CANALS]) { const big = C === RIVER, hw = big ? RIVER_HW : 3; for (let s = 10; s < C.L; s += (big ? 26 : 42) + R() * 30) { const [x0, z0, a] = C.at(s); if (Math.hypot(x0, z0) > 4800) continue;
+    for (const sg of [-1, 1]) { if (R() < 0.35) continue; const off = hw + 3 + R() * (big ? 14 : 7), x = x0 + Math.cos(a) * sg * off, z = z0 - Math.sin(a) * sg * off, h = groundH(x, z), rr = rGet(x, z); if (h < 0.3 || rr === 2 || rr === 1 || rr === 5 || Math.hypot(x, z) < 420 || desertness(x, z) > 0.4) continue;
+      const kind = R(); if (kind < 0.45) { const H = 8 + R() * 6; put("poptrunk", PTRUNK_G, trunkM, x, h - 0.2, z, 1.2, H * 0.6, 1.2, R() * 6); for (let q = 0; q < 3; q++) put("popcan", CAN, popM, x + (R() - 0.5) * 2.4, h + H * (0.55 + q * 0.14), z + (R() - 0.5) * 2.4, 2.2 + R() * 1.4, 1.7 + R(), 2.2 + R() * 1.4, R() * 6); }
+      else if (kind < 0.65) { const H = 6 + R() * 3; put("wiltrunk", PTRUNK_G, trunkM, x, h - 0.2, z, 1.6, H * 0.45, 1.6, R() * 6, (R() - 0.5) * 0.3); put("wilcan", CAN, wilM, x, h + H * 0.62, z, 3 + R(), 2.2 + R(), 3 + R(), R() * 6); }
+      else for (let q = 0; q < 3; q++) put("tamb", CAN, tamB, x + (R() - 0.5) * 4, h + 0.9, z + (R() - 0.5) * 4, 1.4 + R(), 1.2 + R() * 0.8, 1.4 + R(), R() * 6);
+      n++; } } } }
 mark("The marsh", ...(LATE ? [1500, 1150] : [760, 560]), "inferred", LATE ? "The marshes, smaller and further off than in earlier times: the head of the Gulf had moved south as the rivers built out their delta, and canals and fields had taken land from the wetland. Reeds were still cut here in great quantities for building, mats, boats and fuel; fish and birds went to the temple. Where the edge lay is approximate." : "The wetland east of the town: reed beds standing in shallow water, open pools, winding channels, and low dry islands where people built reed huts and grazed cattle; further out, open lagoons toward the head of the Gulf. Fresh water (the Abzu of later belief), thick with reeds for building, mats, boats and fuel, with fish, birds and wild boar. Eridu probably grew on its sand ridge at the meeting of desert and marsh; how far the marshes reached in 4500 BC, and where the shore of the Gulf lay, are debated.", { y: 5, r: 300, range: 5000, big: true });
 mark("The river", ...RIVER.at(RIVER.L * 0.42).slice(0, 2), "inferred", "A branch of the Euphrates, flowing above the plain between its own levees, as rivers in Mesopotamia do: the high ground along its banks was the best land. Canals led water off it to the fields. Its course here is generated: the river's channels then are not known.", { y: 5, r: 80, range: 3000, big: true });
 mark("The desert edge", -2600, 2200, "inferred", "To the west and south-west the alluvium gives way to the sand and gravel of the desert, the edge of the Arabian plateau: grazing for sheep and goats after the rains, and the way to the shell, stone and bitumen of other lands.", { y: 4, r: 300, range: 4000, big: true });
@@ -1192,7 +1238,7 @@ function lifeStep(dt, t) { frameN++; const px = P_.x, pz = P_.z, rate = Math.min
       if (A.mode === "loop" || A.mode === "fixed" || A.mode === "play") taskStep(A, dt, rate);
       if (A.mode === "walk") { A.s += A.dir * A.v * dt * rate; if (A.s < 0 || A.s > A.S.L) { A.dir *= -1; A.s = clampN(A.s, 0, A.S.L); } const [x, z, a] = A.S.at(A.s); A.x = x + Math.cos(a) * A.lane; A.z = z - Math.sin(a) * A.lane; A.h = A.dir > 0 ? a : a + Math.PI; }
       const d = Math.hypot(A.x - px, A.z - pz), step = d < 35 ? 1 : d < 120 ? 3 : 8; if ((frameN + A.i) % step && A.shown) continue;
-      if (d > 300 || (rGet(A.x, A.z) === 2 && !A.yOff) || groundH(A.x, A.z) < WATER - 0.45) { if (A.shown) {   // far away, or passing through a house: not drawn
+      if (d > (IS_HEADSET ? 170 : 300) || (rGet(A.x, A.z) === 2 && !A.yOff) || groundH(A.x, A.z) < WATER - 0.45) { if (A.shown) {   // far away, or passing through a house: not drawn
         crowd.hide(A.i); propHide(A); A.shown = false; } continue; }
       const ay = A.yOff || groundH(A.x, A.z); crowd.set(A.i, A.x, ay, A.z, A.h, A.kind, t, A.mode === "walk" ? A.v * rate : A.walk ? Math.min(2, A.walk * rate) : 1); A.shown = true; if (A.prop) propSet(A, ay); continue; }
     const st = agentState(A); if (!st) { if (A.shown) { crowd.hide(A.i); propHide(A); A.shown = false; } continue; }
@@ -1218,7 +1264,7 @@ function beastStep(t) { flockStep(); const cnt = { sheep: 0, goat: 0, pig: 0, co
   for (const B of BEASTS) { let x, z, h; if (B.flock) { x = B.flock.pos[0] + B.off[0] + Math.sin(t * 0.3 + B.ph) * 1.5; z = B.flock.pos[1] + B.off[1]; h = B.flock.moving ? B.flock.h : t * 0.1 + B.ph; }
     else if (B.thresh !== undefined) { const [tx, tz] = THRESH[0], a = SIM * 0.12 + B.thresh, r = 3.6; x = tx + Math.cos(a) * r; z = tz + Math.sin(a) * r; h = a + Math.PI; if (!working()) { x = tx + 12 + B.thresh * 2; z = tz + 10; } }
     else { const a = t * 0.04 + B.ph; x = B.home[0] + Math.cos(a) * 3; z = B.home[1] + Math.sin(a * 1.3) * 3; h = a + Math.PI / 2; }
-    const im = beastIM[B.sp], i = cnt[B.sp]++; if (Math.hypot(x - P_.x, z - P_.z) > 600) { im.setMatrixAt(i, ZEROM); continue; } O3.position.set(x, groundH(x, z), z); O3.rotation.set(0, h, 0); O3.scale.set(1, 1, 1); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); }
+    B.px = x; B.pz = z; const im = beastIM[B.sp], i = cnt[B.sp]++; if (Math.hypot(x - P_.x, z - P_.z) > 600) { im.setMatrixAt(i, ZEROM); continue; } O3.position.set(x, groundH(x, z), z); O3.rotation.set(0, h, 0); O3.scale.set(1, 1, 1); O3.updateMatrix(); im.setMatrixAt(i, O3.matrix); }
   for (const k in beastIM) beastIM[k].instanceMatrix.needsUpdate = true; }
 
 // ---------- smoke: ovens and kilns ----------
@@ -1263,7 +1309,7 @@ const MAPC = document.createElement("canvas"); MAPC.width = MAPC.height = 240; M
 document.body.append(HUD, MSG, GUIDE, MAPC);
 let msgT = 0, msgText = "", vrDirty = true;
 function say(t, secs = 12) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.style.display = "block"; vrDirty = true; }
-function start() { if (started) return; started = true; intro?.classList.add("gone"); if (LATE) return say("Eridu, about 2040 BC, in the reign of Amar-Sin, king of Ur: dawn on a spring day. Before you, the ziggurat of Enki in its walled precinct, still being built (workers are on the ramp up its south-west face); its triple stair climbs to the shrine on top. In the precinct, the scribes write cuneiform on clay and seal their tablets with cylinder seals; rations are measured out at the storehouses. Around it, the town of courtyard houses, the canals, the fields at harvest, the marshes. Walk anywhere: up the stair to the shrine, into the houses (E at a door). Markers say how well we know each thing: E to read. To watch cuneiform being written, click <b>Watch a scribe write cuneiform</b> under Things to do (top right).", 30);
+function start() { SOUND.init(); if (started) return; started = true; intro?.classList.add("gone"); if (LATE) return say("Eridu, about 2040 BC, in the reign of Amar-Sin, king of Ur: dawn on a spring day. Before you, the ziggurat of Enki in its walled precinct, still being built (workers are on the ramp up its south-west face); its triple stair climbs to the shrine on top. In the precinct, the scribes write cuneiform on clay and seal their tablets with cylinder seals; rations are measured out at the storehouses. Around it, the town of courtyard houses, the canals, the fields at harvest, the marshes. Walk anywhere: up the stair to the shrine, into the houses (E at a door). Markers say how well we know each thing: E to read. To watch cuneiform being written, click <b>Watch a scribe write cuneiform</b> under Things to do (top right).", 30);
   say("Eridu, about 4500 BC: dawn on a spring day at the barley harvest. Before you, the temple on its platform, white above the flat roofs of mud brick; around you the town, its courtyards and bread ovens; reed huts toward the marsh. Beyond: the river on its levees, the canals, the fields and palm groves, the great reed marshes and the lagoon, the desert to the west. People are climbing to the temple with offerings. Walk anywhere; go into the temple by the stair and the side doors, and into the houses (E at a door). Markers name things and say how well we know them: E near one to read it.", 26); }
 addEventListener("keydown", e => { keys[e.code] = true; start();
   if (e.code === "Equal") speedI = Math.min(SPEEDS.length - 1, speedI + 1); if (e.code === "Minus") speedI = Math.max(0, speedI - 1);
@@ -1276,6 +1322,13 @@ addEventListener("pointermove", e => { if (!dragging) return; yaw -= e.movementX
 intro?.addEventListener("click", start);
 const RATES = [1, 10, 60]; function cycleRate() { timeRate = RATES[(RATES.indexOf(timeRate) + 1) % RATES.length]; say(`Time runs ${timeRate === 1 ? "at its real pace" : timeRate + " times faster"}.`, 4); drawGuide(); }
 function groundAt(x, z) { if (INSIDE) return INSIDE.B.F.gy + 0.05; return Math.max(groundH(x, z), WATER - 1.4); }
+// for the river and the marsh: a dry spot on the bank with open water in front of you, looking out across it
+function waterView(m) { if (m.name !== "The river" && m.name !== "The marsh") return null;
+  if (m.name === "The river") { const [x, z, a] = RIVER.at(RIVER.L * 0.42); for (const sg of [1, -1]) { const nx = Math.cos(a) * sg, nz = -Math.sin(a) * sg, bx = x + nx * (RIVER_HW + 9), bz = z + nz * (RIVER_HW + 9); if (groundH(bx, bz) > 0.4 && rGet(bx, bz) !== 2) return [bx, bz, x - nx * RIVER_HW, z - nz * RIVER_HW]; } return null; }
+  let best = null; for (let r = 20; r < 500 && !best; r += 15) for (let a = 0; a < 6.28; a += 0.2) { const x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r; if (groundH(x, z) > -1.0) continue;
+    for (let d = 4; d < 40; d += 3) { const bx = x - Math.cos(a) * d, bz = z - Math.sin(a) * d; if (groundH(bx, bz) > 0.25) { best = [bx, bz, x + Math.cos(a) * 60, z + Math.sin(a) * 60]; break; } } if (best) break; }
+  if (best) { for (let k = 0; k <= 6; k++) { const f = k / 6; REED_CLEAR.push([best[0] + (best[2] - best[0]) * f * 0.35, best[1] + (best[3] - best[1]) * f * 0.35, 9]); } reedAt = [1e9, 1e9]; }
+  return best; }
 function standSpot(x, z) { for (let r = 0; r < 80; r += 4) for (let a = 0; a < 6.28; a += r ? 0.5 : 7) { const X = x + Math.cos(a) * (r + 8), Z = z + Math.sin(a) * (r + 8), v = rGet(X, Z);
   if (groundH(X, Z) < 0.4 || v === 2 || v === 7) continue; const p = { x: X, z: Z }; pushOut(p); if (Math.hypot(p.x - X, p.z - Z) < 0.01) return [X, Z]; } return [x + 12, z + 12]; }
 function teleport(x, z, lx, lz) { if (INSIDE) leaveBuilding(); P_.x = x; P_.z = z; P_.y = groundAt(x, z); yaw = Math.atan2(-(lx - x), -(lz - z)); if (renderer.xr.isPresenting) vrTurn = yaw; flying = false; updateGround(x, z, 99); if (typeof lodStep === "function") lodStep(true); }
@@ -1285,7 +1338,7 @@ const PLACES = [{ name: LATE ? "Before the precinct gate (start)" : "Below the t
 for (const m of MARKS) if (m.tag !== "person" && m.tag !== "typical" && !m.hidden && m.range > 200) PLACES.push({ name: m.name, m });
 if (LATE) { const m = MARKS.find(q => q.name === "The statue of Enki"); if (m) PLACES.push({ name: m.name, m }); }
 if (LATE && WRITE.on) PLACES.push({ name: "A scribe writing cuneiform", write: true });
-function goPlace(p) { start(); if (p.write) { const [x, z, h] = WRITE.W0.fixed, m = MARKS.find(q => q.name === "A receipt being written"); if (SIM < hms(6, 0) || SIM > hms(18, 30)) SIM = hms(9, 0); const tp = WRITE.grp.visible ? WRITE.grp.position : V3(x + Math.sin(h) * 0.3, 0, z + Math.cos(h) * 0.3); teleport(x - Math.sin(h) * 0.3 + Math.cos(h) * 0.28, z - Math.cos(h) * 0.3 - Math.sin(h) * 0.28, tp.x, tp.z); pitch = -1.05; say(`<b>${m.name}</b> · <span style="color:${TAGC[m.tag]}">${TAGN[m.tag]}</span> · ${m.text}`, 40); return; } if (p.at) { teleport(p.at[0], p.at[1], p.look[0], p.look[1]); say(`<b>${p.name}</b>`, 5); return; } const [x, z] = standSpot(p.m.x, p.m.z + Math.min(40, p.m.r + 8)); teleport(x, z, p.m.x, p.m.z); say(`<b>${p.m.name}</b> · <span style="color:${TAGC[p.m.tag]}">${TAGN[p.m.tag]}</span> · ${p.m.text}`, 24); }
+function goPlace(p) { start(); if (p.write) { const [x, z, h] = WRITE.W0.fixed, m = MARKS.find(q => q.name === "A receipt being written"); if (SIM < hms(6, 0) || SIM > hms(18, 30)) SIM = hms(9, 0); const tp = WRITE.grp.visible ? WRITE.grp.position : V3(x + Math.sin(h) * 0.3, 0, z + Math.cos(h) * 0.3); teleport(x - Math.sin(h) * 0.3 + Math.cos(h) * 0.28, z - Math.cos(h) * 0.3 - Math.sin(h) * 0.28, tp.x, tp.z); pitch = -1.05; say(`<b>${m.name}</b> · <span style="color:${TAGC[m.tag]}">${TAGN[m.tag]}</span> · ${m.text}`, 40); return; } if (p.at) { teleport(p.at[0], p.at[1], p.look[0], p.look[1]); say(`<b>${p.name}</b>`, 5); return; } const wv = waterView(p.m); if (wv) teleport(wv[0], wv[1], wv[2], wv[3]); else { const [x, z] = standSpot(p.m.x, p.m.z + Math.min(40, p.m.r + 8)); teleport(x, z, p.m.x, p.m.z); } say(`<b>${p.m.name}</b> · <span style="color:${TAGC[p.m.tag]}">${TAGN[p.m.tag]}</span> · ${p.m.text}`, 24); }
 const TODO_LATE = LATE ? [["Watch a scribe write cuneiform", null, null, null, false, "@write"], ["Climb the ziggurat", TEMPLE.IN(TEMPLE.ZIG.w1 / 2 + 46, 6), [0, 0]], ["The scribes: tablets and seals", null, null, hms(9, 0), false, "The scribes"], ["The statue of Enki", null, null, null, false, "The statue of Enki"], ["Barley rations", null, null, hms(14, 35), false, "Barley rations"], ["The builders on the ramp", null, null, hms(8, 0), false, "The builders' ramp"],
   ["The brick kiln and stamped bricks", null, null, null, false, "The brick kiln"], ["The coppersmith", null, null, null, false, "The coppersmith"], ["Potter and weavers", null, null, null, false, "Potter and weavers"], ["The barley harvest", null, null, null, false, "The barley harvest"],
   ["Boat-builders and fishermen", null, null, null, false, "A reed boat"], ["Out into the marsh", null, null, null, false, "A fishing camp"], ["A hamlet on the river", null, null, null, false, "A hamlet"], ["The cargo boat (10:00)", null, null, T.sail - 300, false, "A reed boat"]] : null;
@@ -1394,6 +1447,124 @@ if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { i
     await renderer.xr.setSession(s); start(); camera.position.set(0, 0, 0); vrTurn = yaw; vrPanel.visible = true; wrist.visible = true; vrDirty = true;
     s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); rig.rotation.set(0, 0, 0); vrPanel.visible = false; wrist.visible = false; }); }; });
 
+// ---------- sound: the town, the fields, the river and the marsh, made in the browser as you go ----------
+// Only what belongs here: cattle, sheep, goats, pigs and dogs (donkeys only in 2040 BC: they were not yet in use in the Ubaid; no
+// chickens, which reached Mesopotamia far later); the birds of the marshes and the town; frogs, crickets, jackals and owls at night;
+// and the work: querns grinding grain, potters and brick-makers slapping clay, sickles in the barley, the coppersmith's hammer.
+// Each sound comes from where it is; inside a house the outside is muffled and the hearth crackles; the temple's hall echoes.
+const SOUND = (() => { let ctx = null, master, outBus, outLP, verbSend, beds = {}, last = null, stepAcc = 0, babble = 0, gust = 0.5, gustT = 0, fireNodes = [];
+  const R = Math.random, P = V3(), FWD = V3(), UPV = V3(), _q = new THREE.Quaternion();
+  const buf = (sec, fill) => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); fill(d, ctx.sampleRate); return b; };
+  let WHITE, BROWN, CRACKLE;
+  const loop = (b, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.start(0, R() * b.duration); return s; };
+  const filt = (type, f, q = 0.7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const chain = (...ns) => { for (let i = 0; i < ns.length - 1; i++) ns[i].connect(ns[i + 1]); return ns[ns.length - 1]; };
+  // a sound placed in the world: everything for one call goes through a panner at (x, y, z)
+  function at(x, y, z, vol = 1, ref = 6) { const p = ctx.createPanner(); p.panningModel = IS_HEADSET ? "equalpower" : "HRTF"; p.distanceModel = "inverse"; p.refDistance = ref; p.rolloffFactor = 1.1; p.maxDistance = 3000;
+    p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; const g = gain(vol); g.connect(p); p.connect(outBus); return g; }
+  const env = (g, t, a, hold, d, peak) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + d); };
+  function tone(out, t, type, f0, f1, dur, peak, a = 0.01, filter) { const o = ctx.createOscillator(), g = gain(0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    env(g, t, a, dur * 0.3, dur * 0.7, peak); if (filter) chain(o, filter, g, out); else chain(o, g, out); o.start(t); o.stop(t + a + dur + 0.05); return o; }
+  function hiss(out, t, dur, type, f, q, peak, a = 0.005) { const s = ctx.createBufferSource(); s.buffer = WHITE; const fl = filt(type, f, q), g = gain(0); env(g, t, a, dur * 0.2, dur * 0.8, peak); chain(s, fl, g, out); s.start(t, R() * 2); s.stop(t + a + dur + 0.05); return fl; }
+  // a voice: a buzzing glottal tone through the resonances of a vowel
+  function voice(out, t, f0, dur, peak) { const vow = [[730, 1090, 2440], [530, 1840, 2480], [300, 870, 2240], [570, 840, 2410], [660, 1720, 2410]][(R() * 5) | 0], o = ctx.createOscillator(), g = gain(0), sum = gain(1);
+    o.type = "sawtooth"; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (0.85 + R() * 0.4), t + dur); for (const [k, F] of vow.entries()) { const b = filt("bandpass", F * (f0 > 250 ? 1.15 : 1), 6); const bg = gain([1, 0.6, 0.25][k]); chain(o, b, bg, sum); }
+    env(g, t, 0.04, dur * 0.5, dur * 0.5, peak); chain(sum, g, out); o.start(t); o.stop(t + dur + 0.1); }
+  const CALLS = {
+    sparrow(o, t) { const n = 3 + (R() * 5 | 0); for (let k = 0; k < n; k++) tone(o, t + k * (0.09 + R() * 0.08), "sine", 3600 + R() * 1400, 3000 + R() * 1200, 0.06, 0.12); },
+    dove(o, t) { const f = 470 + R() * 60; [0, 0.42, 0.9].forEach((d, k) => tone(o, t + d, "sine", f * (k === 1 ? 1.1 : 1), f * (k === 1 ? 1.02 : 0.94), k === 1 ? 0.38 : 0.28, 0.16, 0.06, filt("lowpass", 1200))); },
+    crow(o, t) { const n = 2 + (R() * 2 | 0); for (let k = 0; k < n; k++) tone(o, t + k * 0.45, "sawtooth", 640, 520, 0.32, 0.07, 0.02, filt("bandpass", 1300, 2)); },
+    warbler(o, t) { const n = 6 + (R() * 8 | 0); for (let k = 0; k < n; k++) { const hi = k % 4 === 3; tone(o, t + k * 0.16, "sawtooth", hi ? 3800 : 1800 + R() * 600, hi ? 3200 : 1500, hi ? 0.08 : 0.12, 0.05, 0.005, filt("bandpass", hi ? 3500 : 2200, 3)); } },
+    francolin(o, t) { [0, 0.25, 0.5, 0.62, 0.86].forEach((d, k) => tone(o, t + d, "square", k === 3 ? 2600 : 2100, k === 3 ? 2900 : 1900, 0.1, 0.04, 0.005, filt("bandpass", 2300, 4))); },
+    heron(o, t) { tone(o, t, "sawtooth", 520, 380, 0.45, 0.1, 0.01, filt("bandpass", 900, 1.5)); hiss(o, t, 0.4, "bandpass", 1200, 1, 0.05); },
+    duck(o, t) { for (let k = 0; k < 3 + (R() * 3 | 0); k++) tone(o, t + k * 0.22, "sawtooth", 340, 260, 0.14, 0.08, 0.01, filt("bandpass", 1000, 3)); },
+    frog(o, t) { const n = 8 + (R() * 10 | 0), f = 900 + R() * 500; for (let k = 0; k < n; k++) tone(o, t + k * 0.055, "square", f * (1 - k * 0.012), f * (1 - k * 0.012) * 0.9, 0.035, 0.05, 0.003, filt("bandpass", 1500, 2)); },
+    cricket(o, t) { const f = 4300 + R() * 600; for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) tone(o, t + c * 0.32 + k * 0.035, "sine", f, f, 0.02, 0.05, 0.002); },
+    jackal(o, t) { const v = 2 + (R() * 3 | 0); for (let k = 0; k < v; k++) { const s = t + k * 0.3 + R() * 0.4, f = 600 + R() * 300; const os = ctx.createOscillator(), g = gain(0); os.frequency.setValueAtTime(f, s); os.frequency.linearRampToValueAtTime(f * 1.5, s + 0.5); os.frequency.linearRampToValueAtTime(f * 1.1, s + 1.4); env(g, s, 0.15, 0.7, 0.6, 0.05); chain(os, g, o); os.start(s); os.stop(s + 1.6); } },
+    owl(o, t) { tone(o, t, "sine", 1650, 1250, 0.4, 0.09, 0.03); },
+    cow(o, t) { const f = 105 + R() * 30; tone(o, t, "sawtooth", f, f * 1.25, 1.3, 0.22, 0.2, filt("lowpass", 700, 1.5)); },
+    sheep(o, t) { const f = 380 + R() * 140, os = ctx.createOscillator(), g = gain(0), lfo = ctx.createOscillator(), lg = gain(f * 0.06); os.type = "sawtooth"; os.frequency.value = f; lfo.frequency.value = 22 + R() * 10; chain(lfo, lg); lg.connect(os.frequency);
+      env(g, t, 0.05, 0.3, 0.3, 0.09); chain(os, filt("bandpass", 1400, 2), g, o); os.start(t); lfo.start(t); os.stop(t + 0.75); lfo.stop(t + 0.75); },
+    pig(o, t) { for (let k = 0; k < 2 + (R() * 3 | 0); k++) { tone(o, t + k * 0.24, "sawtooth", 95, 80, 0.14, 0.14, 0.01, filt("lowpass", 600, 3)); hiss(o, t + k * 0.24, 0.12, "lowpass", 500, 1, 0.08); } },
+    dog(o, t) { for (let k = 0; k < 2 + (R() * 3 | 0); k++) { const s = t + k * (0.25 + R() * 0.15); tone(o, s, "sawtooth", 420, 260, 0.12, 0.16, 0.005, filt("bandpass", 900, 1.5)); hiss(o, s, 0.08, "bandpass", 1200, 1, 0.08); } },
+    donkey(o, t) { for (let k = 0; k < 4; k++) { const s = t + k * 0.55; tone(o, s, "sawtooth", 880, 820, 0.25, 0.12, 0.02, filt("bandpass", 1500, 2)); tone(o, s + 0.27, "sawtooth", 260, 220, 0.25, 0.14, 0.02, filt("lowpass", 900)); } },
+    child(o, t) { voice(o, t, 280 + R() * 80, 0.35 + R() * 0.3, 0.1); },
+    woman(o, t) { voice(o, t, 200 + R() * 40, 0.4 + R() * 0.4, 0.09); if (R() < 0.5) voice(o, t + 0.55, 210 + R() * 30, 0.3, 0.07); },
+    man(o, t) { voice(o, t, 115 + R() * 30, 0.4 + R() * 0.4, 0.1); if (R() < 0.5) voice(o, t + 0.55, 120 + R() * 20, 0.35, 0.08); },
+    sickle(o, t) { const f = hiss(o, t, 0.22, "bandpass", 2400, 1.5, 0.12); f.frequency.exponentialRampToValueAtTime(5200, t + 0.2); },
+    slap(o, t) { hiss(o, t, 0.06, "lowpass", 900, 1, 0.3, 0.001); tone(o, t, "sine", 90, 60, 0.08, 0.25, 0.002); },
+    thud(o, t) { tone(o, t, "sine", 75, 50, 0.14, 0.3, 0.003); hiss(o, t, 0.08, "lowpass", 400, 1, 0.12); },
+    beat(o, t) { tone(o, t, "triangle", 160, 120, 0.06, 0.15, 0.002); hiss(o, t, 0.04, "bandpass", 1500, 1, 0.06); },
+    clink(o, t) { for (const [f, v] of [[1850, 0.12], [2930, 0.08], [4710, 0.05]]) tone(o, t, "sine", f, f * 0.995, 0.35, v, 0.001); },
+    quern(o, t) { const f = hiss(o, t, 0.5, "bandpass", 500, 1.2, 0.12, 0.08); f.frequency.linearRampToValueAtTime(900, t + 0.45); },
+    splash(o, t) { hiss(o, t, 0.25, "lowpass", 1600, 0.7, 0.2, 0.002); for (let k = 0; k < 3; k++) tone(o, t + 0.04 + R() * 0.12, "sine", 600 + R() * 600, 1400 + R() * 800, 0.05, 0.04, 0.002); } };
+  const stats = {};
+  function call(kind, x, y, z, vol = 1, ref = 6) { if (!ctx) return; stats[kind] = (stats[kind] || 0) + 1; CALLS[kind](at(x, y, z, vol, ref), ctx.currentTime + 0.02); }
+  function init() { if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    WHITE = buf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+    BROWN = buf(4, d => { let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } });
+    CRACKLE = buf(4, (d, sr) => { for (let n = 0; n < 4 * 60; n++) { const s0 = Math.floor(Math.random() * d.length), L = Math.floor(sr * (0.002 + Math.random() * 0.01)), a = 0.3 + Math.random() * 0.7; for (let j = 0; j < L && s0 + j < d.length; j++) d[s0 + j] += a * (Math.random() * 2 - 1) * Math.exp(-j / (L * 0.3)); } });
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; master = gain(0.85); master.connect(comp); comp.connect(ctx.destination);
+    outLP = filt("lowpass", 18000, 0.5); outBus = gain(1); chain(outBus, outLP, master);
+    // the temple hall's echo: a short, dense reverberation of plastered mud brick
+    const verb = ctx.createConvolver(); verb.buffer = buf(1.8, (d, sr) => { for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.45)); }); verbSend = gain(0); outLP.connect(verbSend); chain(verbSend, verb, master);
+    // the steady sounds: wind, the rustle of palms and reeds, water at the bank, the murmur of the town, a hearth indoors
+    const bed = (src, ...fs) => { const g = gain(0); chain(src, ...fs, g, outBus); return g; };
+    beds.wind = bed(loop(BROWN, 0.7), filt("lowpass", 420)); beds.rustle = bed(loop(WHITE), filt("bandpass", 3200, 0.6)); beds.water = bed(loop(WHITE, 0.9), filt("bandpass", 650, 0.9)); beds.waterLow = bed(loop(BROWN), filt("lowpass", 240));
+    beds.murmur = bed(loop(WHITE, 0.8), filt("bandpass", 520, 1.4), filt("peaking", 1300, 1)); beds.murmur2 = bed(loop(BROWN, 1.3), filt("bandpass", 260, 1.2));
+    const fg = gain(0); chain(loop(CRACKLE), filt("highpass", 900), fg, master); const fl = gain(0); chain(loop(BROWN), filt("lowpass", 260), fl, master); beds.fire = fg; beds.fireLow = fl;
+    // the kilns: a roar where they burn
+    beds.kilns = MARKS.filter(m => /kiln|potters/i.test(m.name)).map(m => { const g = at(m.x, groundH(m.x, m.z) + 1.5, m.z, 0, 4); chain(loop(BROWN, 1.6), filt("lowpass", 500), g); const g2 = at(m.x, groundH(m.x, m.z) + 1.5, m.z, 0, 4); chain(loop(CRACKLE, 0.8), filt("highpass", 1200), g2); return { m, g, g2 }; }); }
+  const set = (g, v, k = 0.4) => g.gain.setTargetAtTime(v, ctx.currentTime, k);
+  // where can a sound come from: a random spot round you, 10 to 90 m off, that suits it
+  function spot(minR, maxR, ok, tries = 8) { for (let k = 0; k < tries; k++) { const a = R() * 6.283, r = minR + R() * (maxR - minR), x = P_.x + Math.cos(a) * r, z = P_.z + Math.sin(a) * r; if (!ok || ok(x, z)) return [x, z]; } return null; }
+  const wet = (x, z) => marshMask(x, z) > 0.15 || nearWater(x, z, 6), dry = (x, z) => !wet(x, z);
+  const CRAFT = [["potters", ["slap"], 0.9], ["Potter and weavers", ["slap", "beat"], 0.9], ["brick yard", ["slap", "splash"], 1.1], ["barley harvest", ["sickle", "sickle", "man", "woman"], 1.6], ["reed boat", ["thud"], 0.5], ["ground loom", ["beat"], 0.8], ["coppersmith", ["clink"], 1.8], ["builders' ramp", ["thud", "man"], 0.9]];
+  function step(dt) { if (!ctx || dt <= 0) return; const hour = SIM / 3600, night = hour < 5.2 || hour > 19.6, dawn = hour >= 5.2 && hour < 7.8, dusk = hour > 17.3 && hour <= 19.6, dayK = night ? 0.15 : 1;
+    camera.getWorldPosition(P); camera.getWorldQuaternion(_q); FWD.set(0, 0, -1).applyQuaternion(_q); UPV.set(0, 1, 0).applyQuaternion(_q); const L = ctx.listener;
+    if (L.positionX) { L.positionX.value = P.x; L.positionY.value = P.y; L.positionZ.value = P.z; L.forwardX.value = FWD.x; L.forwardY.value = FWD.y; L.forwardZ.value = FWD.z; L.upX.value = UPV.x; L.upY.value = UPV.y; L.upZ.value = UPV.z; } else { L.setPosition(P.x, P.y, P.z); L.setOrientation(FWD.x, FWD.y, FWD.z, UPV.x, UPV.y, UPV.z); }
+    const x = P_.x, z = P_.z, dc = Math.hypot(x, z), town = 1 - sstepN(dc, 260, 520), mm = marshMask(x, z), nw = nearWater(x, z, 6) ? 1 : nearWater(x, z, 30) ? 0.45 : nearWater(x, z, 80) ? 0.12 : 0, ds = desertness(x, z), r = rGet(x, z), inside = !!INSIDE;
+    const hall = !inside && TEMPLE.inHall(x, z) && P_.y > TEMPLE.top - 0.5;
+    // muffled indoors; the hall's echo
+    outLP.frequency.setTargetAtTime(inside ? 650 : hall ? 6000 : 18000, ctx.currentTime, 0.2); set(outBus, inside ? 0.55 : hall ? 0.6 : 1, 0.2); set(verbSend, hall ? 0.55 : 0, 0.3);
+    set(beds.fire, inside ? 0.16 : 0); set(beds.fireLow, inside ? 0.1 : 0);
+    // the wind in gusts: stronger out on the open plain and the desert than among the houses
+    gustT -= dt; if (gustT <= 0) { gustT = 1.5 + R() * 4; gust = 0.35 + R() * 0.65; } const open = 1 - 0.65 * town;
+    set(beds.wind, (0.06 + 0.1 * ds) * open * gust * (night ? 0.6 : 1), 1.2);
+    set(beds.rustle, (0.03 * mm + 0.02 * nw + (r === 9 ? 0.025 : 0) + 0.008) * gust * open, 0.8);
+    set(beds.water, 0.05 * nw + 0.03 * Math.max(0, mm - 0.4), 0.6); set(beds.waterLow, 0.08 * nw, 0.6);
+    // the town's murmur: people near you talking, working, children; at night only a little
+    let near = 0; for (const A of AG2) if (A.shown && Math.abs(A.x - x) < 30 && Math.abs(A.z - z) < 30) near++;
+    babble += (R() - 0.5) * dt * 6; babble = clampN(babble, 0.3, 1); const mur = Math.min(1, near / 14) * dayK * babble; set(beds.murmur, 0.05 * mur, 0.15); set(beds.murmur2, 0.04 * mur, 0.15);
+    // the kilns roar while they are fired
+    for (const K of beds.kilns) { const d = Math.hypot(K.m.x - x, K.m.z - z), on = working() && d < 120 ? 1 : 0; set(K.g, 0.5 * on, 1); set(K.g2, 0.25 * on, 1); }
+    // occasional sounds, each at its own rate (per second)
+    const roll = (rate) => R() < rate * dt;
+    const bird = (kind, rate, habitat, vol = 1, h = 4) => { if (roll(rate)) { const s = spot(12, 90, habitat); if (s) call(kind, s[0], groundH(s[0], s[1]) + h * (0.5 + R()), s[1], vol); } };
+    if (!night) { const k = dawn ? 2.2 : dusk ? 1.4 : 0.8;
+      bird("sparrow", 0.5 * k * (0.3 + town), dry, 1, 3); bird("dove", 0.12 * k * (0.4 + town + (r === 9 ? 1 : 0)), dry, 1, 6); bird("crow", 0.04 * k, null, 0.8, 10);
+      bird("warbler", 0.35 * k * Math.min(1, mm + nw), wet, 1, 2); bird("francolin", (dawn || dusk ? 0.12 : 0.03) * (1 - town), dry, 0.9, 0.5); bird("heron", 0.02 * Math.min(1, mm + nw), wet, 1, 3); bird("duck", 0.05 * Math.min(1, mm + nw * 0.5), wet, 0.8, 0.3); }
+    bird("frog", (night || dusk ? 1.6 : 0.25) * Math.min(1, mm + nw), wet, 0.9, 0.1);
+    if (night) { bird("cricket", 1.2 * (1 - 0.5 * town), dry, 0.7, 0.1); bird("jackal", 0.008 * (1 - town), dry, 0.6, 0.5); bird("owl", 0.02, null, 0.8, 5); }
+    // the animals: the nearest of each kind calls now and then
+    for (const [sp, kind, rate] of [["cow", "cow", 0.05], ["sheep", "sheep", 0.12], ["goat", "sheep", 0.08], ["pig", "pig", 0.08]]) if (roll(rate * dayK)) { let best = null, bd = 90; for (const B of BEASTS) if (B.sp === sp && B.px !== undefined) { const d = Math.hypot(B.px - x, B.pz - z); if (d < bd) { bd = d; best = B; } }
+      if (best) call(kind, best.px, groundH(best.px, best.pz) + 1, best.pz, sp === "goat" ? 0.8 : 1); }
+    if (roll(0.03 * (0.3 + town) * (night ? 0.6 : 1))) { const s = spot(25, 120, dry); if (s) call("dog", s[0], groundH(s[0], s[1]) + 0.6, s[1]); }
+    if (LATE && roll(0.015 * dayK)) { const s = spot(30, 150, dry); if (s) call("donkey", s[0], groundH(s[0], s[1]) + 1.2, s[1]); }
+    // people: someone near you speaks or calls; the querns grinding in the yards in the morning
+    if (roll(0.5 * dayK * Math.min(1, near / 6))) { let pick = null; for (let k = 0; k < 6 && !pick; k++) { const A = AG2[(R() * AG2.length) | 0]; if (A && A.shown && Math.hypot(A.x - x, A.z - z) < 35) pick = A; }
+      if (pick) call(pick.role === "child" ? "child" : pick.role === "woman" ? "woman" : "man", pick.x, pick.y + 1.5, pick.z, 1, 3); }
+    if (!LATE && town > 0.3 && hour > 6 && hour < 11 && roll(0.6 * town)) { const s = spot(8, 45, (sx, sz) => rGet(sx, sz) === 3); if (s) for (let k = 0; k < 3; k++) setTimeout(() => call("quern", s[0], groundH(s[0], s[1]) + 0.4, s[1], 0.8, 3), k * 650); }
+    // the crafts, where they are worked
+    if (working()) for (const m of MARKS) { if (m.hidden || Math.abs(m.x - x) > 90 || Math.abs(m.z - z) > 90) continue; const C = CRAFT.find(c => m.name.includes(c[0])); if (!C || !roll(C[2])) continue;
+      const k = C[1][(R() * C[1].length) | 0], ox = (R() - 0.5) * 8, oz = (R() - 0.5) * 8; call(k, m.x + ox, groundH(m.x + ox, m.z + oz) + 0.8, m.z + oz, 1, 4); }
+    // your own footsteps: on dry ground, in water, or on a house's floor
+    if (last && !flying) { const d = Math.hypot(x - last[0], z - last[1]); if (d < 5) { stepAcc += d; if (stepAcc > 0.78) { stepAcc = 0; const g = groundAt(x, z), y = P_.y;
+      if (!inside && g < WATER - 0.05) call("splash", x, y, z, 0.6, 2); else { const o = at(x, y, z, inside ? 0.35 : 0.55, 2), t = ctx.currentTime + 0.01; hiss(o, t, 0.07, "lowpass", inside ? 500 : 900 + R() * 500, 0.8, 0.25, 0.003); tone(o, t, "sine", 80, 55, 0.05, 0.12, 0.002); } } } }
+    last = [x, z]; }
+  return { init, step, call, stats, get ctx() { return ctx; } }; })();
+
 // ---------- the loop ----------
 const clock = new THREE.Clock(), fwd = V3(0, 0, 0), side = V3(0, 0, 0), UP = V3(0, 1, 0);
 let hudT = 0, mapT = 0, lblT = 0, loopErrs = 0;
@@ -1431,7 +1602,7 @@ function frame() {
   if (flying) P_.y = Math.max(g, P_.y + up * Math.max(4, sp) * dt); else P_.y = g > P_.y ? Math.min(g, P_.y + Math.max(3.2, sp * 1.2) * dt) : Math.max(g, P_.y - Math.max(7, sp) * dt);
   rig.position.set(P_.x, P_.y + (vr && SITTING ? 0.45 : 0), P_.z);
   updateGround(P_.x, P_.z);
-  boatsStep(t); lifeStep(dt, t); beastStep(t); reedStep(); cropStep(); writeStep(); smokeStep(dt); lodStep();
+  boatsStep(t); lifeStep(dt, t); beastStep(t); reedStep(); cropStep(); grassStep(); writeStep(); smokeStep(dt); lodStep();
   for (const f of TECH_ANIM) f(t, dt);
   if (INSIDE) { sun.intensity *= 0.1; hemi.intensity *= 0.22; houseLight.intensity = 9 * (0.88 + 0.08 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29)); INSIDE.G.traverse(o => { if (o.userData.fire) o.scale.y = o.userData.fire0 ?? (o.userData.fire0 = o.scale.y), o.scale.y = o.userData.fire0 * (0.8 + 0.3 * Math.sin(t * 11 + o.id)); }); }
   TEMPLE.light.intensity = !INSIDE && TEMPLE.inHall(P_.x, P_.z) && P_.y > TEMPLE.top - 0.5 ? 40 : 0; if (LATE) TEMPLE.light2.intensity = !INSIDE && TEMPLE.inCella(P_.x, P_.z) && P_.y < TEMPLE.ZIG.base + 4 ? 30 : 0; if (TEMPLE.light.intensity || (LATE && TEMPLE.light2.intensity)) { sun.intensity *= 0.25; hemi.intensity *= 0.45; }
@@ -1439,7 +1610,7 @@ function frame() {
   const hour = SIM / 3600, S = sunAt(hour), el = S.el, day = clampN(el * 7 + 0.35, 0, 1), dusk = clampN(1 - el * 9, 0, 1) * (el > -0.12 ? 1 : 0);
   sun.position.copy(rig.position).addScaledVector(S.dir, 800); sun.target.position.copy(rig.position);
   sun.intensity = 3.0 * clampN(el * 6, 0, 1); sun.color.setRGB(1, 0.9 - 0.25 * dusk, 0.78 - 0.4 * dusk); hemi.intensity = 0.3 + 1.3 * day; hemi.color.setRGB(0.55 + 0.45 * day, 0.62 + 0.38 * day, 0.85 + 0.15 * day);   // a little moon and starlight at night
-  dayUp.setRGB(0.3, 0.48, 0.78).multiplyScalar(0.04 + 0.96 * day); dayHor.setRGB(0.82, 0.8, 0.74).multiplyScalar(0.05 + 0.95 * day); dayHor.lerp(_c3.setRGB(0.98, 0.6, 0.38), dusk * 0.55);
+  dayUp.setRGB(0.2, 0.4, 0.78).multiplyScalar(0.04 + 0.96 * day); dayHor.setRGB(0.76, 0.8, 0.84).multiplyScalar(0.05 + 0.95 * day); dayHor.lerp(_c3.setRGB(0.98, 0.6, 0.38), dusk * 0.55);
   skyMat.uniforms.up.value.copy(dayUp); skyMat.uniforms.hor.value.copy(dayHor); scene.fog.color.copy(dayHor); sky.position.copy(rig.position);
   sunDisc.position.copy(rig.position).addScaledVector(S.dir, 20000); sunDisc.lookAt(rig.position); sunDisc.visible = el > -0.03;
   water.position.x = Math.round(P_.x / 500) * 500; water.position.z = Math.round(P_.z / 500) * 500;
@@ -1452,5 +1623,6 @@ function frame() {
     const DB = INSIDE ? null : buildingAtDoor(P_.x, P_.z), where = INSIDE ? "inside · E near things to read · E at the door to go out" : DB ? "at a door · <b>E: go inside</b>" : nearM ? `at <b>${nearM.name}</b> · E to read` : street;
     HUD.innerHTML = `<b>Eridu, a spring day about ${LATE ? "2040 BC, in the reign of Amar-Sin" : "4500 BC"}</b> · ${hm(SIM)}${timeRate > 1 ? ` (time ×${timeRate})` : ""} · ${flying ? "flying" : SPEEDS[speedI][1] + (run > 1 ? ", running" : "")}<br>${where}<br><span style="color:#c8b898;font-size:12.5px">WASD walk · drag to look · shift run · − / = pace · E read · N next moment · T time speed · L markers · F fly · M map</span>`;
     if (vr && (vrDirty || ((t * 3) | 0) % 3 === 0)) { drawVR(`${hm(SIM)} · ${where.replace(/<[^>]+>/g, "")}`, msgText || "Left stick walk · right stick turn · trigger run · A read · B next place · X next moment · Y time speed"); vrDirty = false; } }
+  SOUND.step(dt);
   renderer.render(scene, camera);
 }
