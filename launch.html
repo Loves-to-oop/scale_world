@@ -25,6 +25,8 @@
   <b>X</b> tracking camera, <b>Y</b> skip to the next part, right stick forward/back: move the pad farther/closer, or "Move the pad" and point at your lawn.</p>
   <p>On a screen: <kbd>Space</kbd> launch / pause, <kbd>[</kbd> <kbd>]</kbd> speed, <kbd>1</kbd>&ndash;<kbd>5</kbd> skip, <kbd>F</kbd> follow the rocket, <kbd>T</kbd> tracking camera,
   drag to look, scroll to zoom like binoculars.</p>
+  <p><b>On a Quest, tap to begin and it opens in mixed reality</b>: no sky or lawn is drawn, only the launch site, over your real backyard and real sky.
+  (The flat page and the "VR instead" button show a pretend porch, lawn and sky.)</p>
   <p class="dim">Grass and concrete photo textures: ambientCG (CC0). Click to begin.</p>
 </div></div>
 <button id="vr">Enter VR</button>
@@ -53524,7 +53526,7 @@ function drawScreenLabel() { const { c, t } = SCREEN.userData.lab, g = c.getCont
   const who = TRACK.who === "stack" ? "Starship + Super Heavy" : TRACK.who === "s" ? "Ship" : "Super Heavy", st = TRACK.who === "s" ? ST.s : ST.b; g.fillText(`${who}  ${Math.round(st.v * 3.6).toLocaleString()} km/h  ${(Math.max(0, st.h - (TRACK.who === "s" ? 0 : 0)) / 1000).toFixed(st.h < 10000 ? 2 : 0)} km`, 270, 62); t.needsUpdate = true; }
 function renderTrack(eye) { if (!TRACK.on || !aimTrack(eye)) { SCREEN.userData.img.material.color.setScalar(0.1); return false; } SCREEN.userData.img.material.color.setScalar(1);
   const hide = [BOOSTER.glint, SHIP.glint, PLASMA, SCREEN, MARK, TOAST.m, PANEL.me]; const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
-  if (renderer.xr.isPresenting) { const xr = renderer.xr.enabled; renderer.xr.enabled = false; const prevRT = renderer.getRenderTarget(); renderer.setRenderTarget(TRACK.rt); renderer.render(scene, TRACK.cam); renderer.setRenderTarget(prevRT); renderer.xr.enabled = xr; }
+  if (renderer.xr.isPresenting) { const xr = renderer.xr.enabled; renderer.xr.enabled = false; const prevRT = renderer.getRenderTarget(); renderer.setRenderTarget(TRACK.rt); renderer.setClearColor(0x8fb0d4, 1); renderer.clear(); renderer.render(scene, TRACK.cam); renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(prevRT); renderer.xr.enabled = xr; }
   else { const w = Math.round(Math.min(innerWidth * 0.34, 520)), h = Math.round(w * 9 / 16), x = innerWidth - w - 14, y = 14; renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h); TRACK.cam.aspect = w / h; TRACK.cam.updateProjectionMatrix();
     renderer.autoClear = true; renderer.setClearColor(0x9cb8d8, 1); renderer.render(scene, TRACK.cam); renderer.setClearColor(0x000000, 0); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); TRACK.cam.aspect = 16 / 9; }
   hide.forEach((o, i) => o.visible = was[i]); return true; }
@@ -53586,17 +53588,19 @@ addEventListener("pointerup", e => { if (drag && aiming && Math.abs(e.clientX - 
 renderer.domElement.addEventListener("wheel", e => { if (renderer.xr.isPresenting) return; camera.fov = clampN(camera.fov * Math.exp(e.deltaY * 0.001), 3, 80); camera.updateProjectionMatrix(); e.preventDefault(); }, { passive: false });
 function setPadAt(p, groundY) { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = V3(p.x - eye.x, 0, p.z - eye.z); SPOT = Math.round(clampN(d.length(), 12, 5000)); HEADING = d.normalize(); if (groundY !== undefined) setDrop(Math.round(clampN(-groundY, 0, 6) * 10) / 10); placePad(); aiming = false; MARK.visible = false; say(`The launch mount stands ${SPOT} m (${Math.round(SPOT / 0.3048)} ft) from you.`, 5); }
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); SND.init(); placePad(); drawBar(); say("Starship on the pad, about 100 ft away, at T−1:00. Press Launch (or Space). Drag to look round, scroll to zoom like binoculars; F follows the rocket.", 10); }
-document.getElementById("intro")?.addEventListener("click", begin);
+// on a headset, tapping to begin goes straight into mixed reality (your real backyard); the flat page and VR mode have a stand-in porch, lawn and sky
+let AR_OK = false;
+document.getElementById("intro")?.addEventListener("click", () => { if (IS_HEADSET && AR_OK && !renderer.xr.isPresenting) enterXR("immersive-ar"); else begin(); });
 
 // ---------- controls: headset ----------
-const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;right:18px;bottom:120px;z-index:4;padding:12px 20px;font:600 15px -apple-system,sans-serif;border:0;border-radius:10px;background:#2e5a7a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
+const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:5;padding:16px 28px;font:700 19px -apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);border:0;border-radius:10px;background:#2e5a7a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 async function enterXR(xm) { SND.init(); const s = await navigator.xr.requestSession(xm, { optionalFeatures: xm === "immersive-ar" ? ["local-floor", "hit-test"] : ["local-floor"] }); renderer.xr.setReferenceSpaceType("local-floor"); arMode = xm === "immersive-ar"; await renderer.xr.setSession(s);
   camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 70; YARDG.visible = !arMode; CATCH.visible = arMode; scene.background = null; started = true; document.getElementById("intro")?.classList.add("gone"); PANEL.me.visible = true; SCREEN.visible = TRACK.on; XRSTART = true;
   XR_REF = renderer.xr.getReferenceSpace(); const addHits = () => { for (const src of s.inputSources) if (src.targetRaySpace && !HITS[src.handedness] && s.requestHitTestSource) s.requestHitTestSource({ space: src.targetRaySpace }).then(h => { HITS[src.handedness] = h; }).catch(() => {}); }; addHits(); s.addEventListener("inputsourceschange", addHits);
   s.addEventListener("end", () => { arMode = false; aiming = false; YARDG.visible = true; CATCH.visible = false; PANEL.me.visible = false; SCREEN.visible = false; TOAST.m.visible = false; for (const k in HITS) delete HITS[k]; camera.position.set(0, 1.6, 0); HEADING = V3(0, 0, -1); placePad(); }); }
 let XRSTART = false;
-if (navigator.xr) { navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR: a back porch"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {});
-  navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { ARB.textContent = "Mixed reality: your backyard"; ARB.style.display = "block"; ARB.onclick = () => enterXR("immersive-ar"); } }).catch(() => {}); }
+if (navigator.xr) { navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "VR instead (a pretend porch and sky)"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {});
+  navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { AR_OK = true; ARB.textContent = "Start in mixed reality: your real backyard"; ARB.style.display = "block"; ARB.onclick = e => { e.stopPropagation(); enterXR("immersive-ar"); }; } }).catch(() => {}); }
 const GRIPS = [0, 1].map(i => { const g = renderer.xr.getControllerGrip(i); rig.add(g); g.addEventListener("connected", e => { if (e.data.handedness === "left") { PANEL.me.position.set(0, 0.06, 0.04); PANEL.me.rotation.set(-1.0, 0, 0); g.add(PANEL.me); } }); return g; });
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; c.userData.gp = e.data.gamepad; });
   c.addEventListener("selectstart", () => { SND.init(); if (c.userData.hand === "right" && HOVER) { press(HOVER); return; } if (aiming && aimP) setPadAt(aimP, aimGround); });

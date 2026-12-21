@@ -1748,6 +1748,8 @@ LP = LP[:i0] + """<div id="intro"><div class="card">
   <b>X</b> tracking camera, <b>Y</b> skip to the next part, right stick forward/back: move the pad farther/closer, or "Move the pad" and point at your lawn.</p>
   <p>On a screen: <kbd>Space</kbd> launch / pause, <kbd>[</kbd> <kbd>]</kbd> speed, <kbd>1</kbd>&ndash;<kbd>5</kbd> skip, <kbd>F</kbd> follow the rocket, <kbd>T</kbd> tracking camera,
   drag to look, scroll to zoom like binoculars.</p>
+  <p><b>On a Quest, tap to begin and it opens in mixed reality</b>: no sky or lawn is drawn, only the launch site, over your real backyard and real sky.
+  (The flat page and the "VR instead" button show a pretend porch, lawn and sky.)</p>
   <p class="dim">Grass and concrete photo textures: ambientCG (CC0). Click to begin.</p>
 </div></div>
 """ + LP[i1:]
