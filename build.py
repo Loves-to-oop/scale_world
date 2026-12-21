@@ -1748,6 +1748,8 @@ LP = LP[:i0] + """<div id="intro"><div class="card">
   <b>X</b> tracking camera, <b>Y</b> skip to the next part, right stick forward/back: move the pad farther/closer, or "Move the pad" and point at your lawn.</p>
   <p>On a screen: <kbd>Space</kbd> launch / pause, <kbd>[</kbd> <kbd>]</kbd> speed, <kbd>1</kbd>&ndash;<kbd>5</kbd> skip, <kbd>F</kbd> follow the rocket, <kbd>T</kbd> tracking camera,
   drag to look, scroll to zoom like binoculars.</p>
+  <p><b>If your yard slopes</b>, lower the pad (Pad ground &#9660; on the wrist, or the left stick) until the feet of the legs and tower meet your real ground:
+  the ground between you and the pad is then a gentle slope that hides whatever is below it, and takes the shadows.</p>
   <p><b>On a Quest, tap to begin and it opens in mixed reality</b>: no sky or lawn is drawn, only the launch site, over your real backyard and real sky.
   (The flat page and the "VR instead" button show a pretend porch, lawn and sky.)</p>
   <p class="dim">Grass and concrete photo textures: ambientCG (CC0). Click to begin.</p>

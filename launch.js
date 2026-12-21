@@ -34,25 +34,43 @@ Object.assign(SUN.shadow.camera, { left: -110, right: 110, top: 110, bottom: -11
 
 // ---------- where things are: the pad frame (PADG) sits on your lawn; you stand on your porch, DROP metres above the lawn ----------
 // Pad frame: the launch mount at the origin, the tower to its left (-x), downrange (the way it flies) along -z, which is turned 35° to the right of your view
-const PADG = new THREE.Group(); scene.add(PADG); let DROP = 0.5, SPOT = 30, arMode = false, started = false;
+const PADG = new THREE.Group(); scene.add(PADG); let DROP = 0.5, PADH = 0.5, SPOT = 30, arMode = false, started = false;
+// DROP: how far the lawn by your porch is below your feet; PADH: how far the ground out at the pad is below your feet (more, if your yard slopes away)
 const SPOTS = [15, 23, 30, 60, 150, 600, 5000];
 // your view of it: drag to look round on a screen
 let yaw = 0, pitch = 0.62;
 // the lawn for VR and screens; in mixed reality only shadows fall on your real lawn (CATCH)
 const YARDG = new THREE.Group(); scene.add(YARDG);
-const CATCH = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.4, depthWrite: false })); CATCH.receiveShadow = true; CATCH.visible = false; PADG.add(CATCH);
+// The ground between you and the pad: level by the porch, then sloping down to the pad's ground, then level beyond it.
+// In mixed reality it is not drawn, but it hides whatever would be under your real ground (GROUND), and the shadows fall on it (CATCH).
+const GROUND_GEO = new THREE.BufferGeometry(); GROUND_GEO.setAttribute("position", new THREE.BufferAttribute(new Float32Array(8 * 3), 3)); GROUND_GEO.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(8 * 3), 3)); GROUND_GEO.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6, 5, 7, 6]);
+const GROUND = new THREE.Mesh(GROUND_GEO, new THREE.MeshBasicMaterial({ colorWrite: false })); GROUND.renderOrder = -5; GROUND.frustumCulled = false; GROUND.visible = false; scene.add(GROUND);
+const CATCH = new THREE.Mesh(GROUND_GEO, new THREE.ShadowMaterial({ opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); CATCH.receiveShadow = true; CATCH.visible = false; CATCH.frustumCulled = false; scene.add(CATCH);
+const VLAWN = new THREE.Mesh(GROUND_GEO, M(0xa8d088, { map: ccTex("grass", 1), roughness: 1 })); VLAWN.receiveShadow = true; VLAWN.frustumCulled = false; scene.add(VLAWN);
+VLAWN.material.map.repeat.set(0.25, 0.25);
+function groundAt(x, z) { const G = GROUND.userData; if (!G.rows) return -DROP; const t = (x - G.eye.x) * G.d.x + (z - G.eye.z) * G.d.z, r = G.rows; for (let i = 0; i < r.length - 1; i++) if (t <= r[i + 1][0]) return lerpN(r[i][1], r[i + 1][1], clampN((t - r[i][0]) / (r[i + 1][0] - r[i][0]), 0, 1)); return r[r.length - 1][1]; }
+function shapeGround(eye, d) { const side = V3(-d.z, 0, d.x), W = 2500, pos = GROUND_GEO.attributes.position, nrm = GROUND_GEO.attributes.normal, s1 = Math.max(6, SPOT - 15);
+  const rows = [[-40, -DROP], [3, -DROP], [s1, -PADH], [6000, -PADH]]; GROUND.userData = { rows, eye: eye.clone(), d: d.clone() };
+  // the fence and trees of the stand-in yard sit on this ground too
+  for (const c of YLAWN.children) { if (c.userData.y0 === undefined) c.userData.y0 = c.position.y; c.position.y = c.userData.y0 + groundAt(c.position.x, c.position.z) + DROP; }
+  rows.forEach(([dist, y], i) => { for (const k of [0, 1]) { const sgn = k ? 1 : -1; pos.setXYZ(i * 2 + k, eye.x + d.x * dist + side.x * W * sgn, y, eye.z + d.z * dist + side.z * W * sgn); } });
+  for (let i = 0; i < 8; i++) { const r = Math.min(2, Math.floor(i / 2)), [a, ya] = rows[r], [b, yb] = rows[r + 1], n = V3(-d.x * (ya - yb), b - a, -d.z * (ya - yb)).normalize(); nrm.setXYZ(i, n.x, n.y, n.z); }
+  pos.needsUpdate = nrm.needsUpdate = true; GROUND_GEO.computeBoundingSphere();
+  // the lawn texture in metres, along the ground
+  const uv = new Float32Array(16); for (let i = 0; i < 8; i++) { uv[i * 2] = pos.getX(i) / 4; uv[i * 2 + 1] = pos.getZ(i) / 4; } GROUND_GEO.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); }
 // the porch (deck and rails) stays at your floor; the lawn and everything on it (YLAWN) is DROP below
 const YLAWN = new THREE.Group(); YARDG.add(YLAWN);
 { const wood = texOf((g, w, h) => { for (let x = 0; x < w; x += 32) { g.fillStyle = `rgb(${150 + Math.random() * 25},${115 + Math.random() * 20},${80 + Math.random() * 15})`; g.fillRect(x, 0, 32, h); g.fillStyle = "rgba(40,25,10,0.5)"; g.fillRect(x, 0, 2, h); } }, 256, 256); wood.repeat.set(3, 2);
   YARDG.add(box(5, 0.1, 3.6, M(0xffffff, { map: wood, roughness: 0.9 }), 0, -0.05, 0.9));
   const rail = M(0xe8e4dc, { roughness: 0.7 }); for (const x of [-2.45, 2.45]) YARDG.add(box(0.08, 1.0, 3.6, rail, x, 0.5, 0.9)); YARDG.add(box(1.6, 1.0, 0.08, rail, -1.7, 0.5, -0.86), box(1.6, 1.0, 0.08, rail, 1.7, 0.5, -0.86));
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), M(0xa8d088, { map: ccTex("grass", 10000), roughness: 1 })); lawn.receiveShadow = true; YLAWN.add(lawn);
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), M(0xa8d088, { map: ccTex("grass", 10000), roughness: 1 })); lawn.receiveShadow = true; YLAWN.add(lawn); lawn.visible = false;
   const fence = M(0xc8b090); for (let x = -40; x <= 40; x += 2.4) { if (Math.abs(x) > 3) YLAWN.add(box(2.3, 1.8, 0.05, fence, x, 0.9, -9)); }
   const trunk = M(0x5a4030), leaf = M(0x3e5e2a, { roughness: 1 }); for (const [x, z, h] of [[-14, -6, 11], [16, -4, 13], [-90, -60, 16], [94, -80, 18], [-120, -140, 14], [130, -40, 15]]) { YLAWN.add(cylY(0.35, 0.25, h * 0.45, trunk, x, 0, z, 8)); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(h * 0.3, 1), leaf); c.position.set(x, h * 0.62, z); c.castShadow = true; YLAWN.add(c); }
   const sky = new THREE.Mesh(new THREE.SphereGeometry(19000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: "varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: "varying vec3 vd; void main(){ float h = max(vd.y, 0.0); vec3 c = mix(vec3(0.82,0.87,0.92), vec3(0.32,0.52,0.86), pow(h, 0.55)); gl_FragColor = vec4(c, 1.0); }" })); sky.renderOrder = -10; YARDG.add(sky); }
-function setDrop(d) { DROP = d; YLAWN.position.y = -DROP; PADG.position.y = -DROP; }
+function setDrop(d) { if (PADH === DROP) PADH = d; DROP = d; YLAWN.position.y = -DROP; if (typeof placePad === "function" && started) placePad(); }
+function setPadH(h) { PADH = Math.round(clampN(h, 0, 20) * 10) / 10; if (started) placePad(); }
 // ---------- the flight, worked out once: every position is a function of the mission clock, so you can skip to any moment ----------
 // The pad frame: x = metres downrange (along the ground, away from the pad), h = metres up, c = metres across. Heights are of each vehicle's base (its engines).
 // Earth's curvature is added when the paths are drawn: something d metres away appears d² / 2R lower, so the ship sinks below your horizon.
@@ -134,7 +152,7 @@ const STEEL = M(0x868b90, { metalness: 0.55, roughness: 0.55 }), DARKSTEEL = M(0
 const TOWER = { x: -25.5, half: 5.5, h: 136, face: -20, hc: 120, open: 1, armL: 34 };
 const SITE = new THREE.Group(); PADG.add(SITE);
 { const beams = [], bay = 6.8, H = TOWER.h, s = TOWER.half, cx = TOWER.x, C = [[-s, -s], [s, -s], [s, s], [-s, s]];
-  for (const [a, b] of C) beams.push(beamMatrix(V3(cx + a, 0, b), V3(cx + a, H, b), 1.0));
+  for (const [a, b] of C) beams.push(beamMatrix(V3(cx + a, -8, b), V3(cx + a, H, b), 1.0));
   for (let y = 0; y < H - 1e-6; y += bay) for (let k = 0; k < 4; k++) { const [a0, b0] = C[k], [a1, b1] = C[(k + 1) % 4];
     beams.push(beamMatrix(V3(cx + a0, y + bay, b0), V3(cx + a1, y + bay, b1), 0.5));
     beams.push(beamMatrix(V3(cx + a0, y, b0), V3(cx + a1, y + bay, b1), 0.32), beamMatrix(V3(cx + a1, y, b1), V3(cx + a0, y + bay, b0), 0.32)); }
@@ -142,9 +160,12 @@ const SITE = new THREE.Group(); PADG.add(SITE);
   // the top: a platform, and the lightning mast to 146 m
   SITE.add(box(12.5, 1.2, 12.5, DARKSTEEL, cx, H + 0.6, 0), cylY(0.35, 0.12, 9, STEEL, cx, H + 1.2, 0, 8));
   // stairs and the lift shaft inside: a darker core
-  SITE.add(box(3.2, H, 3.2, M(0x5a5e62, { metalness: 0.4, roughness: 0.7 }), cx - 1.6, H / 2, -1.6));
+  SITE.add(box(3.2, H + 8, 3.2, M(0x5a5e62, { metalness: 0.4, roughness: 0.7 }), cx - 1.6, (H - 8) / 2, -1.6));
   // the concrete: an apron under the mount and the tower
-  SITE.add(box(96, 0.4, 70, CONC, -14, -0.18, 0)); }
+  const fade = texOf((g, w, h) => { const img = g.createImageData(w, h), rnd = mulberry(11); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, w - 1 - x, y, h - 1 - y) / (w * 0.07) + (rnd() - 0.5) * 0.35, a = Math.max(0, Math.min(1, e)); const i = (y * w + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = a * 255; img.data[i + 3] = 255; } g.putImageData(img, 0, 0); }, 256, 192);
+  fade.wrapS = fade.wrapT = THREE.ClampToEdgeWrapping; const cmap = ccTex("concrete", 1); cmap.repeat.set(18, 13);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(90, 64).rotateX(-Math.PI / 2), M(0xd8d3ca, { map: cmap, alphaMap: fade, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  apron.position.set(-12, 0.02, 0); apron.receiveShadow = true; apron.renderOrder = -2; SITE.add(apron); SITE.userData.apron = apron; }
 // the carriage and the arms
 const CARRIAGE = new THREE.Group(); SITE.add(CARRIAGE);
 const ARMS = [];
@@ -167,7 +188,7 @@ const QD = new THREE.Group(); QD.position.set(TOWER.face, OLM_TOP + BOOSTER_L + 
 function setQD(k) { QD.rotation.y = k * 1.45; }
 // The orbital launch mount: a steel table on six legs; the booster stands on 20 clamps round a ring 19 m up, its engines over a hole.
 // Under it, the flame deflector: a steel plate full of holes that sprays water up into the exhaust (the deluge).
-{ const legM = M(0x9a9690, { metalness: 0.3, roughness: 0.7 }); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; SITE.add(cylY(1.4, 1.1, 16, legM, Math.cos(a) * 10.5, 0, Math.sin(a) * 10.5, 12)); }
+{ const legM = M(0x9a9690, { metalness: 0.3, roughness: 0.7 }); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; SITE.add(cylY(1.4, 1.1, 24, legM, Math.cos(a) * 10.5, -8, Math.sin(a) * 10.5, 12)); }
   SITE.add(lathe([[5.4, 15.8], [12.4, 15.8], [12.4, 19.0], [5.4, 19.0], [5.4, 15.8]], M(0x8a8e92, { metalness: 0.5, roughness: 0.55 }), 48));
   for (let k = 0; k < 20; k++) { const a = k / 20 * TAU, c = box(0.7, 1.6, 0.9, DARKSTEEL, Math.cos(a) * 5.0, OLM_TOP + 0.6, Math.sin(a) * 5.0); c.rotation.y = -a; SITE.add(c); }
   // the booster quick disconnect, which fed the booster its propellant, on the side towards the tower
@@ -417,7 +438,7 @@ const BOOMS = (() => { const list = []; const find = (tab, h0) => { for (let i =
 // ---------- placing the pad: SPOT metres in front of you, the flight heading off 35° to the right of your view, the tower to the left ----------
 let HEADING = V3(0, 0, -1);
 function placePad() { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = HEADING.clone().setY(0).normalize();
-  PADG.position.set(eye.x + d.x * SPOT, -DROP, eye.z + d.z * SPOT); PADG.rotation.y = Math.atan2(-d.x, -d.z) - 35 * DEG;
+  PADG.position.set(eye.x + d.x * SPOT, -PADH, eye.z + d.z * SPOT); shapeGround(V3(eye.x, 0, eye.z), d); PADG.rotation.y = Math.atan2(-d.x, -d.z) - 35 * DEG;
   SUN.target.position.copy(PADG.position).add(V3(-10, 0, 0)); SUN.position.copy(SUN.target.position).addScaledVector(SUN_DIR, 350); placeScreen(); }
 // pointing at the lawn (mixed reality: the headset finds your real ground; otherwise the flat lawn DROP below)
 const MARK = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.85, depthTest: false })); MARK.renderOrder = 70; MARK.visible = false; scene.add(MARK);
@@ -469,7 +490,7 @@ const SPEEDS = [1, 2, 5, 10, 20];
   #lbar button{font:600 13px -apple-system,sans-serif;padding:5px 9px;border:0;border-radius:7px;background:#243846;color:#e6f3f9;cursor:pointer} #lbar button.on{background:#2e6a5a}`; document.head.appendChild(st); }
 const HUD = document.createElement("div"); HUD.id = "lhud"; document.body.appendChild(HUD); const BAR = document.createElement("div"); BAR.id = "lbar"; document.body.appendChild(BAR);
 function buttons() { return [["go", RUNNING ? "Pause" : MT < -59 ? "Launch" : "Go on", true], ["restart", "Restart"], ...SPEEDS.map(s => ["sp" + s, s + "×", SPEED === s]), ...SKIPS.map((k, i) => ["sk" + i, k[0]]),
-  ["track", TRACK.on ? "Tracking camera: on" : "Tracking camera: off", TRACK.on], ["tgt", "Track: " + TRACK.target], ["far", "Pad: " + (SPOT < 100 ? Math.round(SPOT / 0.3048) + " ft" : SPOT < 1000 ? SPOT + " m" : SPOT / 1000 + " km")], ["move", aiming ? "Pointing…" : "Move the pad"], ["drop", "Porch: " + DROP + " m"], ["follow", FOLLOW ? "Follow: on" : "Follow: off", FOLLOW], ["snd", MUTE ? "Sound: off" : "Sound: on", !MUTE]]; }
+  ["track", TRACK.on ? "Tracking camera: on" : "Tracking camera: off", TRACK.on], ["tgt", "Track: " + TRACK.target], ["far", "Pad: " + (SPOT < 100 ? Math.round(SPOT / 0.3048) + " ft" : SPOT < 1000 ? SPOT + " m" : SPOT / 1000 + " km")], ["move", aiming ? "Pointing…" : "Move the pad"], ["drop", "Porch: " + DROP + " m"], ["padDn", "Pad ground ▼"], ["padUp", "Pad ground ▲ (" + PADH.toFixed(1) + " m below you)"], ["apron", SITE.userData.apron.visible ? "Concrete: on" : "Concrete: off", SITE.userData.apron.visible], ["follow", FOLLOW ? "Follow: on" : "Follow: off", FOLLOW], ["snd", MUTE ? "Sound: off" : "Sound: on", !MUTE]]; }
 let FOLLOW = false, MUTE = false;
 function press(id) { SND.init(); if (id === "go") { if (MT >= RET.catchT + 30) skipTo(-60); RUNNING = !RUNNING; if (RUNNING && MT <= -59.9) say("The countdown is running. Watch the white vapour venting, and the arm swinging back from the ship."); }
   else if (id === "restart") { skipTo(-60); RUNNING = false; say("Back to T−1:00. Press Launch."); }
@@ -479,6 +500,8 @@ function press(id) { SND.init(); if (id === "go") { if (MT >= RET.catchT + 30) s
   else if (id === "far") { SPOT = SPOTS[(SPOTS.indexOf(SPOT) + 1) % SPOTS.length] ?? 30; placePad(); say(`The launch mount is now ${SPOT < 100 ? SPOT + " m (" + Math.round(SPOT / 0.3048) + " ft)" : SPOT < 1000 ? SPOT + " m" : SPOT / 1000 + " km"} from you.${SPOT >= 5000 ? " That is about where spectators really stand." : ""}`, 5); }
   else if (id === "move") { aiming = !aiming; if (aiming) say("Point at the spot on your lawn where the launch mount should stand, and pull the trigger (or click it). The tower goes to its left.", 8); }
   else if (id === "drop") { const D = [0, 0.3, 0.5, 0.8, 1.2, 2]; setDrop(D[(D.indexOf(DROP) + 1) % D.length]); }
+  else if (id === "padDn" || id === "padUp") { setPadH(PADH + (id === "padDn" ? 0.1 : -0.1)); say(`The ground at the pad is ${PADH.toFixed(1)} m below your feet. Lower the pad until the feet of the legs and the tower meet your real ground; the left stick up and down does it smoothly.`, 6); }
+  else if (id === "apron") SITE.userData.apron.visible = !SITE.userData.apron.visible;
   else if (id === "follow") FOLLOW = !FOLLOW; else if (id === "snd") { MUTE = !MUTE; if (SND.ctx) MUTE ? SND.ctx.suspend() : SND.ctx.resume(); }
   panelKey = ""; drawBar(); }
 function drawBar() { BAR.innerHTML = ""; for (const [id, lab, on] of buttons()) { const b = document.createElement("button"); b.textContent = lab; if (on) b.className = "on"; b.onclick = e => { e.stopPropagation(); press(id); }; BAR.appendChild(b); } }
@@ -506,9 +529,9 @@ const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; if (!st
   if (/^Digit[1-5]$/.test(e.code)) press("sk" + (+e.code.slice(5) - 1)); }); addEventListener("keyup", e => keys[e.code] = false);
 let drag = null; renderer.domElement.addEventListener("pointerdown", e => { SND.init(); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; begin(); });
 addEventListener("pointermove", e => { if (!drag) return; const k = camera.fov / 70; yaw -= (e.clientX - drag.x) * 0.004 * k; pitch = clampN(pitch - (e.clientY - drag.y) * 0.004 * k, -1.2, 1.55); drag.x = e.clientX; drag.y = e.clientY; if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 6) FOLLOW = false; });
-addEventListener("pointerup", e => { if (drag && aiming && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); const d = rc.ray.direction; if (d.y < -0.001) { const p = rc.ray.origin.clone().addScaledVector(d, (rc.ray.origin.y + DROP) / -d.y); setPadAt(p); } } drag = null; });
+addEventListener("pointerup", e => { if (drag && aiming && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); const d = rc.ray.direction; if (d.y < -0.001) { const p = rc.ray.origin.clone().addScaledVector(d, (rc.ray.origin.y + PADH) / -d.y); setPadAt(p); } } drag = null; });
 renderer.domElement.addEventListener("wheel", e => { if (renderer.xr.isPresenting) return; camera.fov = clampN(camera.fov * Math.exp(e.deltaY * 0.001), 3, 80); camera.updateProjectionMatrix(); e.preventDefault(); }, { passive: false });
-function setPadAt(p, groundY) { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = V3(p.x - eye.x, 0, p.z - eye.z); SPOT = Math.round(clampN(d.length(), 12, 5000)); HEADING = d.normalize(); if (groundY !== undefined) setDrop(Math.round(clampN(-groundY, 0, 6) * 10) / 10); placePad(); aiming = false; MARK.visible = false; say(`The launch mount stands ${SPOT} m (${Math.round(SPOT / 0.3048)} ft) from you.`, 5); }
+function setPadAt(p, groundY) { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = V3(p.x - eye.x, 0, p.z - eye.z); SPOT = Math.round(clampN(d.length(), 12, 5000)); HEADING = d.normalize(); if (groundY !== undefined) PADH = Math.round(clampN(-groundY, 0, 20) * 10) / 10; placePad(); aiming = false; MARK.visible = false; say(`The launch mount stands ${SPOT} m (${Math.round(SPOT / 0.3048)} ft) from you.`, 5); }
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); SND.init(); placePad(); drawBar(); say("Starship on the pad, about 100 ft away, at T−1:00. Press Launch (or Space). Drag to look round, scroll to zoom like binoculars; F follows the rocket.", 10); }
 // on a headset, tapping to begin goes straight into mixed reality (your real backyard); the flat page and VR mode have a stand-in porch, lawn and sky
 let AR_OK = false;
@@ -517,9 +540,9 @@ document.getElementById("intro")?.addEventListener("click", () => { if (IS_HEADS
 // ---------- controls: headset ----------
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:5;padding:16px 28px;font:700 19px -apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);border:0;border-radius:10px;background:#2e5a7a;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 async function enterXR(xm) { SND.init(); let s; try { s = await navigator.xr.requestSession(xm, { optionalFeatures: xm === "immersive-ar" ? ["local-floor", "hit-test"] : ["local-floor"] }); } catch (err) { begin(); say(`The headset would not start ${xm === "immersive-ar" ? "mixed reality" : "VR"} (${err.message || err}). What you see now is the flat preview, with a pretend sky.`, 15); return; } renderer.xr.setReferenceSpaceType("local-floor"); arMode = xm === "immersive-ar"; await renderer.xr.setSession(s);
-  camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 70; YARDG.visible = !arMode; CATCH.visible = arMode; scene.background = null; started = true; document.getElementById("intro")?.classList.add("gone"); PANEL.me.visible = true; SCREEN.visible = TRACK.on; XRSTART = true;
+  camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 70; YARDG.visible = !arMode; CATCH.visible = GROUND.visible = arMode; VLAWN.visible = !arMode; scene.background = null; started = true; document.getElementById("intro")?.classList.add("gone"); PANEL.me.visible = true; SCREEN.visible = TRACK.on; XRSTART = true;
   XR_REF = renderer.xr.getReferenceSpace(); const addHits = () => { for (const src of s.inputSources) if (src.targetRaySpace && !HITS[src.handedness] && s.requestHitTestSource) s.requestHitTestSource({ space: src.targetRaySpace }).then(h => { HITS[src.handedness] = h; }).catch(() => {}); }; addHits(); s.addEventListener("inputsourceschange", addHits);
-  s.addEventListener("end", () => { arMode = false; aiming = false; YARDG.visible = true; CATCH.visible = false; PANEL.me.visible = false; SCREEN.visible = false; TOAST.m.visible = false; for (const k in HITS) delete HITS[k]; camera.position.set(0, 1.6, 0); HEADING = V3(0, 0, -1); placePad(); }); }
+  s.addEventListener("end", () => { arMode = false; aiming = false; YARDG.visible = true; CATCH.visible = GROUND.visible = false; VLAWN.visible = true; PANEL.me.visible = false; SCREEN.visible = false; TOAST.m.visible = false; for (const k in HITS) delete HITS[k]; camera.position.set(0, 1.6, 0); HEADING = V3(0, 0, -1); placePad(); }); }
 let XRSTART = false;
 if (navigator.xr) { navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "VR instead (a pretend porch and sky)"; VRB.style.display = "block"; VRB.onclick = () => enterXR("immersive-vr"); } }).catch(() => {});
   navigator.xr.isSessionSupported("immersive-ar").then(ok => { if (ok) { AR_OK = true; ARB.textContent = "Start in mixed reality: your real backyard"; ARB.style.display = "block"; ARB.onclick = e => { e.stopPropagation(); enterXR("immersive-ar"); }; } }).catch(() => {}); }
@@ -534,11 +557,11 @@ function xrInput(dt, frame) { const rc = CTRL.find(c => c.userData.hand === "rig
   if (hit) { const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 720, b = PBTN.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); HOVER = b ? b.id : null; rc.userData.line.visible = true; rc.userData.line.scale.z = hit.distance; }
   // aiming at the lawn
   MARK.visible = false; aimP = null; if (aiming) { rc.userData.line.visible = true; rc.userData.line.scale.z = 60; aimGround = undefined; const hs = HITS.right; if (frame && hs && XR_REF) { const r = frame.getHitTestResults(hs); if (r.length) { const pose = r[0].getPose(XR_REF); if (pose) { const p = pose.transform.position; if (p.y < 0.2) { aimP = V3(p.x, p.y, p.z); aimGround = p.y; } } } }
-    if (!aimP && d.y < -0.002) aimP = o.clone().addScaledVector(d, (o.y + DROP) / -d.y); if (aimP) { MARK.visible = true; MARK.position.copy(aimP).add(V3(0, 0.03, 0)); MARK.scale.setScalar(Math.max(1, aimP.distanceTo(o) * 0.05)); } }
+    if (!aimP && d.y < -0.002) aimP = o.clone().addScaledVector(d, (o.y + PADH) / -d.y); if (aimP) { MARK.visible = true; MARK.position.copy(aimP).add(V3(0, 0.03, 0)); MARK.scale.setScalar(Math.max(1, aimP.distanceTo(o) * 0.05)); } }
   // buttons: A launch/pause, B faster, X tracking camera, Y next skip; right stick forward/back moves the pad farther/closer
   for (const c of CTRL) { const gp = c.userData.gp; if (!gp) continue; const b = gp.buttons, was = c.userData.was || (c.userData.was = []), edge = i => b[i]?.pressed && !was[i];
     if (c.userData.hand === "right") { if (edge(4)) press("go"); if (edge(5)) press("sp" + SPEEDS[(SPEEDS.indexOf(SPEED) + 1) % SPEEDS.length]); const sy = gp.axes[3] ?? 0; if (Math.abs(sy) > 0.6 && !hit) { SPOT = clampN(SPOT * Math.exp(-sy * dt * 0.8), 12, 5000); placePad(); } }
-    else { if (edge(4)) press("track"); if (edge(5)) { const i = SKIPS.findIndex(k => (typeof k[1] === "function" ? k[1]() : k[1]) > MT + 1); press("sk" + (i < 0 ? 0 : i)); } }
+    else { const ly = gp.axes[3] ?? 0; if (Math.abs(ly) > 0.5) { setPadH(PADH + ly * dt * 0.6); panelKey = ""; } if (edge(4)) press("track"); if (edge(5)) { const i = SKIPS.findIndex(k => (typeof k[1] === "function" ? k[1]() : k[1]) > MT + 1); press("sk" + (i < 0 ? 0 : i)); } }
     b.forEach((x, i) => was[i] = x.pressed); } }
 function haptic(k) { if (!renderer.xr.isPresenting || k < 0.05) return; for (const c of CTRL) { const h = c.userData.gp?.hapticActuators?.[0]; if (h?.pulse) h.pulse(Math.min(1, k), 60); } }
 
