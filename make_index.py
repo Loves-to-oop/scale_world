@@ -19,7 +19,7 @@ GROUPS = [
     ("In your room", "Mixed reality: things at full size where you stand.",
      ["mechanics", "giants", "pets", "tech", "homebuilds", "sodabot", "house", "hole", "spring", "stairs", "airport", "blower"]),
     ("Out in the world", "Open land, rivers, woods, and practice.",
-     ["endless", "float", "wild", "eskabo", "president"]),
+     ["i270", "endless", "float", "wild", "eskabo", "president"]),
 ]
 
 

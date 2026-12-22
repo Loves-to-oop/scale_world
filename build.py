@@ -1773,6 +1773,30 @@ CARP = CARP[:i0] + """<div id="intro"><div class="card">
 (HERE / "car.html").write_text(CARP.replace("__THREE__", three).replace("__SCENE__", (HERE / "car.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote car.html")
 
+# The new I-270 Mississippi River bridges, from planning to the finished twin bridges (VR, free exploration)
+I270 = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Building the new I-270 Mississippi River bridges</title>").replace("background:#c8d4d8", "background:#1a2028").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = I270.index('<div id="intro">'), I270.index('<button id="vr">')
+I270 = I270[:i0] + """<div id="intro"><div class="card">
+  <h1>Building the new I-270 Mississippi River bridges</h1>
+  <p>The new "Chain of Rocks" bridges that carry I-270 across the Mississippi between St. Louis County and Madison County, Illinois: two steel
+  girder bridges, each 5,456 feet long on 25 piers, built 2022 to 2026 in place of the 1966 bridge. Here at full size, from the first studies
+  in 2015 to the finished bridges in 2027.</p>
+  <p>Go anywhere: walk the banks and Chouteau Island, go out on the river among the barges, stand at a pier's foot, walk the new deck, or fly.
+  Set the date to any day: watch the planning (the five alignments studied in 2016, the chosen design, the soil borings, the navigation
+  openings), then the drilled shafts going down to the limestone, the piers rising, the girders lifted in, the deck poured, the traffic switched,
+  the old bridge cut up and carried away, the second bridge built on its line. Point at anything and click (or pull the trigger) to read what it
+  is and how it was done.</p>
+  <p><b>Screen:</b> drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> faster, <kbd>F</kbd> fly (<kbd>E</kbd>/<kbd>Q</kbd> up and down),
+  <kbd>Space</kbd> play the dates, <kbd>,</kbd> <kbd>.</kbd> a week back or on, <kbd>X</kbd> see through the river, click a thing to read about it.<br>
+  <b>Quest:</b> left stick walk (grip: faster), right stick turn and (flying) up and down, <b>X</b> play, <b>Y</b> fly, <b>A</b>/<b>B</b> a month on or back; the panel on your left wrist does the rest.</p>
+  <p class="dim">Built from IDOT contract 76J90's bid plans (875 sheets, 2022), the Phase I Project Report (2018), the geotechnical reports, the
+  special provisions and 404 permit, the IDOT/MoDOT TEAM presentation (2023) and the project's announcements. Dimensions are the plans'; the
+  milestone dates are the record's; the order of work between them is inferred and every card says so. Click to begin.</p>
+</div></div>
+""" + I270[i1:]
+(HERE / "i270.html").write_text(I270.replace("__THREE__", three).replace("__SCENE__", (HERE / "i270_data" / "bridge_data.js").read_text(encoding="utf-8") + (HERE / "i270.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote i270.html")
+
 # The life of the Sun in your backyard, at the scale where the Earth is a 12-inch globe (mixed reality)
 SUNP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The life of the Sun, in your backyard</title>").replace("background:#c8d4d8", "background:#101420")
 i0, i1 = SUNP.index('<div id="intro">'), SUNP.index('<button id="vr">')
