@@ -100,7 +100,8 @@ const MAT = {
   casing: M(0xa0582e, { metalness: 0.4, roughness: 0.7 }),            // the permanent steel casings, rusting orange-brown above the water (photos)
   socket: M(0xb8b4aa, { roughness: 0.9 }),
   forms: M(0x5c7aa0, { metalness: 0.3, roughness: 0.6 }),             // EFCO steel pier forms
-  wood: M(0xb08a5a, { roughness: 1 }), rebar: M(0x8a4a2a, { metalness: 0.5, roughness: 0.6, wireframe: false }),
+  wood: M(0xb08a5a, { roughness: 1 }),
+  rebar: new THREE.MeshStandardMaterial({ color: 0x8a4a2a, metalness: 0.5, roughness: 0.6, transparent: true, alphaTest: 0.5, map: tex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(0, 0, w, 10); g.fillRect(0, 0, 10, h); }, [140, 30]) }),   // the mats of bars over the deck forms
   barge: M(0x6a4a34, { roughness: 0.9 }), bargeDeck: M(0x8a7a62, { roughness: 1 }), crane: M(0xc0262a, { roughness: 0.6 }), craneDark: M(0x2a2a2a, { roughness: 0.7 }), yellow: M(0xe0b020, { roughness: 0.6 }),
   white: M(0xeeeeea, { roughness: 0.6 }), teal: M(0x2a7a80, { roughness: 0.6 }), glass: M(0x223040, { roughness: 0.2, metalness: 0.5 }),
   ghost: new THREE.MeshBasicMaterial({ color: 0x6ab0ff, transparent: true, opacity: 0.5, depthWrite: false }), ghostRed: new THREE.MeshBasicMaterial({ color: 0xff9a6a, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -111,7 +112,8 @@ const MAT = {
 const O3 = new THREE.Object3D(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const KINDS = {};   // name -> { geo, mat, items: [{ matrix, info, sched }] }
 function kind(name, geo, mat) { return KINDS[name] || (KINDS[name] = { name, geo, mat, items: [] }); }
-function addPart(name, geo, mat, pos, rotY, scale, info, sched, extra = {}) { O3.position.copy(pos); O3.rotation.set(extra.rx || 0, rotY, extra.rz || 0, "YXZ"); O3.scale.copy(scale); O3.updateMatrix(); const K = kind(name, geo, mat); K.items.push({ m: O3.matrix.clone(), info, sched, ...extra }); return K.items.length - 1; }
+let CUR_FEAT = false;   // marks the parts of the pier shown close up in "How it is built", hidden while its steps are shown
+function addPart(name, geo, mat, pos, rotY, scale, info, sched, extra = {}) { O3.position.copy(pos); O3.rotation.set(extra.rx || 0, rotY, extra.rz || 0, "YXZ"); O3.scale.copy(scale); O3.updateMatrix(); const K = kind(name, geo, mat); K.items.push({ m: O3.matrix.clone(), info, sched, feat: CUR_FEAT, ...extra }); return K.items.length - 1; }
 const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 20), CYL8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 // a slab with round ends (transfer beams, pier caps, the old piers' walls), at its real length and width, 1 m tall (scaled to height); its
 // length along local x
@@ -144,7 +146,7 @@ function bridgeParts(br, zc) {
   for (const k of [0, NS]) addPart("abut", BOX, MAT.concNew, V3(px(k) + (k ? 3 : -3), SUP[k].y - 2.4, zc), -SKEW, V3(3, 3.2, B.deckWidthW * FT + 2), INFO.abut, S.abut[k ? 1 : 0]);
   // piers 1-25
   for (let p = 1; p <= 25; p++) { const P = B.piers[p - 1], xc = px(p), rot = -SKEW, ax = V3(-Math.sin(SKEW), 0, Math.cos(SKEW)), capTop = Y(P[0]), shaftTop = Y(P[1]), tip = Y(P[2]), rock = Y(P[4]), exp = B.expansionPiers.includes(p);
-    const tfTop = shaftTop + B.transfer[2] * FT, capBot = capTop - B.cap[2] * FT, sch = S.piers[p - 1];
+    const tfTop = shaftTop + B.transfer[2] * FT, capBot = capTop - B.cap[2] * FT, sch = S.piers[p - 1]; CUR_FEAT = br === "EB" && p === 13;
     for (const o of [-1, 0, 1]) { const off = ax.clone().multiplyScalar(o * B.shaftSpacing * FT), c = V3(xc, 0, zc).add(off), r = B.shaftDia * FT;
       addPart("casing", CYL, MAT.casing, V3(c.x, (shaftTop + rock) / 2, c.z), 0, V3(r, shaftTop - rock, r), INFO.shaft, sch.shafts);
       addPart("socket", CYL, MAT.socket, V3(c.x, (rock + tip) / 2, c.z), 0, V3(r * 0.94, rock - tip, r * 0.94), INFO.shaft, sch.shafts, { under: true });
@@ -156,6 +158,7 @@ function bridgeParts(br, zc) {
     addPart("formT", roundedGeo(B.transfer[0] * FT + 0.4, B.transfer[1] * FT + 0.4), MAT.forms, V3(xc, (shaftTop + tfTop) / 2, zc), ry, V3(1, tfTop - shaftTop + 0.3, 1), INFO.transfer, sch.transfer, { during: true });
     addPart(exp ? "formCX" : "formC", roundedGeo(B.cap[0] * FT + 0.4, cw + 0.4), MAT.forms, V3(xc, (capBot + capTop) / 2, zc), ry, V3(1, capTop - capBot + 0.3, 1), INFO.cap, sch.cap, { during: true });
     for (const o of [-1, 0, 1]) { const c = V3(xc, 0, zc).add(ax.clone().multiplyScalar(o * B.shaftSpacing * FT)); addPart("formCol", CYL, MAT.forms, V3(c.x, (tfTop + capBot) / 2, c.z), 0, V3(B.colDia * FT + 0.3, capBot - tfTop, B.colDia * FT + 0.3), INFO.column, sch.columns, { during: true }); } }
+  CUR_FEAT = false;
   // girders, cross frames and deck, span by span
   for (let s = 0; s < NS; s++) { const wide = s < 10, n = wide ? 7 : 6, sp = (wide ? 10 : 10.417) * FT, web = B.web[s] / 12 * FT, w = (wide ? B.deckWidthW : B.deckWidth) * FT, sch = S.spans[s];
     const offs = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * sp);
@@ -227,7 +230,8 @@ makeSchedule(); bridgeParts("EB", Z_EB); bridgeParts("WB", Z_WB); oldParts();
 // build the instanced meshes; a part shows when the date is inside its window (built: after its start; "during": only while it is going on;
 // old parts: until their end)
 const IM = []; for (const k in KINDS) { const K = KINDS[k], im = new THREE.InstancedMesh(K.geo, K.mat, K.items.length); im.frustumCulled = false; im.userData.kind = K; im.castShadow = !IS_HEADSET; im.receiveShadow = true; scene.add(im); IM.push(im); K.im = im; }
-function partShown(it, t) { const s = it.sched; if (!s) return true; if (it.during) return t >= s.a && t < s.b; if (s.a < -1e8) return t < s.b; if (it.k !== undefined) return t >= s.a + (s.b - s.a) * it.k; return t >= s.a + (s.b - s.a) * 0.15; }
+let HIDE_FEAT = false;
+function partShown(it, t) { if (it.feat && HIDE_FEAT) return false; const s = it.sched; if (!s) return true; if (it.during) return t >= s.a && t < s.b; if (s.a < -1e8) return t < s.b; if (it.k !== undefined) return t >= s.a + (s.b - s.a) * it.k; return t >= s.a + (s.b - s.a) * 0.15; }
 let XRAY = false;
 function applyDate(t) { for (const im of IM) { const K = im.userData.kind; K.items.forEach((it, i) => im.setMatrixAt(i, partShown(it, t) ? it.m : ZERO)); im.instanceMatrix.needsUpdate = true; } }
 
@@ -238,7 +242,7 @@ function lattice(len, w, mat) { const g = new THREE.Group(); for (const [a, b] o
 function crawlerCrane(boomDeg = 62, len = 55) { const g = new THREE.Group(), body = new THREE.Mesh(BOX, MAT.crane); body.scale.set(5, 2.6, 4.2); body.position.y = 2.4; g.add(body);
   for (const s of [-1, 1]) { const tr = new THREE.Mesh(BOX, MAT.craneDark); tr.scale.set(8, 1.2, 1.3); tr.position.set(0, 0.6, s * 2.4); g.add(tr); }
   const cab = new THREE.Mesh(BOX, MAT.glass); cab.scale.set(1.6, 1.8, 1.4); cab.position.set(2.6, 3.0, -1.6); g.add(cab); const cw = new THREE.Mesh(BOX, MAT.craneDark); cw.scale.set(1.8, 2.6, 4); cw.position.set(-3.2, 3.0, 0); g.add(cw);
-  const boom = lattice(len, 1.6, MAT.crane); boom.position.set(2, 3, 0); boom.rotation.z = -(90 - boomDeg) * DEG; g.add(boom); g.userData.tip = () => boom.localToWorld(V3(0, len, 0));
+  const boom = lattice(len, 1.6, MAT.crane); boom.position.set(2, 3, 0); boom.rotation.z = -(90 - boomDeg) * DEG; g.add(boom); g.userData.tip = () => boom.localToWorld(V3(0, len, 0)); g.userData.boom = boom; g.userData.len = len;
   const line = new THREE.Mesh(BOX, MAT.craneDark); line.scale.set(0.05, 1, 0.05); g.add(line); g.userData.line = line; return g; }
 function deckBarge(L = 60, W = 16) { const g = new THREE.Group(), h = new THREE.Mesh(BOX, MAT.barge); h.scale.set(L, 3, W); h.position.y = 0.3; g.add(h); const d = new THREE.Mesh(BOX, MAT.bargeDeck); d.scale.set(L - 0.4, 0.1, W - 0.4); d.position.y = 1.85; g.add(d);
   for (const [a, b] of [[-1, -1], [1, 1]]) { const sp = new THREE.Mesh(CYL8, MAT.craneDark); sp.scale.set(0.7, 16, 0.7); sp.position.set(a * (L / 2 - 1), 1.5, b * (W / 2 - 1)); g.add(sp); } return g; }   // spuds: pipes dropped to the riverbed to hold the barge
@@ -361,15 +365,19 @@ const EVENTS = [
 
 // ---------- the screen: date, story, controls ----------
 const css = document.createElement("style"); css.textContent = `#hud{position:fixed;left:12px;top:10px;z-index:3;max-width:min(520px,44vw);background:rgba(10,16,24,.86);color:#e8eef2;font:14px/1.45 -apple-system,Helvetica,sans-serif;padding:10px 14px;border-radius:10px;display:none}
-#hud .d{font:700 22px -apple-system,sans-serif;color:#ffd88a} #hud .ev{margin-top:6px} #hud .ev i{color:#9ab}
+#hud .d{font:700 22px -apple-system,sans-serif;color:#ffd88a} #hud .now{margin-top:6px;padding:6px 8px;background:rgba(122,90,42,.35);border-radius:7px} #hud .now b{color:#ffd88a} #hud .ev{margin-top:6px} #hud .ev i{color:#9ab}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:rgba(10,16,24,.92);padding:7px 10px;display:none;flex-wrap:wrap;gap:5px 8px;align-items:center;font:13px -apple-system,sans-serif;color:#9ab}
 #bar button{font:600 12.5px -apple-system,sans-serif;padding:5px 8px;border:0;border-radius:7px;background:#243246;color:#e6f3f9;cursor:pointer} #bar button.on{background:#7a5a2a} #bar input[type=range]{flex:1;min-width:240px}
 #card{position:fixed;right:12px;top:10px;z-index:3;max-width:min(440px,40vw);background:rgba(10,16,24,.92);color:#e8eef2;font:14px/1.5 -apple-system,Helvetica,sans-serif;padding:12px 14px;border-radius:10px;display:none} #card b{color:#ffd88a;font-size:16px} #card .tag{font-size:12px;color:#9ad0ff}
 #xh{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border:2px solid rgba(255,255,255,.7);border-radius:50%;z-index:2;pointer-events:none;display:none}`; document.head.appendChild(css);
 const HUD = document.createElement("div"); HUD.id = "hud"; document.body.appendChild(HUD); const BAR = document.createElement("div"); BAR.id = "bar"; document.body.appendChild(BAR); const CARD = document.createElement("div"); CARD.id = "card"; document.body.appendChild(CARD); const XH = document.createElement("div"); XH.id = "xh"; document.body.appendChild(XH);
 const SLIDER = document.createElement("input"); SLIDER.type = "range"; SLIDER.min = T0; SLIDER.max = T1; SLIDER.step = 0.001; SLIDER.oninput = () => setDate(+SLIDER.value);
-let PLAY = false, RATE = 0.25;   // years per second when playing
-const RATES = [0.02, 0.08, 0.25, 1];
+let PLAY = false, SPV = 0.57, RATE = 0.08;   // the speed slider, 0-1, on a log scale: the dates run from a day to a year a second (RATE: years per second); a step's animation from a quarter to 4 times normal
+function setSpeed(v) { SPV = clampN(v, 0, 1); RATE = Math.pow(10, -2.5626 * (1 - SPV)); SPD.value = SPV; SPL.textContent = speedName(); panelKey = ""; }
+const aniSpeed = () => 0.25 * Math.pow(16, SPV);
+function speedName() { if (typeof MODE !== "undefined" && MODE !== "explore") return `Animation ${aniSpeed() < 1 ? aniSpeed().toFixed(2) : aniSpeed().toFixed(1)}x`; const d = RATE * 365.25;
+  return d < 1.5 ? "1 day a second" : d < 10 ? `${Math.round(d)} days a second` : d < 45 ? `${Math.round(d / 7)} weeks a second` : d < 340 ? `${Math.round(d / 30.4)} months a second` : "1 year a second"; }
+const SPD = document.createElement("input"); SPD.type = "range"; SPD.min = 0; SPD.max = 1; SPD.step = 0.01; SPD.style.cssText = "flex:0 0 140px;min-width:140px"; SPD.oninput = () => setSpeed(+SPD.value); const SPL = document.createElement("span"); SPL.style.cssText = "color:#ffd88a;min-width:120px";
 const JUMPS = [["2015 study", D(2015, 6, 1)], ["Charrette 2016", D(2016, 11, 20)], ["Chosen 2017", D(2017, 7, 1)], ["Borings 2018", D(2018, 10, 1)], ["Navigation 2020", D(2020, 2, 1)], ["Bids 2022", D(2022, 7, 20)],
   ["Shafts 2023", D(2023, 7, 15)], ["Girders 2024", D(2024, 4, 20)], ["Deck 2024", D(2024, 9, 1)], ["EB opens", D(2024, 12, 10)], ["Old bridge down", D(2025, 3, 15)], ["WB girders 2026", D(2026, 3, 1)], ["Done 2027", D(2027, 5, 1)]];
 // yaw: 0 looks north (upstream), -90 east toward Illinois, 90 west toward Missouri
@@ -377,16 +385,19 @@ const PLACES = [["Missouri bank", -60, -70, "ground", -115 * DEG], ["On the rive
   ["On the deck", () => supX(12, Z_EB), Z_EB + 5, "deck", -90 * DEG], ["Chouteau Island", () => supX(21, Z_EB) + 30, Z_EB + 60, "ground", 45 * DEG], ["Above it all", () => supX(9, 0), 520, 170, 10 * DEG]];
 let FLY = false, yaw = -100 * DEG, pitch = -0.05;
 const P_ = V3(-60, 0, -70);
-function buttons() { return [["play", PLAY ? "Pause" : "Play", PLAY], ["rate", "Speed: " + ({ 0.02: "a week/s", 0.08: "a month/s", 0.25: "3 months/s", 1: "a year/s" })[RATE]], ...JUMPS.map((j, i) => ["j" + i, j[0]]), ["fly", FLY ? "Flying" : "Walking", FLY], ["xray", XRAY ? "See-through river: on" : "See-through river", XRAY], ...PLACES.map((p, i) => ["p" + i, "Go: " + p[0]])]; }
-function press(id) { if (id === "play") PLAY = !PLAY; else if (id === "rate") RATE = RATES[(RATES.indexOf(RATE) + 1) % RATES.length]; else if (/^j\d+$/.test(id)) setDate(JUMPS[+id.slice(1)][1]);
+function buttons() { const modes = [["mExplore", "Explore freely", MODE === "explore"], ["mDesign", "How it was designed", MODE === "design"], ["mBuild", "How it is built", MODE === "build"]];
+  if (MODE !== "explore") return [...modes, ["back", "◀ Back"], ["next", "Next ▶"], ["play", APAUSE ? "Play" : "Pause", APAUSE], ["slow", "Slower"], ["fast", "Faster"], ["fly", FLY ? "Flying" : "Walking", FLY], ["xray", XRAY ? "See-through: on" : "See-through", XRAY], ...seqList().map((S, i) => ["s" + i, `${i + 1}. ${S.t}`, i === STEP])];
+  return [...modes, ["play", PLAY ? "Pause" : "Play", PLAY], ["slow", "Slower"], ["fast", "Faster"], ...JUMPS.map((j, i) => ["j" + i, j[0]]), ["fly", FLY ? "Flying" : "Walking", FLY], ["xray", XRAY ? "See-through river: on" : "See-through river", XRAY], ...PLACES.map((p, i) => ["p" + i, "Go: " + p[0]])]; }
+function press(id) { if (id === "mExplore") startMode("explore"); else if (id === "mDesign") startMode("design"); else if (id === "mBuild") startMode("build"); else if (id === "back") gotoStep(STEP - 1); else if (id === "next") gotoStep(STEP + 1); else if (/^s\d+$/.test(id)) gotoStep(+id.slice(1));
+  else if (id === "play") { if (MODE === "explore") PLAY = !PLAY; else APAUSE = !APAUSE; } else if (id === "slow") setSpeed(SPV - 0.1); else if (id === "fast") setSpeed(SPV + 0.1); else if (/^j\d+$/.test(id)) setDate(JUMPS[+id.slice(1)][1]);
   else if (id === "fly") FLY = !FLY; else if (id === "xray") { XRAY = !XRAY; setXray(); } else if (/^p\d+$/.test(id)) goPlace(PLACES[+id.slice(1)]); drawBar(); panelKey = ""; }
-function drawBar() { BAR.innerHTML = ""; for (const [id, lab, on] of buttons()) { const b = document.createElement("button"); b.textContent = lab; if (on) b.className = "on"; b.onclick = e => { e.stopPropagation(); press(id); }; BAR.appendChild(b); } BAR.appendChild(SLIDER); }
+function drawBar() { BAR.innerHTML = ""; for (const [id, lab, on] of buttons()) { const b = document.createElement("button"); b.textContent = lab; if (on) b.className = "on"; b.onclick = e => { e.stopPropagation(); press(id); }; BAR.appendChild(b); } const sl = document.createElement("span"); sl.textContent = "Speed:"; BAR.append(sl, SPD, SPL); SPL.textContent = speedName(); if (MODE === "explore") BAR.appendChild(SLIDER); }
 function goPlace(P) { const x = typeof P[1] === "function" ? P[1]() : P[1], z = P[2], mode = P[3]; P_.x = x; P_.z = z; FLY = typeof mode === "number"; P_.y = FLY ? mode : standY(x, z); yaw = P[4]; pitch = FLY ? -0.35 : -0.02; if (renderer.xr.isPresenting) vrYaw = yaw; drawBar(); }
 function setXray() { WATER.material.uniforms.uA.value = XRAY ? 0.25 : 0.97; TERRAIN.material.opacity = XRAY ? 0.35 : 1; TERRAIN.material.depthWrite = !XRAY; ROCK.visible = XRAY; }
 function setDate(t) { NOW = clampN(t, T0, T1); applyDate(NOW); placeEquipment(NOW); placePlanning(NOW); SLIDER.value = NOW; panelKey = ""; }
 function currentEvents(t) { const past = EVENTS.filter(e => e[0] <= t); return past.slice(-3); }
 function phaseName(t) { return t < D(2018, 7, 11) ? "Planning: Phase I study" : t < D(2022, 7, 15) ? "Planning: Phase II design" : t < D(2022, 8, 23) ? "Bidding" : t < D(2023, 2, 1) ? "Getting ready" : t < D(2024, 12, 8) ? "Building the eastbound bridge" : t < D(2025, 11, 1) ? "Taking down the old bridge; westbound piers" : t < D(2026, 11, 22) ? "Building the westbound bridge" : "Finished"; }
-function drawHUD() { const ev = currentEvents(NOW); HUD.innerHTML = `<div class="d">${fmtDate(NOW)}</div><div>${phaseName(NOW)}</div>` + ev.map(e => `<div class="ev"><i>${fmtDate(e[0]).replace(/, \d{4}$/, "")}:</i> ${e[1]}</div>`).join(""); }
+function drawHUD() { HUD.style.display = MODE === "explore" && started ? "block" : "none"; const ev = currentEvents(NOW), now = activeWork(NOW); HUD.innerHTML = `<div class="d">${fmtDate(NOW)}</div><div>${phaseName(NOW)}</div><div class="now"><b>Happening now</b> <i style="color:#9ab;font-size:12px">(milestones documented; which pier or span when, inferred)</i>${now.map(w => `<div>• ${w}</div>`).join("")}</div>` + ev.map(e => `<div class="ev"><i>${fmtDate(e[0]).replace(/, \d{4}$/, "")}:</i> ${e[1]}</div>`).join(""); }
 function showCard(info) { if (!info) { CARD.style.display = "none"; return; } CARD.innerHTML = `<b>${info[0]}</b><div class="tag">${info[2] === "known" ? "documented" : "inferred: how it was very likely done"}</div><div>${info[1]}</div>`; CARD.style.display = "block"; cardInfo = info; panelKey = ""; }
 let cardInfo = null;
 
@@ -399,7 +410,7 @@ function pick(origin, dir) { RC.set(origin, dir); const hits = RC.intersectObjec
     if (o && o.userData.info) return o.userData.info; } return null; }
 
 // ---------- moving about ----------
-const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; if (!started) begin(); if (e.code === "Space") { e.preventDefault(); press("play"); } if (e.code === "KeyF") press("fly"); if (e.code === "KeyX") press("xray"); if (e.code === "Period") setDate(NOW + 1 / 52); if (e.code === "Comma") setDate(NOW - 1 / 52); });
+const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; if (!started) begin(); if (e.code === "Space") { e.preventDefault(); press("play"); } if (e.code === "KeyF") press("fly"); if (e.code === "KeyX") press("xray"); if (e.code === "Period") { if (MODE === "explore") setDate(NOW + 1 / 52); else gotoStep(STEP + 1); } if (e.code === "Comma") { if (MODE === "explore") setDate(NOW - 1 / 52); else gotoStep(STEP - 1); } if (e.code === "BracketRight") setSpeed(SPV + 0.1); if (e.code === "BracketLeft") setSpeed(SPV - 0.1); });
 addEventListener("keyup", e => keys[e.code] = false);
 let drag = null; renderer.domElement.addEventListener("pointerdown", e => { begin(); drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; });
 addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX - drag.x) * 0.004; pitch = clampN(pitch - (e.clientY - drag.y) * 0.004, -1.5, 1.5); drag.x = e.clientX; drag.y = e.clientY; });
@@ -412,46 +423,34 @@ function standY(x, z) { let y = Math.max(groundY(x, z), 0.0); for (const [br, zc
 
 // ---------- headset ----------
 let vrYaw = 0, started = false;
-const PANEL = (() => { const c = document.createElement("canvas"); c.width = 1024; c.height = 768; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.225), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false })); me.renderOrder = 90; me.visible = false; return { c, t, me }; })();
+const PANEL = (() => { const c = document.createElement("canvas"); c.width = 1024; c.height = 1024; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false })); me.renderOrder = 90; me.visible = false; return { c, t, me }; })();
 let PBTN = [], HOVER = null, panelKey = "";
 function wrap(g, text, x, y, w, lh) { let line = ""; for (const wd of text.split(" ")) { if (g.measureText(line + wd).width > w) { g.fillText(line, x, y); line = ""; y += lh; } line += wd + " "; } g.fillText(line, x, y); return y; }
-function drawPanel() { const key = [Math.floor(NOW * 365), HOVER, PLAY, RATE, FLY, XRAY, cardInfo && cardInfo[0]].join(); if (key === panelKey) return; panelKey = key; const g = PANEL.c.getContext("2d"); g.clearRect(0, 0, 1024, 768); g.fillStyle = "rgba(10,16,24,.94)"; g.beginPath(); g.roundRect(0, 0, 1024, 768, 22); g.fill();
-  g.fillStyle = "#ffd88a"; g.font = "700 40px -apple-system,sans-serif"; g.fillText(fmtDate(NOW), 20, 50); g.fillStyle = "#cfe0ea"; g.font = "500 26px -apple-system,sans-serif"; g.fillText(phaseName(NOW), 20, 86);
-  g.fillStyle = "#203040"; g.fillRect(20, 100, 984, 30); const fx = (NOW - T0) / (T1 - T0); g.fillStyle = "#e8b860"; g.fillRect(20, 100, 984 * fx, 30); PBTN = [{ id: "timeline", x: 20, y: 96, w: 984, h: 38 }];
-  buttons().forEach(([id, lab, on], i) => { const cols = 5, w = 194, h = 50, x = 12 + (i % cols) * 201, y = 146 + Math.floor(i / cols) * 56; PBTN.push({ id, x, y, w, h }); g.fillStyle = HOVER === id ? "#3e5a6e" : on ? "#7a5a2a" : "#203442"; g.beginPath(); g.roundRect(x, y, w, h, 9); g.fill(); g.fillStyle = "#fff"; g.font = "600 21px -apple-system,sans-serif"; g.fillText(lab, x + 8, y + 33, w - 16); });
-  g.fillStyle = "#e6eef4"; g.font = "22px -apple-system,sans-serif"; let y = 146 + Math.ceil(buttons().length / 5) * 56 + 26; if (cardInfo) { g.fillStyle = "#ffd88a"; g.font = "700 24px -apple-system,sans-serif"; g.fillText(cardInfo[0], 20, y); g.fillStyle = "#e6eef4"; g.font = "20px -apple-system,sans-serif"; wrap(g, cardInfo[1], 20, y + 30, 984, 25); }
-  else { const ev = currentEvents(NOW).slice(-1)[0]; if (ev) wrap(g, ev[1], 20, y, 984, 27); } PANEL.t.needsUpdate = true; }
+function drawPanel() { const key = [Math.floor(NOW * 365), HOVER, PLAY, APAUSE, SPV, FLY, XRAY, MODE, STEP, CAPTION_TEXT, cardInfo && cardInfo[0]].join(); if (key === panelKey) return; panelKey = key; const g = PANEL.c.getContext("2d"); g.clearRect(0, 0, 1024, 1024); g.fillStyle = "rgba(10,16,24,.94)"; g.beginPath(); g.roundRect(0, 0, 1024, 1024, 22); g.fill();
+  g.fillStyle = "#ffd88a"; g.font = "700 40px -apple-system,sans-serif"; g.fillText(fmtDate(NOW), 20, 50); g.fillStyle = "#cfe0ea"; g.font = "500 24px -apple-system,sans-serif"; g.fillText(MODE === "explore" ? phaseName(NOW) + "   ·   " + speedName() : (MODE === "design" ? "How it was designed" : "How it is built") + `: step ${STEP + 1} of ${seqList().length}   ·   ` + speedName(), 20, 86);
+  PBTN = []; if (MODE === "explore") { g.fillStyle = "#203040"; g.fillRect(20, 100, 984, 30); const fx = (NOW - T0) / (T1 - T0); g.fillStyle = "#e8b860"; g.fillRect(20, 100, 984 * fx, 30); PBTN.push({ id: "timeline", x: 20, y: 96, w: 984, h: 38 }); }
+  const B_ = buttons(), cols = 5, bh = MODE === "explore" ? 48 : 44; B_.forEach(([id, lab, on], i) => { const w = 194, x = 12 + (i % cols) * 201, y = 144 + Math.floor(i / cols) * (bh + 6); PBTN.push({ id, x, y, w, h: bh }); g.fillStyle = HOVER === id ? "#3e5a6e" : on ? "#7a5a2a" : "#203442"; g.beginPath(); g.roundRect(x, y, w, bh, 9); g.fill(); g.fillStyle = "#fff"; g.font = "600 19px -apple-system,sans-serif"; g.fillText(lab, x + 8, y + bh * 0.64, w - 16); });
+  let y = 144 + Math.ceil(B_.length / cols) * (bh + 6) + 28;
+  if (cardInfo) { g.fillStyle = "#ffd88a"; g.font = "700 24px -apple-system,sans-serif"; g.fillText(cardInfo[0], 20, y); g.fillStyle = "#e6eef4"; g.font = "22px -apple-system,sans-serif"; wrap(g, cardInfo[1], 20, y + 30, 984, 27); }
+  else if (MODE !== "explore") { const S = seqList()[STEP]; g.fillStyle = "#ffd88a"; g.font = "700 26px -apple-system,sans-serif"; g.fillText(S.t + (S.tag === "known" ? "  (documented)" : "  (inferred)"), 20, y); g.fillStyle = "#e6eef4"; g.font = "22px -apple-system,sans-serif"; wrap(g, S.stages ? CAPTION_TEXT : S.x, 20, y + 32, 984, 27); }
+  else { g.fillStyle = "#ffd88a"; g.font = "700 24px -apple-system,sans-serif"; g.fillText("Happening now", 20, y); g.fillStyle = "#9ab"; g.font = "18px -apple-system,sans-serif"; g.fillText("(milestones documented; which pier or span when, inferred)", 220, y); g.fillStyle = "#e6eef4"; g.font = "21px -apple-system,sans-serif"; activeWork(NOW).forEach((w, i) => g.fillText("• " + w, 20, y + 30 + i * 27)); y += 40 + activeWork(NOW).length * 27; const ev = currentEvents(NOW).slice(-1)[0]; if (ev) { g.fillStyle = "#9ab"; wrap(g, fmtDate(ev[0]) + ": " + ev[1], 20, y + 10, 984, 26); } }
+  PANEL.t.needsUpdate = true; }
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; c.userData.gp = e.data.gamepad; });
   c.addEventListener("selectstart", () => { if (c.userData.hand === "right" && HOVER) { if (HOVER === "timeline") setDate(T0 + clampN(c.userData.tlx, 0, 1) * (T1 - T0)); else press(HOVER); return; } const { o, d } = rayOf(c); showCard(pick(o, d)); });
   const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffd88a })); ln.scale.z = 30; c.add(ln); return c; });
 const GRIPS = [0, 1].map(i => { const g = renderer.xr.getControllerGrip(i); rig.add(g); g.addEventListener("connected", e => { if (e.data.handedness === "left") { PANEL.me.position.set(0, 0.07, 0.03); PANEL.me.rotation.set(-1.0, 0, 0); g.add(PANEL.me); } }); return g; });
 const _pm = new THREE.Matrix4(); function rayOf(c) { _pm.identity().extractRotation(c.matrixWorld); return { o: V3().setFromMatrixPosition(c.matrixWorld), d: V3(0, 0, -1).applyMatrix4(_pm) }; }
 function xrInput(dt) { let mx = 0, my = 0, up = 0, run = 1; const rc = CTRL.find(c => c.userData.hand === "right"); HOVER = null;
-  if (rc) { const { o, d } = rayOf(rc); const r = new THREE.Raycaster(o, d); const hit = PANEL.me.parent ? r.intersectObject(PANEL.me, false)[0] : null; if (hit) { const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 768, b = PBTN.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); HOVER = b ? b.id : null; if (HOVER === "timeline") rc.userData.tlx = (x - 20) / 984; } }
+  if (rc) { const { o, d } = rayOf(rc); const r = new THREE.Raycaster(o, d); const hit = PANEL.me.parent ? r.intersectObject(PANEL.me, false)[0] : null; if (hit) { const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 1024, b = PBTN.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); HOVER = b ? b.id : null; if (HOVER === "timeline") rc.userData.tlx = (x - 20) / 984; } }
   for (const c of CTRL) { const gp = c.userData.gp; if (!gp) continue; const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0, was = c.userData.was || (c.userData.was = []), edge = i => gp.buttons[i]?.pressed && !was[i];
     if (c.userData.hand === "left") { mx = Math.abs(ax) > 0.15 ? ax : 0; my = Math.abs(ay) > 0.15 ? ay : 0; if (gp.buttons[1]?.pressed) run = 6; if (edge(4)) press("play"); if (edge(5)) press("fly"); }
-    else { if (Math.abs(ax) > 0.7 && !c.userData.snap) { vrYaw -= Math.sign(ax) * 30 * DEG; c.userData.snap = true; } if (Math.abs(ax) < 0.3) c.userData.snap = false; if (Math.abs(ay) > 0.3) up = -ay; if (gp.buttons[1]?.pressed) run = 6; if (edge(4)) setDate(NOW + 1 / 12); if (edge(5)) setDate(NOW - 1 / 12); }
+    else { if (Math.abs(ax) > 0.7 && !c.userData.snap) { vrYaw -= Math.sign(ax) * 30 * DEG; c.userData.snap = true; } if (Math.abs(ax) < 0.3) c.userData.snap = false; if (Math.abs(ay) > 0.3) up = -ay; if (gp.buttons[1]?.pressed) run = 6; if (edge(4)) { if (MODE === "explore") setDate(NOW + 1 / 12); else gotoStep(STEP + 1); } if (edge(5)) { if (MODE === "explore") setDate(NOW - 1 / 12); else gotoStep(STEP - 1); } }
     gp.buttons.forEach((b, i) => was[i] = b.pressed); }
   return { mx, my, up, run }; }
 async function enterVR() { if (!navigator.xr) return; let s; try { s = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] }); } catch (err) { alert("The headset would not start VR: " + (err.message || err)); return; }
-  renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); camera.position.set(0, 0, 0); PANEL.me.visible = true; begin(); BAR.style.display = HUD.style.display = "none"; vrYaw = yaw;
-  s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); PANEL.me.visible = false; BAR.style.display = "flex"; HUD.style.display = "block"; }); }
+  renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); camera.position.set(0, 0, 0); PANEL.me.visible = true; begin(); BAR.style.display = HUD.style.display = CAP.style.display = "none"; vrYaw = yaw;
+  s.addEventListener("end", () => { camera.position.set(0, 1.6, 0); PANEL.me.visible = false; BAR.style.display = "flex"; drawHUD(); drawCaption(); }); }
 const VRB = document.getElementById("vr"); if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR"; VRB.style.display = "block"; VRB.onclick = e => { e.stopPropagation(); enterVR(); }; } }).catch(() => {});
 document.getElementById("intro")?.addEventListener("click", () => { if (IS_HEADSET && navigator.xr) enterVR(); else begin(); });
-function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); if (!renderer.xr.isPresenting) { BAR.style.display = "flex"; HUD.style.display = "block"; XH.style.display = "block"; } drawBar(); }
+function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); if (!renderer.xr.isPresenting) { BAR.style.display = "flex"; HUD.style.display = "block"; XH.style.display = "block"; } drawBar(); setSpeed(SPV); }
 
-// ---------- each frame ----------
-const clock = new THREE.Clock(); let hudT = 0; const fwd = V3(), side = V3();
-goPlace(PLACES[0]); setDate(NOW);
-renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, vr = renderer.xr.isPresenting; let mx = 0, my = 0, up = 0, run = 1;
-  if (vr) { const v = xrInput(dt); mx = v.mx; my = v.my; up = v.up; run = v.run; rig.rotation.y = vrYaw; fwd.set(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); }
-  else { camera.rotation.set(pitch, yaw, 0, "YXZ"); camera.getWorldDirection(fwd); if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1; if (keys.KeyD) mx += 1; if (keys.KeyA) mx -= 1; if (keys.ShiftLeft || keys.ShiftRight) run = 6; if (keys.KeyE) up = 1; if (keys.KeyQ) up = -1; }
-  const fy = fwd.y; fwd.y = 0; fwd.normalize(); side.crossVectors(fwd, V3(0, 1, 0)).normalize(); const sp = (FLY ? 14 : 5) * run;
-  P_.x += (fwd.x * -my + side.x * mx) * sp * dt; P_.z += (fwd.z * -my + side.z * mx) * sp * dt;
-  const floor = standY(P_.x, P_.z); if (FLY) { P_.y = Math.max(floor + 0.5, P_.y + (up + (vr ? 0 : 0)) * sp * dt + (my ? -my * fy * sp * dt : 0)); } else { const target = floor; P_.y += (target - P_.y) * Math.min(1, dt * 8); if (Math.abs(target - P_.y) > 6) P_.y = target; }
-  rig.position.set(P_.x, P_.y + (vr ? 0 : 0), P_.z); if (!vr) camera.position.y = 1.6;
-  if (PLAY) { setDate(NOW + RATE * dt); if (NOW >= T1) PLAY = false; }
-  trafficStep(dt, NOW); WATER.material.uniforms.uT.value = t;
-  sun.position.copy(rig.position).addScaledVector(SUN_DIR, 400); sun.target.position.copy(rig.position); sky.position.copy(rig.position);
-  if ((hudT -= dt) <= 0) { hudT = 0.25; if (vr) drawPanel(); else drawHUD(); }
-  renderer.render(scene, camera); });

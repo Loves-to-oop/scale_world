@@ -1786,15 +1786,22 @@ I270 = I270[:i0] + """<div id="intro"><div class="card">
   openings), then the drilled shafts going down to the limestone, the piers rising, the girders lifted in, the deck poured, the traffic switched,
   the old bridge cut up and carried away, the second bridge built on its line. Point at anything and click (or pull the trigger) to read what it
   is and how it was done.</p>
+  <p>Or follow it step by step. <b>How it was designed</b>: eleven steps, the questions the engineers had to answer and in what order (why
+  replace it, where, in what stages, the rock, the floods and scour, the navigation channel, the spans, the girders, the piers, the loads,
+  the plans, permits and bids), each shown on the site with the real numbers. <b>How it is built</b>: fifteen steps, each shown happening
+  close up at one pier and one span: the template, the casing, drilling into the rock, the cage, the underwater concrete, the transfer beam,
+  columns and cap, lifting the girders, cross frames, the deck in the plans' pour order, the traffic switch, the old bridge coming down.
+  A speed slider sets how fast the dates run (from a day to a year a second) or how fast a step's animation plays; the box at the top left
+  lists what work is going on, on the date shown.</p>
   <p><b>Screen:</b> drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> faster, <kbd>F</kbd> fly (<kbd>E</kbd>/<kbd>Q</kbd> up and down),
-  <kbd>Space</kbd> play the dates, <kbd>,</kbd> <kbd>.</kbd> a week back or on, <kbd>X</kbd> see through the river, click a thing to read about it.<br>
-  <b>Quest:</b> left stick walk (grip: faster), right stick turn and (flying) up and down, <b>X</b> play, <b>Y</b> fly, <b>A</b>/<b>B</b> a month on or back; the panel on your left wrist does the rest.</p>
+  <kbd>Space</kbd> play the dates (or pause a step), <kbd>,</kbd> <kbd>.</kbd> a week back or on (in a step: the step before or after), <kbd>X</kbd> see through the river, click a thing to read about it.<br>
+  <b>Quest:</b> left stick walk (grip: faster), right stick turn and (flying) up and down, <b>X</b> play, <b>Y</b> fly, <b>A</b>/<b>B</b> a month on or back (in a step: next or back); the panel on your left wrist does the rest.</p>
   <p class="dim">Built from IDOT contract 76J90's bid plans (875 sheets, 2022), the Phase I Project Report (2018), the geotechnical reports, the
   special provisions and 404 permit, the IDOT/MoDOT TEAM presentation (2023) and the project's announcements. Dimensions are the plans'; the
   milestone dates are the record's; the order of work between them is inferred and every card says so. Click to begin.</p>
 </div></div>
 """ + I270[i1:]
-(HERE / "i270.html").write_text(I270.replace("__THREE__", three).replace("__SCENE__", (HERE / "i270_data" / "bridge_data.js").read_text(encoding="utf-8") + (HERE / "i270.js").read_text(encoding="utf-8")), encoding="utf-8")
+(HERE / "i270.html").write_text(I270.replace("__THREE__", three).replace("__SCENE__", (HERE / "i270_data" / "bridge_data.js").read_text(encoding="utf-8") + (HERE / "i270.js").read_text(encoding="utf-8") + (HERE / "i270_steps.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote i270.html")
 
 # The life of the Sun in your backyard, at the scale where the Earth is a 12-inch globe (mixed reality)
