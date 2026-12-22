@@ -157,9 +157,9 @@ const DESIGN = [
 let CAPTION_TEXT = "";
 // the step's text: a column down the left side, with the list of steps; the 3D view is re-centred in the space to its right (layoutCam)
 const CAP = document.createElement("div"); CAP.style.cssText = "position:fixed;left:0;top:0;z-index:4;width:min(400px,34vw);box-sizing:border-box;overflow-y:auto;background:rgba(14,19,26,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f3f5f7;font:15px/1.6 system-ui,-apple-system,sans-serif;padding:22px 22px 18px;display:none;border-right:1px solid rgba(255,255,255,.08)"; document.body.appendChild(CAP);
-function seqList() { return MODE === "design" ? DESIGN : BUILD; }
+function seqList() { return MODE === "design" ? PLAN_STEPS : BUILD; }
 function drawCaption() { if (MODE === "explore") { CAP.style.display = "none"; layoutCam(); return; } const L = seqList(), S = L[STEP], txt = S.stages ? CAPTION_TEXT : S.x;
-  CAP.innerHTML = `<div style="font:600 11px system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#f2b24a">${MODE === "design" ? "How it was designed" : "How it is built"} &nbsp;·&nbsp; ${STEP + 1} / ${L.length}</div>
+  CAP.innerHTML = `<div style="font:600 11px system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#f2b24a">${MODE === "design" ? "How it was planned" : "How it is built"} &nbsp;·&nbsp; ${STEP + 1} / ${L.length}</div>
   <div style="font:600 25px/1.2 system-ui,sans-serif;margin:8px 0 8px;letter-spacing:-.01em">${S.t}</div><span style="display:inline-block;font:600 10.5px system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;padding:2px 8px;border-radius:99px;${S.tag === "known" ? "background:rgba(111,168,220,.25);color:#bcd8f2\">Documented" : "background:rgba(242,178,74,.22);color:#f6d08e\">Inferred"}</span>
   <div style="margin-top:12px;color:#e3e8ec">${txt}</div>
   <div style="margin:18px 0 14px;display:flex;gap:8px"><button id="sPrev">&#9664; Back</button><button id="sNext">Next &#9654;</button></div><div style="font:600 11px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a7b4c0;margin-bottom:4px">All the steps</div>` + L.map((Q, i) => `<div class="stp" data-i="${i}" style="padding:4px 10px;margin:1px 0;border-radius:7px;cursor:pointer;font-size:13.5px;${i === STEP ? "background:rgba(242,178,74,.9);color:#14181d;font-weight:600" : "color:#c9d3dc"}"><span style="display:inline-block;width:24px;opacity:.7">${i + 1}</span>${Q.t}</div>`).join("");
@@ -171,9 +171,10 @@ function drawCaption() { if (MODE === "explore") { CAP.style.display = "none"; l
 function layoutCam() { const W = innerWidth, H = innerHeight, side = CAP.style.display === "block" ? CAP.offsetWidth : 0, bar = BAR.style.display === "flex" ? Math.max(0, BAR.offsetHeight - 30) : 0;
   CAP.style.bottom = (bar ? bar + 30 : 0) + "px"; if (side || bar) { camera.aspect = (W + side) / (H + bar); camera.setViewOffset(W + side, H + bar, 0, bar, W, H); } else { camera.clearViewOffset(); camera.aspect = W / H; } camera.updateProjectionMatrix(); }
 addEventListener("resize", () => setTimeout(layoutCam, 0));
-function startMode(m) { MODE = m; STEP = 0; showCard(null); if (m === "explore") { clearAni(); HIDE_FEAT = false; EQ.visible = true; setXrayTo(false); CAP.style.display = "none"; setDate(NOW); drawBar(); drawHUD(); setSpeed(SPV); return; } PLAY = false; APAUSE = false; gotoStep(0); setSpeed(SPV); drawHUD(); }
+const ENV_RESETS = []; function envReset() { for (const f of ENV_RESETS) f(); }   // steps that change the river level, the light, or go indoors register here how to undo it
+function startMode(m) { MODE = m; STEP = 0; showCard(null); if (m === "explore") { clearAni(); envReset(); HIDE_FEAT = false; EQ.visible = true; setXrayTo(false); CAP.style.display = "none"; setDate(NOW); drawBar(); drawHUD(); setSpeed(SPV); return; } PLAY = false; APAUSE = false; gotoStep(0); setSpeed(SPV); drawHUD(); }
 function setXrayTo(v) { if (XRAY !== v) { XRAY = v; setXray(); } }
-function gotoStep(k) { const L = seqList(); STEP = clampN(k, 0, L.length - 1); const S = L[STEP]; clearAni(); ANI.userData = {}; HIDE_FEAT = !!S.hidePier; EQ.visible = false; setDate(S.date()); setXrayTo(!!S.xray); placePlanning(NOW); S.view(); S.setup(); stepClock = 0; CAPTION_TEXT = S.stages ? S.stages[0][1] : ""; if (S.anim) S.anim(0); drawCaption(); showCard(null); drawBar(); }
+function gotoStep(k) { const L = seqList(); STEP = clampN(k, 0, L.length - 1); const S = L[STEP]; clearAni(); envReset(); ANI.userData = {}; HIDE_FEAT = !!S.hidePier; EQ.visible = false; setDate(S.date()); setXrayTo(!!S.xray); placePlanning(NOW); if (MODE === "design") { if (!S.chosen) CHOSEN.visible = false; BORER.visible = false; } S.view(); if (S.walk) { FLY = false; P_.y = standY(P_.x, P_.z); pitch = S.pitch || 0; } S.setup(); stepClock = 0; CAPTION_TEXT = S.stages ? S.stages[0][1] : ""; if (S.anim) S.anim(0); drawCaption(); showCard(null); drawBar(); }
 function stepStep(dt) { if (MODE === "explore") return; const S = seqList()[STEP]; stepClock += dt; if (S.anim) S.anim((stepClock % (S.period || 12)) / (S.period || 12)); }
 
 // ---------- what is going on, on the date ----------
@@ -183,21 +184,6 @@ function activeWork(t) { const out = [], list = (arr, f) => { const L = []; arr.
     if (sh.length) out.push(`${nm}: drilling shafts at pier${sh.length > 1 ? "s" : ""} ${rng(sh)}`); if (tr.length) out.push(`${nm}: transfer beam${tr.length > 1 ? "s" : ""} at pier${tr.length > 1 ? "s" : ""} ${rng(tr)}`); if (co.length) out.push(`${nm}: columns and caps at pier${co.length > 1 ? "s" : ""} ${rng(co)}`);
     if (gi.length) out.push(`${nm}: setting girders in span${gi.length > 1 ? "s" : ""} ${rng(gi)}`); if (fo.length) out.push(`${nm}: deck forms and rebar, span${fo.length > 1 ? "s" : ""} ${rng(fo)}`); if (de.length) out.push(`${nm}: pouring the deck, span${de.length > 1 ? "s" : ""} ${rng(de)}`); if (pa.length) out.push(`${nm}: parapets, span${pa.length > 1 ? "s" : ""} ${rng(pa)}`); }
   const od = list(SCH.old.spans, P => t >= P.deck.b - 0.03 && t < P.steel.b); if (od.length) out.push(`Old bridge: removing span${od.length > 1 ? "s" : ""} ${rng(od)}`); const op = list(SCH.old.piers, P => t >= P.b - 1.5 * mo && t < P.b); if (op.length && od.length === 0) out.push(`Old bridge: breaking up the piers`);
-  if (!out.length) { if (t < D(2022, 8, 23)) out.push(t >= D(2018, 9, 1) && t < D(2018, 12, 15) || t >= D(2020, 1, 6) && t < D(2021, 6, 1) ? "Planning: soil borings in the river" : "Planning and design (in offices; the site unchanged)"); else if (t < D(2023, 2, 1)) out.push("Getting ready: work pads, access road, barges"); else out.push(t > D(2026, 11, 22) ? "Finished; striping for three lanes each way (spring 2027)" : "Between steps"); }
+  if (!out.length) { if (t < D(2022, 8, 23)) { const p = planWork(t); out.push(...(p.length ? p : ["Planning and design (in offices; the site unchanged)"])); } else if (t < D(2023, 2, 1)) out.push("Getting ready: work pads, access road, barges"); else out.push(t > D(2026, 11, 22) ? "Finished; striping for three lanes each way (spring 2027)" : "Between steps"); }
   return out; }
 
-// ---------- each frame ----------
-const clock = new THREE.Clock(); let hudT = 0; const fwd = V3(), side = V3();
-goPlace(PLACES[0]); setDate(NOW);
-renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, vr = renderer.xr.isPresenting; let mx = 0, my = 0, up = 0, run = 1;
-  if (vr) { const v = xrInput(dt); mx = v.mx; my = v.my; up = v.up; run = v.run; rig.rotation.y = vrYaw; fwd.set(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); }
-  else { camera.rotation.set(pitch, yaw, 0, "YXZ"); camera.getWorldDirection(fwd); if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1; if (keys.KeyD) mx += 1; if (keys.KeyA) mx -= 1; if (keys.ShiftLeft || keys.ShiftRight) run = 6; if (keys.KeyE) up = 1; if (keys.KeyQ) up = -1; }
-  const fy = fwd.y; fwd.y = 0; fwd.normalize(); side.crossVectors(fwd, V3(0, 1, 0)).normalize(); const sp = (FLY ? 14 : 5) * run;
-  P_.x += (fwd.x * -my + side.x * mx) * sp * dt; P_.z += (fwd.z * -my + side.z * mx) * sp * dt;
-  const floor = standY(P_.x, P_.z); if (FLY) { P_.y = Math.max(floor + 0.5, P_.y + (up + (vr ? 0 : 0)) * sp * dt + (my ? -my * fy * sp * dt : 0)); } else { const target = floor; P_.y += (target - P_.y) * Math.min(1, dt * 8); if (Math.abs(target - P_.y) > 6) P_.y = target; }
-  rig.position.set(P_.x, P_.y + (vr ? 0 : 0), P_.z); if (!vr) camera.position.y = 1.6;
-  if (MODE === "explore") { if (PLAY) { setDate(NOW + RATE * dt); if (NOW >= T1) PLAY = false; } } else if (!APAUSE) stepStep(dt * aniSpeed());
-  trafficStep(dt, NOW); WATER.material.uniforms.uT.value = t;
-  sun.position.copy(rig.position).addScaledVector(SUN_DIR, 400); sun.target.position.copy(rig.position); sky.position.copy(rig.position);
-  if ((hudT -= dt) <= 0) { hudT = 0.25; if (vr) drawPanel(); else drawHUD(); }
-  renderer.render(scene, camera); });

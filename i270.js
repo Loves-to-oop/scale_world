@@ -57,13 +57,14 @@ const rockEl = x => { const P = ROCK_PTS; for (let k = 0; k < P.length - 1; k++)
 const meander = z => 40 * Math.sin(z / 900) + 18 * Math.sin(z / 350 + 1.3);   // the banks wander a little up and down stream
 const groundY = (x, z) => Y(groundEl(x - meander(z) * sstep(400, 1200, Math.abs(z))));
 const GT = tex(256, 256, (g, w, h) => { g.fillStyle = "#808080"; g.fillRect(0, 0, w, h); for (let k = 0; k < 9000; k++) { const v = 100 + rnd() * 70; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } }, [400, 400]);
-const TERRAIN = (() => { const nx = 260, nz = 200, X0 = -2500, X1 = 4500, Z0 = -3000, Z1 = 3000, g = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, nx, nz).rotateX(-Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+const TERRAIN = (() => { const nx = 260, nz = 200, X0 = -2500, X1 = 4500, Z0 = -3000, Z1 = 3000, g = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, nx, nz).rotateX(-Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3), nat = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) + (X0 + X1) / 2, z = p.getZ(i), y = groundY(x, z); p.setXYZ(i, x, y, z);
-    if (y < -0.3) c.setRGB(0.36, 0.31, 0.24); else if (y < 1.2) c.setRGB(0.52, 0.47, 0.36); else { const n = Math.sin(x * 0.013) * Math.cos(z * 0.011); c.setRGB(0.36 + 0.06 * n, 0.44 + 0.05 * n, 0.24); }
+    if (y < -0.3) c.setRGB(0.36, 0.31, 0.24); else if (y < 0.3) c.setRGB(0.52, 0.47, 0.36); else { const n = Math.sin(x * 0.013) * Math.cos(z * 0.011); c.setRGB(0.36 + 0.06 * n, 0.44 + 0.05 * n, 0.24); }
     // Chouteau Island near the line: cleared and graded for the work (photos); the Missouri bank's work pad
+    nat[i * 3] = c.r; nat[i * 3 + 1] = c.g; nat[i * 3 + 2] = c.b;
     if (x > SUP[18].x - 40 && x < SUP[NS].x + 120 && Math.abs(z - 10) < 140 && y > 0) c.setRGB(0.62, 0.55, 0.42);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); g.userData.work = col; g.userData.nat = nat;
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: GT, roughness: 1, transparent: true, opacity: 1 })); m.receiveShadow = true; scene.add(m); return m; })();
 // the rock: limestone, dipping east (geotechnical report); seen only with the river and riverbed made see-through
 const ROCK = (() => { const nx = 160, nz = 30, g = new THREE.PlaneGeometry(SUP[NS].x + 400, 500, nx, nz).rotateX(-Math.PI / 2), p = g.attributes.position;
@@ -415,7 +416,7 @@ const PLACES = [["Missouri bank", -60, -70, "ground", -115 * DEG], ["On the rive
   ["On the deck", () => supX(12, Z_EB), Z_EB + 5, "deck", -90 * DEG], ["Chouteau Island", () => supX(21, Z_EB) + 30, Z_EB + 60, "ground", 45 * DEG], ["Above it all", () => supX(9, 0), 520, 170, 10 * DEG]];
 let FLY = false, yaw = -100 * DEG, pitch = -0.05;
 const P_ = V3(-60, 0, -70);
-function buttons() { const modes = [["mExplore", "Explore freely", MODE === "explore"], ["mDesign", "How it was designed", MODE === "design"], ["mBuild", "How it is built", MODE === "build"]];
+function buttons() { const modes = [["mExplore", "Explore freely", MODE === "explore"], ["mDesign", "How it was planned", MODE === "design"], ["mBuild", "How it is built", MODE === "build"]];
   if (MODE !== "explore") return [...modes, ["back", "◀ Back"], ["next", "Next ▶"], ["play", APAUSE ? "Play" : "Pause", APAUSE], ["slow", "Slower"], ["fast", "Faster"], ["fly", FLY ? "Flying" : "Walking", FLY], ["xray", XRAY ? "See-through: on" : "See-through", XRAY], ...seqList().map((S, i) => ["s" + i, `${i + 1}. ${S.t}`, i === STEP])];
   return [...modes, ["play", PLAY ? "Pause" : "Play", PLAY], ["slow", "Slower"], ["fast", "Faster"], ...JUMPS.map((j, i) => ["j" + i, j[0]]), ["fly", FLY ? "Flying" : "Walking", FLY], ["xray", XRAY ? "See-through river: on" : "See-through river", XRAY], ...PLACES.map((p, i) => ["p" + i, "Go: " + p[0]])]; }
 function press(id) { if (id === "mExplore") startMode("explore"); else if (id === "mDesign") startMode("design"); else if (id === "mBuild") startMode("build"); else if (id === "back") gotoStep(STEP - 1); else if (id === "next") gotoStep(STEP + 1); else if (/^s\d+$/.test(id)) gotoStep(+id.slice(1));
@@ -443,14 +444,16 @@ function drawBar() { BAR.innerHTML = ""; const r1 = document.createElement("div"
   const playing = MODE === "explore" ? PLAY : !APAUSE; r2.appendChild(btn("pp", playing ? PAUSE_ICON : PLAY_ICON, () => press("play"), playing ? "Pause (Space)" : "Play (Space)"));
   if (MODE !== "explore") { r2.appendChild(btn("chip", "&#9664; Back", () => press("back"))); r2.appendChild(btn("chip", "Next &#9654;", () => press("next"))); }
   const sp = document.createElement("div"); sp.className = "spd"; sp.append(MODE === "explore" ? "Speed" : "Animation", SPD, SPL); r2.appendChild(sp);
-  const seg = document.createElement("div"); seg.className = "seg3"; for (const [id, lab, m] of [["mExplore", "Explore", "explore"], ["mDesign", "How it was designed", "design"], ["mBuild", "How it is built", "build"]]) { const b = btn(MODE === m ? "on" : "", lab, () => press(id)); seg.appendChild(b); } r2.appendChild(seg);
+  const seg = document.createElement("div"); seg.className = "seg3"; for (const [id, lab, m] of [["mExplore", "Explore", "explore"], ["mDesign", "How it was planned", "design"], ["mBuild", "How it is built", "build"]]) { const b = btn(MODE === m ? "on" : "", lab, () => press(id)); seg.appendChild(b); } r2.appendChild(seg);
   const gap = document.createElement("div"); gap.className = "sp"; r2.appendChild(gap);
   if (MODE === "explore") { const se = document.createElement("select"); se.innerHTML = `<option value="">Go to…</option>` + PLACES.map((P, i) => `<option value="${i}">${P[0]}</option>`).join(""); se.onchange = () => { if (se.value !== "") goPlace(PLACES[+se.value]); se.value = ""; }; se.onclick = e => e.stopPropagation(); r2.appendChild(se); }
   r2.appendChild(btn("chip" + (FLY ? " on" : ""), FLY ? "Flying" : "Fly", () => press("fly"), "F")); r2.appendChild(btn("chip" + (XRAY ? " on" : ""), "See through the river", () => press("xray"), "X"));
   BAR.append(r1, r2); SPL.textContent = speedName(); if (typeof layoutCam === "function") layoutCam(); }
 function goPlace(P) { const x = typeof P[1] === "function" ? P[1]() : P[1], z = P[2], mode = P[3]; P_.x = x; P_.z = z; FLY = typeof mode === "number"; P_.y = FLY ? mode : standY(x, z); yaw = P[4]; pitch = FLY ? -0.35 : -0.02; if (renderer.xr.isPresenting) vrYaw = yaw; drawBar(); }
 function setXray() { WATER.material.uniforms.uA.value = XRAY ? 0.25 : 0.97; TERRAIN.material.opacity = XRAY ? 0.35 : 1; TERRAIN.material.depthWrite = !XRAY; ROCK.visible = XRAY; }
-function setDate(t) { NOW = clampN(t, T0, T1); applyDate(NOW); placeEquipment(NOW); placePlanning(NOW); SLIDER.value = NOW; tlUpdate(); panelKey = ""; }
+// the ground on Chouteau Island near the line: as it was until the work began (early 2023), cleared and graded after (photos)
+let terrainWork = null; function terrainForDate(t) { const w = t >= D(2023, 1, 1); if (w === terrainWork) return; terrainWork = w; const G = TERRAIN.geometry; G.attributes.color.array.set(w ? G.userData.work : G.userData.nat); G.attributes.color.needsUpdate = true; }
+function setDate(t) { NOW = clampN(t, T0, T1); applyDate(NOW); terrainForDate(NOW); placeEquipment(NOW); placePlanning(NOW); SLIDER.value = NOW; tlUpdate(); panelKey = ""; }
 function currentEvents(t) { const past = EVENTS.filter(e => e[0] <= t); return past.slice(-3); }
 function phaseName(t) { return phaseAt(t)[1]; }
 function drawHUD() { HUD.style.display = MODE === "explore" && started ? "block" : "none"; const ev = currentEvents(NOW).slice(-2), now = activeWork(NOW), P = phaseAt(NOW);
@@ -475,7 +478,8 @@ addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX - dr
 addEventListener("pointerup", e => { if (drag && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) { const v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), r = new THREE.Raycaster(); r.setFromCamera(v, camera); showCard(pick(r.ray.origin, r.ray.direction)); } drag = null; });
 renderer.domElement.addEventListener("wheel", e => { camera.fov = clampN(camera.fov * Math.exp(e.deltaY * 0.001), 10, 90); camera.updateProjectionMatrix(); e.preventDefault(); }, { passive: false });
 // where you can stand: the ground, the water's surface (as from a boat), or a deck that has been poured
-function standY(x, z) { let y = Math.max(groundY(x, z), 0.0); for (const [br, zc] of [["EB", Z_EB], ["WB", Z_WB]]) { const w = B.deckWidth * FT / 2; if (Math.abs(z - zc) < w && x > SUP[0].x && x < SUP[NS].x) { const s = SUP.findIndex((S, k) => k > 0 && x < supX(k, z)) - 1; if (s >= 0 && NOW >= SCH[br].spans[s].deck.b) y = Math.max(y, gradeY(x)); } }
+function standY(x, z) { if (x < -5000) return 0;   // the rooms of i270_plan.js, far off the map, floors at 0
+  let y = Math.max(groundY(x, z), WATER.position.y);   // the river's surface (lowered or raised in some planning steps) for (const [br, zc] of [["EB", Z_EB], ["WB", Z_WB]]) { const w = B.deckWidth * FT / 2; if (Math.abs(z - zc) < w && x > SUP[0].x && x < SUP[NS].x) { const s = SUP.findIndex((S, k) => k > 0 && x < supX(k, z)) - 1; if (s >= 0 && NOW >= SCH[br].spans[s].deck.b) y = Math.max(y, gradeY(x)); } }
   if (Math.abs(z - OLD.z) < OLD.w / 2 && x > OLD.sup[0] && x < OLD.sup[OLD.sup.length - 1]) { const s = OLD.sup.findIndex(v => v > x) - 1; if (s >= 0 && NOW < SCH.old.spans[s].deck.b) y = Math.max(y, gradeY(x)); }
   if (x < SUP[0].x || x > SUP[NS].x) for (const zc of [Z_EB, Z_WB]) if (Math.abs(z - zc) < 10 && Math.abs(x - (x < 0 ? -210 : SUP[NS].x + 210)) < 210) y = Math.max(y, gradeY(x)); return y; }
 
@@ -491,7 +495,7 @@ function drawPanel() { const key = [Math.floor(NOW * 365), HOVER, PLAY, APAUSE, 
   PBTN = []; const pill = (id, lab, x, y, w, h, on, small) => { PBTN.push({ id, x, y, w, h }); g.fillStyle = on ? "#f3f5f7" : HOVER === id ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.08)"; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill(); if (!on) { g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 1.5; g.stroke(); }
     g.fillStyle = on ? "#14181d" : "#f3f5f7"; g.font = F(600, small ? 17 : 20); const tw = Math.min(g.measureText(lab).width, w - 16); g.fillText(lab, x + (w - tw) / 2, y + h / 2 + 7, w - 16); };
   const row = (items, y, h = 52, x0 = 24, W = 976, gap = 10) => { const tot = items.reduce((a, q) => a + (q[3] || 1), 0), unit = (W - gap * (items.length - 1)) / tot; let x = x0; for (const [id, lab, on, wt, small] of items) { const w = unit * (wt || 1); pill(id, lab, x, y, w, h, on, small); x += w + gap; } };
-  row([["mExplore", "Explore", MODE === "explore"], ["mDesign", "How it was designed", MODE === "design", 1.5], ["mBuild", "How it is built", MODE === "build", 1.3]], 128);
+  row([["mExplore", "Explore", MODE === "explore"], ["mDesign", "How it was planned", MODE === "design", 1.5], ["mBuild", "How it is built", MODE === "build", 1.3]], 128);
   let y = 200; const playing = MODE === "explore" ? PLAY : !APAUSE;
   if (MODE === "explore") { const X0 = 28, X1 = 996, tx = t => X0 + (t - T0) / (T1 - T0) * (X1 - X0); PHASES.forEach((Q, i) => { g.fillStyle = Q[2]; g.fillRect(tx(Q[0]), y + 22, tx(i + 1 < PHASES.length ? PHASES[i + 1][0] : T1) - tx(Q[0]), 12); });
     g.fillStyle = "#fff"; g.fillRect(tx(NOW) - 3, y + 10, 6, 36); PBTN.push({ id: "timeline", x: X0, y, w: X1 - X0, h: 56 }); y += 70;
