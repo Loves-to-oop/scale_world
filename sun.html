@@ -53541,8 +53541,12 @@ document.getElementById("intro")?.addEventListener("click", () => { if (IS_HEADS
 // ---------- controls: headset ----------
 const VRB = document.getElementById("vr"), ARB = document.createElement("button"); ARB.style.cssText = "display:none;position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:5;padding:16px 28px;font:700 19px -apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);border:0;border-radius:10px;background:#7a5a2e;color:#fff;cursor:pointer"; document.body.appendChild(ARB);
 let XRSTART = false;
-async function enterXR(xm) { let s; try { s = await navigator.xr.requestSession(xm, { optionalFeatures: xm === "immersive-ar" ? ["local-floor", "hit-test"] : ["local-floor"] }); } catch (err) { begin(); say(`The headset would not start ${xm === "immersive-ar" ? "mixed reality" : "VR"} (${err.message || err}).`, 10); return; }
-  arMode = xm === "immersive-ar"; renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s);
+// if anything goes wrong, say so where you can see it: in a box on the page, and on the wrist panel in the headset
+const ERRBOX = document.createElement("div"); ERRBOX.style.cssText = "position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:9;background:#5a1414;color:#fff;font:600 16px/1.45 -apple-system,sans-serif;padding:14px 18px;border-radius:10px;display:none;max-width:80vw;white-space:pre-wrap"; document.body.appendChild(ERRBOX);
+let errShown = 0; function showErr(where, e) { const t = `${where}: ${e && (e.message || e)}`; console.error(t, e); if (errShown++ > 3) return; ERRBOX.textContent = "Something went wrong. " + t; ERRBOX.style.display = "block"; lastMsg = "Something went wrong. " + t; panelKey = ""; }
+addEventListener("error", e => showErr("Error", e.error || e.message)); addEventListener("unhandledrejection", e => showErr("Error", e.reason));
+async function enterXR(xm) { let s; ERRBOX.style.display = "none"; if (!navigator.xr) { showErr("Starting " + xm, "this browser has no WebXR"); return; } try { s = await navigator.xr.requestSession(xm, { optionalFeatures: xm === "immersive-ar" ? ["local-floor", "hit-test"] : ["local-floor"] }); } catch (err) { begin(); showErr(`The headset would not start ${xm === "immersive-ar" ? "mixed reality" : "VR"}`, err); return; }
+  arMode = xm === "immersive-ar"; try { renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); } catch (err) { showErr("Starting the session", err); try { s.end(); } catch (e2) {} return; }
   camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); YARD.visible = !arMode; GROUND.visible = arMode; scene.background = null; started = true; document.getElementById("intro")?.classList.add("gone"); BAR.style.display = OV.style.display = "none"; PANEL.me.visible = true; XRSTART = true; GRAPHS = true;
   XR_REF = renderer.xr.getReferenceSpace(); const addHits = () => { for (const src of s.inputSources) if (src.targetRaySpace && !HITS[src.handedness] && s.requestHitTestSource) s.requestHitTestSource({ space: src.targetRaySpace }).then(h => { HITS[src.handedness] = h; }).catch(() => {}); }; addHits(); s.addEventListener("inputsourceschange", addHits);
   s.addEventListener("end", () => { arMode = false; aiming = false; YARD.visible = true; GROUND.visible = false; PANEL.me.visible = false; for (const k in HITS) delete HITS[k]; camera.position.set(0, 1.6, 0); HEADING = V3(0, 0, -1); place(); BAR.style.display = OV.style.display = "flex"; GRAPH.m.visible = INFO.m.visible = false; }); }
@@ -53570,7 +53574,8 @@ function xrInput(dt, frame) { const rc = CTRL.find(c => c.userData.hand === "rig
 // ---------- each frame ----------
 const clock = new THREE.Clock(); let uiT = 0, lastSeg = null;
 place();
-renderer.setAnimationLoop((time, frame) => { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, xr = renderer.xr.isPresenting;
+renderer.setAnimationLoop((time, frame) => { try { tick(time, frame); } catch (e) { showErr("Drawing a frame", e); try { renderer.render(scene, camera); } catch (e2) {} } });
+function tick(time, frame) { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, xr = renderer.xr.isPresenting;
   if (xr && XRSTART) { XRSTART = false; HEADING = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(); place();
     aiming = true; say("Put the Sun where you want it: point your right controller at the ground and pull the trigger. It is 33 m (109 ft) across, at the scale where the Earth is the 12-inch globe beside you. The left stick raises or lowers it. Then the panel on your left wrist runs it: Play, or jump to any moment.", 18); }
   if (!xr) { camera.rotation.set(pitch, yaw, 0, "YXZ"); camera.updateMatrixWorld(); if (aiming && PTR) { const rc = new THREE.Raycaster(); rc.setFromCamera(PTR, camera); const d = rc.ray.direction; aimP = d.y < -0.001 ? rc.ray.origin.clone().addScaledVector(d, (rc.ray.origin.y + DROP) / -d.y) : null; aimGround = undefined;
@@ -53581,6 +53586,6 @@ renderer.setAnimationLoop((time, frame) => { const dt = Math.min(clock.getDelta(
   if (seg !== lastSeg) { lastSeg = seg; if (started && PLAY) say(seg.name, 5); }
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) MSG.style.display = "none"; }
   if ((uiT -= dt) <= 0) { uiT = 0.25; drawGraphs(S); drawInfo(S, seg); if (xr) drawPanel(S, seg); else if (started) { SLIDE.value = SHOW_T; } }
-  renderer.render(scene, camera); });
+  renderer.render(scene, camera); }
 
 </script></body></html>
