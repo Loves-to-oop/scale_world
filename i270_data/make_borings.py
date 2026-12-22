@@ -16,8 +16,9 @@ for chunk in t.split("SOIL BORING LOG")[1:]:
     seen.add(no.upper()); s = st.split("+"); sta = float(s[0]) * 100 + float(s[1])
     rec = {"id": no.upper(), "date": g(r"Date\s+([\d/\-]+)"), "loc": (g(r"LOCATION\s+([^,]+),") or "").strip(), "sta": sta,
            "off": (float(off[1]) * (-1 if off[2] == "L" else 1)) if off else 0.0,
+           "lat": g(r"Lat\s+(3\d\.\d+)"), "lon": g(r"Long\s+(-?9\d\.\d+)"),
            "water": g(r"Surface Water Elev\.\s+([\d.]+)"), "bed": g(r"Stream Bed Elev\.\s+([\d.]+)"), "ground": g(r"Ground Surface Elev\.\s+([\d.]+)")}
-    for k in ("water", "bed", "ground"): rec[k] = float(rec[k]) if rec[k] else None
+    for k in ("water", "bed", "ground", "lat", "lon"): rec[k] = float(rec[k]) if rec[k] else None
     out.append(rec)
 out.sort(key=lambda r: r["sta"])
 for r in out: print(r)

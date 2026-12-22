@@ -39,12 +39,23 @@ let MONTH = 0, CLEAR = false;
 function secchiAt(x) { const w = SECCHI_W[MONTH] / 100, e = w * SECCHI_E_RATIO, f = THREE.MathUtils.smoothstep(x, BED.x0 + BED.w * 0.3, BED.x0 + BED.w * 0.7); return lerpN(w, e, f); }
 
 // ---------- the riverbed (from cor_data/bed.js when present; otherwise a placeholder trough, labelled) ----------
-const BED = typeof COR_BED !== "undefined" ? COR_BED : (() => { const nx = 200, nz = 300, x0 = -1000, z0 = -800, dx = 10, d = new Float32Array(nx * nz);
+const BED = typeof COR_BED_RAW !== "undefined" ? (() => { const R = COR_BED_RAW, dec = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)), hc = new Int16Array(dec(R.h).buffer), d = new Float32Array(hc.length);
+    for (let i = 0; i < hc.length; i++) d[i] = 90 + hc[i] / 100; return { ...R, d, flags: dec(R.f), w: R.nx * R.dx, placeholder: false }; })()
+  : (() => { const nx = 200, nz = 300, x0 = -1000, z0 = -800, dx = 10, d = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * dx, z = z0 + j * dx, c = (x - 200 - z * 0.25) / 500; d[j * nx + i] = 120 - 9 * Math.exp(-c * c * 3) + 10 * THREE.MathUtils.smoothstep(Math.abs(c), 0.8, 1.2); }
-  return { nx, nz, x0, z0, dx, w: nx * dx, d, placeholder: true, water: 125.8 }; })();
+  return { nx, nz, x0, z0, dx, w: nx * dx, d, flags: new Uint8Array(nx * nz), placeholder: true, lwrpUp: 118.65, lwrpDn: 117.35, dam: [[-800, 760], [-380, 735], [80, 895]] }; })();
 const bedAt = (x, z) => { const fi = clampN((x - BED.x0) / BED.dx, 0, BED.nx - 1.001), fj = clampN((z - BED.z0) / BED.dx, 0, BED.nz - 1.001), i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, D = BED.d, n = BED.nx;
   return lerpN(lerpN(D[j * n + i], D[j * n + i + 1], u), lerpN(D[(j + 1) * n + i], D[(j + 1) * n + i + 1], u), v); };
-let WATER_Y = BED.water;   // the river's surface (m, NAVD88)
+// the river's surface, by month and by side of the low-water dam: the median stage of the St. Louis gauge for the month (USGS 07010000,
+// 2013-2022) above its low-water level (about 0.4 ft on the gauge, where the 9-ft channel needs dredging: NWS), added to the Low Water
+// Reference Plane above and below the dam. An approximation (the river's slope changes with the flow), and the panel says so.
+const STAGE = [3.2, 7.7, 13.3, 18.4, 22.2, 22.8, 20.9, 11.0, 9.4, 11.4, 7.4, 6.5];
+const damZ = x => { const D = BED.dam; if (x <= D[1][0]) return lerpN(D[0][1], D[1][1], (x - D[0][0]) / (D[1][0] - D[0][0])); return lerpN(D[1][1], D[2][1], (x - D[1][0]) / (D[2][0] - D[1][0])); };
+const upstreamOfDam = (x, z) => z < damZ(x);
+const levelUp = () => BED.lwrpUp + (STAGE[MONTH] - 0.4) * FT, levelDn = () => BED.lwrpDn + (STAGE[MONTH] - 0.4) * FT;
+const waterAt = (x, z) => upstreamOfDam(x, z) ? levelUp() : levelDn();
+let WATER_Y = levelUp();
+const bedFlag = (x, z) => { const i = Math.round((x - BED.x0) / BED.dx), j = Math.round((z - BED.z0) / BED.dx); return i < 0 || j < 0 || i >= BED.nx || j >= BED.nz ? 0 : BED.flags[j * BED.nx + i]; };
 
 // ---------- the sub ----------
 // A small two-person submersible with a clear acrylic sphere for a cabin: the vehicle is not a reconstruction of anything (no submarine
@@ -84,22 +95,18 @@ const MURK = new THREE.Color(0.30, 0.22, 0.13), DEEP = new THREE.Color(0.02, 0.0
 scene.fog = new THREE.FogExp2(MURK.clone(), 1); const hemi = new THREE.HemisphereLight(0xcfdcea, 0x4a3c28, 0.9), sun = new THREE.DirectionalLight(0xfff0d8, 2.0); sun.position.set(-300, 600, 200); scene.add(hemi, sun);
 // daylight under the water: Secchi depth's rule of thumb (1% of surface light at about 3 Secchi depths, dossier 3.4; approximate)
 function ambientAt(depth) { const sd = secchiAt(sub.pos.x); return Math.exp(-4.6 * depth / (3 * sd)); }
-function updateView() { const depth = WATER_Y - camera.getWorldPosition(V3()).y, under = depth > 0, sd = CLEAR ? 25 : secchiAt(sub.pos.x);
+function updateView() { const depth = WATER_Y - camera.getWorldPosition(V3()).y, under = depth > 0, sd = CLEAR ? 80 : secchiAt(sub.pos.x);
   if (!under) { scene.fog.color.copy(SKY); scene.fog.density = 0.0004; scene.background = SKY; hemi.intensity = 0.9; sun.intensity = 2.0; }
-  else { const amb = CLEAR ? 0.6 : ambientAt(depth); scene.fog.color.copy(DEEP).lerp(MURK, Math.max(amb, LIGHTS_ON() ? 0.12 : 0)); scene.fog.density = 3.9 / Math.max(0.05, sd);   // contrast down to 2% over one Secchi depth of water
+  else { const amb = CLEAR ? 0.6 : ambientAt(depth); scene.fog.color.copy(DEEP).lerp(MURK, Math.max(amb, LIGHTS_ON() ? 0.12 : 0)); scene.fog.density = CLEAR ? 0.012 : 3.9 / Math.max(0.05, sd);   // contrast down to 2% over one Secchi depth of water (clear water: ~300 m)
     scene.background = scene.fog.color; hemi.intensity = CLEAR ? 0.8 : 0.9 * amb; sun.intensity = CLEAR ? 1.2 : 2.0 * amb; }
   const vis = under && !CLEAR; BEAM_MAT.uniforms.uFade.value = vis && sub.lights ? 0.9 : 0; for (const b of BEAMS) b.visible = vis && sub.lights; SED.visible = under; SED.material.uniforms.uLamp.value = sub.lights ? 1 : 0.1; }
 const LIGHTS_ON = () => sub.lights;
 
-// ---------- the river surface (seen from below and above) ----------
-const SURF = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b5a3e, roughness: 0.25, metalness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
-scene.add(SURF);
-
 // ---------- the riverbed ----------
 const BEDMESH = (() => { const { nx, nz, x0, z0, dx } = BED, g = new THREE.PlaneGeometry((nx - 1) * dx, (nz - 1) * dx, nx - 1, nz - 1).rotateX(-Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) + x0 + (nx - 1) * dx / 2, z = p.getZ(i) + z0 + (nz - 1) * dx / 2, y = bedAt(x, z); p.setXYZ(i, x, y, z);
-    const sl = Math.hypot(bedAt(x + dx, z) - bedAt(x - dx, z), bedAt(x, z + dx) - bedAt(x, z - dx)) / (2 * dx), rock = BED.rock ? BED.rock[Math.round((z - z0) / dx) * nx + Math.round((x - x0) / dx)] : 0;
-    if (rock > 0.5) c.setRGB(0.42, 0.40, 0.36); else if (y > WATER_Y + 0.5) c.setRGB(0.36, 0.42, 0.25); else c.setRGB(0.50 - sl * 0.4, 0.43 - sl * 0.35, 0.31 - sl * 0.2);
+    const sl = Math.hypot(bedAt(x + dx, z) - bedAt(x - dx, z), bedAt(x, z + dx) - bedAt(x, z - dx)) / (2 * dx);
+    const fl = bedFlag(x, z), src = fl & 3, rk = fl & 4; if (rk) c.setRGB(0.52, 0.50, 0.45); else if (src === 0 && !BED.placeholder) c.setRGB(0.36 + sl * 0.2, 0.42, 0.25); else c.setRGB(0.47 - sl * 0.3, 0.41 - sl * 0.28, 0.31 - sl * 0.18);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
   const sand = tex(256, 256, (cx, w, h) => { cx.fillStyle = "#8a8a8a"; cx.fillRect(0, 0, w, h); for (let k = 0; k < 9000; k++) { const v = 110 + rnd() * 60; cx.fillStyle = `rgb(${v},${v},${v})`; cx.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } }, [((nx - 1) * dx) / 3, ((nz - 1) * dx) / 3]);
@@ -127,15 +134,16 @@ function sonarRender() { const hide = [SED, ...BEAMS, SUB]; const was = hide.map
   renderer.setRenderTarget(SON.rt); renderer.render(scene, SON.cam); renderer.setRenderTarget(null); renderer.xr.enabled = xr; scene.overrideMaterial = ov; scene.fog = fog; scene.background = bg; for (const [o, v] of kids) o.visible = v; }
 
 // ---------- the instruments ----------
-const PANEL = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false })); m.position.set(-0.23, -0.32, -0.58); m.rotation.x = -0.62; SUB.add(m); return { c, t, m }; })();
+const PANEL = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 320; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2625), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false })); m.position.set(-0.23, -0.32, -0.58); m.rotation.x = -0.62; SUB.add(m); return { c, t, m }; })();
 const heading = () => ((-sub.yaw / DEG) % 360 + 360) % 360;
-function currentAt(x, z, y) { const depth = WATER_Y - bedAt(x, z); return V3(0, 0, 1).multiplyScalar(clampN(depth / 8, 0.25, 1.15) * 1.1 * (0.6 + 0.4 * clampN((y - bedAt(x, z)) / Math.max(1, depth), 0, 1))); }   // south, faster in deep water and up off the bed (shape illustrative; medians from the dossier)
+const DOWN = V3(-0.276, 0, 0.961).normalize();   // downstream here: south-southwest (the river's line between the bridges and the dam, from the survey map)
+function currentAt(x, z, y) { const depth = WATER_Y - bedAt(x, z); return DOWN.clone().multiplyScalar(clampN(depth / 8, 0.25, 1.15) * 1.1 * (0.6 + 0.4 * clampN((y - bedAt(x, z)) / Math.max(1, depth), 0, 1))); }   // south, faster in deep water and up off the bed (shape illustrative; medians from the dossier)
 function drawPanel() { const g = PANEL.c.getContext("2d"), depth = WATER_Y - sub.pos.y, bed = sub.pos.y - bedAt(sub.pos.x, sub.pos.z), cur = currentAt(sub.pos.x, sub.pos.z, sub.pos.y).length(), sd = secchiAt(sub.pos.x);
-  g.fillStyle = "#06090c"; g.fillRect(0, 0, 512, 256); g.fillStyle = "#f2b24a"; g.font = "600 22px system-ui,sans-serif"; g.fillText(MONTHS[MONTH] + (CLEAR ? "  ·  CLEAR WATER (not real)" : ""), 16, 30);
-  const rows = [["Depth", `${Math.max(0, depth).toFixed(1)} m  (${Math.max(0, depth / FT).toFixed(0)} ft)`], ["Above the bed", `${bed.toFixed(1)} m`], ["Heading", `${heading().toFixed(0)}°`], ["Speed", `${sub.vel.length().toFixed(2)} m/s`],
-    ["Current", `${cur.toFixed(1)} m/s south${sub.hold ? " (holding)" : ""}`], ["Water", `${TEMP[MONTH].toFixed(0)} °C · ${SSC[MONTH]} mg/L mud`], ["Secchi", `${(sd * 100).toFixed(0)} cm`]];
-  g.font = "18px system-ui,sans-serif"; rows.forEach(([a, b], i) => { g.fillStyle = "#8fa1b0"; g.fillText(a, 16, 62 + i * 27); g.fillStyle = "#eef3f6"; g.fillText(b, 170, 62 + i * 27); });
-  if (BED.placeholder) { g.fillStyle = "#ff8a6a"; g.font = "600 15px system-ui,sans-serif"; g.fillText("PLACEHOLDER RIVERBED", 330, 248); } PANEL.t.needsUpdate = true; }
+  g.fillStyle = "#06090c"; g.fillRect(0, 0, 512, 320); g.fillStyle = "#f2b24a"; g.font = "600 22px system-ui,sans-serif"; g.fillText(MONTHS[MONTH] + (CLEAR ? "  ·  CLEAR WATER (not real)" : ""), 16, 30);
+  const rows = [["River level", `${(WATER_Y / FT).toFixed(1)} ft (approx.)`], ["Depth", `${Math.max(0, depth).toFixed(1)} m  (${Math.max(0, depth / FT).toFixed(0)} ft)`], ["Above the bed", `${bed.toFixed(1)} m`], ["Heading", `${heading().toFixed(0)}°`], ["Speed", `${sub.vel.length().toFixed(2)} m/s`],
+    ["Current", `${cur.toFixed(1)} m/s downstream${sub.hold ? " (holding)" : ""}`], ["Water", `${TEMP[MONTH].toFixed(0)} °C · ${SSC[MONTH]} mg/L mud`], ["Secchi", `${(sd * 100).toFixed(0)} cm`], ["Riverbed", bedSource(sub.pos.x, sub.pos.z)], ["Near", nearestPlace()]];
+  g.font = "17px system-ui,sans-serif"; rows.forEach(([a, b], i) => { g.fillStyle = "#8fa1b0"; g.fillText(a, 16, 58 + i * 24); g.fillStyle = "#eef3f6"; g.fillText(b, 140, 58 + i * 24, 360); });
+  if (BED.placeholder) { g.fillStyle = "#ff8a6a"; g.font = "600 15px system-ui,sans-serif"; g.fillText("PLACEHOLDER RIVERBED", 330, 312); } PANEL.t.needsUpdate = true; }
 
 // ---------- moving ----------
 const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "KeyL") sub.lights = !sub.lights; if (e.code === "KeyC") CLEAR = !CLEAR; if (e.code === "KeyH") sub.hold = !sub.hold; if (e.code === "Period") MONTH = (MONTH + 1) % 12; if (e.code === "Comma") MONTH = (MONTH + 11) % 12; if (!started) begin(); });
@@ -156,16 +164,3 @@ function physics(dt) { const c = input(dt); sub.yaw += c.turn * 0.5 * dt; const 
   const floor = bedAt(sub.pos.x, sub.pos.z) + 1.4; if (sub.pos.y < floor) { sub.pos.y = floor; sub.vel.y = Math.max(0, sub.vel.y); } if (sub.pos.y > WATER_Y + 0.55) { sub.pos.y = WATER_Y + 0.55; sub.vel.y = Math.min(0, sub.vel.y); }
   SUB.position.copy(sub.pos); SUB.rotation.y = sub.yaw; SED.material.uniforms.uOff.value.addScaledVector(V3(0, 0, -1), dt * 0.05).sub(sub.vel.clone().multiplyScalar(dt)).add(V3(0, 0, 0)); }
 
-const START = typeof COR_START !== "undefined" ? COR_START : { x: 200, y: 121, z: 0, yaw: 0 };   // where the dive begins
-// ---------- start, and each frame ----------
-let started = false; function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); }
-document.getElementById("intro")?.addEventListener("click", () => { if (IS_HEADSET && navigator.xr) enterVR(); else begin(); });
-async function enterVR() { if (!navigator.xr) return; let s; try { s = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] }); } catch (err) { alert("The headset would not start VR: " + (err.message || err)); return; }
-  renderer.xr.setReferenceSpaceType("local"); await renderer.xr.setSession(s); camera.position.set(0, 0, 0); begin(); s.addEventListener("end", () => camera.position.set(0, 0.05, 0)); }
-const VRB = document.getElementById("vr"); if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (ok && VRB) { VRB.textContent = "Enter VR"; VRB.style.display = "block"; VRB.onclick = e => { e.stopPropagation(); enterVR(); }; } }).catch(() => {});
-sub.pos.set(START.x, START.y, START.z); sub.yaw = START.yaw;
-const clock = new THREE.Clock(); let panT = 0, sonT = 0;
-renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); physics(dt); if (!renderer.xr.isPresenting) camera.rotation.set(lookPitch, lookYaw, 0, "YXZ");
-  SURF.position.y = WATER_Y; updateView(); for (const l of LAMPS) l.intensity = sub.lights ? 60 : 0;
-  if ((sonT -= dt) <= 0) { sonT = 1 / 12; sonarRender(); } if ((panT -= dt) <= 0) { panT = 0.25; drawPanel(); }
-  renderer.render(scene, camera); });

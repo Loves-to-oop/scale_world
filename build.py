@@ -1908,9 +1908,24 @@ COR = COR[:i0] + """<div id="intro"><div class="card">
   <p><b>Screen:</b> <kbd>W</kbd>/<kbd>S</kbd> forward and back, <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>R</kbd>/<kbd>F</kbd> up and down, drag to look,
   <kbd>L</kbd> lamps, <kbd>C</kbd> clear water, <kbd>H</kbd> hold against the current, <kbd>,</kbd> <kbd>.</kbd> month.<br>
   <b>Quest:</b> left stick forward and turn, right stick up and sideways; <b>A</b> lamps, <b>B</b> clear water, <b>X</b> hold, <b>Y</b> month.</p>
-  <p class="dim">Click to begin.</p>
+  <p class="dim">Built from: USACE St. Louis District hydrographic surveys 2013-2026 (riverbed); USGS 3DEP lidar (banks); the I-270 plans and
+  boring logs (IDOT contract 76J90); WES Technical Memorandum 104-1 (1939) and USACE fact sheets (the rock, the dam, Homer Dike); USGS LTRM
+  fish and water-quality monitoring and the St. Louis gauge (which fish, how muddy, how warm, river levels); INHS and USGS NAS records (zebra
+  mussels, black carp, round goby); public-domain photographs (the towers, the old bridge). What is estimated or illustrative is labelled
+  where it appears. Click to begin.</p>
+  __COR_CREDITS__
 </div></div>
 """ + COR[i1:]
-COR_JS = "".join((HERE / "cor_data" / f).read_text(encoding="utf-8") for f in sorted(p.name for p in (HERE / "cor_data").glob("*.js"))) if (HERE / "cor_data").exists() else ""
-(HERE / "cor.html").write_text(COR.replace("__THREE__", three).replace("__SCENE__", COR_JS + (HERE / "cor.js").read_text(encoding="utf-8")), encoding="utf-8")
+import json as _json
+_models = {p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "cor_data" / "models").glob("*.glb"))}
+COR_JS = (gltf_addons() + (HERE / "i270_data" / "bridge_data.js").read_text(encoding="utf-8") + (HERE / "cor_data" / "bed.js").read_text(encoding="utf-8")
+    + "const COR_AXES = " + (HERE / "cor_data" / "src" / "model_axes.json").read_text(encoding="utf-8") + ";\n"
+    + "const COR_MODELS = " + _json.dumps(_models) + ";\n"
+    + "".join((HERE / f).read_text(encoding="utf-8") for f in ("cor.js", "cor_world.js", "cor_loop.js")))
+_cred = _json.loads((HERE / "cor_data" / "models" / "CREDITS.json").read_text(encoding="utf-8"))
+import html as _html
+_rows = "".join('<li>%s: <a href="%s" target="_blank" rel="noopener">%s</a> by %s, %s</li>' % (_html.escape(c["name"].replace("_", " ")), _html.escape(c["url"]), _html.escape(c["title"]), _html.escape(c["author"]), _html.escape(c["licence"])) for c in _cred)
+COR_CREDITS = ('<details class="dim" onclick="event.stopPropagation()" style="margin-top:8px"><summary>3D models: credits and licences</summary><p>Simplified for VR (fewer triangles, textures re-baked and resized); '
+  'no other changes. Stand-ins for species without a model are recoloured, as their cards say.</p><ul style="font-size:12px;line-height:1.45">' + _rows + '</ul></details>')
+(HERE / "cor.html").write_text(COR.replace("__COR_CREDITS__", COR_CREDITS).replace("__THREE__", three).replace("__SCENE__", COR_JS), encoding="utf-8")
 print("  wrote cor.html")
