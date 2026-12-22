@@ -72,15 +72,30 @@ const YARD = new THREE.Group(); scene.add(YARD);
 
 // ---------- the star ----------
 const COLORSPACE_END = "#include <tonemapping_fragment>\n#include <colorspace_fragment>";
+// The noise the shaders use (granulation, convection cells, the glow's streamers) is computed once, here, into a 256 x 256 tiling texture:
+// R: cells (Worley, F2 - F1, 16 a side), G: fractal value noise (8 a side at the base octave), B: random, A: larger cells (8 a side).
+// Looking it up is far cheaper than computing noise in every pixel every frame, which the headset cannot afford.
+const NZ_TEX = (() => { const N = 256, d = new Uint8Array(N * N * 4); let sd = 1234567; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const lat = G => { const a = new Float32Array(G * G); for (let i = 0; i < a.length; i++) a[i] = rnd(); return { G, a }; }, octs = [8, 16, 32, 64].map(lat);
+  const vn = (o, x, y) => { const G = o.G, fx = x * G, fy = y * G, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j, u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty), A = (ii, jj) => o.a[((jj % G + G) % G) * G + ((ii % G + G) % G)];
+    return A(i, j) * (1 - u) * (1 - v) + A(i + 1, j) * u * (1 - v) + A(i, j + 1) * (1 - u) * v + A(i + 1, j + 1) * u * v; };
+  const wor = G => { const P = []; for (let i = 0; i < G * G; i++) P.push([rnd(), rnd()]); return (x, y) => { const fx = x * G, fy = y * G, i = Math.floor(fx), j = Math.floor(fy); let d1 = 9, d2 = 9;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const ii = i + a, jj = j + b, q = P[((jj % G + G) % G) * G + ((ii % G + G) % G)], dx = ii + q[0] - fx, dy = jj + q[1] - fy, dd = Math.hypot(dx, dy); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; } return d2 - d1; }; };
+  const W1 = wor(16), W2 = wor(8);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, k = (y * N + x) * 4; let f = 0, w = 0.5, t = 0; for (const o of octs) { f += w * vn(o, u, v); t += w; w *= 0.5; }
+    d[k] = Math.min(255, W1(u, v) / 0.9 * 255); d[k + 1] = f / t * 255; d[k + 2] = rnd() * 255; d[k + 3] = Math.min(255, W2(u, v) / 0.9 * 255); }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
 const NOISE = `
-float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float fbm3(vec3 p){ float a = 0.0, w = 0.5; for (int k = 0; k < 4; k++) { a += w * n3(p); p *= 2.03; w *= 0.5; } return a; }
-// cells: the bright middles and dark lanes of convection (granules on the Sun; a few giant cells on a red giant)
-float cells(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), c = o + vec3(h3(i + o), h3(i + o + 7.1), h3(i + o + 3.7)) - f; float d = dot(c, c); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return sqrt(d2) - sqrt(d1); }`;
+uniform sampler2D uNz;
+float fbm2(vec2 u){ return texture2D(uNz, u * 0.125).g; }
+float cells2(vec2 u){ return texture2D(uNz, u * 0.0625).r * 0.8; }
+float hash2(vec2 u){ return texture2D(uNz, u * 0.0041 + 0.37).b; }
+vec3 tw(vec3 n){ vec3 w = pow(abs(n) + 1e-4, vec3(4.0)); return w / (w.x + w.y + w.z); }
+// on a sphere: three lookups, blended by which way the surface faces
+float fbmS(vec3 q, vec3 n, vec2 o){ vec3 w = tw(n); return w.x * fbm2(q.yz + o) + w.y * fbm2(q.zx + o) + w.z * fbm2(q.xy + o); }
+float cellsS(vec3 q, vec3 n, vec2 o){ vec3 w = tw(n); return w.x * cells2(q.yz + o) + w.y * cells2(q.zx + o) + w.z * cells2(q.xy + o); }`;
 const SURF_MAT = new THREE.ShaderMaterial({ toneMapped: false, transparent: true, side: THREE.DoubleSide,
-  uniforms: { uCol: { value: new THREE.Color() }, uColL: { value: new THREE.Color() }, uT: { value: 0 }, uCell: { value: 12 }, uCut: { value: 1 }, uHalf: { value: 45 * DEG }, uA0: { value: 12 * DEG }, uInside: { value: 0 }, uBright: { value: 1 }, uSpots: { value: 0 }, uGiant: { value: 0 } },
+  uniforms: { uNz: { value: NZ_TEX }, uCol: { value: new THREE.Color() }, uColL: { value: new THREE.Color() }, uT: { value: 0 }, uCell: { value: 12 }, uCut: { value: 1 }, uHalf: { value: 45 * DEG }, uA0: { value: 12 * DEG }, uInside: { value: 0 }, uBright: { value: 1 }, uSpots: { value: 0 }, uGiant: { value: 0 } },
   vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
   fragmentShader: NOISE + `
 uniform vec3 uCol, uColL; uniform float uT, uCell, uCut, uHalf, uA0, uInside, uBright, uSpots, uGiant; varying vec3 vP; varying vec3 vN; varying vec3 vV;
@@ -91,10 +106,10 @@ void main(){ vec3 p = normalize(vP);
   // the star turns (the Sun in about 25 days), so its markings drift across
   float sa = uT * 0.02, cs = cos(sa), sn = sin(sa); vec3 q = vec3(cs * p.x - sn * p.z, p.y, sn * p.x + cs * p.z);
   // granulation: bright cells of rising gas in dark lanes of sinking gas, at two scales; on a giant, a few huge cells
-  float c1 = cells(q * uCell + vec3(0.0, 0.0, uT * 0.04)), c2 = cells(q * uCell * 2.7 + vec3(5.0, uT * 0.05, 0.0));
-  float gran = mix(mix(0.9, 1.04, smoothstep(0.0, 0.42, c1)) * mix(0.96, 1.03, smoothstep(0.0, 0.4, c2)) * (0.92 + 0.12 * fbm3(q * 9.0 + uT * 0.02)), mix(0.45, 1.2, smoothstep(0.0, 0.7, c1)) * (0.85 + 0.3 * fbm3(q * 6.0 + uT * 0.03)), uGiant);
+  float c1 = cellsS(q * uCell, q, vec2(0.0, uT * 0.04)), c2 = cellsS(q * uCell * 2.7, q, vec2(5.0, uT * 0.05));
+  float gran = mix(mix(0.9, 1.04, smoothstep(0.0, 0.42, c1)) * mix(0.96, 1.03, smoothstep(0.0, 0.4, c2)) * (0.92 + 0.12 * fbmS(q * 9.0, q, vec2(uT * 0.02))), mix(0.45, 1.2, smoothstep(0.0, 0.7, c1)) * (0.85 + 0.3 * fbmS(q * 6.0, q, vec2(uT * 0.03))), uGiant);
   // sunspots (dark umbra, lighter penumbra) in the bands either side of the equator, and bright faculae round them near the edge
-  float band = 1.0 - smoothstep(0.22, 0.5, abs(q.y)), sp = fbm3(q * 2.6 + 11.0) + 0.06 * fbm3(q * 30.0);
+  float band = 1.0 - smoothstep(0.22, 0.5, abs(q.y)), sp = fbmS(q * 2.6, q, vec2(11.0)) + 0.06 * fbmS(q * 30.0, q, vec2(0.0));
   float pen = uSpots * band * smoothstep(0.655, 0.675, sp), umb = uSpots * band * smoothstep(0.695, 0.705, sp);
   float fac = uSpots * band * smoothstep(0.57, 0.64, sp) * (1.0 - pen) * pow(1.0 - mu, 1.4) * 1.3;
   // limb darkening: toward the edge you see higher, cooler layers: dimmer and redder
@@ -104,20 +119,20 @@ void main(){ vec3 p = normalize(vP);
   col = mix(col, col * vec3(0.55, 0.3, 0.18), umb);
   gl_FragColor = vec4(col, gl_FrontFacing ? 1.0 : (uInside > 0.5 ? 0.6 : 1.0));
   ` + COLORSPACE_END + "\n}" });
-const SURF = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), SURF_MAT); STAR.add(SURF);
+const SURF = new THREE.Mesh(new THREE.SphereGeometry(1, IS_HEADSET ? 80 : 128, IS_HEADSET ? 40 : 64), SURF_MAT); STAR.add(SURF);
 // the glow round the star: glare, the thin red rim of the chromosphere, prominences of glowing gas at the edge (a disc that always faces you)
 const HALO_K = 3.2, HALO = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALO_K, 2 * HALO_K), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false,
-  uniforms: { uCol: { value: new THREE.Color() }, uA: { value: 0.5 }, uT: { value: 0 }, uProm: { value: 1 }, uHole: { value: 1 } },
+  uniforms: { uNz: { value: NZ_TEX }, uCol: { value: new THREE.Color() }, uA: { value: 0.5 }, uT: { value: 0 }, uProm: { value: 1 }, uHole: { value: 1 } },
   vertexShader: "varying vec2 vU; void main(){ vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: NOISE + `uniform vec3 uCol; uniform float uA, uT, uProm, uHole; varying vec2 vU;
 void main(){ float r = length(vU); if (uHole > 0.5 && r < 0.985) discard; float ang = atan(vU.y, vU.x);
-  if (uHole < 0.5) { float g = exp(-r * r * 1.2) * (0.8 + 0.4 * fbm3(vec3(vU * 2.0, uT * 0.1))); gl_FragColor = vec4(uCol, clamp(g * uA, 0.0, 1.0));
+  if (uHole < 0.5) { float g = exp(-r * r * 1.2) * (0.8 + 0.4 * fbm2(vU * 2.0 + uT * 0.1)); gl_FragColor = vec4(uCol, clamp(g * uA, 0.0, 1.0));
   ` + COLORSPACE_END + `
   return; }
-  float str = 0.6 + 0.8 * fbm3(vec3(ang * 3.0, 0.0, uT * 0.01));   // streamers
+  float str = 0.6 + 0.8 * fbm2(vec2(ang * 3.0, uT * 0.01));   // streamers
   float glow = (0.55 * exp(-(r - 1.0) * 4.0) + 0.06 / (r * r * r)) * str;
   float chrom = (1.0 - smoothstep(0.0, 0.025, abs(r - 1.005))) * uProm;
-  float pn = fbm3(vec3(ang * 7.0, (r - 1.0) * 9.0 - uT * 0.02, uT * 0.015)); float prom = uProm * smoothstep(0.6, 0.72, pn) * (1.0 - smoothstep(1.0, 1.13, r)) * step(1.0, r);
+  float pn = fbm2(vec2(ang * 7.0 + uT * 0.015, (r - 1.0) * 9.0 - uT * 0.02)); float prom = uProm * smoothstep(0.6, 0.72, pn) * (1.0 - smoothstep(1.0, 1.13, r)) * step(1.0, r);
   vec3 c = uCol * glow + vec3(1.0, 0.25, 0.3) * (chrom * 0.8 + prom);
   float a = clamp((glow * 1.2 + chrom * 0.7 + prom) * uA, 0.0, 1.0) * (1.0 - smoothstep(0.85 * ${HALO_K.toFixed(2)}, ${HALO_K.toFixed(2)}, r));
   gl_FragColor = vec4(c / max(0.001, max(max(c.r, c.g), max(c.b, 1.0))), a);
@@ -128,7 +143,7 @@ HALO.renderOrder = 2; HALO.frustumCulled = false; scene.add(HALO);
 // layer types: 0 inert gas, 1 hydrogen fusion, 2 helium fusion, 3 radiative (light diffusing out), 4 convective (boiling), 5 degenerate (packed electrons), 6 thin atmosphere, 7 contracting (heated by its own squeeze)
 const NL = 7, NK = 8;
 const INNER_MAT = () => new THREE.ShaderMaterial({ toneMapped: false, side: THREE.DoubleSide,
-  uniforms: { uT: { value: 0 }, uLay: { value: new Array(NL).fill(1) }, uTyp: { value: new Array(NL).fill(0) }, uKx: { value: new Array(NK).fill(1) }, uKt: { value: new Array(NK).fill(4) }, uZoom: { value: 1 }, uRin: { value: 0 }, uRout: { value: 1 }, uFlash: { value: 0 }, uFuse: { value: 1 }, uScaleM: { value: 16 } },
+  uniforms: { uNz: { value: NZ_TEX }, uT: { value: 0 }, uLay: { value: new Array(NL).fill(1) }, uTyp: { value: new Array(NL).fill(0) }, uKx: { value: new Array(NK).fill(1) }, uKt: { value: new Array(NK).fill(4) }, uZoom: { value: 1 }, uRin: { value: 0 }, uRout: { value: 1 }, uFlash: { value: 0 }, uFuse: { value: 1 }, uScaleM: { value: 16 } },
   vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: NOISE + `
 uniform float uT, uLay[${NL}], uTyp[${NL}], uKx[${NK}], uKt[${NK}], uZoom, uRin, uRout, uFlash, uFuse, uScaleM; varying vec3 vP;
@@ -141,9 +156,9 @@ void main(){ vec2 vQ = abs(vP.y) < 1e-5 ? vP.xz : vec2(length(vP.xz), vP.y); flo
   int ty = 0; float x0 = 0.0, x1 = 1.0; for (int k = 0; k < ${NL}; k++) { if (x <= uLay[k]) { ty = int(uTyp[k]); x1 = uLay[k]; break; } x0 = uLay[k]; }
   vec3 col = pow(heat(lt), vec3(2.2)); float b = 1.0; vec2 q = vQ * uScaleM;   // q: the patterns' scale
   float ang = atan(vP.y, length(vP.xz) + 1e-6) + atan(vP.z, vP.x) * 0.5;
-  if (ty == 1 || ty == 2) { vec3 w = vec3(vQ * 9.0, uT * 0.6); float f = fbm3(w + 0.8 * vec3(fbm3(w * 1.9 + 3.0))); b = 1.1 + 0.55 * f * (0.4 + 0.6 * uFuse); col = mix(col, ty == 1 ? vec3(1.0, 0.93, 0.62) : vec3(0.8, 0.88, 1.0), 0.45 * uFuse); }
-  else if (ty == 3) { float rip = 0.5 + 0.5 * sin(x * 160.0 - uT * 3.0) * 0.5; float s = step(0.992, h3(vec3(floor(vQ * 90.0), floor(uT * 10.0)))); b = 0.9 + 0.08 * rip + 0.7 * s; }
-  else if (ty == 4) { vec2 cq = vQ * 16.0; float c = cells(vec3(cq, uT * 0.08)), up = fbm3(vec3(cq * 0.4, uT * 0.05)); float k = smoothstep(0.0, 0.55, c); b = mix(0.88, 1.06, k) * (0.92 + 0.16 * up); col = mix(col * vec3(1.0, 0.8, 0.62), col, k); }
+  if (ty == 1 || ty == 2) { vec2 w = vQ * 9.0 + vec2(uT * 0.18, uT * 0.12); float f = fbm2(w + 0.8 * fbm2(w * 1.9 + 3.0)); b = 1.1 + 0.55 * f * (0.4 + 0.6 * uFuse); col = mix(col, ty == 1 ? vec3(1.0, 0.93, 0.62) : vec3(0.8, 0.88, 1.0), 0.45 * uFuse); }
+  else if (ty == 3) { float rip = 0.5 + 0.5 * sin(x * 160.0 - uT * 3.0) * 0.5; float s = step(0.985, hash2(floor(vQ * 90.0) + floor(uT * 10.0) * 17.0)); b = 0.9 + 0.08 * rip + 0.7 * s; }
+  else if (ty == 4) { vec2 cq = vQ * 16.0; float c = cells2(cq + vec2(0.0, uT * 0.08)), up = fbm2(cq * 0.4 + uT * 0.05); float k = smoothstep(0.0, 0.55, c); b = mix(0.88, 1.06, k) * (0.92 + 0.16 * up); col = mix(col * vec3(1.0, 0.8, 0.62), col, k); }
   else if (ty == 5) { vec2 g = fract(q * 9.0) - 0.5; b = 0.9 + 0.25 * (1.0 - smoothstep(0.1, 0.3, length(g))); col = mix(col, vec3(0.8, 0.88, 1.0), 0.25); }
   else if (ty == 6) { b = 1.0; }
   else if (ty == 7) { b = 0.95 + 0.1 * sin(length(q) * 3.0 + uT * 4.0); }
@@ -164,20 +179,20 @@ const HEAT = `vec3 heat(float lt){ float t = clamp((lt - 3.4) / 5.0, 0.0, 1.0);
   vec3 c = mix(vec3(0.25,0.02,0.0), vec3(0.85,0.22,0.04), smoothstep(0.0, 0.14, t)); c = mix(c, vec3(1.0,0.55,0.1), smoothstep(0.14, 0.32, t)); c = mix(c, vec3(1.0,0.86,0.36), smoothstep(0.32, 0.52, t));
   c = mix(c, vec3(1.0,0.97,0.82), smoothstep(0.52, 0.7, t)); c = mix(c, vec3(0.82,0.9,1.0), smoothstep(0.7, 0.9, t)); return c; }`;
 // the outside of an inner sphere: coloured by its temperature, with its layer's motion, shaded so it reads as round
-const SHELL_MAT = () => new THREE.ShaderMaterial({ toneMapped: false, uniforms: { uLt: { value: 6 }, uTyp: { value: 0 }, uHalf: { value: 0 }, uA0: { value: CUT_A0 }, uT: { value: 0 }, uFuse: { value: 1 }, uFlash: { value: 0 } },
+const SHELL_MAT = () => new THREE.ShaderMaterial({ toneMapped: false, uniforms: { uNz: { value: NZ_TEX }, uLt: { value: 6 }, uTyp: { value: 0 }, uHalf: { value: 0 }, uA0: { value: CUT_A0 }, uT: { value: 0 }, uFuse: { value: 1 }, uFlash: { value: 0 } },
   vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
   fragmentShader: NOISE + HEAT + `
 uniform float uLt, uTyp, uHalf, uA0, uT, uFuse, uFlash; varying vec3 vP; varying vec3 vN; varying vec3 vV;
 void main(){ vec3 p = normalize(vP); if (uHalf > 0.0 && p.y < 0.0) { float a = atan(-p.x, -p.z) - uA0; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; if (abs(a) < uHalf) discard; }
   float mu = gl_FrontFacing ? clamp(dot(normalize(vN), vV), 0.0, 1.0) : 0.4; vec3 col = pow(heat(uLt), vec3(2.2)); float b = 1.0; int ty = int(uTyp + 0.5);
-  if (ty == 1 || ty == 2) { vec3 w = p * 5.0 + vec3(0.0, 0.0, uT * 0.4); float f = fbm3(w + 0.8 * vec3(fbm3(w * 1.9 + 3.0))); b = 1.15 + 0.5 * f * (0.4 + 0.6 * uFuse); col = mix(col, ty == 1 ? vec3(1.0, 0.93, 0.62) : vec3(0.8, 0.88, 1.0), 0.45 * uFuse); }
-  else if (ty == 4) { float c = cells(p * 12.0 + vec3(0.0, 0.0, uT * 0.06)); b = mix(0.86, 1.07, smoothstep(0.0, 0.5, c)); }
-  else if (ty == 3) { b = 0.94 + 0.08 * fbm3(p * 16.0 + uT * 0.15); }
+  if (ty == 1 || ty == 2) { float f0 = fbmS(p * 5.0, p, vec2(uT * 0.4)), f = fbmS(p * 5.0 + 0.8 * f0, p, vec2(uT * 0.4)); b = 1.15 + 0.5 * f * (0.4 + 0.6 * uFuse); col = mix(col, ty == 1 ? vec3(1.0, 0.93, 0.62) : vec3(0.8, 0.88, 1.0), 0.45 * uFuse); }
+  else if (ty == 4) { float c = cellsS(p * 12.0, p, vec2(0.0, uT * 0.06)); b = mix(0.86, 1.07, smoothstep(0.0, 0.5, c)); }
+  else if (ty == 3) { b = 0.94 + 0.08 * fbmS(p * 16.0, p, vec2(uT * 0.15)); }
   else if (ty == 5) { vec3 g = fract(p * 36.0) - 0.5; b = 0.92 + 0.18 * (1.0 - smoothstep(0.1, 0.3, length(g))); col = mix(col, vec3(0.8, 0.88, 1.0), 0.25); }
   b *= (0.28 + 0.72 * pow(mu, 0.7)) * (1.0 + 2.0 * uFlash);
   gl_FragColor = vec4(col * b, 1.0);
   ` + COLORSPACE_END + "\n}" });
-const SHELL_G = new THREE.SphereGeometry(1, 96, 48);
+const SHELL_G = new THREE.SphereGeometry(1, IS_HEADSET ? 56 : 96, IS_HEADSET ? 28 : 48);
 const LAYERS = HALVES.map((half, j) => { const fm = INNER_MAT(); const faces = [sideGeo(CUT_A0 - half), sideGeo(CUT_A0 + half), roofGeo(half)].map(g => { const m = new THREE.Mesh(g, fm); m.frustumCulled = false; STAR.add(m); return m; });
   const sh = new THREE.Mesh(SHELL_G, SHELL_MAT()); sh.frustumCulled = false; STAR.add(sh); return { half, fm, faces, sh }; });
 const ltAt = (st, x) => { const K = st.K.slice().sort((a, b) => a[0] - b[0]); if (x <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (x <= K[k][0]) return lerpN(K[k - 1][1], K[k][1], (x - K[k - 1][0]) / Math.max(1e-9, K[k][0] - K[k - 1][0])); return K[K.length - 1][1]; };
@@ -227,9 +242,9 @@ void main(){ float r0 = mix(25.0, 700.0, pow(aSeed.x, 1.7)), th = aSeed.y * 6.28
 // the jets a protostar blows out along its axis
 const JETS = new THREE.Group(); STAR.add(JETS); for (const s of [1, -1]) { const j = new THREE.Mesh(new THREE.ConeGeometry(18, 700, 16, 1, true).translate(0, -350, 0), new THREE.MeshBasicMaterial({ color: 0x9ab8ff, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); j.rotation.x = s > 0 ? Math.PI : 0; JETS.add(j); }
 // the planetary nebula: the cast-off envelope, lit up by the hot core
-const NEB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { uA: { value: 0 }, uT: { value: 0 } },
+const NEB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { uNz: { value: NZ_TEX }, uA: { value: 0 }, uT: { value: 0 } },
   vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: NOISE + "uniform float uA, uT; varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(normalize(vN), vV)); float n = fbm3(vP * 3.0 + uT * 0.05); vec3 c = mix(vec3(0.25, 0.95, 0.75), vec3(1.0, 0.3, 0.35), smoothstep(0.4, 0.95, f + 0.3 * n)); gl_FragColor = vec4(c, uA * (0.15 + 0.85 * pow(f, 2.0)) * (0.6 + 0.6 * n));\n" + COLORSPACE_END + "\n}" }));
+  fragmentShader: NOISE + "uniform float uA, uT; varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(normalize(vN), vV)); float n = fbmS(vP * 3.0, normalize(vP), vec2(uT * 0.05)); vec3 c = mix(vec3(0.25, 0.95, 0.75), vec3(1.0, 0.3, 0.35), smoothstep(0.4, 0.95, f + 0.3 * n)); gl_FragColor = vec4(c, uA * (0.15 + 0.85 * pow(f, 2.0)) * (0.6 + 0.6 * n));\n" + COLORSPACE_END + "\n}" }));
 NEB.renderOrder = 3; STAR.add(NEB);
 
 // ---------- the planets' orbits round it, at this scale; and the Earth as a 12-inch globe beside you ----------
@@ -460,8 +475,10 @@ let XRSTART = false;
 const ERRBOX = document.createElement("div"); ERRBOX.style.cssText = "position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:9;background:#5a1414;color:#fff;font:600 16px/1.45 -apple-system,sans-serif;padding:14px 18px;border-radius:10px;display:none;max-width:80vw;white-space:pre-wrap"; document.body.appendChild(ERRBOX);
 let errShown = 0; function showErr(where, e) { const t = `${where}: ${e && (e.message || e)}`; console.error(t, e); if (errShown++ > 3) return; ERRBOX.textContent = "Something went wrong. " + t; ERRBOX.style.display = "block"; lastMsg = "Something went wrong. " + t; panelKey = ""; }
 addEventListener("error", e => showErr("Error", e.error || e.message)); addEventListener("unhandledrejection", e => showErr("Error", e.reason));
+renderer.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); showErr("The graphics stopped (the browser reset them)", "please reload the page"); });
 async function enterXR(xm) { let s; ERRBOX.style.display = "none"; if (!navigator.xr) { showErr("Starting " + xm, "this browser has no WebXR"); return; } try { s = await navigator.xr.requestSession(xm, { optionalFeatures: xm === "immersive-ar" ? ["local-floor", "hit-test"] : ["local-floor"] }); } catch (err) { begin(); showErr(`The headset would not start ${xm === "immersive-ar" ? "mixed reality" : "VR"}`, err); return; }
-  arMode = xm === "immersive-ar"; try { renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); } catch (err) { showErr("Starting the session", err); try { s.end(); } catch (e2) {} return; }
+  arMode = xm === "immersive-ar"; const slow = setTimeout(() => showErr("Starting " + (arMode ? "mixed reality" : "VR"), "the headset accepted but the page has not started drawing after 8 seconds; please reload and try again"), 8000);
+  try { renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(s); clearTimeout(slow); } catch (err) { clearTimeout(slow); showErr("Starting the session", err); try { s.end(); } catch (e2) {} return; }
   camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); YARD.visible = !arMode; GROUND.visible = arMode; scene.background = null; started = true; document.getElementById("intro")?.classList.add("gone"); BAR.style.display = OV.style.display = "none"; PANEL.me.visible = true; XRSTART = true; GRAPHS = true;
   XR_REF = renderer.xr.getReferenceSpace(); const addHits = () => { for (const src of s.inputSources) if (src.targetRaySpace && !HITS[src.handedness] && s.requestHitTestSource) s.requestHitTestSource({ space: src.targetRaySpace }).then(h => { HITS[src.handedness] = h; }).catch(() => {}); }; addHits(); s.addEventListener("inputsourceschange", addHits);
   s.addEventListener("end", () => { arMode = false; aiming = false; YARD.visible = true; GROUND.visible = false; PANEL.me.visible = false; for (const k in HITS) delete HITS[k]; camera.position.set(0, 1.6, 0); HEADING = V3(0, 0, -1); place(); BAR.style.display = OV.style.display = "flex"; GRAPH.m.visible = INFO.m.visible = false; }); }
@@ -487,7 +504,7 @@ function xrInput(dt, frame) { const rc = CTRL.find(c => c.userData.hand === "rig
     b.forEach((x, i) => was[i] = x.pressed); } }
 
 // ---------- each frame ----------
-const clock = new THREE.Clock(); let uiT = 0, lastSeg = null;
+const clock = new THREE.Clock(); let uiT = 0, lastSeg = null, lastGK = "";
 place();
 renderer.setAnimationLoop((time, frame) => { try { tick(time, frame); } catch (e) { showErr("Drawing a frame", e); try { renderer.render(scene, camera); } catch (e2) {} } });
 function tick(time, frame) { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, xr = renderer.xr.isPresenting;
@@ -500,5 +517,5 @@ function tick(time, frame) { const dt = Math.min(clock.getDelta(), 0.05), t = cl
   const { S, seg } = update(dt, t);
   if (seg !== lastSeg) { lastSeg = seg; if (started && PLAY) say(seg.name, 5); }
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) MSG.style.display = "none"; }
-  if ((uiT -= dt) <= 0) { uiT = 0.25; drawGraphs(S); drawInfo(S, seg); if (xr) drawPanel(S, seg); else if (started) { SLIDE.value = SHOW_T; } }
+  if ((uiT -= dt) <= 0) { uiT = 0.5; const gk = Math.round((S.row ?? -1) * 2) + "|" + (INSIDE_NOTE ? 1 : 0); if (gk !== lastGK) { lastGK = gk; drawGraphs(S); drawInfo(S, seg); } if (xr) drawPanel(S, seg); else if (started) { SLIDE.value = SHOW_T; } }
   renderer.render(scene, camera); }
