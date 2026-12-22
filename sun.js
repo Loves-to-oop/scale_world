@@ -57,7 +57,7 @@ function bbColor(T) { const g = (x, m, s1, s2) => { const t = (x - m) * (x < m ?
 const BB = (() => { const t = []; for (let k = 0; k <= 200; k++) t.push(bbColor(1500 * Math.pow(200000 / 1500, k / 200))); return T => { const x = clampN(Math.log(T / 1500) / Math.log(200000 / 1500) * 200, 0, 200), i = Math.floor(x), j = Math.min(200, i + 1), f = x - i; return t[i].map((v, c) => lerpN(v, t[j][c], f)); }; })();
 
 // ---------- where things are: you stand at the origin; the Sun's centre SPOT metres out along HEADING, HUP metres above your ground ----------
-let SPOT = 60, HUP = 18.5, DROP = 0, HEADING = V3(0, 0, -1), arMode = false, started = false;
+let SPOT = 45, HUP = RSUN + 0.3, DROP = 0, HEADING = V3(0, 0, -1), arMode = false, started = false;
 const STAR = new THREE.Group(); scene.add(STAR);   // at the Sun's centre; its -z axis points back toward you (the wedge faces you)
 const HOME = V3();
 // the ground: in mixed reality not drawn, but it hides what would be below your real ground; on a screen, a lawn at night and a sky
@@ -80,62 +80,107 @@ float fbm3(vec3 p){ float a = 0.0, w = 0.5; for (int k = 0; k < 4; k++) { a += w
 // cells: the bright middles and dark lanes of convection (granules on the Sun; a few giant cells on a red giant)
 float cells(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), c = o + vec3(h3(i + o), h3(i + o + 7.1), h3(i + o + 3.7)) - f; float d = dot(c, c); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return sqrt(d2) - sqrt(d1); }`;
 const SURF_MAT = new THREE.ShaderMaterial({ toneMapped: false, transparent: true, side: THREE.DoubleSide,
-  uniforms: { uCol: { value: new THREE.Color() }, uT: { value: 0 }, uCell: { value: 12 }, uCut: { value: 1 }, uHalf: { value: 45 * DEG }, uA0: { value: 12 * DEG }, uInside: { value: 0 }, uBright: { value: 1 }, uSpots: { value: 0 } },
+  uniforms: { uCol: { value: new THREE.Color() }, uColL: { value: new THREE.Color() }, uT: { value: 0 }, uCell: { value: 12 }, uCut: { value: 1 }, uHalf: { value: 45 * DEG }, uA0: { value: 12 * DEG }, uInside: { value: 0 }, uBright: { value: 1 }, uSpots: { value: 0 }, uGiant: { value: 0 } },
   vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
   fragmentShader: NOISE + `
-uniform vec3 uCol; uniform float uT, uCell, uCut, uHalf, uA0, uInside, uBright, uSpots; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+uniform vec3 uCol, uColL; uniform float uT, uCell, uCut, uHalf, uA0, uInside, uBright, uSpots, uGiant; varying vec3 vP; varying vec3 vN; varying vec3 vV;
 void main(){ vec3 p = normalize(vP);
   // the cut: an eighth of the ball taken out, below the middle, on the side toward you
   if (uCut > 0.5 && p.y < 0.0) { float a = atan(-p.x, -p.z) - uA0; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; if (abs(a) < uHalf) discard; }
-  float mu = abs(dot(normalize(vN), vV)), limb = gl_FrontFacing ? 0.25 + 0.75 * pow(mu, 0.6) : 0.75;   // limb darkening: the edge dimmer, so it reads as a ball
-  float sa = uT * 0.03, cs = cos(sa), sn = sin(sa); p = vec3(cs * p.x - sn * p.z, p.y, sn * p.x + cs * p.z);
-  vec3 q = p * uCell + vec3(0.0, uT * 0.02, 0.0); float c = cells(q + 0.15 * vec3(fbm3(q * 0.5 + uT * 0.05)));
-  float gran = (uCell > 20.0 ? 0.9 + 0.12 * smoothstep(0.0, 0.5, c) : 0.78 + 0.34 * smoothstep(0.0, 0.5, c)) + 0.06 * fbm3(p * uCell * 3.0 + uT * 0.1);
-  float spot = uSpots * smoothstep(0.62, 0.7, fbm3(p * 3.0 + 11.0)) * (1.0 - smoothstep(0.35, 0.55, abs(p.y)));   // sunspots, in the bands either side of the equator
-  vec3 col = uCol * limb * gran * uBright * (1.0 - 0.7 * spot);
-  float a = gl_FrontFacing ? 1.0 : (uInside > 0.5 ? 0.55 : 1.0);
-  gl_FragColor = vec4(col, a);
+  float mu = gl_FrontFacing ? clamp(dot(normalize(vN), vV), 0.0, 1.0) : 0.55;
+  // the star turns (the Sun in about 25 days), so its markings drift across
+  float sa = uT * 0.02, cs = cos(sa), sn = sin(sa); vec3 q = vec3(cs * p.x - sn * p.z, p.y, sn * p.x + cs * p.z);
+  // granulation: bright cells of rising gas in dark lanes of sinking gas, at two scales; on a giant, a few huge cells
+  float c1 = cells(q * uCell + vec3(0.0, 0.0, uT * 0.04)), c2 = cells(q * uCell * 2.7 + vec3(5.0, uT * 0.05, 0.0));
+  float gran = mix(mix(0.9, 1.04, smoothstep(0.0, 0.42, c1)) * mix(0.96, 1.03, smoothstep(0.0, 0.4, c2)) * (0.92 + 0.12 * fbm3(q * 9.0 + uT * 0.02)), mix(0.45, 1.2, smoothstep(0.0, 0.7, c1)) * (0.85 + 0.3 * fbm3(q * 6.0 + uT * 0.03)), uGiant);
+  // sunspots (dark umbra, lighter penumbra) in the bands either side of the equator, and bright faculae round them near the edge
+  float band = 1.0 - smoothstep(0.22, 0.5, abs(q.y)), sp = fbm3(q * 2.6 + 11.0) + 0.06 * fbm3(q * 30.0);
+  float pen = uSpots * band * smoothstep(0.655, 0.675, sp), umb = uSpots * band * smoothstep(0.695, 0.705, sp);
+  float fac = uSpots * band * smoothstep(0.57, 0.64, sp) * (1.0 - pen) * pow(1.0 - mu, 1.4) * 1.3;
+  // limb darkening: toward the edge you see higher, cooler layers: dimmer and redder
+  float I = 1.0 - 0.64 * (1.0 - pow(mu, 0.75));
+  vec3 base = mix(uColL, uCol, pow(mu, 0.5)), lane = mix(base, uColL * vec3(1.0, 0.8, 0.6), 0.65);
+  vec3 col = mix(lane, base, clamp(gran - 0.6, 0.0, 1.0) * 2.0) * I * (0.75 + 0.3 * gran) * (1.0 - 0.45 * pen - 0.45 * umb) * (1.0 + fac) * uBright;
+  col = mix(col, col * vec3(0.55, 0.3, 0.18), umb);
+  gl_FragColor = vec4(col, gl_FrontFacing ? 1.0 : (uInside > 0.5 ? 0.6 : 1.0));
   ` + COLORSPACE_END + "\n}" });
 const SURF = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), SURF_MAT); STAR.add(SURF);
-// the glow round the star (on a screen; over your real sky it is a faint haze)
-const HALO = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, toneMapped: false, uniforms: { uCol: { value: new THREE.Color() }, uA: { value: 0.5 } },
-  vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: "uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), vV)), 2.5); float edge = smoothstep(0.0, 0.25, abs(dot(normalize(vN), vV))); gl_FragColor = vec4(uCol, uA * (1.0 - f) * edge * 0.6);\n" + COLORSPACE_END + "\n}" }));
-HALO.renderOrder = 2; STAR.add(HALO);
+// the glow round the star: glare, the thin red rim of the chromosphere, prominences of glowing gas at the edge (a disc that always faces you)
+const HALO_K = 3.2, HALO = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALO_K, 2 * HALO_K), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false,
+  uniforms: { uCol: { value: new THREE.Color() }, uA: { value: 0.5 }, uT: { value: 0 }, uProm: { value: 1 }, uHole: { value: 1 } },
+  vertexShader: "varying vec2 vU; void main(){ vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: NOISE + `uniform vec3 uCol; uniform float uA, uT, uProm, uHole; varying vec2 vU;
+void main(){ float r = length(vU); if (uHole > 0.5 && r < 0.985) discard; float ang = atan(vU.y, vU.x);
+  if (uHole < 0.5) { float g = exp(-r * r * 1.2) * (0.8 + 0.4 * fbm3(vec3(vU * 2.0, uT * 0.1))); gl_FragColor = vec4(uCol, clamp(g * uA, 0.0, 1.0));
+  ` + COLORSPACE_END + `
+  return; }
+  float str = 0.6 + 0.8 * fbm3(vec3(ang * 3.0, 0.0, uT * 0.01));   // streamers
+  float glow = (0.55 * exp(-(r - 1.0) * 4.0) + 0.06 / (r * r * r)) * str;
+  float chrom = (1.0 - smoothstep(0.0, 0.025, abs(r - 1.005))) * uProm;
+  float pn = fbm3(vec3(ang * 7.0, (r - 1.0) * 9.0 - uT * 0.02, uT * 0.015)); float prom = uProm * smoothstep(0.6, 0.72, pn) * (1.0 - smoothstep(1.0, 1.13, r)) * step(1.0, r);
+  vec3 c = uCol * glow + vec3(1.0, 0.25, 0.3) * (chrom * 0.8 + prom);
+  float a = clamp((glow * 1.2 + chrom * 0.7 + prom) * uA, 0.0, 1.0) * (1.0 - smoothstep(0.85 * ${HALO_K.toFixed(2)}, ${HALO_K.toFixed(2)}, r));
+  gl_FragColor = vec4(c / max(0.001, max(max(c.r, c.g), max(c.b, 1.0))), a);
+  ` + COLORSPACE_END + "\n}" }));
+HALO.renderOrder = 2; HALO.frustumCulled = false; scene.add(HALO);
 
 // ---------- the inside: the two faces of the cut, coloured by temperature, with each layer's own motion ----------
 // layer types: 0 inert gas, 1 hydrogen fusion, 2 helium fusion, 3 radiative (light diffusing out), 4 convective (boiling), 5 degenerate (packed electrons), 6 thin atmosphere, 7 contracting (heated by its own squeeze)
 const NL = 7, NK = 8;
 const INNER_MAT = () => new THREE.ShaderMaterial({ toneMapped: false, side: THREE.DoubleSide,
-  uniforms: { uT: { value: 0 }, uLay: { value: new Array(NL).fill(1) }, uTyp: { value: new Array(NL).fill(0) }, uKx: { value: new Array(NK).fill(1) }, uKt: { value: new Array(NK).fill(4) }, uZoom: { value: 1 }, uFlash: { value: 0 }, uFuse: { value: 1 }, uScaleM: { value: 16 } },
+  uniforms: { uT: { value: 0 }, uLay: { value: new Array(NL).fill(1) }, uTyp: { value: new Array(NL).fill(0) }, uKx: { value: new Array(NK).fill(1) }, uKt: { value: new Array(NK).fill(4) }, uZoom: { value: 1 }, uRin: { value: 0 }, uRout: { value: 1 }, uFlash: { value: 0 }, uFuse: { value: 1 }, uScaleM: { value: 16 } },
   vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: NOISE + `
-uniform float uT, uLay[${NL}], uTyp[${NL}], uKx[${NK}], uKt[${NK}], uZoom, uFlash, uFuse, uScaleM; varying vec3 vP;
+uniform float uT, uLay[${NL}], uTyp[${NL}], uKx[${NK}], uKt[${NK}], uZoom, uRin, uRout, uFlash, uFuse, uScaleM; varying vec3 vP;
 vec3 heat(float lt){ float t = clamp((lt - 3.4) / 5.0, 0.0, 1.0);
   vec3 c = mix(vec3(0.25,0.02,0.0), vec3(0.85,0.22,0.04), smoothstep(0.0, 0.14, t)); c = mix(c, vec3(1.0,0.55,0.1), smoothstep(0.14, 0.32, t)); c = mix(c, vec3(1.0,0.86,0.36), smoothstep(0.32, 0.52, t));
   c = mix(c, vec3(1.0,0.97,0.82), smoothstep(0.52, 0.7, t)); c = mix(c, vec3(0.82,0.9,1.0), smoothstep(0.7, 0.9, t)); return c; }
-void main(){ vec2 vQ = abs(vP.y) < 1e-5 ? vP.xz : vec2(length(vP.xz), vP.y); float x = length(vP) * uZoom; if (length(vP) > 1.0) discard; float th = atan(vQ.y, vQ.x);
+void main(){ vec2 vQ = abs(vP.y) < 1e-5 ? vP.xz : vec2(length(vP.xz), vP.y); float x = length(vP) * uZoom; if (length(vP) > 1.0 || x < uRin - 1e-4 || x > uRout + 1e-4) discard; float th = atan(vQ.y, vQ.x);
   // temperature: piecewise in log T between the knots
   float lt = uKt[0]; for (int k = 1; k < ${NK}; k++) { if (x >= uKx[k - 1] && x <= uKx[k]) lt = mix(uKt[k - 1], uKt[k], (x - uKx[k - 1]) / max(1e-9, uKx[k] - uKx[k - 1])); if (x > uKx[k]) lt = uKt[k]; }
   int ty = 0; float x0 = 0.0, x1 = 1.0; for (int k = 0; k < ${NL}; k++) { if (x <= uLay[k]) { ty = int(uTyp[k]); x1 = uLay[k]; break; } x0 = uLay[k]; }
   vec3 col = pow(heat(lt), vec3(2.2)); float b = 1.0; vec2 q = vQ * uScaleM;   // q: the patterns' scale
-  if (ty == 1 || ty == 2) { float f = fbm3(vec3(q * 1.5, uT * 1.5)); b = 1.15 + 0.5 * f * uFuse + 0.25 * sin(uT * 3.0 + f * 6.0) * uFuse; col = mix(col, ty == 1 ? vec3(1.0, 0.95, 0.7) : vec3(0.85, 0.9, 1.0), 0.35 * uFuse); }
-  else if (ty == 3) { float s = step(0.985, h3(vec3(floor(q * 6.0), floor(uT * 8.0)))); b = 0.95 + 0.6 * s; }
-  else if (ty == 4) { float r = length(q), a = th * max(6.0, r * 0.8); vec3 w = vec3(r * 0.5 - uT * 0.25, a * 0.25, uT * 0.1); float c = fbm3(w + 0.6 * vec3(fbm3(w * 1.7))); b = 0.78 + 0.45 * c; }
+  float ang = atan(vP.y, length(vP.xz) + 1e-6) + atan(vP.z, vP.x) * 0.5;
+  if (ty == 1 || ty == 2) { vec3 w = vec3(vQ * 9.0, uT * 0.6); float f = fbm3(w + 0.8 * vec3(fbm3(w * 1.9 + 3.0))); b = 1.1 + 0.55 * f * (0.4 + 0.6 * uFuse); col = mix(col, ty == 1 ? vec3(1.0, 0.93, 0.62) : vec3(0.8, 0.88, 1.0), 0.45 * uFuse); }
+  else if (ty == 3) { float rip = 0.5 + 0.5 * sin(x * 160.0 - uT * 3.0) * 0.5; float s = step(0.992, h3(vec3(floor(vQ * 90.0), floor(uT * 10.0)))); b = 0.9 + 0.08 * rip + 0.7 * s; }
+  else if (ty == 4) { vec2 cq = vQ * 16.0; float c = cells(vec3(cq, uT * 0.08)), up = fbm3(vec3(cq * 0.4, uT * 0.05)); float k = smoothstep(0.0, 0.55, c); b = mix(0.88, 1.06, k) * (0.92 + 0.16 * up); col = mix(col * vec3(1.0, 0.8, 0.62), col, k); }
   else if (ty == 5) { vec2 g = fract(q * 9.0) - 0.5; b = 0.9 + 0.25 * (1.0 - smoothstep(0.1, 0.3, length(g))); col = mix(col, vec3(0.8, 0.88, 1.0), 0.25); }
   else if (ty == 6) { b = 1.0; }
   else if (ty == 7) { b = 0.95 + 0.1 * sin(length(q) * 3.0 + uT * 4.0); }
   // a fine line at each boundary
   float edge = min(abs(x - x0), abs(x - x1)) / max(1e-6, uZoom); b *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.004, edge)) * step(0.0005, x0 + (1.0 - x1));
-  b *= 1.0 + 3.0 * uFlash * exp(-x * 40.0);
+  b *= 1.0 + 3.0 * uFlash * exp(-x * 40.0); b *= 1.0 + 0.7 * smoothstep(0.975, 1.0, x);   // the bright skin where the cut meets the surface
   gl_FragColor = vec4(col * b, 1.0);
   ` + COLORSPACE_END + "\n}" });
 // the faces of the cut: two quarter discs standing up (its sides) and one lying flat (its roof), all through the centre
 const CUT_A0 = 12 * DEG, CUT_H = 45 * DEG, cdir = a => [-Math.sin(a), -Math.cos(a)];   // azimuth 0 is toward you
+// A stepped cutaway: the star's layers are nested spheres; the outermost is cut back by a quarter turn, each one inside it by less, so in the
+// cut you see the curved surface of each inner sphere, down to the core, whole. Each layer has its own cut faces, covering only its own shell.
+const HALVES = [45, 26, 13, 7, 4, 2].map(d => d * DEG);
 function fanGeo(pts) { const pos = []; for (let k = 0; k < pts.length - 1; k++) pos.push(0, 0, 0, ...pts[k], ...pts[k + 1]); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); return g; }
 const sideGeo = a => { const [dx, dz] = cdir(a), pts = []; for (let k = 0; k <= 64; k++) { const t = k / 64 * Math.PI / 2; pts.push([dx * Math.cos(t), -Math.sin(t), dz * Math.cos(t)]); } return fanGeo(pts); };
-const roofGeo = () => { const pts = []; for (let k = 0; k <= 64; k++) { const [dx, dz] = cdir(CUT_A0 - CUT_H + k / 64 * 2 * CUT_H); pts.push([dx, 0, dz]); } return fanGeo(pts); };
-const FACE_MAT = INNER_MAT(), FACES = [sideGeo(CUT_A0 - CUT_H), sideGeo(CUT_A0 + CUT_H), roofGeo()].map(g => { const m = new THREE.Mesh(g, FACE_MAT); m.frustumCulled = false; STAR.add(m); return m; });
+const roofGeo = h => { const pts = []; for (let k = 0; k <= 64; k++) { const [dx, dz] = cdir(CUT_A0 - h + k / 64 * 2 * h); pts.push([dx, 0, dz]); } return fanGeo(pts); };
+const HEAT = `vec3 heat(float lt){ float t = clamp((lt - 3.4) / 5.0, 0.0, 1.0);
+  vec3 c = mix(vec3(0.25,0.02,0.0), vec3(0.85,0.22,0.04), smoothstep(0.0, 0.14, t)); c = mix(c, vec3(1.0,0.55,0.1), smoothstep(0.14, 0.32, t)); c = mix(c, vec3(1.0,0.86,0.36), smoothstep(0.32, 0.52, t));
+  c = mix(c, vec3(1.0,0.97,0.82), smoothstep(0.52, 0.7, t)); c = mix(c, vec3(0.82,0.9,1.0), smoothstep(0.7, 0.9, t)); return c; }`;
+// the outside of an inner sphere: coloured by its temperature, with its layer's motion, shaded so it reads as round
+const SHELL_MAT = () => new THREE.ShaderMaterial({ toneMapped: false, uniforms: { uLt: { value: 6 }, uTyp: { value: 0 }, uHalf: { value: 0 }, uA0: { value: CUT_A0 }, uT: { value: 0 }, uFuse: { value: 1 }, uFlash: { value: 0 } },
+  vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * position); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
+  fragmentShader: NOISE + HEAT + `
+uniform float uLt, uTyp, uHalf, uA0, uT, uFuse, uFlash; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+void main(){ vec3 p = normalize(vP); if (uHalf > 0.0 && p.y < 0.0) { float a = atan(-p.x, -p.z) - uA0; a = mod(a + 3.14159265, 6.2831853) - 3.14159265; if (abs(a) < uHalf) discard; }
+  float mu = gl_FrontFacing ? clamp(dot(normalize(vN), vV), 0.0, 1.0) : 0.4; vec3 col = pow(heat(uLt), vec3(2.2)); float b = 1.0; int ty = int(uTyp + 0.5);
+  if (ty == 1 || ty == 2) { vec3 w = p * 5.0 + vec3(0.0, 0.0, uT * 0.4); float f = fbm3(w + 0.8 * vec3(fbm3(w * 1.9 + 3.0))); b = 1.15 + 0.5 * f * (0.4 + 0.6 * uFuse); col = mix(col, ty == 1 ? vec3(1.0, 0.93, 0.62) : vec3(0.8, 0.88, 1.0), 0.45 * uFuse); }
+  else if (ty == 4) { float c = cells(p * 12.0 + vec3(0.0, 0.0, uT * 0.06)); b = mix(0.86, 1.07, smoothstep(0.0, 0.5, c)); }
+  else if (ty == 3) { b = 0.94 + 0.08 * fbm3(p * 16.0 + uT * 0.15); }
+  else if (ty == 5) { vec3 g = fract(p * 36.0) - 0.5; b = 0.92 + 0.18 * (1.0 - smoothstep(0.1, 0.3, length(g))); col = mix(col, vec3(0.8, 0.88, 1.0), 0.25); }
+  b *= (0.28 + 0.72 * pow(mu, 0.7)) * (1.0 + 2.0 * uFlash);
+  gl_FragColor = vec4(col * b, 1.0);
+  ` + COLORSPACE_END + "\n}" });
+const SHELL_G = new THREE.SphereGeometry(1, 96, 48);
+const LAYERS = HALVES.map((half, j) => { const fm = INNER_MAT(); const faces = [sideGeo(CUT_A0 - half), sideGeo(CUT_A0 + half), roofGeo(half)].map(g => { const m = new THREE.Mesh(g, fm); m.frustumCulled = false; STAR.add(m); return m; });
+  const sh = new THREE.Mesh(SHELL_G, SHELL_MAT()); sh.frustumCulled = false; STAR.add(sh); return { half, fm, faces, sh }; });
+const ltAt = (st, x) => { const K = st.K.slice().sort((a, b) => a[0] - b[0]); if (x <= K[0][0]) return K[0][1]; for (let k = 1; k < K.length; k++) if (x <= K[k][0]) return lerpN(K[k - 1][1], K[k][1], (x - K[k - 1][0]) / Math.max(1e-9, K[k][0] - K[k - 1][0])); return K[K.length - 1][1]; };
 // the core, magnified: a disc beside the panels
 
 // ---------- the layers of the star at each stage, and the temperature through it ----------
@@ -169,13 +214,15 @@ const NCL = IS_HEADSET ? 2500 : 5000, CLOUD = (() => { const g = new THREE.Buffe
   for (let i = 0; i < NCL; i++) { a[i * 4] = Math.random(); a[i * 4 + 1] = Math.random(); a[i * 4 + 2] = Math.random(); a[i * 4 + 3] = Math.random(); }
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uC: { value: 0 }, uT: { value: 0 } },
     vertexShader: `attribute vec4 aSeed; uniform float uC, uT; varying vec3 vCol; varying float vA;
-void main(){ float r0 = mix(120.0, 1600.0, pow(aSeed.x, 0.6)), th = aSeed.y * 6.2832, ph = acos(2.0 * aSeed.z - 1.0), dl = aSeed.w * 0.6;
-  float c = clamp((uC - dl * 0.5) / (1.0 - dl * 0.5), 0.0, 1.0), k = pow(c, 1.6), r = max(mix(r0, 0.0, k), 40.0 + 260.0 * aSeed.x);
+void main(){ float r0 = mix(25.0, 700.0, pow(aSeed.x, 1.7)), th = aSeed.y * 6.2832, ph = acos(2.0 * aSeed.z - 1.0), dl = aSeed.w * 0.6;
+  float c = clamp((uC - dl * 0.5) / (1.0 - dl * 0.5), 0.0, 1.0), k = pow(c, 1.6), r = max(mix(r0, 0.0, k), 30.0 + 220.0 * aSeed.x);
   float spin = th + 3.0 * k * k + uT * 0.02 * (1.0 + k * 4.0); float flt = mix(1.0, 0.12, smoothstep(0.4, 1.0, k));
   vec3 p = vec3(sin(ph) * cos(spin), cos(ph) * flt, sin(ph) * sin(spin)) * r;
   vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(2600.0 / -mv.z, 1.5, 14.0);
-  float hot = smoothstep(0.55, 1.0, k) * (1.0 - smoothstep(300.0, 900.0, r)); vCol = mix(vec3(0.35, 0.12, 0.08), vec3(1.0, 0.7, 0.35), hot); vA = 0.25 + 0.5 * hot; }`,
-    fragmentShader: "varying vec3 vCol; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float a = vA * (1.0 - smoothstep(0.2, 0.5, length(d))); gl_FragColor = vec4(vCol, a);\n" + COLORSPACE_END + "\n}" }));
+  float hot = smoothstep(0.35, 1.0, k) * (1.0 - smoothstep(120.0, 500.0, r)), dust = step(0.7, aSeed.w);
+  vCol = dust > 0.5 ? vec3(0.08, 0.05, 0.04) : mix(vec3(0.7, 0.3, 0.32), vec3(1.0, 0.75, 0.45), hot); vA = dust > 0.5 ? 0.3 : 0.22 + 0.6 * hot;
+  gl_PointSize = clamp((dust > 0.5 ? 9000.0 : 7000.0) / -mv.z, 2.0, 60.0); }`,
+    fragmentShader: "varying vec3 vCol; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float a = vA * exp(-dot(d, d) * 14.0); gl_FragColor = vec4(vCol, a);\n" + COLORSPACE_END + "\n}" }));
   m.frustumCulled = false; STAR.add(m); return m; })();
 // the jets a protostar blows out along its axis
 const JETS = new THREE.Group(); STAR.add(JETS); for (const s of [1, -1]) { const j = new THREE.Mesh(new THREE.ConeGeometry(18, 700, 16, 1, true).translate(0, -350, 0), new THREE.MeshBasicMaterial({ color: 0x9ab8ff, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); j.rotation.x = s > 0 ? Math.PI : 0; JETS.add(j); }
@@ -300,21 +347,29 @@ function update(dt, t) { const seg = segAt(SHOW_T), coll = seg.key === "collapse
   const sc = 1, Rm = S.R * RSUN,   // one scale only: the Earth is a 12-inch globe
     eye = camera.getWorldPosition(_e);
   // the white dwarf (and the last of the bare core) glides in beside the 12-inch globe, so you can see it
-  STAR.position.copy(HOME);   // it stays in one place all its life
+  if (aiming && aimP) HOME.set(aimP.x, (aimGround ?? -DROP) + HUP, aimP.z); STAR.position.copy(HOME);   // once placed, it stays in one place all its life
   const cp = coll ? sstep(0, 1, (SHOW_T - seg.t0) / seg.secs) : 1;
   // the surface
-  const [r, g, b] = BB(S.Teff); SURF_MAT.uniforms.uCol.value.setRGB(r, g, b); SURF_MAT.uniforms.uT.value = t;
-  SURF_MAT.uniforms.uBright.value = 1.15 * (S.ph === 9 || (S.ph === 6 && S.R < 0.05) ? 1.4 : 1); SURF_MAT.uniforms.uCell.value = S.R > 50 ? 2.2 : S.R > 5 ? 5 : S.R < 0.05 ? 30 : 46;
+  const [r, g, b] = BB(S.Teff), [rl, gl, bl] = BB(S.Teff * 0.77); const warm = S.ph <= 0 && !coll ? 0.7 : 0; SURF_MAT.uniforms.uCol.value.setRGB(lerpN(r, 1, warm), lerpN(g, 0.8, warm), lerpN(b, 0.4, warm)); SURF_MAT.uniforms.uColL.value.setRGB(lerpN(rl, 1, warm), lerpN(gl * 0.92, 0.42, warm), lerpN(bl * 0.8, 0.1, warm)); SURF_MAT.uniforms.uT.value = t; SURF_MAT.uniforms.uGiant.value = sstep(8, 40, S.R);
+  SURF_MAT.uniforms.uBright.value = 1.45 * (S.ph === 9 || (S.ph === 6 && S.R < 0.05) ? 1.3 : 1); SURF_MAT.uniforms.uCell.value = S.R > 50 ? 2.4 : S.R > 5 ? 5 : S.R < 0.05 ? 30 : 70;
   SURF_MAT.uniforms.uSpots.value = seg.key === "ms" ? 0.7 : 0; SURF_MAT.uniforms.uCut.value = CUT ? 1 : 0;
-  const shown = coll ? cp * 14.93 * RSUN * sc * sstep(0.82, 1, cp) : Rm; SURF.scale.setScalar(Math.max(0.01, shown)); SURF.visible = shown > 0.02; HALO.scale.setScalar(Math.max(0.01, shown) * 1.12); HALO.visible = SURF.visible && (!arMode || shown < 3); if (shown < 3) HALO.scale.setScalar(Math.max(0.6, shown * 4)); HALO.material.uniforms.uA.value = shown < 3 ? 1.6 : 0.5; HALO.material.uniforms.uCol.value.setRGB(r, g, b);
+  const shown = coll ? cp * 14.93 * RSUN * sc * sstep(0.82, 1, cp) : Rm; SURF.scale.setScalar(Math.max(0.01, shown)); SURF.visible = shown > 0.02; HALO.visible = SURF.visible; HALO.position.copy(STAR.position); camera.getWorldQuaternion(HALO.quaternion); HALO.scale.setScalar(Math.max(0.01, shown));
+  const hm = HALO.material.uniforms; hm.uCol.value.setRGB(r, g, b); hm.uT.value = t; hm.uProm.value = seg.key === "ms" || seg.key === "pms" ? 1 : 0; hm.uA.value = arMode ? 0.75 : 0.95;
   const inside = eye.distanceTo(STAR.position) < shown; SURF_MAT.uniforms.uInside.value = inside ? 1 : 0;
   INSIDE_NOTE = inside && !coll ? `You are inside it: its surface is ${fmtLen(shown - eye.distanceTo(STAR.position))} beyond you${CUT ? "; the walls round you are the faces of the cut, the inside of the star" : ""}. Its centre is still where it always was.` : "";
   // the faces of the cut
-  FACES.forEach(f => { f.visible = CUT && SURF.visible; f.scale.setScalar(shown); }); const st = structure(S, seg); applyStructure(FACE_MAT, st); FACE_MAT.uniforms.uT.value = t; FACE_MAT.uniforms.uScaleM.value = clampN(shown, 1, 40);
+  const st = structure(S, seg), Ls = st.L.map(([x, ty]) => [Math.min(1, x), ty]).filter(([x], i, a) => i === 0 || x > a[i - 1][0] + 1e-6), nL = Ls.length;
+  LAYERS.forEach((Y, j) => { const li = nL - 1 - j, on = CUT && SURF.visible && li >= 0, inner = li === 0 && j > 0; Y.faces.forEach(f => f.visible = on && !inner); Y.sh.visible = on && j > 0;
+    if (!on) return; const rout = Ls[li][0], rin = li > 0 ? Ls[li - 1][0] : 0; applyStructure(Y.fm, st); Y.fm.uniforms.uRin.value = rin; Y.fm.uniforms.uRout.value = rout; Y.fm.uniforms.uT.value = t; Y.fm.uniforms.uScaleM.value = clampN(shown, 1, 40);
+    Y.faces.forEach(f => f.scale.setScalar(shown));
+    if (j > 0) { Y.sh.scale.setScalar(Math.max(1e-4, rout * shown)); const u = Y.sh.material.uniforms; u.uLt.value = ltAt(st, rout * 0.98); u.uTyp.value = Ls[li][1]; u.uHalf.value = inner ? 0 : Y.half; u.uT.value = t; u.uFuse.value = st.fus; } });
+  SURF_MAT.uniforms.uHalf.value = HALVES[0];
   // the helium flash: a burst deep in the core
-  const fl = seg.key === "flash" ? Math.exp(-(((SHOW_T - seg.t0) - 2.5) ** 2) / 1.2) : 0; FACE_MAT.uniforms.uFlash.value = fl;
+  const fl = seg.key === "flash" ? Math.exp(-(((SHOW_T - seg.t0) - 2.5) ** 2) / 1.2) : 0; LAYERS.forEach(Y => { Y.fm.uniforms.uFlash.value = fl; Y.sh.material.uniforms.uFlash.value = fl * 0.6; });
   // the collapse
   CLOUD.visible = coll; JETS.visible = coll && cp > 0.6; if (coll) { CLOUD.material.uniforms.uC.value = cp; CLOUD.material.uniforms.uT.value = t; JETS.children.forEach(j => j.material.opacity = 0.18 * sstep(0.6, 0.9, cp)); }
+  // the heart of the collapsing cloud, warming: a glow at the spot, growing as it heats
+  if (coll && !SURF.visible) { HALO.visible = true; HALO.position.copy(STAR.position); camera.getWorldQuaternion(HALO.quaternion); HALO.scale.setScalar(4 + 40 * cp * cp); HALO.material.uniforms.uCol.value.setRGB(1, 0.45 + 0.3 * cp, 0.25 + 0.2 * cp); HALO.material.uniforms.uA.value = 0.3 + 0.9 * cp; HALO.material.uniforms.uProm.value = 0; HALO.material.uniforms.uHole.value = 0; } else HALO.material.uniforms.uHole.value = 1;
   // the planetary nebula: from the end of the giant's envelope outward, glowing once the core is hot
   const neb = seg.key === "pagb" || (seg.key === "wd" && SHOW_T - seg.t0 < 8); NEB.visible = neb; if (neb) { const k = seg.key === "pagb" ? (SHOW_T - seg.t0) / seg.secs : 1 + (SHOW_T - seg.t0) / 8; NEB.scale.setScalar((300 + 9000 * k * k) * RSUN * sc / 16.6 * 0.2); NEB.material.uniforms.uA.value = sstep(4.3, 4.6, S.lT) * (1 - sstep(1, 1.9, k)) * 0.9; NEB.material.uniforms.uT.value = t; }
   // the orbits, wider as the Sun loses mass (a × M stays the same)
@@ -323,9 +378,12 @@ function update(dt, t) { const seg = segAt(SHOW_T), coll = seg.key === "collapse
     const L = ORBL[k]; _w.copy(eye).sub(STAR.position).setY(0).normalize().multiplyScalar(rad).add(STAR.position); _w.y = STAR.position.y; const d = _w.distanceTo(eye); L.position.copy(_w).add(V3(0, d * 0.03 * (k + 1), 0)); L.scale.set(d * 0.06 * 1024 / 160, d * 0.06, 1); L.visible = !coll && GRAPHS;
     setText(L, [`${o.n}'s orbit`, `${fmtLen(rad)} from the centre${ins ? ": inside the Sun!" : ""}`], ins ? "#ff9a7a" : "#bfe6ff"); });
   // the labels on the cut: each layer big enough to see, on the left face, at its middle
-  let li = 0; if (CUT && !coll && shown >= 3) { let x0 = 0; for (const [x1, ty] of st.L) { const wm = (Math.min(x1, 1) - x0) * shown; if (wm > shown * 0.06 && li < LBL.length) { const xm = (x0 + Math.min(1, x1)) / 2 * shown, a = 20 * DEG + li * 12 * DEG, [dx, dz] = cdir(CUT_A0 + CUT_H * 0.8);
-        _w.set(dx * Math.cos(a) * xm, -Math.sin(a) * xm, dz * Math.cos(a) * xm); STAR.localToWorld(_w); const d = _w.distanceTo(eye), s = clampN(d * 0.045, 0.1, 200);
-        const L = LBL[li++]; L.position.copy(_w); L.scale.set(s * 1024 / 160, s, 1); L.visible = true; setText(L, layerText(ty, S, seg)); } x0 = x1; } }
+  // the labels: each layer's name on its own step of the cut (the outer layer on its cut face; inner ones on their curved surfaces)
+  let li = 0; if (CUT && !coll && shown >= 3) { const nL2 = Ls.length; Ls.forEach(([x1, ty], idx) => { const x0 = idx > 0 ? Ls[idx - 1][0] : 0, j = nL2 - 1 - idx; if ((x1 - x0) * shown <= shown * 0.06 || li >= LBL.length || j >= HALVES.length) return;
+      let px, py, pz; if (j === 0) { const xm = (x0 + x1) / 2, a = 40 * DEG, [dx, dz] = cdir(CUT_A0 + HALVES[0] * 0.92); px = dx * Math.cos(a) * xm; py = -Math.sin(a) * xm; pz = dz * Math.cos(a) * xm; }
+      else { const az = idx === 0 ? CUT_A0 : CUT_A0 + (HALVES[j] + HALVES[j - 1]) / 2, a = idx === 0 ? 25 * DEG : 35 * DEG, [dx, dz] = cdir(az); px = dx * Math.cos(a) * x1; py = -Math.sin(a) * x1; pz = dz * Math.cos(a) * x1; }
+      _w.set(px * shown, py * shown, pz * shown); STAR.localToWorld(_w); const d = _w.distanceTo(eye), sz = clampN(d * 0.04, 0.1, 200);
+      const L = LBL[li++]; L.position.copy(_w); L.scale.set(sz * 1024 / 160, sz, 1); L.visible = true; setText(L, layerText(ty, S, seg)); }); }
   // the layers too small to label on the faces: one label at the centre, naming them and their sizes
   CENTRE.visible = false; if (CUT && !coll && shown >= 3) { const small = []; let x0 = 0; for (const [x1, ty] of st.L) { if ((Math.min(x1, 1) - x0) * shown <= shown * 0.06 && x1 < 0.5) small.push([ty, Math.min(x1, 1) * shown]); x0 = x1; }
     if (small.length) { const L = CENTRE; _w.set(0, 0, 0); STAR.localToWorld(_w); const d = _w.distanceTo(eye), s2 = clampN(d * 0.07, 0.15, 300); L.position.copy(_w); L.scale.set(s2 * 1024 / 250, s2, 1); L.visible = true;
@@ -359,13 +417,13 @@ let lastMsg = ""; function say(text, s = 9) { lastMsg = text; MSG.textContent = 
 const BAR = document.createElement("div"); BAR.id = "sbar"; document.body.appendChild(BAR); const OV = document.createElement("div"); OV.id = "sov"; document.body.appendChild(OV); OV.appendChild(INFO.c); OV.appendChild(GRAPH.c);
 const SLIDE = document.createElement("input"); SLIDE.type = "range"; SLIDE.min = 0; SLIDE.max = SHOW_LEN; SLIDE.step = 0.01; SLIDE.oninput = e => { SHOW_T = +SLIDE.value; };
 function buttons() { return [["play", PLAY ? "Pause" : "Play", PLAY], ["speed", "Speed " + SPEED + "×"], ...JUMPS.map((j, i) => ["j" + i, j[0]]), ["cut", CUT ? "Cutaway: on" : "Cutaway: off", CUT], ["graphs", GRAPHS ? "Graphs: on" : "Graphs: off", GRAPHS],
-  ["far", "Sun: " + Math.round(SPOT) + " m out"], ["move", aiming ? "Pointing…" : "Move the Sun"], ["lawn", "Lawn: " + DROP.toFixed(1) + " m down"]]; }
+  ["move", aiming ? "Pointing…" : "Move the Sun"], ["lawn", "Lawn: " + DROP.toFixed(1) + " m down"]]; }
 function press(id) { if (id === "play") { PLAY = !PLAY; if (PLAY && SHOW_T >= SHOW_LEN - 0.1) SHOW_T = 0; }
   else if (id === "speed") SPEED = SPEEDS[(SPEEDS.indexOf(SPEED) + 1) % SPEEDS.length];
   else if (id[0] === "j" && /^j\d$/.test(id)) { jumpTo(+id.slice(1)); PLAY = true; }
   else if (id === "cut") CUT = !CUT; else if (id === "graphs") GRAPHS = !GRAPHS;
   else if (id === "far") { const F = [40, 60, 90, 150, 300]; SPOT = F[(F.indexOf(SPOT) + 1) % F.length] ?? 60; place(); }
-  else if (id === "move") { aiming = !aiming; if (aiming) say("Point at the spot on your lawn under where the Sun's centre should be, and pull the trigger (or click it on a screen).", 8); }
+  else if (id === "move") { aiming = !aiming; if (aiming) say("Point at the ground where the Sun should stand, and pull the trigger (or click, on a screen). The left stick (or Q / E) raises or lowers it.", 8); }
   else if (id === "lawn") { DROP = Math.round(((DROP + 0.3) % 2.1) * 10) / 10; place(); }
   panelKey = ""; drawBar(); }
 function drawBar() { BAR.innerHTML = ""; for (const [id, lab, on] of buttons()) { const b = document.createElement("button"); b.textContent = lab; if (on) b.className = "on"; b.onclick = e => { e.stopPropagation(); press(id); }; BAR.appendChild(b); } BAR.appendChild(SLIDE); }
@@ -383,15 +441,15 @@ function drawPanel(S, seg) { const key = [Math.floor(SHOW_T * 2), HOVER, PLAY, S
 
 // ---------- controls: screen ----------
 let yaw = 0, pitch = 0.12, aiming = false, aimP = null, aimGround; const HITS = {}; let XR_REF = null;
-const keys = {}; addEventListener("keydown", e => { if (!started) { begin(); return; } const m = { Space: "play", KeyC: "cut", KeyG: "graphs", KeyM: "move", KeyS: "speed" }; if (m[e.code]) { e.preventDefault(); press(m[e.code]); } if (/^Digit[1-8]$/.test(e.code)) press("j" + (+e.code.slice(5) - 1));
+const keys = {}; addEventListener("keyup", e => { keys[e.code] = false; }); addEventListener("keydown", e => { keys[e.code] = true; if (!started) { begin(); return; } const m = { Space: "play", KeyC: "cut", KeyG: "graphs", KeyM: "move", KeyS: "speed" }; if (m[e.code]) { e.preventDefault(); press(m[e.code]); } if (/^Digit[1-8]$/.test(e.code)) press("j" + (+e.code.slice(5) - 1));
   if (e.code === "ArrowRight") SHOW_T = Math.min(SHOW_LEN, SHOW_T + 1); if (e.code === "ArrowLeft") SHOW_T = Math.max(0, SHOW_T - 1); });
 let drag = null; renderer.domElement.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; begin(); });
-addEventListener("pointermove", e => { if (!drag) return; const k = camera.fov / 70; yaw -= (e.clientX - drag.x) * 0.004 * k; pitch = clampN(pitch - (e.clientY - drag.y) * 0.004 * k, -1.4, 1.55); drag.x = e.clientX; drag.y = e.clientY; });
-addEventListener("pointerup", e => { if (drag && aiming && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); const d = rc.ray.direction; if (d.y < -0.001) setSunAt(rc.ray.origin.clone().addScaledVector(d, (rc.ray.origin.y + DROP) / -d.y)); } drag = null; });
+let PTR = null; addEventListener("pointermove", e => { PTR = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); if (!drag) return; const k = camera.fov / 70; yaw -= (e.clientX - drag.x) * 0.004 * k; pitch = clampN(pitch - (e.clientY - drag.y) * 0.004 * k, -1.4, 1.55); drag.x = e.clientX; drag.y = e.clientY; });
+addEventListener("pointerup", e => { if (drag && aiming && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); const d = rc.ray.direction; if (d.y < -0.001) setSunAt(rc.ray.origin.clone().addScaledVector(d, (rc.ray.origin.y + DROP) / -d.y)); MARK.visible = false; } drag = null; });
 renderer.domElement.addEventListener("wheel", e => { if (renderer.xr.isPresenting) return; camera.fov = clampN(camera.fov * Math.exp(e.deltaY * 0.001), 5, 90); camera.updateProjectionMatrix(); e.preventDefault(); }, { passive: false });
-function setSunAt(p, groundY) { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = V3(p.x - eye.x, 0, p.z - eye.z); SPOT = Math.round(clampN(d.length(), 25, 2000)); HEADING = d.normalize(); if (groundY !== undefined) DROP = Math.round(clampN(-groundY, 0, 5) * 10) / 10; place(); aiming = false; panelKey = ""; drawBar(); say(`The Sun's centre is now ${SPOT} m (${Math.round(SPOT / 0.3048)} ft) out, ${HUP} m up.`, 5); }
+function setSunAt(p, groundY) { const eye = renderer.xr.isPresenting ? camera.getWorldPosition(V3()) : V3(0, 1.6, 0), d = V3(p.x - eye.x, 0, p.z - eye.z); SPOT = Math.max(0.5, Math.round(d.length() * 10) / 10); HEADING = d.normalize(); if (groundY !== undefined) DROP = Math.round(clampN(-groundY, 0, 5) * 10) / 10; place(); aiming = false; panelKey = ""; drawBar(); say(`The Sun is placed: its centre ${SPOT} m (${Math.round(SPOT / 0.3048)} ft) from you, ${HUP.toFixed(1)} m up. It will stay there all its life. 'Move the Sun' to place it again.`, 7); }
 function begin() { if (started) return; started = true; document.getElementById("intro")?.classList.add("gone"); place(); drawBar(); BAR.style.display = renderer.xr.isPresenting ? "none" : "flex"; OV.style.display = renderer.xr.isPresenting ? "none" : "flex"; GRAPH.m.visible = INFO.m.visible = false;
-  say("The Sun today, 33 m across, its centre 60 m out, with a wedge cut out so you can see inside. Play to watch it age, or jump to any moment (1-8). Drag to look round, scroll to zoom.", 12); }
+  aiming = true; say("First, put the Sun where you want it: move the mouse over the ground and click. It is 33 m (109 ft) across. Q / E raise or lower it. Then Play (Space), or jump to any moment (1-8). Drag to look round, scroll to zoom.", 14); }
 let AR_OK = false;
 document.getElementById("intro")?.addEventListener("click", () => { if (IS_HEADSET && AR_OK && !renderer.xr.isPresenting) enterXR("immersive-ar"); else begin(); });
 
@@ -417,7 +475,7 @@ function xrInput(dt, frame) { const rc = CTRL.find(c => c.userData.hand === "rig
   if (hit) { const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 720, b = PBTN.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); HOVER = b ? b.id : null; if (HOVER === "timeline") rc.userData.tlx = (x - 20) / 984; rc.userData.line.visible = true; rc.userData.line.scale.z = hit.distance; }
   MARK.visible = false; aimP = null; if (aiming) { rc.userData.line.visible = true; rc.userData.line.scale.z = 80; aimGround = undefined; const hs = HITS.right;
     if (frame && hs && XR_REF) { const r = frame.getHitTestResults(hs); if (r.length) { const pose = r[0].getPose(XR_REF); if (pose) { const p = pose.transform.position; aimP = V3(p.x, p.y, p.z); aimGround = p.y; } } }
-    if (!aimP && d.y < -0.002) aimP = o.clone().addScaledVector(d, (o.y + DROP) / -d.y); if (aimP) { MARK.visible = true; MARK.position.copy(aimP).add(V3(0, 0.03, 0)); MARK.scale.setScalar(Math.max(1, aimP.distanceTo(o) * 0.04)); } }
+    if (!aimP && d.y < -0.002) aimP = o.clone().addScaledVector(d, (o.y + DROP) / -d.y); if (aimP) { MARK.visible = true; MARK.position.copy(aimP).add(V3(0, 0.03, 0)); MARK.scale.setScalar(RSUN / 2.4); } const ly = CTRL.find(c => c.userData.hand === "left")?.userData.gp?.axes[3] ?? 0; if (Math.abs(ly) > 0.3) HUP = clampN(HUP - ly * dt * 4, 0, 200); }
   // A play/pause, B faster; X / Y back / on a stage; right stick left-right: scrub through time
   for (const c of CTRL) { const gp = c.userData.gp; if (!gp) continue; const b = gp.buttons, was = c.userData.was || (c.userData.was = []), edge = i => b[i]?.pressed && !was[i];
     if (c.userData.hand === "right") { if (edge(4)) press("play"); if (edge(5)) press("speed"); const sx = gp.axes[2] ?? 0; if (Math.abs(sx) > 0.3 && !hit) SHOW_T = clampN(SHOW_T + sx * dt * 6, 0, SHOW_LEN); }
@@ -429,8 +487,10 @@ const clock = new THREE.Clock(); let uiT = 0, lastSeg = null;
 place();
 renderer.setAnimationLoop((time, frame) => { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, xr = renderer.xr.isPresenting;
   if (xr && XRSTART) { XRSTART = false; HEADING = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(); place();
-    say(arMode ? "The Sun today, in your backyard at the scale where the Earth is a 12-inch globe (beside you): 33 m across, its centre 60 m out. The panel on your left wrist runs it: Play, or jump to any moment; A plays, the right stick runs time back and forth. 'Move the Sun' and point to put it elsewhere." : "The Sun today, 33 m across. The panel on your left wrist runs it.", 16); }
-  if (!xr) camera.rotation.set(pitch, yaw, 0, "YXZ"); else xrInput(dt, frame);
+    aiming = true; say("Put the Sun where you want it: point your right controller at the ground and pull the trigger. It is 33 m (109 ft) across, at the scale where the Earth is the 12-inch globe beside you. The left stick raises or lowers it. Then the panel on your left wrist runs it: Play, or jump to any moment.", 18); }
+  if (!xr) { camera.rotation.set(pitch, yaw, 0, "YXZ"); camera.updateMatrixWorld(); if (aiming && PTR) { const rc = new THREE.Raycaster(); rc.setFromCamera(PTR, camera); const d = rc.ray.direction; aimP = d.y < -0.001 ? rc.ray.origin.clone().addScaledVector(d, (rc.ray.origin.y + DROP) / -d.y) : null; aimGround = undefined;
+      MARK.visible = !!aimP; if (aimP) { MARK.position.copy(aimP).add(V3(0, 0.03, 0)); MARK.scale.setScalar(RSUN / 2.4); } if (keys.KeyQ) HUP = Math.min(200, HUP + dt * 4); if (keys.KeyE) HUP = Math.max(0, HUP - dt * 4); } else if (!aiming) MARK.visible = false; }
+  else xrInput(dt, frame);
   if (PLAY) { SHOW_T += dt * SPEED; if (SHOW_T >= SHOW_LEN) { SHOW_T = SHOW_LEN; PLAY = false; say("The end of the story: a white dwarf, cooling for ever. Play again from the start, or jump to any moment.", 10); } }
   const { S, seg } = update(dt, t);
   if (seg !== lastSeg) { lastSeg = seg; if (started && PLAY) say(seg.name, 5); }

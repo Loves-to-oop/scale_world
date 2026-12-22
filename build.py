@@ -1792,7 +1792,7 @@ SUNP = SUNP[:i0] + """<div id="intro"><div class="card">
   <p>On a screen: <kbd>Space</kbd> play, <kbd>1</kbd>&ndash;<kbd>8</kbd> jump to a stage, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> time, <kbd>C</kbd> cutaway, <kbd>G</kbd> graphs, drag to look, scroll to zoom.</p>
   <p class="dim">The star's size, brightness, colour, mass and core come from the MIST stellar-evolution models (v1.2, 1 solar mass; Choi et al. 2016,
   computed with MESA). The layers inside follow the standard solar model for today and are approximate for later stages; the cloud's collapse,
-  the planetary nebula and the white dwarf's last cooling are illustrations. Earth texture: NASA Blue Marble. Click to begin.</p>
+  the planetary nebula and the white dwarf's last cooling are illustrations. The young and middle-aged Sun's surface is shown warmer, as through a solar filter (to the eye it is white). Earth texture: NASA Blue Marble. Click to begin.</p>
 </div></div>
 """ + SUNP[i1:]
 SUNP = SUNP.replace("__SCENE__", 'const EARTH_JPG = "__EARTH__";\n__SCENE__')
