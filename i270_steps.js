@@ -155,14 +155,20 @@ const DESIGN = [
 
 // the caption: what this step is
 let CAPTION_TEXT = "";
-const CAP = document.createElement("div"); CAP.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:4;width:min(820px,90vw);background:rgba(10,16,24,.94);color:#e8eef2;font:15px/1.5 -apple-system,Helvetica,sans-serif;padding:12px 16px;border-radius:12px;display:none"; document.body.appendChild(CAP);
+// the step's text: a column down the left side, with the list of steps; the 3D view is re-centred in the space to its right (layoutCam)
+const CAP = document.createElement("div"); CAP.style.cssText = "position:fixed;left:0;top:0;z-index:4;width:min(380px,34vw);box-sizing:border-box;overflow-y:auto;background:rgba(10,16,24,.93);color:#e8eef2;font:14.5px/1.5 -apple-system,Helvetica,sans-serif;padding:12px 14px;display:none"; document.body.appendChild(CAP);
 function seqList() { return MODE === "design" ? DESIGN : BUILD; }
-function drawCaption() { if (MODE === "explore") { CAP.style.display = "none"; return; } const L = seqList(), S = L[STEP], txt = S.stages ? CAPTION_TEXT : S.x;
+function drawCaption() { if (MODE === "explore") { CAP.style.display = "none"; layoutCam(); return; } const L = seqList(), S = L[STEP], txt = S.stages ? CAPTION_TEXT : S.x;
   CAP.innerHTML = `<div style="color:#9ad0ff;font-size:13px">${MODE === "design" ? "How it was designed" : "How it is built"} · step ${STEP + 1} of ${L.length} · ${S.tag === "known" ? "documented" : "inferred"}</div><div style="font:700 20px -apple-system,sans-serif;color:#ffd88a;margin:2px 0 6px">${S.t}</div><div>${txt}</div>
-  <div style="margin-top:8px;display:flex;gap:8px"><button id="sPrev">◀ Back</button><button id="sNext">Next ▶</button><button id="sExit">Explore freely</button></div>`;
+  <div style="margin:10px 0;display:flex;gap:8px"><button id="sPrev">◀ Back</button><button id="sNext">Next ▶</button></div><div style="color:#9ab;font-size:12.5px;margin-top:6px">All the steps:</div>` + L.map((Q, i) => `<div class="stp" data-i="${i}" style="padding:3px 6px;border-radius:5px;cursor:pointer;font-size:13px;${i === STEP ? "background:#7a5a2a;color:#fff" : "color:#cfe0ea"}">${i + 1}. ${Q.t}</div>`).join("");
   for (const b of CAP.querySelectorAll("button")) b.style.cssText = "font:600 13px -apple-system,sans-serif;padding:6px 12px;border:0;border-radius:7px;background:#2e5a7a;color:#fff;cursor:pointer";
-  CAP.querySelector("#sPrev").onclick = e => { e.stopPropagation(); gotoStep(STEP - 1); }; CAP.querySelector("#sNext").onclick = e => { e.stopPropagation(); gotoStep(STEP + 1); }; CAP.querySelector("#sExit").onclick = e => { e.stopPropagation(); startMode("explore"); };
-  CAP.style.display = renderer.xr.isPresenting ? "none" : "block"; panelKey = ""; }
+  CAP.querySelector("#sPrev").onclick = e => { e.stopPropagation(); gotoStep(STEP - 1); }; CAP.querySelector("#sNext").onclick = e => { e.stopPropagation(); gotoStep(STEP + 1); };
+  for (const d of CAP.querySelectorAll(".stp")) d.onclick = e => { e.stopPropagation(); gotoStep(+d.dataset.i); };
+  CAP.style.display = renderer.xr.isPresenting ? "none" : "block"; panelKey = ""; layoutCam(); }
+// keep what the step shows in the middle of the part of the screen left clear by the text column and the button bar
+function layoutCam() { const W = innerWidth, H = innerHeight, side = CAP.style.display === "block" ? CAP.offsetWidth : 0, bar = BAR.style.display === "flex" ? BAR.offsetHeight : 0;
+  CAP.style.bottom = bar + "px"; if (side || bar) { camera.aspect = (W + side) / (H + bar); camera.setViewOffset(W + side, H + bar, 0, bar, W, H); } else { camera.clearViewOffset(); camera.aspect = W / H; } camera.updateProjectionMatrix(); }
+addEventListener("resize", () => setTimeout(layoutCam, 0));
 function startMode(m) { MODE = m; STEP = 0; showCard(null); if (m === "explore") { clearAni(); HIDE_FEAT = false; EQ.visible = true; setXrayTo(false); CAP.style.display = "none"; setDate(NOW); drawBar(); drawHUD(); setSpeed(SPV); return; } PLAY = false; APAUSE = false; gotoStep(0); setSpeed(SPV); drawHUD(); }
 function setXrayTo(v) { if (XRAY !== v) { XRAY = v; setXray(); } }
 function gotoStep(k) { const L = seqList(); STEP = clampN(k, 0, L.length - 1); const S = L[STEP]; clearAni(); ANI.userData = {}; HIDE_FEAT = !!S.hidePier; EQ.visible = false; setDate(S.date()); setXrayTo(!!S.xray); placePlanning(NOW); S.view(); S.setup(); stepClock = 0; CAPTION_TEXT = S.stages ? S.stages[0][1] : ""; if (S.anim) S.anim(0); drawCaption(); showCard(null); drawBar(); }
