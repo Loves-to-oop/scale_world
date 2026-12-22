@@ -1896,3 +1896,21 @@ _tq_snd, _tq_card = sound_js({"sparrow", "crow", "hoopoe", "swift", "warbler", "
 TQ = TQ.replace("Mari wall paintings. Click to begin.</p>", "Mari wall paintings. Click to begin.</p>" + _tq_card, 1)
 (HERE / "terqa.html").write_text(TQ.replace("__THREE__", three).replace("__SCENE__", _tq_snd + (HERE / "terqa.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote terqa.html")
+
+# ---------- under the Chain of Rocks, in a submarine ----------
+COR = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Under the Mississippi at the Chain of Rocks</title>").replace("background:#c8d4d8", "background:#1a1610").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = COR.index('<div id="intro">'), COR.index('<button id="vr">')
+COR = COR[:i0] + """<div id="intro"><div class="card">
+  <h1>Under the Mississippi at the Chain of Rocks</h1>
+  <p>In a small submarine, under the river at St. Louis: the Chain of Rocks, the low-water dam, the piers of the bridges and the water
+  intakes, the riverbed, and the fish that live there. The water is as muddy as it really is in the month you choose: you see by the sub's
+  lamps and its sonar. Switch the water clear (and the panel says so) to see the shape of things.</p>
+  <p><b>Screen:</b> <kbd>W</kbd>/<kbd>S</kbd> forward and back, <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>R</kbd>/<kbd>F</kbd> up and down, drag to look,
+  <kbd>L</kbd> lamps, <kbd>C</kbd> clear water, <kbd>H</kbd> hold against the current, <kbd>,</kbd> <kbd>.</kbd> month.<br>
+  <b>Quest:</b> left stick forward and turn, right stick up and sideways; <b>A</b> lamps, <b>B</b> clear water, <b>X</b> hold, <b>Y</b> month.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + COR[i1:]
+COR_JS = "".join((HERE / "cor_data" / f).read_text(encoding="utf-8") for f in sorted(p.name for p in (HERE / "cor_data").glob("*.js"))) if (HERE / "cor_data").exists() else ""
+(HERE / "cor.html").write_text(COR.replace("__THREE__", three).replace("__SCENE__", COR_JS + (HERE / "cor.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote cor.html")
