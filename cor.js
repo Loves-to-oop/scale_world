@@ -103,7 +103,8 @@ function updateView() { const depth = WATER_Y - camera.getWorldPosition(V3()).y,
 const LIGHTS_ON = () => sub.lights;
 
 // ---------- the riverbed ----------
-const BEDMESH = (() => { const { nx, nz, x0, z0, dx } = BED, g = new THREE.PlaneGeometry((nx - 1) * dx, (nz - 1) * dx, nx - 1, nz - 1).rotateX(-Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+// the mesh samples the 5 m grid every 10 m (15 m on a headset): the sub's collision and the panel still use the full grid
+const BEDMESH = (() => { const K = IS_HEADSET ? 3 : 2, nx = Math.floor((BED.nx - 1) / K) + 1, nz = Math.floor((BED.nz - 1) / K) + 1, x0 = BED.x0, z0 = BED.z0, dx = BED.dx * K, g = new THREE.PlaneGeometry((nx - 1) * dx, (nz - 1) * dx, nx - 1, nz - 1).rotateX(-Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) + x0 + (nx - 1) * dx / 2, z = p.getZ(i) + z0 + (nz - 1) * dx / 2, y = bedAt(x, z); p.setXYZ(i, x, y, z);
     const sl = Math.hypot(bedAt(x + dx, z) - bedAt(x - dx, z), bedAt(x, z + dx) - bedAt(x, z - dx)) / (2 * dx);
     const fl = bedFlag(x, z), src = fl & 3, rk = fl & 4; if (rk) c.setRGB(0.52, 0.50, 0.45); else if (src === 0 && !BED.placeholder) c.setRGB(0.36 + sl * 0.2, 0.42, 0.25); else c.setRGB(0.47 - sl * 0.3, 0.41 - sl * 0.28, 0.31 - sl * 0.18);
@@ -134,33 +135,33 @@ function sonarRender() { const hide = [SED, ...BEAMS, SUB]; const was = hide.map
   renderer.setRenderTarget(SON.rt); renderer.render(scene, SON.cam); renderer.setRenderTarget(null); renderer.xr.enabled = xr; scene.overrideMaterial = ov; scene.fog = fog; scene.background = bg; for (const [o, v] of kids) o.visible = v; }
 
 // ---------- the instruments ----------
-const PANEL = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 320; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2625), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false })); m.position.set(-0.23, -0.32, -0.58); m.rotation.x = -0.62; SUB.add(m); return { c, t, m }; })();
+const PANEL = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 344; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.282), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false })); m.position.set(-0.23, -0.32, -0.58); m.rotation.x = -0.62; SUB.add(m); return { c, t, m }; })();
 const heading = () => ((-sub.yaw / DEG) % 360 + 360) % 360;
 const DOWN = V3(-0.276, 0, 0.961).normalize();   // downstream here: south-southwest (the river's line between the bridges and the dam, from the survey map)
 function currentAt(x, z, y) { const depth = WATER_Y - bedAt(x, z); return DOWN.clone().multiplyScalar(clampN(depth / 8, 0.25, 1.15) * 1.1 * (0.6 + 0.4 * clampN((y - bedAt(x, z)) / Math.max(1, depth), 0, 1))); }   // south, faster in deep water and up off the bed (shape illustrative; medians from the dossier)
-function drawPanel() { const g = PANEL.c.getContext("2d"), depth = WATER_Y - sub.pos.y, bed = sub.pos.y - bedAt(sub.pos.x, sub.pos.z), cur = currentAt(sub.pos.x, sub.pos.z, sub.pos.y).length(), sd = secchiAt(sub.pos.x);
-  g.fillStyle = "#06090c"; g.fillRect(0, 0, 512, 320); g.fillStyle = "#f2b24a"; g.font = "600 22px system-ui,sans-serif"; g.fillText(MONTHS[MONTH] + (CLEAR ? "  ·  CLEAR WATER (not real)" : ""), 16, 30);
+function drawPanel() { if (typeof GOTO_T !== "undefined") GOTO_T -= 0.25; const g = PANEL.c.getContext("2d"), depth = WATER_Y - sub.pos.y, bed = sub.pos.y - bedAt(sub.pos.x, sub.pos.z), cur = currentAt(sub.pos.x, sub.pos.z, sub.pos.y).length(), sd = secchiAt(sub.pos.x);
+  g.fillStyle = "#06090c"; g.fillRect(0, 0, 512, 344); g.fillStyle = "#f2b24a"; g.font = "600 22px system-ui,sans-serif"; g.fillText(MONTHS[MONTH] + (CLEAR ? "  ·  CLEAR WATER (not real)" : "") + (sub.boost ? "  ·  FAST (not a real sub)" : ""), 16, 30, 490);
   const rows = [["River level", `${(WATER_Y / FT).toFixed(1)} ft (approx.)`], ["Depth", `${Math.max(0, depth).toFixed(1)} m  (${Math.max(0, depth / FT).toFixed(0)} ft)`], ["Above the bed", `${bed.toFixed(1)} m`], ["Heading", `${heading().toFixed(0)}°`], ["Speed", `${sub.vel.length().toFixed(2)} m/s`],
-    ["Current", `${cur.toFixed(1)} m/s downstream${sub.hold ? " (holding)" : ""}`], ["Water", `${TEMP[MONTH].toFixed(0)} °C · ${SSC[MONTH]} mg/L mud`], ["Secchi", `${(sd * 100).toFixed(0)} cm`], ["Riverbed", bedSource(sub.pos.x, sub.pos.z)], ["Near", nearestPlace()]];
+    ["Current", `${cur.toFixed(1)} m/s downstream${sub.hold ? " (holding)" : ""}`], ["Water", `${TEMP[MONTH].toFixed(0)} °C · ${SSC[MONTH]} mg/L mud`], ["Secchi", `${(sd * 100).toFixed(0)} cm`], ["Riverbed", bedSource(sub.pos.x, sub.pos.z)], ["Near", GOTO_T > 0 ? GOTO_MSG : nearestPlace()], ["In view", IN_VIEW.length ? IN_VIEW.join(", ") : (CLEAR ? "no fish close by" : "nothing within sight")]];
   g.font = "17px system-ui,sans-serif"; rows.forEach(([a, b], i) => { g.fillStyle = "#8fa1b0"; g.fillText(a, 16, 58 + i * 24); g.fillStyle = "#eef3f6"; g.fillText(b, 140, 58 + i * 24, 360); });
   if (BED.placeholder) { g.fillStyle = "#ff8a6a"; g.font = "600 15px system-ui,sans-serif"; g.fillText("PLACEHOLDER RIVERBED", 330, 312); } PANEL.t.needsUpdate = true; }
 
 // ---------- moving ----------
-const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "KeyL") sub.lights = !sub.lights; if (e.code === "KeyC") CLEAR = !CLEAR; if (e.code === "KeyH") sub.hold = !sub.hold; if (e.code === "Period") MONTH = (MONTH + 1) % 12; if (e.code === "Comma") MONTH = (MONTH + 11) % 12; if (!started) begin(); });
+const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; if (/^Digit[1-6]$/.test(e.code) && typeof gotoPlace === "function") gotoPlace(+e.code.slice(5) - 1); if (e.code === "KeyL") sub.lights = !sub.lights; if (e.code === "KeyC") CLEAR = !CLEAR; if (e.code === "KeyH") sub.hold = !sub.hold; if (e.code === "Period") MONTH = (MONTH + 1) % 12; if (e.code === "Comma") MONTH = (MONTH + 11) % 12; if (!started) begin(); });
 addEventListener("keyup", e => keys[e.code] = false);
 let lookYaw = 0, lookPitch = -0.1, drag = null; renderer.domElement.addEventListener("pointerdown", e => { begin(); drag = { x: e.clientX, y: e.clientY }; }); addEventListener("pointerup", () => drag = null);
 addEventListener("pointermove", e => { if (!drag) return; lookYaw = clampN(lookYaw - (e.clientX - drag.x) * 0.004, -1.8, 1.8); lookPitch = clampN(lookPitch - (e.clientY - drag.y) * 0.004, -1.3, 1.2); drag.x = e.clientX; drag.y = e.clientY; });
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; c.userData.gp = e.data.gamepad; }); return c; });
-function input(dt) { let thr = 0, turn = 0, up = 0, side = 0;
+function input(dt) { let thr = 0, turn = 0, up = 0, side = 0, boost = false;
   if (renderer.xr.isPresenting) { for (const c of CTRL) { const gp = c.userData.gp; if (!gp) continue; const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0, was = c.userData.was || (c.userData.was = []), edge = k => gp.buttons[k]?.pressed && !was[k];
-      if (c.userData.hand === "left") { thr = Math.abs(ay) > 0.15 ? -ay : 0; turn = Math.abs(ax) > 0.15 ? -ax : 0; if (edge(4)) sub.hold = !sub.hold; if (edge(5)) MONTH = (MONTH + 1) % 12; }
-      else { up = Math.abs(ay) > 0.15 ? -ay : 0; side = Math.abs(ax) > 0.15 ? ax : 0; if (edge(4)) sub.lights = !sub.lights; if (edge(5)) CLEAR = !CLEAR; }
+      if (c.userData.hand === "left") { thr = Math.abs(ay) > 0.15 ? -ay : 0; turn = Math.abs(ax) > 0.15 ? -ax : 0; if (gp.buttons[1]?.pressed) boost = true; if (edge(4)) sub.hold = !sub.hold; if (edge(5)) MONTH = (MONTH + 1) % 12; }
+      else { up = Math.abs(ay) > 0.15 ? -ay : 0; side = Math.abs(ax) > 0.15 ? ax : 0; if (edge(4)) sub.lights = !sub.lights; if (edge(5)) CLEAR = !CLEAR; if (edge(1)) gotoPlace((GOTO_I + 1) % GOTO.length); }
       gp.buttons.forEach((b, k) => was[k] = b.pressed); } }
-  else { if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1; if (keys.KeyA || keys.ArrowLeft) turn += 1; if (keys.KeyD || keys.ArrowRight) turn -= 1; if (keys.KeyR || keys.KeyE) up += 1; if (keys.KeyF || keys.KeyQ) up -= 1; }
-  return { thr, turn, up, side }; }
-function physics(dt) { const c = input(dt); sub.yaw += c.turn * 0.5 * dt; const fwd = V3(-Math.sin(sub.yaw), 0, -Math.cos(sub.yaw)), right = V3(Math.cos(sub.yaw), 0, -Math.sin(sub.yaw));
-  const want = fwd.multiplyScalar(c.thr).add(right.multiplyScalar(c.side * 0.5)).multiplyScalar(sub.maxV); want.y = c.up * 0.6; if (!sub.hold) want.add(currentAt(sub.pos.x, sub.pos.z, sub.pos.y));
-  sub.vel.lerp(want, Math.min(1, dt * 0.8)); sub.pos.addScaledVector(sub.vel, dt);
+  else { if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1; if (keys.KeyA || keys.ArrowLeft) turn += 1; if (keys.KeyD || keys.ArrowRight) turn -= 1; if (keys.KeyR || keys.KeyE) up += 1; if (keys.KeyF || keys.KeyQ) up -= 1; if (keys.ShiftLeft || keys.ShiftRight) boost = true; }
+  sub.boost = boost; return { thr, turn, up, side, boost }; }
+function physics(dt) { const c = input(dt), k = c.boost ? 6 : 1; sub.yaw += c.turn * (c.boost ? 0.9 : 0.5) * dt; const fwd = V3(-Math.sin(sub.yaw), 0, -Math.cos(sub.yaw)), right = V3(Math.cos(sub.yaw), 0, -Math.sin(sub.yaw));
+  const want = fwd.multiplyScalar(c.thr).add(right.multiplyScalar(c.side * 0.5)).multiplyScalar(sub.maxV * k); want.y = c.up * 0.6 * (c.boost ? 4 : 1);   // fast: 6 times a real small sub's speed (labelled on the panel) if (!sub.hold) want.add(currentAt(sub.pos.x, sub.pos.z, sub.pos.y));
+  sub.vel.lerp(want, Math.min(1, dt * (c.boost ? 2 : 0.8))); sub.pos.addScaledVector(sub.vel, dt);
   const floor = bedAt(sub.pos.x, sub.pos.z) + 1.4; if (sub.pos.y < floor) { sub.pos.y = floor; sub.vel.y = Math.max(0, sub.vel.y); } if (sub.pos.y > WATER_Y + 0.55) { sub.pos.y = WATER_Y + 0.55; sub.vel.y = Math.min(0, sub.vel.y); }
   SUB.position.copy(sub.pos); SUB.rotation.y = sub.yaw; SED.material.uniforms.uOff.value.addScaledVector(V3(0, 0, -1), dt * 0.05).sub(sub.vel.clone().multiplyScalar(dt)).add(V3(0, 0, 0)); }
 

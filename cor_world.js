@@ -116,7 +116,7 @@ const SPECIES = [
   ["Sauger", 0.5, [0.30, 0.40], "sauger", "bottom", null, "", "Dark saddles; swift water; active in low light. (Rare.) Scan of a museum specimen: its colours are faded."],
   ["Shovelnose sturgeon", 0.4, [0.50, 0.70], "lake_sturgeon", "bottom", 0xa88d6c, "a lake sturgeon scan stands in (no shovelnose or pallid model exists)", "Open flowing channels over sand and gravel; 1.7% of samples. The endangered pallid sturgeon's migrations end in this reach (telemetry, Garvey et al. 2009)."],
   ["Paddlefish", 0.2, [0.70, 1.10], "paddlefish", "upper", null, "", "Swims continuously near the surface of big rivers. (Rare: 0.5% of samples.) Scan of a young museum specimen."]];
-const FISH_MODELS = {}, FISH = [], NFISH = IS_HEADSET ? 28 : 44, FISH_R = 26;
+const FISH_MODELS = {}, FISH = [], NFISH = IS_HEADSET ? 14 : 28, FISH_R = 26;
 const fishLoader = typeof GLTFLoader !== "undefined" ? new GLTFLoader.GLTFLoader() : null;
 function normalizeModel(name, gltf) { const ax = COR_AXES[name]; gltf.scene.updateMatrixWorld(true); const parts = [];
   let a = V3(...ax.axis); if (name === "paddlefish") a.negate();   // its paddle, not its tail, is the long thin end (checked by eye)
@@ -147,18 +147,54 @@ function fishStep(dt, t) { if (!Object.keys(FISH_MODELS).length) return; while (
     const cur = currentAt(p.x, p.z, p.y).multiplyScalar(0.25), sw = dir.multiplyScalar(f.swim);   // near-bed fish feel a fraction of the mean current
     const away = p.clone().sub(sub.pos); const dS = away.length(); if (dS < 3) sw.addScaledVector(away.normalize(), 0.8 * (3 - dS));
     p.addScaledVector(cur.add(sw), dt); const b = bedAt(p.x, p.z), w = waterAt(p.x, p.z); p.y = clampN(p.y, b + 0.25, w - 0.3);
-    f.g.rotation.y = Math.atan2(dir.x, dir.z); f.ph += dt * (6 + f.swim * 10); for (const m of f.g.children) { m.material.userData.u.uPh.value = f.ph; m.material.userData.u.uAmp.value = 0.05 + f.swim * 0.05; } } }
+    f.g.visible = p.distanceTo(sub.pos) < (CLEAR ? 70 : 6); f.g.rotation.y = Math.atan2(dir.x, dir.z); f.ph += dt * (6 + f.swim * 10); for (const m of f.g.children) { m.material.userData.u.uPh.value = f.ph; m.material.userData.u.uAmp.value = 0.05 + f.swim * 0.05; } } }
 
 // ---------- on the bed: zebra mussels on hard surfaces (recorded at the dam and the bridge, 2012); native mussel shells very sparse ----------
 // LTRM grabs in the open river found unionid mussels in none of 395; INHS lots from the dam (2012) are shells of pink papershell. Shown:
 // clusters of zebra mussels on the dam's rocks and the old piers' bases, and a few papershell shells near the dam (a fragile papershell
 // scan stands in for the pink papershell).
+const BEDLIFE = [];   // drawn only within sight, like the fish
 function placeBedLife() { const zm = FISH_MODELS.zebra_mussels, ps = FISH_MODELS.fragile_papershell; let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const addAt = (parts, x, z, size, yOff, info) => { if (!parts) return; const g = new THREE.Group(); for (const [geo, mat] of parts) { const m = new THREE.Mesh(geo, mat); m.userData.info = info; g.add(m); } g.scale.setScalar(size); g.position.set(x, bedAt(x, z) + yOff, z); g.rotation.y = r() * TAU; WORLD.add(g); };
+  const addAt = (parts, x, z, size, yOff, info) => { if (!parts) return; const g = new THREE.Group(); for (const [geo, mat] of parts) { const m = new THREE.Mesh(geo, mat); m.userData.info = info; g.add(m); } g.scale.setScalar(size); g.position.set(x, bedAt(x, z) + yOff, z); g.rotation.y = r() * TAU; WORLD.add(g); BEDLIFE.push(g); };
   const ZI = ["Zebra mussels", "Invasive zebra mussels, established here: specimens from the Chain of Rocks bridge and the first wing dam below the dam (INHS, 2012). They fasten to hard surfaces with byssal threads. Model: a museum scan of a cluster on a stone (Universitat de Valencia, CC BY).", "known"];
   const D = BED.dam; for (let k = 0; k < 30; k++) { const i = Math.floor(r() * (D.length - 1)), f = r(), x = lerpN(D[i][0], D[i + 1][0], f) + (r() - 0.5) * 10, z = lerpN(D[i][1], D[i + 1][1], f) + (r() - 0.5) * 10; addAt(zm, x, z, 0.25 + r() * 0.15, 0.05, ZI); }
   for (const [x, z] of BED.oldPiers) for (let k = 0; k < 4; k++) addAt(zm, x + (r() - 0.5) * 14, z + (r() - 0.5) * 26, 0.25, 0.05, ZI);
   const PI_ = ["Papershell (shell)", "Shells of pink papershell were collected at the Chain of Rocks dam in 2012 (INHS); whether alive or dead is not recorded, and no mussel bed is documented in this reach. Model: a fragile papershell scan (Smithsonian/atolin) stands in.", "inferred"];
   for (let k = 0; k < 8; k++) { const x = BED.rapids[0] + (r() - 0.5) * 200, z = BED.rapids[1] - 60 + (r() - 0.5) * 80; addAt(ps, x, z, 0.1, 0.02, PI_); } }
-loadFishModels();
-function worldStep(dt) { surfaceForMonth(); fishStep(dt); }
+mergeStatics(); loadFishModels();
+let hudT = 0; function worldStep(dt) { surfaceForMonth(); fishStep(dt); const lr = CLEAR ? 60 : 6; for (const g of BEDLIFE) g.visible = g.position.distanceTo(sub.pos) < lr; if ((hudT -= dt) <= 0) { hudT = 0.25; fishHUD(); } audioStep(); }
+
+// ---------- one mesh per material for everything built above (hundreds of draw calls down to a few) ----------
+function mergeStatics() { WORLD.updateMatrixWorld(true); const by = new Map(); WORLD.traverse(o => { if (o.isMesh && !o.userData.info) { const L = by.get(o.material) || []; L.push(o); by.set(o.material, L); } });
+  for (const [mat, L] of by) { const geos = L.map(o => { let g = o.geometry.clone().applyMatrix4(o.matrixWorld); if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; });
+    const m = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(geos), mat); scene.add(m); for (const o of L) o.removeFromParent(); } }
+
+// ---------- going to the landmarks (keys 1-6; on a headset, the right grip) ----------
+const GOTO = [["The new I-270 bridges", () => [START.x, START.z], () => [START.x + DOWN.x * 20, START.z + DOWN.z * 20]],
+  ["Intake Tower 2 (1915)", () => [BED.towers[1][0] - DOWN.x * 30, BED.towers[1][1] - DOWN.z * 30], () => BED.towers[1]],
+  ["Intake Tower 1 and Homer Dike", () => [BED.towers[0][0] - DOWN.x * 25 + 8, BED.towers[0][1] - DOWN.z * 25], () => BED.towers[0]],
+  ["The Old Chain of Rocks Bridge", () => [BED.oldPiers[4][0] - DOWN.x * 30, BED.oldPiers[4][1] - DOWN.z * 30], () => BED.oldPiers[4]],
+  ["The low-water dam", () => { const d = BED.dam[1]; return [d[0] + 60 - DOWN.x * 40, d[1] - DOWN.z * 40]; }, () => [BED.dam[1][0] + 60, BED.dam[1][1]]],
+  ["The rapids below the dam", () => [BED.rapids[0] + DOWN.x * 40, BED.rapids[1] + DOWN.z * 40], () => BED.rapids]];
+let GOTO_I = 0, GOTO_MSG = "", GOTO_T = 0;
+function gotoPlace(i) { GOTO_I = i; const [n, at, look] = GOTO[i], [x, z] = at(), [lx, lz] = look(), b = bedAt(x, z), w = waterAt(x, z);
+  sub.pos.set(x, Math.max(b + 1.6, Math.min(w - 2.5, b + (w - b) * 0.5)), z); sub.vel.set(0, 0, 0); sub.yaw = Math.atan2(-(lx - x), -(lz - z)); for (const f of FISH) scene.remove(f.g); FISH.length = 0; fishStep.started = false; GOTO_MSG = "Went to: " + n; GOTO_T = 4; }
+
+// ---------- which fish is that: a label beside each fish you could actually see (in the murk, within arm's reach of the lamps) ----------
+const ID_LABELS = [0, 1, 2].map(() => { const c = document.createElement("canvas"); c.width = 640; c.height = 150; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false, sizeAttenuation: false, fog: false })); s.scale.set(0.32, 0.075, 1); s.center.set(0.03, 0.15); s.renderOrder = 95; s.visible = false; scene.add(s); s.userData = { c, t, key: "" }; return s; });
+let IN_VIEW = [];
+function fishHUD() { const cam = camera.getWorldPosition(V3()), fw = V3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())), range = CLEAR ? 25 : Math.max(0.6, secchiAt(sub.pos.x) * 2) + (sub.lights ? 0.8 : 0);
+  const seen = FISH.map(f => ({ f, d: f.g.position.distanceTo(cam) })).filter(q => q.d < range && q.f.g.position.clone().sub(cam).normalize().dot(fw) > 0.55).sort((a, b) => a.d - b.d).slice(0, 3);
+  IN_VIEW = seen.map(q => `${q.f.sp[0]} (${Math.round(q.f.L * 100)} cm)`);
+  ID_LABELS.forEach((s, i) => { const q = seen[i]; s.visible = !!q; if (!q) return; s.position.copy(q.f.g.position).add(V3(0, 0.12 + q.f.L * 0.25, 0)); const key = q.f.sp[0] + q.f.L.toFixed(2); if (s.userData.key === key) return; s.userData.key = key;
+    const g = s.userData.c.getContext("2d"); g.clearRect(0, 0, 640, 150); g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 7; g.beginPath(); g.moveTo(14, 60); g.lineTo(14, 140); g.stroke(); g.strokeStyle = "#f2b24a"; g.lineWidth = 3; g.stroke(); g.fillStyle = "#f2b24a"; g.beginPath(); g.arc(14, 140, 7, 0, TAU); g.fill();
+    g.lineJoin = "round"; g.font = "600 46px system-ui,sans-serif"; g.strokeStyle = "rgba(4,8,12,.85)"; g.lineWidth = 10; g.strokeText(q.f.sp[0], 30, 52); g.fillStyle = "#fff"; g.fillText(q.f.sp[0], 30, 52);
+    g.font = "32px system-ui,sans-serif"; const sub2 = `${Math.round(q.f.L * 100)} cm${q.f.sp[6] ? " · model: stand-in" : ""}`; g.lineWidth = 8; g.strokeText(sub2, 30, 96); g.fillStyle = "#dde4ea"; g.fillText(sub2, 30, 96); s.userData.t.needsUpdate = true; }); }
+
+// ---------- sound: real recordings (credits on the start screen) ----------
+let AC = null; const SND = {};
+async function startAudio() { if (AC || typeof COR_SOUNDS === "undefined") return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
+  for (const [k, url] of Object.entries(COR_SOUNDS)) { const buf = await AC.decodeAudioData(await (await fetch(url)).arrayBuffer()); const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.value = 0; src.connect(g).connect(master); src.start(0, Math.random() * buf.duration); SND[k] = g; } } catch (e) { console.log("audio: " + e); } }
+function audioStep() { if (!AC || !SND.hum) return; const under = WATER_Y - camera.getWorldPosition(V3()).y > 0, sp = clampN(sub.vel.length() / (sub.maxV * (sub.boost ? 6 : 1)), 0, 1), t = AC.currentTime, set = (k, v) => SND[k] && SND[k].gain.setTargetAtTime(v, t, 0.3);
+  set("river", under ? 0.55 : 0); set("bed", under ? 0.12 : 0); set("surface", under ? 0.04 : 0.5); set("hum", 0.22); set("prop", 0.05 + 0.45 * sp); }

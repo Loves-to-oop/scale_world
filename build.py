@@ -1906,8 +1906,9 @@ COR = COR[:i0] + """<div id="intro"><div class="card">
   intakes, the riverbed, and the fish that live there. The water is as muddy as it really is in the month you choose: you see by the sub's
   lamps and its sonar. Switch the water clear (and the panel says so) to see the shape of things.</p>
   <p><b>Screen:</b> <kbd>W</kbd>/<kbd>S</kbd> forward and back, <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>R</kbd>/<kbd>F</kbd> up and down, drag to look,
-  <kbd>L</kbd> lamps, <kbd>C</kbd> clear water, <kbd>H</kbd> hold against the current, <kbd>,</kbd> <kbd>.</kbd> month.<br>
-  <b>Quest:</b> left stick forward and turn, right stick up and sideways; <b>A</b> lamps, <b>B</b> clear water, <b>X</b> hold, <b>Y</b> month.</p>
+  <kbd>Shift</kbd> fast (six times a real sub's speed), <kbd>1</kbd>-<kbd>6</kbd> go to a landmark, <kbd>L</kbd> lamps, <kbd>C</kbd> clear water, <kbd>H</kbd> hold against the current, <kbd>,</kbd> <kbd>.</kbd> month.<br>
+  <b>Quest:</b> left stick forward and turn (left grip: fast), right stick up and sideways; right grip: next landmark; <b>A</b> lamps, <b>B</b> clear water, <b>X</b> hold, <b>Y</b> month.
+  Fish you can see are labelled with their species and length.</p>
   <p class="dim">Built from: USACE St. Louis District hydrographic surveys 2013-2026 (riverbed); USGS 3DEP lidar (banks); the I-270 plans and
   boring logs (IDOT contract 76J90); WES Technical Memorandum 104-1 (1939) and USACE fact sheets (the rock, the dam, Homer Dike); USGS LTRM
   fish and water-quality monitoring and the St. Louis gauge (which fish, how muddy, how warm, river levels); INHS and USGS NAS records (zebra
@@ -1921,11 +1922,15 @@ _models = {p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "cor
 COR_JS = (gltf_addons() + (HERE / "i270_data" / "bridge_data.js").read_text(encoding="utf-8") + (HERE / "cor_data" / "bed.js").read_text(encoding="utf-8")
     + "const COR_AXES = " + (HERE / "cor_data" / "src" / "model_axes.json").read_text(encoding="utf-8") + ";\n"
     + "const COR_MODELS = " + _json.dumps(_models) + ";\n"
+    + "const COR_SOUNDS = " + _json.dumps({p.stem: data_url(p, "audio/mp4") for p in sorted((HERE / "cor_data" / "sounds").glob("*.m4a"))}) + ";\n"
     + "".join((HERE / f).read_text(encoding="utf-8") for f in ("cor.js", "cor_world.js", "cor_loop.js")))
 _cred = _json.loads((HERE / "cor_data" / "models" / "CREDITS.json").read_text(encoding="utf-8"))
 import html as _html
 _rows = "".join('<li>%s: <a href="%s" target="_blank" rel="noopener">%s</a> by %s, %s</li>' % (_html.escape(c["name"].replace("_", " ")), _html.escape(c["url"]), _html.escape(c["title"]), _html.escape(c["author"]), _html.escape(c["licence"])) for c in _cred)
 COR_CREDITS = ('<details class="dim" onclick="event.stopPropagation()" style="margin-top:8px"><summary>3D models: credits and licences</summary><p>Simplified for VR (fewer triangles, textures re-baked and resized); '
   'no other changes. Stand-ins for species without a model are recoloured, as their cards say.</p><ul style="font-size:12px;line-height:1.45">' + _rows + '</ul></details>')
+_snd = _json.loads((HERE / "cor_data" / "sounds" / "credits.json").read_text(encoding="utf-8"))
+COR_CREDITS += ('<details class="dim" onclick="event.stopPropagation()" style="margin-top:4px"><summary>Sounds: credits and licences</summary><p>Real recordings, cut to loops and levelled; none of them was made at the Chain of Rocks.</p><ul style="font-size:12px;line-height:1.45">'
+  + "".join('<li>%s: <a href="%s" target="_blank" rel="noopener">%s</a> by %s, %s</li>' % (_html.escape(c["use"]), _html.escape(c["url"]), _html.escape(c["title"]), _html.escape(c["author"]), _html.escape(c["licence"])) for c in _snd) + '</ul></details>')
 (HERE / "cor.html").write_text(COR.replace("__COR_CREDITS__", COR_CREDITS).replace("__THREE__", three).replace("__SCENE__", COR_JS), encoding="utf-8")
 print("  wrote cor.html")
