@@ -1,0 +1,63 @@
+{
+ "source": "8T4F.cif.gz",
+ "pdb_id": "8T4F",
+ "title": "Transporter associated with antigen processing (TAP) bound to the 9-mer peptide RRYQKSTEL",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 7793,
+ "colour_by": "chain",
+ "colours": {
+  "A": "#56c29a",
+  "B": "#2f8f6f",
+  "C": "#ff3b3b"
+ },
+ "display_resolution_A": 7.0,
+ "triangles": 4000,
+ "vertices": 1943,
+ "extent_A": [
+  58.9,
+  88.8,
+  125.2
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  151.89,
+  153.82,
+  135.81
+ ],
+ "rotation": [
+  [
+   -0.046827,
+   0.99239,
+   0.113881
+  ],
+  [
+   -0.02175,
+   -0.114992,
+   0.993128
+  ],
+  [
+   0.998666,
+   0.044028,
+   0.026969
+  ]
+ ],
+ "glb_bytes": 103676,
+ "surface": {
+  "sigma_A": 1.57,
+  "grid_spacing_A": 2.33,
+  "grid_shape": [
+   35,
+   48,
+   63
+  ],
+  "iso_level": 0.3319137990474701,
+  "target_volume_A3": 132481.0,
+  "raw_triangles": 22838,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.1
+}

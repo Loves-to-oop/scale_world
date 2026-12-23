@@ -7,7 +7,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 GROUPS = [
     ("Ten thousand times smaller", "You shrink, or the very small grows, until cells are pebbles.",
-     ["scale_world", "proteins", "poles", "melanoma", "backyard", "sink", "glass", "apple", "microbes", "brain", "ear", "throat", "elegans", "drosophila"]),
+     ["scale_world", "proteins", "poles", "melanoma", "backyard", "sink", "glass", "apple", "microbes", "brain", "ear", "throat", "elegans", "drosophila", "vaccine"]),
     ("Space", "Worlds, stars and black holes at real scale.",
      ["solar_system", "globe", "gravity", "catch", "galaxy", "universe", "starship", "sun", "betelgeuse", "blackhole", "stellarhole",
       "galileo_probe", "great_red_spot", "europa", "io", "titan", "mars", "moon_baseball"]),
@@ -19,7 +19,7 @@ GROUPS = [
     ("In your room", "Mixed reality: things at full size where you stand.",
      ["mechanics", "giants", "pets", "tech", "homebuilds", "sodabot", "house", "hole", "spring", "stairs", "airport", "blower"]),
     ("Out in the world", "Open land, rivers, woods, and practice.",
-     ["i270", "endless", "float", "wild", "eskabo", "president"]),
+     ["i270", "cor", "endless", "float", "wild", "eskabo", "president"]),
 ]
 
 

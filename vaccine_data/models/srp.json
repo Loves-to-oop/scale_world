@@ -1,0 +1,68 @@
+{
+ "source": "7NFX.cif.gz",
+ "pdb_id": "7NFX",
+ "title": "Mammalian ribosome nascent chain complex with SRP and SRP receptor in early state A",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 12665,
+ "colour_by": "chain",
+ "colours": {
+  "chain 1": "#d9a441",
+  "chain q": "#c0504d",
+  "chain s": "#ff3df0",
+  "chain t": "#c0504d",
+  "chain u": "#c0504d",
+  "chain w": "#c0504d",
+  "chain x": "#c0504d",
+  "chain z": "#c0504d"
+ },
+ "display_resolution_A": 9.0,
+ "triangles": 4000,
+ "vertices": 1978,
+ "extent_A": [
+  139.7,
+  167.2,
+  216.0
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  300.06,
+  166.18,
+  244.35
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 104656,
+ "surface": {
+  "sigma_A": 2.02,
+  "grid_spacing_A": 3.0,
+  "grid_shape": [
+   56,
+   65,
+   82
+  ],
+  "iso_level": 0.7770113348960876,
+  "target_volume_A3": 202486.609375,
+  "raw_triangles": 17444,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.2
+}

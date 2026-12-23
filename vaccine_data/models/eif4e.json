@@ -1,0 +1,61 @@
+{
+ "source": "1IPC.cif.gz",
+ "pdb_id": "1IPC",
+ "title": "CRYSTAL STRUCTURE OF EUKARYOTIC INITIATION FACTOR 4E COMPLEXED WITH 7-METHYL GTP",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 1573,
+ "colour_by": "chain",
+ "colours": {
+  "A": "#e69f00"
+ },
+ "display_resolution_A": 5.0,
+ "triangles": 1500,
+ "vertices": 753,
+ "extent_A": [
+  45.6,
+  53.6,
+  52.9
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  42.82,
+  106.46,
+  -11.7
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 40348,
+ "surface": {
+  "sigma_A": 1.12,
+  "grid_spacing_A": 1.67,
+  "grid_shape": [
+   37,
+   42,
+   41
+  ],
+  "iso_level": 0.09475159645080566,
+  "target_volume_A3": 26741.0,
+  "raw_triangles": 9524,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.0
+}

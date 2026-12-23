@@ -1,0 +1,71 @@
+{
+ "source": "composite_80S_Sec61_TRAP_OSTA_9N9J_6Y0G.cif",
+ "pdb_id": "9N9J",
+ "title": "Structure of a GRP94 folding intermediate engaged with a CCDC134- and FKBP11-bound secretory translocon",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 258407,
+ "colour_by": "groups",
+ "colours": {
+  "TRAP": "#b07fd9",
+  "FKBP11-CCDC134": "#8fd3e8",
+  "Sec61": "#e2483d",
+  "RAMP4": "#c0c0c0",
+  "OST-A": "#2f9e8f",
+  "60S": "#5b8fd6",
+  "tRNA": "#f4f4f4",
+  "nascent GRP94": "#ff00cc",
+  "N-glycans": "#7ccf6a",
+  "mRNA": "#ff3b3b",
+  "40S": "#f2c14e"
+ },
+ "display_resolution_A": 14.0,
+ "triangles": 20000,
+ "vertices": 9473,
+ "extent_A": [
+  281.5,
+  453.8,
+  271.2
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  334.35,
+  349.73,
+  334.1
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 506520,
+ "surface": {
+  "sigma_A": 3.15,
+  "grid_spacing_A": 4.67,
+  "grid_shape": [
+   70,
+   107,
+   68
+  ],
+  "iso_level": 3.290525436401367,
+  "target_volume_A3": 4092381.75,
+  "raw_triangles": 93748,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 1.4
+}

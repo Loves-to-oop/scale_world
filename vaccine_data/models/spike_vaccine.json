@@ -1,0 +1,62 @@
+{
+ "source": "7L7K_glycans_grafted.cif",
+ "pdb_id": "7L7K",
+ "title": "Cryo-EM structure of protein encoded by vaccine candidate BNT162b2",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 23627,
+ "colour_by": "type",
+ "colours": {
+  "protein": "#d9a066",
+  "glycan": "#7ccf6a"
+ },
+ "display_resolution_A": 8.0,
+ "triangles": 6000,
+ "vertices": 2916,
+ "extent_A": [
+  122.7,
+  120.2,
+  161.5
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  188.97,
+  189.1,
+  182.65
+ ],
+ "rotation": [
+  [
+   0.062143,
+   0.998065,
+   -0.002014
+  ],
+  [
+   -0.001396,
+   0.002105,
+   0.999997
+  ],
+  [
+   0.998066,
+   -0.06214,
+   0.001525
+  ]
+ ],
+ "glb_bytes": 154924,
+ "surface": {
+  "sigma_A": 1.8,
+  "grid_spacing_A": 2.67,
+  "grid_shape": [
+   56,
+   55,
+   70
+  ],
+  "iso_level": 0.5445026159286499,
+  "target_volume_A3": 401659.0,
+  "raw_triangles": 42022,
+  "raw_watertight": false
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.2
+}

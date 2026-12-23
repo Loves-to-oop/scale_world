@@ -1,0 +1,65 @@
+{
+ "source": "6Y0G.cif.gz",
+ "pdb_id": "6Y0G",
+ "title": "Structure of human ribosome in classical-PRE state",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 215020,
+ "colour_by": "groups",
+ "colours": {
+  "mRNA": "#ff3b3b",
+  "tRNA": "#f4f4f4",
+  "nascent peptide": "#ff00cc",
+  "60S": "#5b8fd6",
+  "40S": "#f2c14e"
+ },
+ "display_resolution_A": 14.0,
+ "triangles": 15000,
+ "vertices": 7047,
+ "extent_A": [
+  264.3,
+  268.5,
+  309.3
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  242.79,
+  238.8,
+  225.05
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 378588,
+ "surface": {
+  "sigma_A": 3.15,
+  "grid_spacing_A": 4.67,
+  "grid_shape": [
+   66,
+   67,
+   76
+  ],
+  "iso_level": 3.390855073928833,
+  "target_volume_A3": 3358220.0,
+  "raw_triangles": 73508,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 1.0
+}

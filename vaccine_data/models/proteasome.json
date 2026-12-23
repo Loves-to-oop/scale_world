@@ -1,0 +1,92 @@
+{
+ "source": "5GJR.cif.gz",
+ "pdb_id": "5GJR",
+ "title": "An atomic structure of the human 26S proteasome",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 142429,
+ "colour_by": "entity",
+ "colours": {
+  "1": "#7ecde5",
+  "2": "#7ecde5",
+  "3": "#7ee5a7",
+  "4": "#7ee5cd",
+  "5": "#86e57e",
+  "6": "#e59b7e",
+  "7": "#c9e57e",
+  "8": "#99e57e",
+  "9": "#e57ee5",
+  "10": "#e57ec9",
+  "11": "#d97ee5",
+  "12": "#85e57e",
+  "13": "#92e57e",
+  "14": "#e57ea2",
+  "15": "#bc7ee5",
+  "16": "#e58a7e",
+  "17": "#7ec4e5",
+  "18": "#e57ea4",
+  "19": "#7ee3e5",
+  "20": "#9be57e",
+  "21": "#7ebce5",
+  "22": "#a9e57e",
+  "23": "#a0e57e",
+  "24": "#7ee596",
+  "25": "#b87ee5",
+  "26": "#7ee592",
+  "27": "#7eb7e5",
+  "28": "#cf7ee5",
+  "29": "#7ecbe5",
+  "30": "#e57ee5",
+  "31": "#d9e57e",
+  "32": "#e5ba7e"
+ },
+ "display_resolution_A": 12.0,
+ "triangles": 12000,
+ "vertices": 5772,
+ "extent_A": [
+  452.5,
+  270.3,
+  208.4
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  273.88,
+  273.93,
+  281.82
+ ],
+ "rotation": [
+  [
+   0.295616,
+   0.955306,
+   0.001502
+  ],
+  [
+   -0.955307,
+   0.295616,
+   -0.000106
+  ],
+  [
+   -0.000546,
+   -0.001404,
+   0.999999
+  ]
+ ],
+ "glb_bytes": 306892,
+ "surface": {
+  "sigma_A": 2.7,
+  "grid_spacing_A": 4.0,
+  "grid_shape": [
+   123,
+   77,
+   62
+  ],
+  "iso_level": 1.8843762874603271,
+  "target_volume_A3": 2421293.0,
+  "raw_triangles": 78328,
+  "raw_watertight": false
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.9
+}

@@ -1,0 +1,63 @@
+{
+ "source": "7P3D.cif.gz",
+ "pdb_id": "7P3D",
+ "title": "MHC I A02 Allele presenting YLQPRTFLL",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 3173,
+ "colour_by": "chain",
+ "colours": {
+  "A": "#5b8fd6",
+  "B": "#9ad0f5",
+  "C": "#ff3b3b"
+ },
+ "display_resolution_A": 5.0,
+ "triangles": 2998,
+ "vertices": 1507,
+ "extent_A": [
+  66.3,
+  67.6,
+  68.5
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  7.17,
+  2.8,
+  7.43
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 79444,
+ "surface": {
+  "sigma_A": 1.12,
+  "grid_spacing_A": 1.67,
+  "grid_shape": [
+   49,
+   50,
+   51
+  ],
+  "iso_level": 0.09797393530607224,
+  "target_volume_A3": 53941.0,
+  "raw_triangles": 17630,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.1
+}

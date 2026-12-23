@@ -1934,3 +1934,30 @@ COR_CREDITS += ('<details class="dim" onclick="event.stopPropagation()" style="m
   + "".join('<li>%s: <a href="%s" target="_blank" rel="noopener">%s</a> by %s, %s</li>' % (_html.escape(c["use"]), _html.escape(c["url"]), _html.escape(c["title"]), _html.escape(c["author"]), _html.escape(c["licence"])) for c in _snd) + '</ul></details>')
 (HERE / "cor.html").write_text(COR.replace("__COR_CREDITS__", COR_CREDITS).replace("__THREE__", three).replace("__SCENE__", COR_JS), encoding="utf-8")
 print("  wrote cor.html")
+
+# ---------- how the mRNA vaccine works, at 10,000,000x, in your room ----------
+VAX = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Inside a cell: how the mRNA COVID vaccine works</title>").replace("background:#c8d4d8", "background:#1c1612").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = VAX.index('<div id="intro">'), VAX.index('<button id="vr">')
+_vm = {p.stem: _json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "vaccine_data" / "models").glob("*.json"))}
+_vrows = "".join('<li>%s: %s%s, %s</li>' % (_html.escape(k.replace("_", " ")), _html.escape(str(v.get("pdb_id") or v.get("source", ""))), (" (" + _html.escape(str(v.get("title", ""))[:90]) + ")") if v.get("title") else "", _html.escape(str(v.get("licence", "")))) for k, v in _vm.items())
+VAX = VAX[:i0] + """<div id="intro"><div class="card">
+  <h1>Inside a cell: how the mRNA COVID vaccine works</h1>
+  <p>At 10 million times life size a nanometre is a centimetre, and your room becomes a slab of a cell about 440 by 400 by 260 nanometres:
+  a fibroblast in the muscle where the vaccine (Pfizer-BioNTech's BNT162b2, as first authorised) was injected. The cell's outer membrane stands
+  across your room, 4 cm thick; your floor is its rough ER, with ribosomes the size of footballs. In ten chapters a lipid nanoparticle the
+  size of a beach ball reaches the cell and is swallowed, its mRNA (25 metres of strand at this scale, folded into a tangle 20 cm across) gets
+  out of the endosome, ribosomes read it on the ER at their real speed, and spike proteins 20 cm tall come out on the far side of the membrane;
+  pieces of spike are shown to the immune system; the mRNA is broken down within days, and never goes near the nucleus.</p>
+  <p>Every molecule is drawn from its atomic structure. Every number comes from published measurements, and what is unknown or estimated
+  says so: which cells in a human arm make the protein, how much mRNA escapes the endosome, how many spikes a cell makes.</p>
+  <p><b>Screen:</b> drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, click a molecule to read about it, <kbd>,</kbd> <kbd>.</kbd> chapters, <kbd>Space</kbd> pause.
+  <b>Quest:</b> mixed reality puts the cell in your room in front of you (walk about in it); the panel on your left wrist runs the chapters, the speed
+  and the crowd; point and pull the trigger at a molecule to read about it.</p>
+  <details class="dim" onclick="event.stopPropagation()"><summary>Molecular structures: sources and licences</summary><ul style="font-size:12px;line-height:1.45">""" + _vrows + """</ul>
+  <p>Protein Data Bank entries are CC0; please credit the depositors. Meshes made for this page from the atomic coordinates.</p></details>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + VAX[i1:]
+VAX_JS = (gltf_addons() + "const VAX_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "vaccine_data" / "models").glob("*.glb"))}) + ";\n" + (HERE / "vaccine.js").read_text(encoding="utf-8"))
+(HERE / "vaccine.html").write_text(VAX.replace("__THREE__", three).replace("__SCENE__", VAX_JS), encoding="utf-8")
+print("  wrote vaccine.html")

@@ -1,0 +1,62 @@
+{
+ "source": "4F02.cif.gz",
+ "pdb_id": "4F02",
+ "title": "Crystal structure of the PABP-binding site of eIF4G in complex with RRM1-2 of PABP and poly(A)",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 3451,
+ "colour_by": "type",
+ "colours": {
+  "protein": "#6ea0d7",
+  "rna": "#f0aa46"
+ },
+ "display_resolution_A": 5.0,
+ "triangles": 1998,
+ "vertices": 1006,
+ "extent_A": [
+  53.0,
+  52.5,
+  89.4
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  2.51,
+  34.92,
+  6.42
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 53420,
+ "surface": {
+  "sigma_A": 1.12,
+  "grid_spacing_A": 1.67,
+  "grid_shape": [
+   41,
+   41,
+   63
+  ],
+  "iso_level": 0.09859983623027802,
+  "target_volume_A3": 57723.80078125,
+  "raw_triangles": 20006,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.1
+}

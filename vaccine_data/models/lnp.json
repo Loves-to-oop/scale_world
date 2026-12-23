@@ -1,0 +1,63 @@
+{
+ "source": "lnp_peg.pdb",
+ "pdb_id": "lnp_peg",
+ "title": "mol in water t= 665400.00000 step= 332700000",
+ "licence": "CC BY 4.0: Trollmann & Bockmann (2022) Biophys J 121:3927; data Zenodo 10.5281/zenodo.7037843",
+ "atoms_used": 770176,
+ "colour_by": "resname",
+ "colours": {
+  "ACL": "#e0a030",
+  "CHL": "#f0f0e0",
+  "DSP": "#5b8fd6"
+ },
+ "display_resolution_A": 15.0,
+ "triangles": 30000,
+ "vertices": 13786,
+ "extent_A": [
+  410.6,
+  395.9,
+  404.3
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  200.61,
+  211.31,
+  204.86
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 747288,
+ "surface": {
+  "sigma_A": 3.38,
+  "grid_spacing_A": 5.0,
+  "grid_shape": [
+   92,
+   89,
+   90
+  ],
+  "iso_level": 4.553192138671875,
+  "target_volume_A3": 13092992.0,
+  "raw_triangles": 194964,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 6.8
+}

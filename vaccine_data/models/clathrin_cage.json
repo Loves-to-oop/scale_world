@@ -1,0 +1,61 @@
+{
+ "source": "1XI4.cif.gz",
+ "pdb_id": "1XI4",
+ "title": "Clathrin D6 Coat",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 183600,
+ "colour_by": "entity",
+ "colours": {
+  "?": "#e69f00"
+ },
+ "display_resolution_A": 20.0,
+ "triangles": 30000,
+ "vertices": 14189,
+ "extent_A": [
+  671.9,
+  729.4,
+  743.8
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  0.0,
+  -0.0,
+  0.0
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 758568,
+ "surface": {
+  "sigma_A": 4.5,
+  "grid_spacing_A": 6.67,
+  "grid_shape": [
+   110,
+   119,
+   121
+  ],
+  "iso_level": 0.9412965774536133,
+  "target_volume_A3": 24786000.0,
+  "raw_triangles": 282092,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 4.7
+}

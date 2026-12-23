@@ -1,0 +1,62 @@
+{
+ "source": "sikora2021_trimer1_prot_glyc.cif",
+ "pdb_id": "model",
+ "title": "",
+ "licence": "CC BY 4.0: Sikora M. et al. (2021) PLoS Comput Biol 17:e1008790, data Zenodo 10.5281/zenodo.4442942",
+ "atoms_used": 38604,
+ "colour_by": "type",
+ "colours": {
+  "protein": "#d9a066",
+  "glycan": "#7ccf6a"
+ },
+ "display_resolution_A": 10.0,
+ "triangles": 3498,
+ "vertices": 1625,
+ "extent_A": [
+  145.9,
+  164.8,
+  341.6
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  58.35,
+  88.53,
+  138.76
+ ],
+ "rotation": [
+  [
+   0.153269,
+   -0.984677,
+   -0.083181
+  ],
+  [
+   0.063451,
+   0.093808,
+   -0.993566
+  ],
+  [
+   0.986145,
+   0.147005,
+   0.076856
+  ]
+ ],
+ "glb_bytes": 88748,
+ "surface": {
+  "sigma_A": 2.25,
+  "grid_spacing_A": 3.33,
+  "grid_shape": [
+   53,
+   59,
+   112
+  ],
+  "iso_level": 1.0293877124786377,
+  "target_volume_A3": 656268.0,
+  "raw_triangles": 40544,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.3
+}

@@ -1,0 +1,61 @@
+{
+ "source": "2L7B.cif.gz",
+ "pdb_id": "2L7B",
+ "title": "NMR Structure of full length apoE3",
+ "licence": "PDB data: CC0 1.0 (wwPDB); please credit the depositors / primary citation",
+ "atoms_used": 2396,
+ "colour_by": "chain",
+ "colours": {
+  "A": "#e69f00"
+ },
+ "display_resolution_A": 6.0,
+ "triangles": 2000,
+ "vertices": 996,
+ "extent_A": [
+  41.4,
+  46.3,
+  72.2
+ ],
+ "scale_units_per_A": 0.001,
+ "centre_A": [
+  -6.76,
+  -8.9,
+  4.91
+ ],
+ "rotation": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "glb_bytes": 53156,
+ "surface": {
+  "sigma_A": 1.35,
+  "grid_spacing_A": 2.0,
+  "grid_shape": [
+   30,
+   33,
+   46
+  ],
+  "iso_level": 0.19205205142498016,
+  "target_volume_A3": 40732.0,
+  "raw_triangles": 8852,
+  "raw_watertight": true
+ },
+ "watertight": [
+  false
+ ],
+ "groups": {},
+ "seconds": 0.1
+}
