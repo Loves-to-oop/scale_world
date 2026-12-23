@@ -1961,3 +1961,23 @@ VAX = VAX[:i0] + """<div id="intro"><div class="card">
 VAX_JS = (gltf_addons() + "const VAX_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "vaccine_data" / "models").glob("*.glb"))}) + ";\n" + (HERE / "vaccine.js").read_text(encoding="utf-8"))
 (HERE / "vaccine.html").write_text(VAX.replace("__THREE__", three).replace("__SCENE__", VAX_JS), encoding="utf-8")
 print("  wrote vaccine.html")
+
+# ---------- the Bronze Age world: the first villager (southern Britain, c. 900 BC) ----------
+BRZ = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Bronze Age Britain, c. 900 BC: the first villager</title>").replace("background:#c8d4d8", "background:#c7d0d4")
+i0, i1 = BRZ.index('<div id="intro">'), BRZ.index('<button id="vr">')
+BRZ = BRZ[:i0] + """<div id="intro"><div class="card">
+  <h1>Bronze Age Britain, c. 900 BC: the first villager</h1>
+  <p>The first person made for the Bronze Age world: a woman of southern England about 900 BC, dressed from what has been found. Her linen, her
+  necklace of glass, amber and shale beads, her bronze bracelet and belt fitting follow finds from Must Farm in the Cambridgeshire fens, a village
+  built about 850 BC that burned and sank into a river, preserving its cloth. What is not known is marked as not known: no garment of this
+  date survives in Britain, so the cut of her clothes, her shoes and her hair are invented, and nobody knows her skin or hair colour.</p>
+  <p>She walks and stands with motion captured from real people. <b>Screen:</b> drag to look round her, scroll to come closer, and pick an item
+  on the left to see it close up. <b>Quest:</b> Enter VR and she walks round you.</p>
+  <p class="dim">Body: MakeHuman (CC0). Motion: Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by
+  B. Hahne (cgspeed). Clothes made for this page.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + BRZ[i1:]
+BRZ_JS = gltf_addons() + "const BRZ_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "bronze_data" / "models").glob("*.glb"))}) + ";\n" + (HERE / "bronze_villager.js").read_text(encoding="utf-8")
+(HERE / "bronze_villager.html").write_text(BRZ.replace("__THREE__", three).replace("__SCENE__", BRZ_JS), encoding="utf-8")
+print("  wrote bronze_villager.html")
