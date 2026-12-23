@@ -119,7 +119,45 @@ def hidden(f):
 gone = [f for f in bm.faces if hidden(f)]; bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(body.data); bm.free()
 print("body faces removed", len(gone))
 # --- hair: fewer triangles (Quest)
-dm = hair.modifiers.new("dec", "DECIMATE"); dm.ratio = 1.0
+HJ = J["Head"]; eyes = [o for o in bpy.data.objects if o.name.endswith("low-poly")][0]
+ez = max((eyes.matrix_world @ v.co).z for v in eyes.data.vertices); efront = min((eyes.matrix_world @ v.co).y for v in eyes.data.vertices)
+bm = bmesh.new(); bm.from_mesh(hair.data)
+fringe = [f_ for f_ in bm.faces if any(v.co.y < efront + 0.06 and v.co.z < ez + 0.11 for v in f_.verts)]
+bmesh.ops.delete(bm, geom=fringe, context="FACES"); bm.to_mesh(hair.data); bm.free(); print("fringe faces removed", len(fringe))
+skin_img = None
+for n in body.data.materials[0].node_tree.nodes:
+    if n.bl_idname == "ShaderNodeTexImage" and n.image: skin_img = n.image
+if skin_img.filepath.startswith("//") and "/Users/" in skin_img.filepath: skin_img.filepath = "/Users/" + skin_img.filepath.split("/Users/", 1)[1]; skin_img.reload()
+W_, H_ = skin_img.size; px = np.array(skin_img.pixels[:], dtype=np.float32).reshape(H_, W_, 4)
+hc = HJ; uvl = body.data.uv_layers.active.data
+def scalp(p):   # above a hairline: high at the brow, lower round the back of the head
+    d = p - hc; front = -d.y / (math.hypot(d.x, d.y) + 1e-6)
+    fp = max(0.0, front); return p.z > ez + 0.05 * fp - 0.035 * (1 - fp) - 0.06 * max(0.0, -front) and not (abs(d.x) > 0.06 and fp > 0.55 and p.z < ez + 0.03)
+headw = {v.index: sum(g.weight for g in v.groups if gi[g.group] in ("Head",)) for v in body.data.vertices}
+def wsum_v(p): return True
+mask = np.zeros((H_, W_), bool); yy, xx = np.mgrid[0:H_, 0:W_]
+for poly in body.data.polygons:
+    vs = [body.data.vertices[i] for i in poly.vertices]
+    if not all(headw[v.index] > 0.3 for v in vs) or not all(scalp(v.co) for v in vs): continue
+    uv = np.array([uvl[li].uv[:] for li in poly.loop_indices]) * [W_, H_]
+    for k in range(1, len(uv) - 1):
+        a, b, c = uv[0], uv[k], uv[k + 1]; x0, x1 = int(min(a[0], b[0], c[0])) - 1, int(max(a[0], b[0], c[0])) + 2; y0, y1 = int(min(a[1], b[1], c[1])) - 1, int(max(a[1], b[1], c[1])) + 2
+        X, Y = xx[y0:y1, x0:x1] + 0.5, yy[y0:y1, x0:x1] + 0.5
+        def s(p, q): return (q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0])
+        e1, e2, e3 = s(a, b), s(b, c), s(c, a); m = ((e1 >= 0) & (e2 >= 0) & (e3 >= 0)) | ((e1 <= 0) & (e2 <= 0) & (e3 <= 0))
+        mask[y0:y1, x0:x1] |= m
+def dilate(m, n):
+    for _ in range(n): m = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    return m
+def boxblur(a, r):
+    for ax in (0, 1):
+        c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(2)], mode="edge"), axis=ax)
+        a = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
+    return a
+soft = boxblur(boxblur(dilate(mask, 12).astype(np.float32), 4), 4)
+hairc = np.array([0.07, 0.05, 0.035]); streak = 1 + 0.25 * np.sin(yy * 0.9 + 3 * np.sin(xx * 0.05))
+for c in range(3): px[..., c] = px[..., c] * (1 - soft) + hairc[c] * streak * soft
+skin_img.pixels = px.ravel(); skin_img.scale(1024, 1024); skin_img.pack(); print("scalp px", int(mask.sum()))
 # --- skin weights for the new pieces: nearest body vertices, blended; skirt and cloak adjusted so legs and arms don't tear them
 bkd = kdtree.KDTree(len(P))
 for i, p in enumerate(P): bkd.insert(p, i)
@@ -180,9 +218,9 @@ def mat(name, color, rough, metal=0.0, img=None, alpha=None):
     if img:
         t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = img; m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
     return m
-linen = mat("linen_undyed", (0.78, 0.74, 0.64), 0.85, img=tex("linen", (0.78, 0.74, 0.64), 0.04, 0.05, seed=2))
+linen = mat("linen_undyed", (0.60, 0.56, 0.47), 0.9, img=tex("linen", (0.60, 0.56, 0.47), 0.045, 0.06, seed=2))
 wool = mat("wool_undyed_brown", (0.30, 0.22, 0.15), 0.95, img=tex("wool", (0.30, 0.22, 0.15), 0.08, 0.07, seed=3))
-leather = mat("leather", (0.22, 0.13, 0.07), 0.7, img=tex("leather", (0.22, 0.13, 0.07), 0.12, 0.0, seed=4))
+leather = mat("leather", (0.20, 0.14, 0.09), 0.85, img=tex("leather", (0.22, 0.13, 0.07), 0.12, 0.0, seed=4))
 bronze = mat("bronze", (0.80, 0.55, 0.30), 0.35, 1.0)
 M = {"glass_turq": mat("glass_turquoise", (0.10, 0.55, 0.55), 0.15), "glass_blue": mat("glass_blue", (0.05, 0.18, 0.55), 0.15),
      "amber": mat("amber", (0.75, 0.35, 0.05), 0.2), "shale": mat("kimmeridge_shale", (0.03, 0.03, 0.03), 0.3), "siltstone": mat("siltstone", (0.15, 0.14, 0.13), 0.6)}
@@ -207,9 +245,10 @@ for m_ in (linen, wool): m_.use_backface_culling = False
 for img in bpy.data.images:
     if img.filepath.startswith("//") and "/Users/" in img.filepath:
         img.filepath = "/Users/" + img.filepath.split("/Users/", 1)[1]; img.reload()
-        tgt = 256 if "eye" in img.name and "brow" not in img.name else 1024
+        tgt = 512 if "eye" in img.name and "brow" not in img.name else 1024
         if img.size[0] > tgt: img.scale(tgt, tgt)
         img.pack()
+for o in [cloak, pin, fitting, bracelet, cord] + [b for b, _ in beads]: bpy.data.objects.remove(o)
 bpy.ops.wm.save_as_mainfile(filepath=OUT + "villager.blend")
 # export
 for o in bpy.data.objects: o.select_set(False)

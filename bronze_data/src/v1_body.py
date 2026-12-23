@@ -2,9 +2,9 @@ import bpy, os, json
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 hi = HumanService._create_default_human_info_dict()
-hi["phenotype"].update({"gender": 0.0, "age": 0.5, "muscle": 0.55, "weight": 0.45, "height": 0.45})
+hi["phenotype"].update({"gender": 0.0, "age": 0.62, "muscle": 0.62, "weight": 0.55, "height": 0.42})
 hi.update({"rig": "cmu_mb", "proxy": "female1605/female1605.proxy", "hair": "braid01/braid01.mhclo", "eyebrows": "eyebrow001/eyebrow001.mhclo",
-           "eyes": "low-poly/low-poly.mhclo", "skin_mhmat": "young_caucasian_female/young_caucasian_female.mhmat", "skin_material_type": "MAKESKIN"})
+           "eyes": "low-poly/low-poly.mhclo", "skin_mhmat": "middleage_caucasian_female/middleage_caucasian_female.mhmat", "skin_material_type": "MAKESKIN"})
 ds = HumanService.get_default_deserialization_settings(); ds["subdiv_levels"] = 0
 bm = HumanService.deserialize_from_dict(hi, ds)
 dg = bpy.context.evaluated_depsgraph_get()

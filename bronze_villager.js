@@ -47,24 +47,18 @@ function setMode(m) { if (m === mode || !V) return; const a = ACT[mode], b = ACT
 // ---------- what she wears, and how sure we are ----------
 // status: "found" = this kind of object is documented for Britain c. 900 BC; "inferred" = likely, but not found from this time and place; "invented" = not known
 const ITEMS = [
-  { t: "Linen dress", s: "inferred", bone: "Spine", d: [0, 0.05, -0.9],
-    x: "Undyed linen, woven in plain weave. All the cloth found at Must Farm (built c. 850 BC) is plant fibre, mostly flax woven this way, the finest at 28 by 26 threads per centimetre, with spindle whorls and loom weights in the houses. <b>The cut is invented:</b> no garment of this date survives anywhere in Britain, so nobody knows the shape of a dress." },
-  { t: "Wool cloak", s: "inferred", bone: "Spine1", d: [0, 0.05, 1.1],
-    x: "Undyed brown wool. Wool clothing is well preserved in Danish Bronze Age graves (the Egtved girl, 1370 BC, wore only wool), and sheep were common in Late Bronze Age Britain, but <b>no British wool cloth of this date survives</b> (at Must Farm it may simply have burned away). Its shape is invented." },
-  { t: "Bronze pin", s: "found", bone: "RightShoulder", d: [-0.15, 0.05, -0.6],
-    x: "Bronze pins are the dress fasteners of the British and Irish Late Bronze Age; brooches (fibulae) come later. This plain pin is one choice among the types found." },
-  { t: "Belt and bronze fitting", s: "found", bone: "Hips", d: [0, 0.1, -0.7],
-    x: "A bronze 'bugle-shaped' fitting from Must Farm was probably worn on a belt or strap. The leather belt itself is inferred: no Late Bronze Age leather survives in Britain." },
-  { t: "Necklace", s: "found", bone: "Neck", d: [0, -0.05, -0.55],
-    x: "After the composite necklace in Must Farm's Structure 1: an amber centre bead (amber probably from Denmark) with black Kimmeridge shale and siltstone either side, among blue and turquoise glass beads, the largest group of Late Bronze Age glass beads in Britain; the glass was probably made in Iran. The exact order on the string is approximate." },
-  { t: "Bronze bracelet", s: "found", bone: "LeftHand", d: [0.2, 0.05, -0.5],
-    x: "Bronze bracelets and rings are among the Must Farm finds and in hoards of this period." },
+  { t: "Linen top and skirt", s: "inferred", bone: "Spine", d: [0, 0.05, -0.9],
+    x: "Unbleached linen, greyish-beige, worn and grubby: all the cloth found at Must Farm (built c. 850 BC) is plant fibre, mostly flax woven in plain weave, with spindle whorls and loom weights in every house. No dyes are known from Britain at this date. <b>The shapes are a guess:</b> no garment of this date survives anywhere in Britain. The cloth seems to have been woven in large pieces and the fasteners found are pins and belts, so loose, simply cut or wrapped clothing is likelier than anything fitted; the closest surviving clothes (Denmark, centuries earlier) are a short-sleeved blouse with a skirt, or a wrapped skirt with a belt." },
+  { t: "Belt", s: "inferred", bone: "Hips", d: [0, 0.1, -0.7],
+    x: "Belts are implied by finds such as the bronze 'bugle-shaped' fitting from Must Farm, but no Late Bronze Age leather survives in Britain. An ordinary working woman is shown without bronze on it." },
+  { t: "What she is not wearing", s: "found", bone: "Spine1", d: [0.2, 0.05, -0.9],
+    x: "No cloak on a summer's day, and no glass-bead necklace: at Must Farm necklaces turned up in significant numbers only in the two largest houses, so they were not everyday wear for everyone. Bronze pins, bracelets and rings were in use, and other villagers will show them." },
   { t: "Shoes", s: "invented", bone: "LeftFoot", d: [0.3, 0.2, -0.8],
     x: "<b>Not known.</b> No shoes of this period survive in Britain. These simple leather shoes are a guess; she might as well have gone barefoot in summer." },
-  { t: "Braid, skin, hair and eye colour", s: "invented", bone: "Head", d: [0.1, 0.05, -0.7],
-    x: "<b>Not known.</b> Hairstyles of the time are unknown in Britain, and the ancient-DNA studies checked (Patterson et al. 2022 found that about half of southern Britons' ancestry came from new arrivals from France around 1000-875 BC) do not report skin, hair or eye colour. These are choices, not findings." },
+  { t: "Hair, skin and eye colour", s: "invented", bone: "Head", d: [0.1, 0.05, -0.7],
+    x: "<b>Not known.</b> Hairstyles of the time are unknown in Britain; here her hair is pulled back into a plain braid. The ancient-DNA studies checked (Patterson et al. 2022 found that about half of southern Britons' ancestry came from new arrivals from France around 1000-875 BC) do not report skin, hair or eye colour. These are choices, not findings." },
   { t: "Her body and how she moves", s: "inferred", bone: "Hips", d: [1.2, 0.3, -2.4],
-    x: () => `A MakeHuman body (CC0), ${(HEIGHT * 100).toFixed(0)} cm tall: Bronze Age women in Britain averaged about 161 cm (Roberts and Cox 2003, all Bronze Age skeletons; not yet checked against their tables). She walks and stands with motion captured from modern people (Carnegie Mellon University database, clips 82_11 and 77_02).` },
+    x: () => `A MakeHuman body (CC0), ${(HEIGHT * 100).toFixed(0)} cm tall, made sturdy and in her thirties: Bronze Age women in Britain averaged about 161 cm (Roberts and Cox 2003, all Bronze Age skeletons; not yet checked against their tables). She walks and stands with motion captured from modern people (Carnegie Mellon University database, clips 82_11 and 77_02).` },
 ];
 const TAGTXT = { found: "Found from this time", inferred: "Inferred", invented: "Not known: invented" };
 
@@ -80,7 +74,7 @@ const css = document.createElement("style"); css.textContent = `
 document.head.appendChild(css);
 const CAP = document.createElement("div"); CAP.id = "cap"; document.body.appendChild(CAP); const DOCK = document.createElement("div"); DOCK.id = "dock"; document.body.appendChild(DOCK);
 let SEL = -1, READY = false, started = false;
-function drawCap() { CAP.innerHTML = `<div class="eb">Bronze Age Britain, c. 900 BC</div><h2>A woman of southern England</h2><div class="sub">The first person for the Bronze Age world. Pick a part to look closer and read what is known.</div>` +
+function drawCap() { CAP.innerHTML = `<div class="eb">Bronze Age Britain, c. 900 BC</div><h2>A woman of the fen edge</h2><div class="sub">A working woman on a summer day. Pick a part to look closer and read what is known and what is a guess.</div>` +
   ITEMS.map((it, i) => `<div class="it${i === SEL ? " on" : ""}" data-i="${i}"><div class="h"><span>${it.t}</span><span class="tg ${it.s}">${TAGTXT[it.s]}</span></div><div class="x">${typeof it.x === "function" ? it.x() : it.x}</div></div>`).join("");
   CAP.querySelectorAll(".it").forEach(e => e.onclick = ev => { ev.stopPropagation(); const i = +e.dataset.i; SEL = SEL === i ? -1 : i; if (SEL >= 0) setMode("stand"); drawCap(); }); }
 function drawDock() { DOCK.innerHTML = `<button data-m="walk" class="${mode === "walk" ? "on" : ""}">Walking</button><button data-m="stand" class="${mode === "stand" ? "on" : ""}">Standing</button><span class="lab">Drag to look around her, scroll to come closer.</span>`;

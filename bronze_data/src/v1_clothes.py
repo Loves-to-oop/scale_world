@@ -49,8 +49,21 @@ def copy_faces(src, keep, push, name):   # duplicate a subset of the body faces,
     bm.to_mesh(o.data); bm.free(); return o
 def vw(v, dl, names): d = v[dl]; return sum(w for gidx, w in d.items() if gi.get(gidx) in names)
 # 1. the shift's bodice: torso + upper arms to just above the elbow, neckline below the neck
-def bodice_keep(f, dl): return all(vw(v, dl, HEADN) < 0.35 and vw(v, dl, FORE) < 0.25 and vw(v, dl, LEGS) < 0.3 and v.co.z > waist - 0.13 for v in f.verts)
+def bodice_keep(f, dl): return all(vw(v, dl, HEADN) < 0.35 and vw(v, dl, FORE) < 0.25 and vw(v, dl, LEGS) < 0.3 and v.co.z > waist - 0.16 for v in f.verts)
 bod = copy_faces(body, bodice_keep, lambda v: 0.009, "shift_bodice")
+# hang it loose: cloth falls from the widest point above (shoulders, bust, shoulder blades) instead of following every curve of the body
+_P = np.array([body.matrix_world @ v.co for v in body.data.vertices]); _ARM = np.array([wsum(v, FORE | {"LeftArm", "RightArm"}) for v in body.data.vertices]) > 0.3
+_T = _P[~_ARM]; _c = np.array([J["Spine"].x, J["Spine"].y])
+_d = _T[:, :2] - _c; _a = np.arctan2(_d[:, 1], _d[:, 0]); _r = np.hypot(_d[:, 0], _d[:, 1])
+dl = None
+for v in bod.data.vertices:
+    if wsum(v, FORE | {"LeftArm", "RightArm"}) > 0.45: v.co += v.normal * 0.008; continue   # sleeves: a little looser
+    p = v.co; d = np.array([p.x, p.y]) - _c; ang = math.atan2(d[1], d[0]); r = math.hypot(*d)
+    m = (_T[:, 2] >= p.z - 0.01) & (_T[:, 2] <= p.z + 0.32) & (np.abs((_a - ang + np.pi) % (2 * np.pi) - np.pi) < 0.22) & (_T[:, 2] < J["Neck"].z - 0.03)
+    if not m.any(): continue
+    env = float(_r[m].max()) + 0.018
+    if env > r: k = env / max(r, 1e-3); v.co.x = _c[0] + d[0] * k; v.co.y = _c[1] + d[1] * k
+
 # 2. the skirt: a tube from below the waist to the ankle, shaped around the body, then let fall under gravity (cloth simulation)
 P = np.array([body.matrix_world @ v.co for v in body.data.vertices]); ARM = np.array([wsum(v, FORE | {"LeftArm", "RightArm"}) for v in body.data.vertices]) > 0.2
 NS, NR = 40, 22; ztop, zbot = waist + 0.015, ankle + 0.035

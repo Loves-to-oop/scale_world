@@ -1967,10 +1967,10 @@ BRZ = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Bron
 i0, i1 = BRZ.index('<div id="intro">'), BRZ.index('<button id="vr">')
 BRZ = BRZ[:i0] + """<div id="intro"><div class="card">
   <h1>Bronze Age Britain, c. 900 BC: the first villager</h1>
-  <p>The first person made for the Bronze Age world: a woman of southern England about 900 BC, dressed from what has been found. Her linen, her
-  necklace of glass, amber and shale beads, her bronze bracelet and belt fitting follow finds from Must Farm in the Cambridgeshire fens, a village
-  built about 850 BC that burned and sank into a river, preserving its cloth. What is not known is marked as not known: no garment of this
-  date survives in Britain, so the cut of her clothes, her shoes and her hair are invented, and nobody knows her skin or hair colour.</p>
+  <p>The first person made for the Bronze Age world: a working woman of the fen edge in eastern England about 900 BC. Her clothes are
+  unbleached linen like the cloth found at Must Farm in the Cambridgeshire fens, a village built about 850 BC that burned and sank into a
+  river, preserving its cloth. What is not known is marked as not known: no garment of this date survives in Britain, so the shapes of her
+  clothes, her shoes and her hair are guesses, and nobody knows her skin or hair colour.</p>
   <p>She walks and stands with motion captured from real people. <b>Screen:</b> drag to look round her, scroll to come closer, and pick an item
   on the left to see it close up. <b>Quest:</b> Enter VR and she walks round you.</p>
   <p class="dim">Body: MakeHuman (CC0). Motion: Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by
