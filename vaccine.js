@@ -294,10 +294,16 @@ function press(id) { if (/^c\d+$/.test(id)) gotoChapter(+id.slice(1)); else if (
   else if (id === "less") { CROWD_F = Math.max(0, CROWD_F - 0.05); CROWD.set(CROWD_F); } else if (id === "more") { CROWD_F = Math.min(1, CROWD_F + 0.05); CROWD.set(CROWD_F); } else if (id === "place") placeInFront(); panelKey = ""; drawDock(); }
 const CTRL = [0, 1].map(i => { const c = renderer.xr.getController(i); rig.add(c); c.addEventListener("connected", e => { c.userData.hand = e.data.handedness; c.userData.gp = e.data.gamepad; });
   c.addEventListener("selectstart", () => { if (c.userData.hand === "right" && HOVER) { press(HOVER); return; } const p = c.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); showCard(pick(p, d)); });
-  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xf2b24a })); ln.scale.z = 3; c.add(ln); return c; });
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xf2b24a, depthTest: false, toneMapped: false })); ln.scale.z = 3; ln.renderOrder = 100; c.add(ln); c.userData.ln = ln; return c; });
+// where the right-hand ray meets the wrist panel: a dot drawn over the panel (the panel itself is drawn over everything)
+const CURSOR = new THREE.Mesh(new THREE.CircleGeometry(0.005, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, toneMapped: false })); CURSOR.renderOrder = 101; CURSOR.visible = false; scene.add(CURSOR);
+const CURSOR_RING = new THREE.Mesh(new THREE.RingGeometry(0.005, 0.0075, 24), new THREE.MeshBasicMaterial({ color: 0x14181d, depthTest: false, toneMapped: false })); CURSOR_RING.renderOrder = 101; CURSOR.add(CURSOR_RING);
 [0, 1].forEach(i => { const g = renderer.xr.getControllerGrip(i); rig.add(g); g.addEventListener("connected", e => { if (e.data.handedness === "left") { PANEL.m.position.set(0, 0.08, 0.04); PANEL.m.rotation.set(-1.0, 0, 0); g.add(PANEL.m); } }); });
 function xrInput() { HOVER = null; const rc = CTRL.find(c => c.userData.hand === "right"); if (rc && PANEL.m.parent) { const o = rc.getWorldPosition(V3()), d = V3(0, 0, -1).applyQuaternion(rc.getWorldQuaternion(new THREE.Quaternion())), h = new THREE.Raycaster(o, d).intersectObject(PANEL.m)[0];
-    if (h) { const x = h.uv.x * 1024, y = (1 - h.uv.y) * 1024, b = PBTN.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); HOVER = b ? b.id : null; } }
+    if (h) { const x = h.uv.x * 1024, y = (1 - h.uv.y) * 1024, b = PBTN.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); HOVER = b ? b.id : null; }
+    rc.userData.ln.scale.z = h ? h.distance : 3; CURSOR.visible = !!h;
+    if (h) { CURSOR.position.copy(h.point); PANEL.m.getWorldQuaternion(CURSOR.quaternion); } }
+  else CURSOR.visible = false;
   let mx = 0, my = 0; for (const c of CTRL) { const gp = c.userData.gp; if (!gp || c.userData.hand !== "left") continue; mx = gp.axes[2] || 0; my = gp.axes[3] || 0; } return { mx: Math.abs(mx) > 0.15 ? mx : 0, my: Math.abs(my) > 0.15 ? my : 0 }; }
 
 // ---------- mixed reality: the cell set out in your room ----------
