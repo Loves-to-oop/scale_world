@@ -1124,6 +1124,60 @@ BODY.frond2 = o => { const sp = o._sp, H = o.H, P = [[SPH(8, 5), TM(0, H * 0.02,
     for (let i = 1; i < 9; i++) { const q = ax.clone().multiplyScalar(H * 0.1 + H * 0.85 * i / 9), w = H * 0.11 * Math.sin(Math.PI * i / 9); for (const s of [-1, 1]) P.push([taper(q, q.clone().add(side.clone().multiplyScalar(s * w)).add(ax.clone().multiplyScalar(H * 0.04)), H * 0.005, H * 0.003, 3), I4, 2]); } }   // the alternating primary branches
   return mergeT(P, sp); };
 
+// ---- vetulicolians, 'arrow' swimmers and comb jellies, from their descriptions (round 7) ----
+// vetuli2: front section (side and top profile [[t, width, height]], squareness), ring furrows, a side groove with gill openings or hooded
+// gill pouches, a rear crest (Vetulicola) or dorsal/ventral keels (Nesonektris); a segmented tail (its own height profile, joined high or
+// at mid-height, angled), a blade or notched tip, and in Beidazoon a second, lower lobe
+function vetuli2(o) { const sp = o._sp, L = o.L, P = [], fl = L * (o.frontL ?? 0.55), H = L * (o.H ?? 0.38), W = L * (o.W ?? 0.2), zF = L / 2;
+  const prof = o.prof ?? [[0, 0.5, 0.45], [0.12, 0.78, 0.72], [0.45, 1, 0.98], [0.75, 0.97, 1], [0.92, 0.75, 0.82], [1, 0.4, 0.5]], st = [];
+  for (const [t, w, h] of prof) st.push({ z: zF - t * fl, w: W / 2 * w, h: H / 2 * h, b: H / 2 * h * 0.92, yc: 0 });
+  P.push([shell(st, 16, o.box ?? 0.85), I4, 0]);
+  const wAt = t => W / 2 * lerpArr(prof.map(q => [q[0], q[1]]), t), hAt = t => H / 2 * lerpArr(prof.map(q => [q[0], q[2]]), t);
+  for (let k = 1; k <= (o.rings ?? 0); k++) { const t = k / ((o.rings ?? 0) + 1); P.push([new THREE.TorusGeometry(1, 0.025, 3, 14), TM(0, 0, zF - t * fl, wAt(t) * 1.01, hAt(t) * 1.0, Math.min(wAt(t), hAt(t))), 2]); }   // ring furrows
+  if (o.groove) for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const t0 = 0.08 + 0.1 * k; P.push([taper(V3(s * wAt(t0) * 1.01, 0, zF - t0 * fl), V3(s * wAt(t0 + 0.1) * 1.01, 0, zF - (t0 + 0.1) * fl), L * 0.004, L * 0.004, 4), I4, 2]); }   // the groove along each side
+  for (let k = 0; k < (o.gills ?? 5); k++) { const t = 0.3 + 0.12 * k; for (const s of [-1, 1]) {
+      if (o.pouch) { const c = V3(s * wAt(t) * 0.97, 0, zF - t * fl); P.push([SPH(7, 4), TM(c.x, c.y, c.z - fl * 0.02, W * 0.08, H * 0.09, fl * 0.06), 0]); P.push([SPH(6, 4), TM(c.x + s * W * 0.03, c.y, c.z - fl * 0.06, W * 0.03, H * 0.05, fl * 0.02), 2]); }   // a hooded pouch, opening backward
+      else P.push([SPH(6, 4), TM(s * wAt(t) * 0.98, 0, zF - t * fl, W * 0.04, H * (o.gillH ?? 0.05), fl * 0.035), 2]); } }   // an opening in the groove
+  if (o.crest) P.push([taper(V3(0, H * 0.42, zF - fl * 0.68), V3(0, H * 0.66, zF - fl * 0.95), L * 0.035, L * 0.002, 4).scale(0.35, 1, 1), I4, 0]);   // the pointed crest at the top rear
+  if (o.keels) for (const s of [1, -1]) { const kst = []; for (let i = 0; i <= 6; i++) { const t = i / 6; kst.push({ z: zF - t * fl, w: L * 0.004, h: H * 0.08 * Math.sin(Math.PI * t) + L * 0.002, b: L * 0.002, yc: s * hAt(t) * 0.95 }); } P.push([shell(kst, 6, 0.9).applyMatrix4(s < 0 ? new THREE.Matrix4().makeScale(1, -1, 1) : I4), I4, 0]); }   // keels along the top and bottom
+  P.push([new THREE.TorusGeometry(Math.min(wAt(0), hAt(0)) * 0.6, W * 0.05, 5, 12), TM(0, (o.mouthY ?? 0.05) * H, zF + L * 0.002), 2]);   // the large ringed mouth
+  // the tail
+  const tl = L - fl, segs = o.segs ?? 7, ang = o.tailAng ?? 0.22, tp = o.tailProf ?? [[0, 1], [1, 0.75]], th0 = H * (o.tailH ?? 0.2);
+  const tail = (y0, n, hk, lobe) => { let p = V3(0, y0, zF - fl * 0.94); for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, h0 = th0 * hk * lerpArr(tp, t0), h1 = th0 * hk * lerpArr(tp, t1), d = tl / segs * (lobe ? 0.8 : 1), last = k === n - 1, dd = last ? d * (o.tip === "long" ? 2.2 : 1.6) : d;
+      const g = shell([{ z: d * 0.12, w: W * 0.15 * (1 - 0.3 * t0), h: h0 * 0.92, b: h0 * 0.92 }, { z: -dd * 0.5, w: W * 0.16 * (1 - 0.3 * t0), h: (h0 + h1) / 2 * (last && o.tip !== "notch" ? 1.5 : o.hourglass ? 0.75 : 1.04), b: (h0 + h1) / 2 * (last && o.tip !== "notch" ? 1.5 : o.hourglass ? 0.75 : 1.04) }, { z: -dd * 1.02, w: W * 0.13 * (1 - 0.3 * t1), h: last ? h1 * (o.tip === "notch" ? 0.6 : 0.1) : h1 * 0.95, b: last ? h1 * (o.tip === "notch" ? 0.6 : 0.1) : h1 * 0.95 }], 10, 0.8);
+      P.push([g, new THREE.Matrix4().makeRotationX(-ang * (lobe ? -0.5 : 1)).setPosition(p), 0]); p = p.clone().add(V3(0, Math.sin(ang * (lobe ? -0.5 : 1)) * d, -Math.cos(ang) * d)); }
+    if (o.tip === "notch") for (const s of [1, -1]) spineAt(P, p.clone().add(V3(0, s * th0 * 0.3, 0)), p.clone().add(V3(0, s * th0 * 0.5, -tl * 0.08)), L * 0.006, 0); };
+  tail(H * (o.tailY ?? 0.18), segs, 1, false); if (o.lobe) tail(-H * 0.12, o.lobe, 0.6, true);
+  return mergeT(P, sp); }
+BODY.vetuli2 = o => vetuli2(o);
+// arrow2: the arrow-shaped swimmers - a head (round or narrow) with grasping spines (chaetognaths), tentacles or antennae, eyes (stalked or
+// not); a spindle or kite-shaped trunk, flattened top to bottom; fins - a pair at mid-trunk, a fin along each whole side, a fin all round
+// the midbody and tail, a round tail fin - with fine rays
+BODY.arrow2 = o => { const sp = o._sp, L = o.L, P = [], W = L * (o.W ?? 0.18), fl = o.flat ?? 0.45, zF = L / 2, prof = o.prof ?? [[0, 0.4], [0.12, 0.7], [0.2, 0.55], [0.5, 1], [0.85, 0.5], [1, 0.1]], st = [];
+  for (let i = 0; i <= 16; i++) { const t = i / 16, w = W / 2 * lerpArr(prof, t); st.push({ z: zF - t * L, w: Math.max(w, L * 0.004), h: Math.max(w, L * 0.004) * fl, b: Math.max(w, L * 0.004) * fl, yc: 0 }); }
+  P.push([shell(st, 12, 0.9), I4, 0]);
+  const fin = (t0, t1, wd, kind) => { const fs = []; for (let i = 0; i <= 10; i++) { const t = t0 + (t1 - t0) * i / 10, e = Math.sin(Math.PI * i / 10); fs.push({ z: zF - t * L, w: W / 2 * lerpArr(prof, t) + L * wd * (kind === "full" ? Math.pow(e, 0.4) : e), h: L * 0.003, b: L * 0.003, yc: 0 }); } P.push([shell(fs, 8, 0.9), I4, 5]);
+    for (let i = 1; i < 10; i++) { const t = t0 + (t1 - t0) * i / 10, e = Math.sin(Math.PI * i / 10), w0 = W / 2 * lerpArr(prof, t); for (const s of [-1, 1]) P.push([taper(V3(s * w0, L * 0.003, zF - t * L), V3(s * (w0 + L * wd * (kind === "full" ? Math.pow(e, 0.4) : e) * 0.95), L * 0.003, zF - t * L - L * 0.015), L * 0.0015, L * 0.001, 3), I4, 2]); } };   // the fin, with fine rays
+  for (const F of o.fins ?? []) fin(F[0], F[1], F[2], F[3]);
+  if (o.tailFin) { P.push([SPH(10, 3), TM(0, 0, zF - L * (1 - o.tailFin * 0.45), L * o.tailFin * 0.6, L * 0.004, L * o.tailFin * 0.5), 5]); }   // a round flat tail fin
+  if (o.spines) for (const s of [-1, 1]) for (let k = 0; k < o.spines; k++) { const a = -0.4 + 0.8 * k / Math.max(1, o.spines - 1), b = V3(s * W * 0.25, 0, zF - L * 0.03 - k * L * 0.006); const pts = [b, b.clone().add(V3(s * L * 0.02, 0, L * 0.03 + Math.sin(a) * L * 0.01)), b.clone().add(V3(s * L * 0.005, -L * 0.005, L * (o.spineL ?? 0.05)))]; limb(P, pts, L * 0.004, L * 0.0015, 4, 3); }   // grasping spines, curved, a row each side
+  if (o.tent) for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6, a = u * (o.curl ?? 1.2); pts.push(V3(s * (W * 0.15 + Math.sin(a) * L * o.tent * 0.3 * u), L * 0.01 * Math.sin(u * 3), zF + Math.cos(a) * L * o.tent * u * 0.8)); } limb(P, pts, L * 0.008, L * 0.003, 3, 4); }   // a pair of tentacles or antennae
+  if (o.eyes) for (const s of [-1, 1]) { const er = L * (o.eyes.r ?? 0.03), base = V3(s * W * 0.15, W * fl * 0.3, zF - L * 0.04), tip = o.eyes.stalk ? base.clone().add(V3(s * L * o.eyes.stalk, L * o.eyes.stalk * 0.4, L * 0.01)) : base.clone().add(V3(s * W * 0.2, W * fl * 0.2, 0)); if (o.eyes.stalk) P.push([taper(base, tip, er * 0.3, er * 0.25, 5), I4, 3]); P.push([SPH(8, 6), TM(tip.x, tip.y, tip.z, er, er, er), 2]); }
+  return mergeT(P, sp); };
+// cteno2: a comb jelly (no tentacles in the Chengjiang forms) - a sac, globe or long spindle along a vertical axis, 8 stiff spokes (some spiny),
+// 8 pairs of comb rows beside them, an apical organ (a pointed cone in Thaumactena, a plated dome in Batofasciculus), lobes with fins
+// (Maotianoascus) and a flared oral skirt
+BODY.cteno2 = o => { const sp = o._sp, L = o.L, R = L * (o.R ?? 0.3), P = [], prof = o.prof ?? [[0, 0.3], [0.2, 0.85], [0.6, 1], [0.9, 0.8], [1, 0.6]], st = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12; st.push({ z: t * L, w: R * lerpArr(prof, t), h: R * lerpArr(prof, t), b: R * lerpArr(prof, t), yc: 0 }); }
+  P.push([shell(st, 16, 1), new THREE.Matrix4().makeRotationX(-Math.PI / 2), 5]);   // the body, translucent-pale
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, pts = []; for (let i = 0; i <= 8; i++) { const t = 0.05 + 0.9 * i / 8, r = R * lerpArr(prof, t) * (o.lobes ? 1.25 : 1.02); pts.push(V3(Math.cos(a) * r, t * L, Math.sin(a) * r)); } limb(P, pts, L * 0.008, L * 0.006, 0, 4);   // a stiff spoke
+    if (o.spiny) for (let i = 2; i < 8; i += 1) spineAt(P, pts[i], pts[i].clone().add(V3(Math.cos(a), 0.2, Math.sin(a)).multiplyScalar(L * 0.04)), L * 0.006, 4);
+    if (o.lobes) for (let i = 1; i < 8; i++) { const q = pts[i], r0 = R * lerpArr(prof, 0.05 + 0.9 * i / 8); P.push([taper(V3(Math.cos(a) * r0, q.y, Math.sin(a) * r0), q, L * 0.012, L * 0.012, 3), I4, 5]); }   // the lobe's fin joining spoke to body
+    for (const s of [-0.09, 0.09]) for (let i = 1; i < 8; i++) { const t = 0.1 + 0.8 * i / 8, r = R * lerpArr(prof, t) * 1.01, b = a + s; P.push([BOX(), new THREE.Matrix4().makeRotationY(-b).setPosition(Math.cos(b) * r, t * L, Math.sin(b) * r).multiply(new THREE.Matrix4().makeScale(L * 0.006, L * 0.012, L * 0.03)), 2]); } }   // comb rows: short dark ciliary plates either side of each spoke
+  if (o.apical === "cone") P.push([taper(V3(0, L * 0.98, 0), V3(0, L * 1.18, 0), R * 0.35, L * 0.005, 8), I4, 0]); else P.push([SPH(8, 5), TM(0, L, 0, R * 0.3, R * 0.25, R * 0.3), o.apical === "plated" ? 4 : 0]);
+  if (o.skirt) P.push([new THREE.CylinderGeometry(R * lerpArr(prof, 0) * 1.0, R * lerpArr(prof, 0) * 1.6, L * 0.1, 16, 1, true), TM(0, -L * 0.04, 0), 5]);   // the flared oral skirt
+  return mergeT(P, sp); };
+
 // ---------- Cambrian animals built from their reconstructions ----------
 // The old builders stacked ellipsoids (a trilobite was a ribbed sausage). These follow the published reconstructions: an arthropod is a
 // shield with its real outline, a row of overlapping tergites with their pleural spines, a tail spine, fan or shield, eyes where the
@@ -1950,6 +2004,31 @@ Object.assign(REC, {
   "Rotadiscus grandis": { plan: "eldon2", o: { R: 0.045, dome: 0.07, lines: 30, tent: 24 } },   // a flat disc lying on the mud, a horseshoe of curved tentacles
   "Yunnanoascus haikouensis": { plan: "medusa2", o: { L: 0.02, tent: 16, tentL: 1.5 } },   // a bell with long slender banded tentacles
   "Stromatoveris psygmoglena": { plan: "frond2", o: { H: 0.08, petals: 3 } },   // three leaf-like petaloids from one small bulb
+});
+// ---- round 7: arrow-shaped swimmers, comb jellies, vetulicolians and early chordates (Vannier et al. 2007; Caron et al. 2017; Park et al.
+// 2024 (Timorebestia); Smith 2013; Ou et al. 2015, 2020; Zhao et al. 2019 (ctenophores); Shu et al. 2001, 2003; Aldridge et al. 2007;
+// García-Bellido et al. 2014; Vinther et al. 2011; Shu et al. 1996, 1999, 2003; Chen et al. 1995; research notes)
+Object.assign(REC, {
+  "Eognathacantha ercainella": { plan: "arrow2", o: { W: 0.11, prof: [[0, 0.6], [0.1, 1.1], [0.18, 0.8], [0.5, 1], [0.7, 0.8], [1, 0.2]], flat: 0.7, spines: 6, spineL: 0.035, fins: [[0.55, 0.85, 0.04, "pair"]], tailFin: 0.15 } },   // an arrow worm: a round head with ~12 curved grasping spines
+  "Protosagitta spinosa": { plan: "arrow2", o: { W: 0.08, prof: [[0, 0.7], [0.1, 1.1], [0.14, 0.7], [0.6, 1], [1, 0.3]], flat: 0.9, spines: 8, spineL: 0.035, fins: [], tailFin: 0.1 } },   // a short head with two sets of recurved spines, a neck, a cylindrical trunk
+  "Amiskwia sinica": { plan: "arrow2", o: { W: 0.22, prof: [[0, 0.5], [0.15, 0.9], [0.3, 0.75], [0.55, 1], [0.8, 0.6], [1, 0.1]], flat: 0.35, tent: 0.3, curl: 1.5, fins: [[0.35, 0.65, 0.12, "pair"]], tailFin: 0.2 } },   // two curled tentacles, a pair of fins mid-trunk, a round tail fin
+  "Timorebestia koprii": { plan: "arrow2", o: { W: 0.37, prof: [[0, 0.6], [0.15, 0.85], [0.4, 1], [0.7, 0.7], [1, 0.15]], flat: 0.3, tent: 0.5, curl: 0.4, fins: [[0.25, 0.95, 0.12, "full"]], tailFin: 0.18 } },   // long antennae, a kite-shaped trunk with a fin all round its middle and tail
+  "Nectocaris latus": { plan: "arrow2", o: { W: 0.35, prof: [[0, 0.3], [0.1, 0.45], [0.2, 0.8], [0.5, 1], [0.8, 0.7], [1, 0.05]], flat: 0.3, tent: 0.35, curl: 0.3, eyes: { stalk: 0.05, r: 0.025 }, fins: [[0.15, 0.98, 0.15, "full"]] } },   // stalked camera eyes, two long tentacles, a flat kite body finned along each whole side
+  "Nektognathus evasmithae": { plan: "arrow2", o: { W: 0.4, prof: [[0, 0.3], [0.12, 0.5], [0.25, 1], [0.6, 0.9], [0.9, 0.4], [1, 0.15]], flat: 0.3, tent: 0.5, curl: 0.3, eyes: { r: 0.025 }, fins: [[0.2, 0.95, 0.13, "full"]] } },   // broad shoulders, two long antennae, sessile eyes, rayed side fins
+  "Thaumactena ensis": { plan: "cteno2", o: { L: 0.06, R: 0.05, prof: [[0, 0.3], [0.3, 0.9], [0.6, 1], [0.9, 0.6], [1, 0.3]], apical: "cone", skirt: true } },   // an armoured comb jelly, not an arrow worm: a long spindle with 8 stiff spokes and a pointed apical cone
+  "Maotianoascus octonarius": { plan: "cteno2", o: { R: 0.35, prof: [[0, 0.6], [0.3, 1], [0.7, 0.95], [1, 0.45]], lobes: true, apical: "cone", skirt: true } },   // eight radiating finned lobes, no tentacles
+  "Batofasciculus ramificans": { plan: "cteno2", o: { R: 0.45, prof: [[0, 0.4], [0.3, 0.95], [0.6, 1], [0.9, 0.7], [1, 0.35]], spiny: true, apical: "plated" } },   // globular, eight arched spokes with triangular spines, a plated apical organ
+  "Sinoascus paillatus": { plan: "cteno2", o: { R: 0.35 } },   // (poorly preserved: a generic Chengjiang comb jelly)
+  "Vetulicola cuneata": { plan: "vetuli2", o: { frontL: 0.55, H: 0.38, W: 0.2, crest: true, groove: true, gills: 5, segs: 7 } },
+  "Didazoon haoae": { plan: "vetuli2", o: { frontL: 0.55, H: 0.4, W: 0.25, prof: [[0, 0.6, 0.65], [0.1, 0.9, 0.92], [0.5, 1, 1], [0.9, 0.95, 0.95], [1, 0.6, 0.6]], box: 0.75, rings: 5, pouch: true, gills: 5, segs: 7, tailProf: [[0, 0.6], [0.45, 1.2], [1, 0.3]], tailY: 0, tailAng: 0, tailH: 0.28 } },   // a soft baggy front ringed by five membranes, hooded gill pouches, a spindle-shaped tail
+  "Yuyuanozoon magnificissimi": { plan: "vetuli2", o: { frontL: 0.66, H: 0.3, W: 0.22, prof: [[0, 0.6, 0.6], [0.15, 0.9, 0.85], [0.6, 1, 1], [1, 0.75, 0.6]], rings: 5, pouch: true, gills: 5, segs: 7, tailH: 0.33, tailY: 0.1, tailAng: 0.05 } },   // a long ovoid front two-thirds of its length, its back line running straight on into the tail
+  "Beidazoon venustum": { plan: "vetuli2", o: { frontL: 0.55, H: 0.45, W: 0.3, prof: [[0, 0.9, 0.95], [0.1, 1, 1], [0.9, 1, 1], [1, 0.85, 0.85]], box: 0.6, gills: 5, gillH: 0.03, segs: 7, lobe: 5, tailY: 0.2, tailAng: 0.1 } },   // the smallest: a hard boxy front and a lopsided tail with a second, lower lobe
+  "Heteromorphus longicaudatus": { plan: "vetuli2", o: { frontL: 0.35, H: 0.25, W: 0.18, prof: [[0, 0.85, 0.9], [0.1, 1, 1], [0.85, 0.95, 0.95], [1, 0.5, 0.55]], box: 0.7, groove: true, gills: 0, segs: 20, tailH: 0.3, tailProf: [[0, 1], [1, 0.4]], tailY: 0, tailAng: 0 } },   // a torpedo-shaped front and a long tail of 20+ segments
+  "Ooedigera peeli": { plan: "vetuli2", o: { frontL: 0.55, H: 0.34, W: 0.2, prof: [[0, 0.85, 0.8], [0.1, 1, 1], [0.6, 0.95, 0.95], [1, 0.3, 0.3]], groove: true, gills: 5, segs: 7, hourglass: true, tailH: 0.3, tailY: 0, tailAng: 0.05 } },   // an oval front pointed behind, seven hourglass-shaped tail segments
+  "Nesonektris aldridgei": { plan: "vetuli2", o: { frontL: 0.45, H: 0.34, W: 0.22, prof: [[0, 0.95, 0.95], [0.15, 1, 1], [0.7, 0.8, 0.8], [1, 0.45, 0.5]], box: 0.65, keels: true, groove: true, gills: 0, segs: 7, tailProf: [[0, 0.7], [0.6, 1.2], [0.85, 0.9], [1, 0.6]], tip: "notch", tailY: 0.05, tailAng: 0.05, tailH: 0.32 } },   // a boxy front with keels top and bottom, a tail widest at its 4th-5th segments, a notched tip
+  "Myllokunmingia fengjiaoa": CHORD(0.028, 0.2, { d1: [0.15, 0.35, 0.065, "round"], anal: [0.5, 0.35, 0.03, "fold"] }),   // a sail-like dorsal fin set forward, a fin fold on the belly further back
+  "Zhongjianichthys rostratus": CHORD(0.025, 0.1, { d1: [0.4, 0.5, 0.02, "fold"], anal: [0.6, 0.3, 0.015, "fold"], eye: 0.022, snout: 0.04, nose: 0.4 }),   // small and eel-like, a blunt beak, reduced fins
+  "Yunnanozoon lividum": CHORD(0.035, 0.2, { d1: [0.05, 0.9, 0.07, "fold"], anal: undefined, eye: 0, tail: "round", tailF: 0.08 }),   // a flattened spindle with a band along almost its whole back
 });
 for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = sp.o.L; sp.plan = r.plan; sp.o = { ...r.o }; if (sp.o.L === undefined || KEEP_L.has(sp.genus)) sp.o.L = L; if (r.plan === "fish3") sp.col2 = sp.col2 ?? 0xd8dcd4; }
 
