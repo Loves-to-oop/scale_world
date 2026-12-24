@@ -1,0 +1,57 @@
+Lines to paste into each video's description.
+
+== A day in the Cambrian (cambrian.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/cambrian.html
+
+== A day in the Devonian (devonian.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/devonian.html
+
+== Ischigualasto: the dawn of the dinosaurs (triassic.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/triassic.html
+
+== Under the Mississippi at the Chain of Rocks (cor.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/cor.html
+Map data © OpenStreetMap contributors (ODbL)
+
+== The Fens, 900 BC: Flag Fen and the fen edge (fens.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/fens.html
+
+== Bronze Age Britain, c. 900 BC: the first villager (bronze_villager.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/bronze_villager.html
+
+== Eridu, about 4500 BC: the temple town of the Ubaid (eridu.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/eridu.html
+
+== Terqa, land of Hana, about 1700 BC (terqa.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/terqa.html
+
+== Inside a cell: how the mRNA COVID vaccine works (vaccine.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/vaccine.html
+
+== Proteins in your room, 10 million times life size (proteins.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/proteins.html
+
+== Starlight Park: the stars at one light-year to the metre (galaxy.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/galaxy.html
+
+== A hole through the floor: the rock under Glen Carbon (hole.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/hole.html
+
+== A fruit fly develops, 10,000 times life size (drosophila.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/drosophila.html
+
+== Lambert Airport on your living-room floor (airport.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/airport.html
+Map data © OpenStreetMap contributors (ODbL)
+
+== Edwardsville, Illinois, 1962: the town and the Madison County jail (edwardsville.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/edwardsville.html
+Map data © OpenStreetMap contributors (ODbL)
+
+== Route 157, Glen Carbon, Illinois, in 3026 (glencarbon.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/glencarbon.html
+Map data © OpenStreetMap contributors (ODbL)
+
+== 218 Etta Avenue, 1910 (etta1910.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/etta1910.html
+Map data © OpenStreetMap contributors (ODbL)
