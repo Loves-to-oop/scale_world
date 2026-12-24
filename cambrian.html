@@ -54150,6 +54150,80 @@ BODY.alga2 = o => { const sp = o._sp, H = o.H, P = [];
   else for (let k = 0; k < (o.n ?? 9); k++) { const pts = []; let p = V3(Math.sin(k * 7.1) * H * 0.2, 0.002 + k * 0.0004, Math.cos(k * 3.3) * H * 0.2), a = k * 1.3; for (let i = 0; i <= 10; i++) { pts.push(p.clone()); a += Math.sin(i * 1.7 + k) * 0.6; p = p.clone().add(V3(Math.cos(a) * H * 0.08, Math.max(0, Math.sin(i + k) * H * 0.01), Math.sin(a) * H * 0.08)); } limb(P, pts, H * 0.006, H * 0.006, 0, 3); }
   return mergeT(P, sp); };
 
+// ---- polyps, stalked cups and sacs, chancelloriids, eldonids, a medusoid and a frond, from their descriptions (round 6) ----
+// tentacle crowns shared by several builders: n tentacles from a ring of radius r at height y, each of length len, of one kind:
+// 'simple' (tapering), 'feather' (with alternating side branches), 'petal' (flat stiff blades), 'branched' (forking twice), 'rod' (stiff, splayed)
+function crown(P, n, r, y, len, kind, th, spread = 0.55) { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, d = V3(Math.cos(a) * Math.sin(spread), Math.cos(spread), Math.sin(a) * Math.sin(spread)), b = V3(Math.cos(a) * r, y, Math.sin(a) * r);
+    if (kind === "petal") { const m = new THREE.Matrix4().makeBasis(V3(-Math.sin(a), 0, Math.cos(a)), d.clone().cross(V3(-Math.sin(a), 0, Math.cos(a))).normalize().negate(), d).scale(V3(len * 0.14, th * 0.4, len * 0.5)).setPosition(b.clone().add(d.clone().multiplyScalar(len * 0.48))); P.push([SPH(6, 3), m, 3]); continue; }
+    const pts = []; for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push(b.clone().add(d.clone().multiplyScalar(len * u)).add(V3(Math.cos(a), -0.6, Math.sin(a)).multiplyScalar(len * 0.25 * u * u * (kind === "rod" ? 0.2 : 1)))); }
+    limb(P, pts, th, th * 0.3, 3, 4);
+    if (kind === "feather") for (let i = 1; i < 5; i++) for (const s of [-1, 1]) { const q = pts[i], side = V3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(s); spineAt(P, q, q.clone().add(side.multiplyScalar(len * 0.16 * (1 - Math.abs(i - 2.5) / 3))).add(V3(0, len * 0.03, 0)), th * 0.35, 5); }
+    if (kind === "branched") for (const i of [2, 3, 4]) for (const s of [-1, 1]) { const q = pts[i], side = V3(-Math.sin(a), 0.4, Math.cos(a)).multiplyScalar(s); spineAt(P, q, q.clone().add(side.multiplyScalar(len * 0.25)).add(d.clone().multiplyScalar(len * 0.15)), th * 0.5, 3); } } }
+// polyp2: base, column (ridged, ringed, swelling), oral disc and a crown of tentacles
+BODY.polyp2 = o => { const sp = o._sp, H = o.H, P = [], cr = H * (o.R ?? 0.12), ch = H * (o.colH ?? 0.55), st = [];
+  for (let i = 0; i <= 8; i++) { const t = i / 8, w = cr * lerpArr(o.profile ?? [[0, 0.8], [1, 1]], t); st.push({ z: t * ch, w, h: w, b: w, yc: 0 }); }
+  P.push([shell(st, 12, 1), new THREE.Matrix4().makeRotationX(-Math.PI / 2), 0]);
+  const bend = o.bend ?? 0; if (o.base === "bowl") P.push([SPH(12, 6), TM(0, cr * 0.1, 0, cr * 1.5, cr * 0.6, cr * 1.5), 0]); else if (o.base === "point") P.push([taper(V3(0, 0, 0), V3(0, -cr * 1.5, 0), cr * 0.6, cr * 0.05, 8), I4, 0]); else P.push([SPH(10, 4), TM(0, 0, 0, cr * 1.1, cr * 0.25, cr * 1.1), 0]);
+  for (let k = 0; k < (o.ridges ?? 0); k++) { const a = k / o.ridges * Math.PI * 2; P.push([taper(V3(Math.cos(a) * cr * 0.95, ch * 0.05, Math.sin(a) * cr * 0.95), V3(Math.cos(a) * cr * lerpArr(o.profile ?? [[0, 0.8], [1, 1]], 1) * 0.97, ch * 0.97, Math.sin(a) * cr * lerpArr(o.profile ?? [[0, 0.8], [1, 1]], 1) * 0.97), cr * 0.06, cr * 0.06, 3), I4, 2]); }   // longitudinal ridges
+  for (let k = 1; k < (o.rings ?? 0); k++) { const t = k / o.rings; P.push([new THREE.TorusGeometry(cr * lerpArr(o.profile ?? [[0, 0.8], [1, 1]], t) * 1.02, cr * 0.05, 3, 10), TM(0, t * ch, 0, 1, 1, 1, Math.PI / 2), 2]); }   // growth rings
+  const tr = cr * lerpArr(o.profile ?? [[0, 0.8], [1, 1]], 1);
+  P.push([new THREE.CircleGeometry(tr, 12), TM(0, ch + 0.0005, 0, 1, 1, 1, -Math.PI / 2), 5]); P.push([SPH(6, 4), TM(0, ch, 0, tr * 0.25, tr * 0.2, tr * 0.25), 2]);   // the oral disc and mouth
+  crown(P, o.tent ?? 12, tr * 0.85, ch, H * (o.tentL ?? 0.45), o.kind ?? "simple", tr * (o.tentR ?? 0.12), o.spread ?? 0.55);
+  const G = mergeT(P, sp); if (bend) G.applyMatrix4(new THREE.Matrix4().makeRotationZ(bend)); return G; };
+// stalk2: a stalked cup or sac - stalk (slender, sclerite-covered, or a thick flaring stolon), a calyx (cone, goblet, egg, barrel) and its crown,
+// or a tunicate-like barrel with an intake siphon and gill bars (Shankouclava, Cheungkongella)
+BODY.stalk2 = o => { const sp = o._sp, H = o.H, P = [], sh = H * (o.stalkH ?? 0.5), sr = H * (o.stalkR ?? 0.04), cH = H * (o.calH ?? 0.35), cR = H * (o.calR ?? 0.15);
+  const bend = o.lean ?? 0.08, top = V3(Math.sin(bend) * sh, sh, 0), pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(V3(Math.sin(bend * u) * sh * u, sh * u, 0)); }
+  limb(P, pts, sr * (o.stolon ? 1.6 : 1), sr * (o.stolon ? 0.9 : 0.85), o.stolon ? 0 : 3, 7);
+  if (o.stolon) P.push([SPH(10, 5), TM(0, 0, 0, sr * 3, sr * 0.8, sr * 3), 0]); else P.push([SPH(8, 5), TM(0, sr * 0.4, 0, sr * 2, sr * 1.2, sr * 2), 3]);   // a flaring base or a bulb holdfast
+  if (o.stalkScl) for (let i = 1; i < 8; i++) { const q = pts[0].clone().lerp(pts[6], i / 8); for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + i; P.push([SPH(5, 3), TM(q.x + Math.cos(a) * sr, q.y, q.z + Math.sin(a) * sr, sr * 0.5, sr * 0.8, sr * 0.5), 4]); } }   // oval sclerites on the stalk
+  const prof = { cone: [[0, 0.25], [0.3, 0.6], [1, 1]], goblet: [[0, 0.3], [0.4, 0.75], [0.85, 1], [1, 0.95]], egg: [[0, 0.4], [0.35, 0.95], [0.75, 1], [1, 0.75]], barrel: [[0, 0.55], [0.15, 0.9], [0.8, 1], [1, 0.7]], bulb: [[0, 0.5], [0.4, 1], [0.85, 0.8], [1, 0.45]] }[o.calyx ?? "cone"];
+  const st = []; for (let i = 0; i <= 8; i++) { const t = i / 8, w = cR * lerpArr(prof, t); st.push({ z: t * cH, w, h: w, b: w, yc: 0 }); }
+  const CM = new THREE.Matrix4().makeTranslation(top.x, top.y - cH * 0.02, top.z).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); P.push([shell(st, 14, 1).applyMatrix4(CM), I4, 0]);
+  if (o.calScl) for (let r = 0; r < 6; r++) for (let k = 0; k < 10; k++) { const t = 0.12 + 0.8 * r / 5, a = k / 10 * 6.28 + r * 0.31, w = cR * lerpArr(prof, t); P.push([SPH(5, 3), TM(top.x + Math.cos(a) * w, top.y + t * cH, Math.sin(a) * w, cR * 0.13, cR * 0.18, cR * 0.13), 4]); }   // raised oval sclerites in rows up the calyx
+  if (o.bars) for (let k = 0; k < o.bars; k++) { const t = 0.3 + 0.6 * k / o.bars, w = cR * lerpArr(prof, t); P.push([new THREE.TorusGeometry(w * 1.01, cR * 0.025, 3, 12), TM(top.x, top.y + t * cH, 0, 1, 1, 1, Math.PI / 2), 2]); }   // the gill basket's bars, seen through the tunic
+  const rimR = cR * lerpArr(prof, 1), ry = top.y + cH;
+  if (o.siphon) { P.push([taper(V3(top.x, ry - cH * 0.05, 0), V3(top.x, ry + cH * 0.15, 0), rimR * 0.45, rimR * 0.4, 10), I4, 0]); if (o.tent) crown(P, o.tent, rimR * 0.35, ry + cH * 0.15, cH * 0.12, "simple", rimR * 0.06, 0.9); if (o.siphon2) P.push([taper(V3(top.x + rimR * 0.8, ry - cH * 0.3, 0), V3(top.x + rimR * 1.2, ry - cH * 0.25, 0), rimR * 0.2, rimR * 0.17, 8), I4, 0]); }
+  else { P.push([new THREE.CircleGeometry(rimR * 0.95, 12), TM(top.x, ry - cH * 0.03, 0, 1, 1, 1, -Math.PI / 2), 5]); crown(P, o.tent ?? 18, rimR * 0.9, ry, H * (o.tentL ?? 0.25), o.kind ?? "simple", rimR * (o.tentR ?? 0.08), o.spread ?? 0.6); }
+  if (o.lobes) for (let k = 0; k < o.lobes; k++) { const a = (k + 0.5) / o.lobes * 6.28; P.push([SPH(6, 4), TM(top.x + Math.cos(a) * rimR, ry, Math.sin(a) * rimR, rimR * 0.3, rimR * 0.25, rimR * 0.15, 0, -a, 0), 0]); }   // smooth lobes between the arms (Phlogites)
+  return mergeT(P, sp); };
+// Herpetogaster: a short head with a pair of finely branched tentacles, a segmented trunk curling like a ram's horn, tethered by a stolon
+BODY.herpeto = o => { const sp = o._sp, L = o.L, P = [], pts = [], R = L * 0.07;
+  for (let i = 0; i <= 14; i++) { const u = i / 14, a = u * 4.2; pts.push(V3(Math.sin(a) * L * 0.28 * u, L * 0.4 + Math.cos(a) * L * 0.25 * u - L * 0.1, L * 0.05 * u)); }
+  for (let i = 0; i < 14; i++) { const u = i / 14; P.push([taper(pts[i], pts[i + 1], R * (1 - 0.5 * u), R * (1 - 0.5 * (u + 1 / 14)), 8), I4, 0]); if (i % 1 === 0 && i > 1) P.push([new THREE.TorusGeometry(R * (1 - 0.5 * u) * 1.05, R * 0.08, 3, 8), new THREE.Matrix4().compose(pts[i], new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), pts[i + 1].clone().sub(pts[i]).normalize()), V3(1, 1, 1)), 2]); }
+  const head = pts[0]; P.push([SPH(8, 6), TM(head.x, head.y + R * 0.8, head.z, R * 1.1, R * 1.2, R * 1.1), 0]);
+  for (const s of [-1, 1]) { const tp = []; for (let i = 0; i <= 5; i++) { const u = i / 5; tp.push(head.clone().add(V3(s * L * 0.15 * u, R + L * 0.3 * u, L * 0.03 * Math.sin(u * 3)))); } limb(P, tp, R * 0.35, R * 0.12, 3, 4); for (let i = 1; i <= 5; i++) for (const t of [-1, 1]) spineAt(P, tp[i], tp[i].clone().add(V3(s * L * 0.04, L * 0.02, t * L * 0.04)), R * 0.06, 5); }   // two branched tentacles
+  const sb = pts[10]; limb(P, [sb, V3(sb.x * 0.5, sb.y * 0.4, 0), V3(0, 0.001, 0)], R * 0.25, R * 0.2, 3, 5); P.push([SPH(6, 4), TM(0, 0, 0, R * 0.8, R * 0.3, R * 0.8), 3]);   // the stolon and holdfast
+  return mergeT(P, sp); };
+// chanc2: a sac (inverted pear or slim cone) covered in star-shaped sclerites, a palisade of spines round the top opening
+BODY.chanc2 = o => { const sp = o._sp, H = o.H, P = [], R = H * (o.R ?? 0.22), prof = o.shape === "cone" ? [[0, 0.2], [0.5, 0.65], [1, 1]] : [[0, 0.25], [0.4, 0.75], [0.75, 1], [1, 0.85]], st = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10, w = R * lerpArr(prof, t); st.push({ z: t * H, w, h: w, b: w, yc: 0 }); }
+  P.push([shell(st, 14, 1), new THREE.Matrix4().makeRotationX(-Math.PI / 2), 0]);
+  for (let k = 0; k < (o.stars ?? 40); k++) { const t = 0.1 + 0.85 * hash(k * 7 + 3, 11), a = hash(k * 13 + 5, 29) * 6.2832, w = R * lerpArr(prof, t), c = V3(Math.cos(a) * w, t * H, Math.sin(a) * w), n = V3(Math.cos(a), 0, Math.sin(a)), sz = H * (0.02 + 0.03 * t) * (o.starS ?? 1);
+    for (let j = 0; j < (o.rays ?? 5); j++) { const b = j / (o.rays ?? 5) * 6.28, dir = V3(0, Math.cos(b), 0).add(V3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(Math.sin(b))); spineAt(P, c, c.clone().add(dir.multiplyScalar(sz)), sz * 0.15, 4); }
+    spineAt(P, c, c.clone().add(n.multiplyScalar(sz * 1.2)), sz * 0.15, 4); }   // star sclerites: rays lying flat, one projecting
+  const rr = R * lerpArr(prof, 1); for (let k = 0; k < (o.palisade ?? 12); k++) { const a = k / (o.palisade ?? 12) * 6.28; spineAt(P, V3(Math.cos(a) * rr, H, Math.sin(a) * rr), V3(Math.cos(a) * rr * 1.15, H * (1 + (o.palL ?? 0.25)), Math.sin(a) * rr * 1.15), H * 0.008, 4); }
+  return mergeT(P, sp); };
+// eldon2: a disc - a convex bell (Stellostomites) or a lying two-sided disc (Rotadiscus) - with its coiled gut showing, radial lines, and tentacles
+BODY.eldon2 = o => { const sp = o._sp, R = o.R, P = [], h = R * (o.dome ?? 0.18);
+  P.push([new THREE.SphereGeometry(1, 24, 6, 0, Math.PI * 2, 0, Math.PI / 2), TM(0, R * 0.02, 0, R, h, R), 0]);
+  if (o.band) P.push([new THREE.TorusGeometry(R * 0.8, R * 0.025, 3, 24), TM(0, R * 0.02 + h * 0.35, 0, 1, 1, 1, Math.PI / 2), 2]);   // the raised concentric band
+  for (let k = 0; k < (o.lines ?? 0); k++) { const a = k / o.lines * 6.28, s0 = 0.3; const q0 = V3(Math.cos(a) * R * s0, R * 0.02 + h * Math.sqrt(1 - s0 * s0), Math.sin(a) * R * s0), q1 = V3(Math.cos(a) * R * 0.97, R * 0.02 + h * 0.25, Math.sin(a) * R * 0.97); P.push([taper(q0, q1, R * 0.006, R * 0.006, 3), I4, 2]); }   // radial canals / lines
+  const gut = []; for (let i = 0; i <= 30; i++) { const u = i / 30, a = u * 6.28 * 0.92, rr = R * (0.42 + 0.08 * Math.sin(u * 3)); gut.push(V3(Math.cos(a) * rr, R * 0.02 + h * Math.sqrt(Math.max(0, 1 - (rr / R) ** 2)) + R * 0.005, Math.sin(a) * rr)); } limb(P, gut, R * 0.05, R * 0.05, 2, 6);   // the coiled gut seen through the disc
+  if (o.tent) { const c = V3(R * 0.3, R * 0.02, 0); for (let k = 0; k < o.tent; k++) { const a = (k / (o.tent - 1) - 0.5) * 2.6, pts = []; for (let i = 0; i <= 4; i++) { const u = i / 4; pts.push(c.clone().add(V3(Math.cos(a) * R * 0.35 * u, R * 0.15 * Math.sin(u * 2.5), Math.sin(a) * R * 0.35 * u))); } limb(P, pts, R * 0.03, R * 0.012, 3, 4); if (o.branched) for (let i = 2; i <= 4; i++) spineAt(P, pts[i], pts[i].clone().add(V3(0, R * 0.05, R * 0.05 * (i % 2 ? 1 : -1))), R * 0.01, 3); } }   // tentacles by the mouth
+  return mergeT(P, sp); };
+// medusa2: a bell with long, slender, banded marginal tentacles
+BODY.medusa2 = o => { const sp = o._sp, L = o.L, P = [[new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), TM(0, 0, 0, L * 0.5, L * (o.bellH ?? 0.45), L * 0.5), 0]];
+  for (let k = 0; k < (o.tent ?? 16); k++) { const a = k / (o.tent ?? 16) * 6.28, pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(V3(Math.cos(a) * L * (0.48 + 0.05 * u), -L * (o.tentL ?? 1.2) * u, Math.sin(a) * L * (0.48 + 0.05 * u) + Math.sin(u * 4 + k) * L * 0.04)); } limb(P, pts, L * 0.012, L * 0.006, 5, 4);
+    for (let i = 1; i < 6; i++) P.push([new THREE.TorusGeometry(L * 0.012, L * 0.005, 3, 6), new THREE.Matrix4().compose(pts[i], new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(0, -1, 0)), V3(1, 1, 1)), 2]); }   // dark bands along each tentacle
+  return mergeT(P, sp); };
+// frond2: two to four leaf-like petaloids from one small bulb, each with alternating side branches (Stromatoveris)
+BODY.frond2 = o => { const sp = o._sp, H = o.H, P = [[SPH(8, 5), TM(0, H * 0.02, 0, H * 0.05, H * 0.04, H * 0.05), 3]];
+  for (let k = 0; k < (o.petals ?? 3); k++) { const a = k / (o.petals ?? 3) * 6.28 + 0.4, tilt = 0.25, ax = V3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), side = V3(-Math.sin(a), 0, Math.cos(a));
+    const m = new THREE.Matrix4().makeBasis(side, ax.clone().cross(side).normalize(), ax).scale(V3(H * 0.13, H * 0.015, H * 0.48)).setPosition(ax.clone().multiplyScalar(H * 0.5)); P.push([SPH(8, 4), m, 0]);
+    for (let i = 1; i < 9; i++) { const q = ax.clone().multiplyScalar(H * 0.1 + H * 0.85 * i / 9), w = H * 0.11 * Math.sin(Math.PI * i / 9); for (const s of [-1, 1]) P.push([taper(q, q.clone().add(side.clone().multiplyScalar(s * w)).add(ax.clone().multiplyScalar(H * 0.04)), H * 0.005, H * 0.003, 3), I4, 2]); } }   // the alternating primary branches
+  return mergeT(P, sp); };
+
 // ---------- Cambrian animals built from their reconstructions ----------
 // The old builders stacked ellipsoids (a trilobite was a ribbed sausage). These follow the published reconstructions: an arthropod is a
 // shield with its real outline, a row of overlapping tergites with their pleural spines, a tail spine, fan or shield, eyes where the
@@ -54952,6 +55026,30 @@ Object.assign(REC, {
   "Fuxianospira": { plan: "alga2", o: { H: 0.02, kind: "spiral", turns: 6 } },   // a helically coiled ribbon
   "Longfengshania": { plan: "alga2", o: { H: 0.03, kind: "blade" } },   // an oval blade on a thin stalk
   "Sinocylindra": { plan: "alga2", o: { H: 0.04, kind: "threads", n: 9 } },   // long smooth threads in tangles
+});
+// ---- round 6: polyps, stalked cups and sacs, chancelloriids, eldonids, a medusoid and a frond (Hou et al. 2005, 2017; Ou et al. 2017;
+// Zhao et al. 2019; Zhang et al. 2022 (Cotyledion); Yang et al. 2020 (Daihua); Han et al. 2010; Chen et al. 2007; Bengtson & Hou 2001;
+// Janussen et al. 2002; Zhu et al. 2002; Shu et al. 2006 (Stromatoveris); research notes)
+Object.assign(REC, {
+  "Xianguangia sinica": { plan: "polyp2", o: { H: 0.08, R: 0.1, colH: 0.4, profile: [[0, 0.7], [1, 1]], base: "bowl", ridges: 10, tent: 18, tentL: 0.5, kind: "feather", tentR: 0.1 } },   // a stout column on a basal bowl, 18 feather-like tentacles
+  "Archisaccophyllia kunmingensis": { plan: "polyp2", o: { H: 0.045, R: 0.15, colH: 0.7, profile: [[0, 0.9], [1, 1.05]], ridges: 12, tent: 12, tentL: 0.3 } },   // a straight banded cylinder, one ring of 12 tentacles
+  "Palaeoconotuba yunnanensis": { plan: "polyp2", o: { H: 0.02, R: 0.12, colH: 0.7, profile: [[0, 0.3], [1, 1]], rings: 6, tent: 12, tentL: 0.3 } },   // (no published description found: drawn as its name suggests, a conical tube)
+  "Daihua sanqiong": { plan: "polyp2", o: { H: 0.035, R: 0.14, colH: 0.45, profile: [[0, 0.3], [0.5, 0.75], [0.55, 0.6], [1, 1]], base: "point", tent: 18, tentL: 0.55, kind: "feather", tentR: 0.08 } },   // a two-part calyx and 18 branched, membrane-flanked tentacles
+  "Cysticyathus": { plan: "cone", o: { H: 0.03, ratio: 4, rings: 4 } },   // a narrow skeletal cone (from the Siberian reefs)
+  "Nailiana elegans": { plan: "polyp2", o: { H: 0.03, R: 0.08, colH: 0.7, profile: [[0, 0.6], [0.7, 0.8], [1, 1.2]], base: "point", ridges: 8, tent: 8, tentL: 0.6, bend: 0.3 } },   // a long slender bending column, eight long tentacles
+  "Conicula striata": { plan: "polyp2", o: { H: 0.028, R: 0.2, colH: 0.75, profile: [[0, 0.1], [0.6, 0.8], [0.85, 1], [1, 0.75]], base: "point", rings: 10, tent: 6, tentL: 0.25 } },   // a ringed cone swelling into a rounded top
+  "Dinomischus venustus": { plan: "stalk2", o: { H: 0.025, stalkH: 0.45, stalkR: 0.02, calyx: "cone", calH: 0.3, calR: 0.18, tent: 18, tentL: 0.25, kind: "petal", spread: 0.7 } },   // a cup on a long slender stalk, 18 petal-like bracts
+  "Cotyledion tylodes": { plan: "stalk2", o: { H: 0.05, stalkH: 0.45, stalkR: 0.05, stalkScl: true, calyx: "goblet", calH: 0.45, calR: 0.17, calScl: true, tent: 30, tentL: 0.12 } },   // stalk and goblet covered in raised oval sclerites, a ring of slender tentacles
+  "Phlogites longus": { plan: "stalk2", o: { H: 0.045, stalkH: 0.3, stalkR: 0.06, stolon: true, calyx: "egg", calH: 0.35, calR: 0.22, tent: 5, tentL: 0.3, kind: "branched", tentR: 0.12, lobes: 5 } },   // a massive stolon, an egg-shaped calyx, 4-5 thick branching tentacles
+  "Herpetogaster haiyanensis": { plan: "herpeto", o: { L: 0.023 } },   // a ram's-horn curled segmented trunk, two branched tentacles, tethered by a stolon
+  "Shankouclava": { plan: "stalk2", o: { H: 0.03, stalkH: 0.15, stalkR: 0.08, stolon: true, calyx: "barrel", calH: 0.8, calR: 0.2, bars: 14, siphon: true, tent: 8 } },   // a club-shaped tunicate-like barrel with gill bars and an intake siphon
+  "Cheungkongella ancestralis": { plan: "stalk2", o: { H: 0.022, stalkH: 0.45, stalkR: 0.1, calyx: "bulb", calH: 0.5, calR: 0.25, siphon: true, siphon2: true, tent: 8 } },   // a bulb on a thick stem, a large intake siphon on top and a small one at the side
+  "Allonnia phrixothrix": { plan: "chanc2", o: { H: 0.2, R: 0.23, shape: "pear", stars: 50, rays: 3, palisade: 18, palL: 0.3 } },   // an inverted pear with three-rayed sclerites and a palisade of long spines round the top
+  "Chancelloria": { plan: "chanc2", o: { H: 0.05, R: 0.17, shape: "cone", stars: 40, rays: 6, palisade: 10, palL: 0.2 } },   // a slim cone of star-shaped sclerites
+  "Stellostomites eumorphus": { plan: "eldon2", o: { R: 0.03, dome: 0.18, band: true, lines: 44, tent: 4, branched: true } },   // a convex disc with a raised band, radial canals and a coiled gut; branched tentacles by the mouth
+  "Rotadiscus grandis": { plan: "eldon2", o: { R: 0.045, dome: 0.07, lines: 30, tent: 24 } },   // a flat disc lying on the mud, a horseshoe of curved tentacles
+  "Yunnanoascus haikouensis": { plan: "medusa2", o: { L: 0.02, tent: 16, tentL: 1.5 } },   // a bell with long slender banded tentacles
+  "Stromatoveris psygmoglena": { plan: "frond2", o: { H: 0.08, petals: 3 } },   // three leaf-like petaloids from one small bulb
 });
 for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = sp.o.L; sp.plan = r.plan; sp.o = { ...r.o }; if (sp.o.L === undefined || KEEP_L.has(sp.genus)) sp.o.L = L; if (r.plan === "fish3") sp.col2 = sp.col2 ?? 0xd8dcd4; }
 
