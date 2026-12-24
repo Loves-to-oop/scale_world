@@ -1,0 +1,66 @@
+[
+ {
+  "clip": "surf",
+  "title": "SandBeach NightAmbience NL Dishoek 01 170506_1131.wav",
+  "author": "klankbeeld (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/s/572030/",
+  "notes": "Calm 50 cm waves on a sandy North Sea beach, 50 m away, 10 pm; author tags it 'NoPeople', 'CLEAN RECORDING'. A weak steady 48 Hz line (~9 dB above floor, probably distant shipping/industry) is strongly attenuated by the 80 Hz high-pass (below what Quest speakers reproduce anyway). Used 20-80 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.0 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 48 Hz at 5.9 dB above floor. Output 60.0 s, -18.0 LUFS, peak 0.67; seamless loop (2 s equal-power crossfade)."
+ },
+ {
+  "clip": "wind",
+  "title": "Badlands, wind, slow, open barren landscape, near stream, ALBERTA, 100315.mp3",
+  "author": "TRP (Freesound)",
+  "licence": "CC0 1.0",
+  "url": "https://freesound.org/s/575453/",
+  "notes": "Wind in an open, barren semi-desert (Alberta badlands); gusty, no vegetation rustle (very little energy above 3 kHz). Only the first ~62 s are used: from ~62 s on a varying 170-250 Hz tone (wind howl or distant engine) appears and is excluded. The weak 8 kHz line reported below sits at a very low absolute level (recorder artefact). Used 2-62 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.2 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 8144 Hz at 7.5 dB above floor. Output 60.0 s, -18.7 LUFS, peak 0.90; seamless loop (2 s equal-power crossfade)."
+ },
+ {
+  "clip": "rain",
+  "title": "Sade kalliolle ja veteen / Rain, constant rain on the rock and on the surface of the water, a close sound",
+  "author": "Yle Arkisto (Finnish Broadcasting Company, Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/s/326441/",
+  "notes": "Steady rain on bare rock and water, close (Lohja, Finland, Sept 1997). Level steady within +-1.5 dB across the file. Used 10-60 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.9 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 46 Hz at 4.9 dB above floor. Output 50.0 s, -19.5 LUFS, peak 0.90; seamless loop (2 s equal-power crossfade)."
+ },
+ {
+  "clip": "storm",
+  "title": "Heavy rain in the mountains",
+  "author": "rozhkovkirill (Freesound)",
+  "licence": "CC0 1.0",
+  "url": "https://freesound.org/s/827218/",
+  "notes": "Heavy overnight rain with low distant thunder rumbles (Dombay, Caucasus mountains). Rain surface not stated. Used 2-52 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.0 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 78 Hz at 4.4 dB above floor. Output 50.0 s, -18.9 LUFS, peak 0.90; seamless loop (2 s equal-power crossfade)."
+ },
+ {
+  "clip": "thunder",
+  "title": "230823 Thunder, dry distant rolling, R-07 EM272s, Stratford 12pm",
+  "author": "TRP (Freesound)",
+  "licence": "CC0 1.0",
+  "url": "https://freesound.org/s/717890/",
+  "notes": "Dry (no rain) distant rolling thunder: one long roll ~2-20 s and its decay. One-shot (not looped), 4 s fade-out. Recorded in a town (Stratford, Ontario) but the section has no detectable tonal, click or traffic-like content; almost no energy above 2.5 kHz. Used 0.5-27.5 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.0 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 113 Hz at 5.2 dB above floor. Output 27.0 s, -19.6 LUFS, peak 0.90; one-shot."
+ },
+ {
+  "clip": "stream",
+  "title": "Clean cold babbling brook",
+  "author": "gregwht (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/s/833142/",
+  "notes": "Shallow babbling brook, bubbling/gurgling foreground, recorded in snow-covered winter landscape near Gatineau Park, Quebec (Jan 2018) - winter, so no insects/frogs and no leaf rustle. Not a braided gravel river as such, but shallow water over stones. Used 5-55 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.6 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 80 Hz at 6.5 dB above floor. Output 50.0 s, -19.7 LUFS, peak 0.90; seamless loop (2 s equal-power crossfade)."
+ },
+ {
+  "clip": "under",
+  "title": "waves underwater 140810_0358.wav",
+  "author": "klankbeeld (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/s/249551/",
+  "notes": "Two Aquarian H2a hydrophones under waves in 30 cm of water off a sandy beach (Netherlands). Low-passed at 4.5 kHz to sound muffled and to remove a faint 7.6-8.6 kHz electronic line comb. No whale/dolphin/fish/shrimp/boat/breathing content found. Used 5-65 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.2 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 7109 Hz at 10.6 dB above floor. Output 60.0 s, -18.6 LUFS, peak 0.90; seamless loop (2 s equal-power crossfade)."
+ },
+ {
+  "clip": "lap",
+  "title": "Gentle small waves lapping on shore.wav",
+  "author": "Alex_hears_things (Freesound)",
+  "licence": "CC0 1.0",
+  "url": "https://freesound.org/s/352356/",
+  "notes": "Very close-mic recording of small waves lapping onto a sandy shore. Section chosen before a louder splash at ~110 s. Used 5-57 s of the Freesound HQ preview, mono; auto-screen of the used section: 0 tonal events 1.5-9 kHz (bird/insect/frog test), 0 tonal events 150-1500 Hz (voice/engine test), 0.1 impulsive clicks/s >3 kHz (shrimp test), strongest stationary line 7199 Hz at 3.0 dB above floor. Output 52.0 s, -21.2 LUFS, peak 0.90; seamless loop (2 s equal-power crossfade)."
+ }
+]

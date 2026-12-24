@@ -424,10 +424,14 @@ CAMB = CAMB[:i0] + """<div id="intro"><div class="card">
   <kbd>shift</kbd> faster &nbsp;&middot;&nbsp; <kbd>&minus;</kbd> <kbd>=</kbd> pace &nbsp;&middot;&nbsp; <kbd>E</kbd> examine &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>T</kbd> travel &nbsp;&middot;&nbsp; <kbd>H</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> sound<br>
   In VR: left stick move, right stick turn (and up / down while swimming), trigger faster, <b>A</b> examine, <b>X</b> pace, <b>Y</b> fly; the computer is on your left wrist</p>
   """ + CAMB[i1:]
+import json as _json, html as _html
+_csc = _json.loads((HERE / "cambrian_data" / "sounds" / "credits.json").read_text(encoding="utf-8"))
+_csrows = "".join('<li>%s: %s, <a href="%s" target="_blank" rel="noopener">source</a>, %s</li>' % (_html.escape(c.get("title", c["clip"])[:70]), _html.escape(c.get("author", "")), _html.escape(c.get("url", "")), _html.escape(c.get("licence", ""))) for c in _csc)
+CAMB = CAMB.replace('<p class="dim">', '<details class="dim" onclick="event.stopPropagation()"><summary>Sound recordings: credits and licences</summary><p style="font-size:12px">Real recordings of wind, surf, rain, thunder, a stream and the sea from under water (no animal sounds: none is known from the Cambrian), cut, filtered and levelled for this page.</p><ul style="font-size:12px;line-height:1.45">' + _csrows + '</ul></details>\n  <p class="dim">', 1)
 CAMB = CAMB.replace("The sites span about ±5 million years around 380 Ma, as noted on arrival.", "Chengjiang, Sirius Passet and the reefs are about 518 million years old; Emu Bay is a few million years younger, as noted on arrival.")
 out9 = HERE / "cambrian.html"
 pics_c = HERE / "cambrian_pics.js"
-out9.write_text(CAMB.replace("__THREE__", three).replace("__SCENE__", (pics_c.read_text(encoding="utf-8") if pics_c.exists() else "const PIC_DATA = {};") + "\n" + (HERE / "cambrian.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian_net.js").read_text(encoding="utf-8")), encoding="utf-8")
+out9.write_text(CAMB.replace("__THREE__", three).replace("__SCENE__", (pics_c.read_text(encoding="utf-8") if pics_c.exists() else "const PIC_DATA = {};") + "\nconst CAMB_SOUNDS = " + _json.dumps({p.stem: data_url(p, "audio/mp4") for p in sorted((HERE / "cambrian_data" / "sounds").glob("*.m4a"))}) + ";\n" + (HERE / "cambrian.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian_net.js").read_text(encoding="utf-8")), encoding="utf-8")
 print(f"  wrote {out9.name}, {out9.stat().st_size // 1024} KB")
 
 

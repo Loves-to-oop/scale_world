@@ -2075,7 +2075,7 @@ function say(t, secs = 14) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.st
 // A Devonian soundscape has no birdsong, no frogs and no insect song: nothing yet sang or called (stridulating insects, frogs and
 // birds are all far later; whether fishes grunted, as many do today, is unknown, so none is invented). What there was: wind, the
 // rustle of leafy branch systems, surf and lapping water, splashes, your own steps. All made here from filtered noise, no recordings.
-const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0, shoreFresh = false;
+const SOUND = (() => { const RB = {}, REC_ = {}; let ctx = null, on = true, master, uw, beds = {}, noise, lastStep = null, gust = 0.5, gustT = 0, shoreR = 80, shoreT = 0, lapT = 0, shoreFresh = false;
   const noiseBuf = () => { const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let p = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = 0.97 * p + 0.03 * w; d[i] = w * 0.5 + p * 2.5; } return b; };   // white with some weight below
   const bed = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
@@ -2094,10 +2094,16 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
     levels() { return ctx ? { state: ctx.state, shoreR, ...Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, +(b.v ?? 0).toFixed(3)])), steps }  : null; },   // (for checking)
     init() { if (ctx) { ctx.resume(); return; } const AL = new THREE.AudioListener(); camera.add(AL); ctx = AL.context; ctx.resume(); noise = noiseBuf();
       master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); uw = ctx.createBiquadFilter(); uw.type = "lowpass"; uw.frequency.value = 18000; uw.connect(master);
-      beds.wind = bed("bandpass", 420, 0.6); beds.rustle = bed("highpass", 3200, 0.5); beds.rain = bed("highpass", 2600, 0.3); beds.patter = bed("bandpass", 1100, 0.9); beds.surf = bed("lowpass", 650, 0.7); beds.under = bed("lowpass", 160, 0.7); },
+      beds.wind = bed("bandpass", 420, 0.6); beds.rustle = bed("highpass", 3200, 0.5); beds.rain = bed("highpass", 2600, 0.3); beds.patter = bed("bandpass", 1100, 0.9); beds.surf = bed("lowpass", 650, 0.7); beds.under = bed("lowpass", 160, 0.7);
+      // real recordings (credits on the start card): once decoded they take over from the synthesised noise
+      if (typeof CAMB_SOUNDS !== "undefined") (async () => { for (const [k, url] of Object.entries(CAMB_SOUNDS)) { try { RB[k] = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()); } catch (e) { } }
+        for (const k of ["wind", "surf", "rain", "storm", "stream", "under", "lap"]) if (RB[k]) { const src = ctx.createBufferSource(); src.buffer = RB[k]; src.loop = true; const g = ctx.createGain(); g.gain.value = 0;
+          src.connect(g).connect(k === "under" ? master : uw); src.start(0, Math.random() * RB[k].duration); REC_[k] = g; }
+        if (REC_.wind) for (const b of Object.values(beds)) b.g.disconnect(); })(); },
     toggle() { on = !on; if (master) master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.1); return on; },
     // thunder: after the flash, by its distance - a sharp crack close by, a long low rumble far off
-    thunder(delay, km) { if (!ctx || !on) return; setTimeout(() => { const near = km < 2.5;
+    thunder(delay, km) { if (!ctx || !on) return; if (RB.thunder) { setTimeout(() => { const s2 = ctx.createBufferSource(); s2.buffer = RB.thunder; s2.playbackRate.value = 0.85 + 0.3 * Math.random(); const g = ctx.createGain(); g.gain.value = Math.min(1, 1.2 / Math.sqrt(km)); s2.connect(g).connect(uw); s2.start(); }, delay * 1000); return; }
+      setTimeout(() => { const near = km < 2.5;
       burst(0, 0, 0, { type: "lowpass", f: near ? 400 : 160, q: 0.5, dur: 3 + km * 0.6, vol: 0.9 / Math.sqrt(km), at: near ? 0.01 : 0.4, pos: false });
       if (near) burst(0, 0, 0, { type: "highpass", f: 1800, q: 0.4, dur: 0.5, vol: 0.5, pos: false }); }, delay * 1000); },
     splash(x, y, z, size = 0.3) { burst(x, y, z, { f: 1400 - size * 600, q: 0.6, dur: 0.25 + size * 0.5, vol: 0.25 + size * 0.6 }); },
@@ -2106,13 +2112,17 @@ const SOUND = (() => { let ctx = null, on = true, master, uw, beds = {}, noise, 
       gustT -= dt; if (gustT < 0) { gustT = 2 + Math.random() * 6; gust = (0.25 + Math.random() * 0.75) * (1 + 0.5 * WEATHER.rain + 1.4 * WEATHER.storm); }
       const g0 = groundAt(P_.x, P_.z), b = biomeAt(P_.x, P_.z), forest = b === "humid" || b === "river" ? 1 : b === "plain" ? 0.3 : 0, high = clampN((g0 - 2) / 30, 0, 1);
       level(beds.wind, under ? 0 : 0.05 + 0.16 * gust * (0.5 + 0.7 * high) * (1 - 0.5 * forest), 1.2); beds.wind.fl.frequency.setTargetAtTime(300 + 260 * gust, ctx.currentTime, 1);
-      level(beds.rustle, under ? 0 : 0.11 * forest * gust * gust, 0.8);
+      level(beds.rustle, 0, 0.8);   // (no leaves to rustle: no plants yet)
       level(beds.rain, under ? 0.02 : 0.22 * WEATHER.rain * (0.8 + 0.4 * forest), 1); level(beds.patter, under ? 0 : 0.12 * WEATHER.rain * (forest ? 1.4 : 1), 1);   // rain: a hiss, and its patter on leaves
       // the shore: how far to the nearest water, looked up now and then; surf rises and falls with the swell
       shoreT -= dt; if (shoreT < 0) { shoreT = 0.6; shoreR = 120; for (const r of [1.5, 4, 9, 18, 35, 70, 120]) { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; const qx = P_.x + Math.cos(a) * r, qz = P_.z + Math.sin(a) * r; if (groundAt(qx, qz) < waterLevel(qx, qz)) { shoreR = r; shoreFresh = freshLevel(qx, qz) > SEA; break; } } if (shoreR <= r) break; } }
       const sw = SITE.swell ?? 0.3, wave = 0.55 + 0.45 * Math.sin(t * 2 * Math.PI / 8) * Math.sin(t * 2 * Math.PI / 21 + 1), near = shoreR >= 120 ? 0 : clampN(1 - shoreR / 160, 0, 1) ** 1.5;   // (surf carries a long way)
       level(beds.surf, under ? 0.05 : shoreFresh ? 0 : (0.03 + 0.4 * sw) * near * wave, 0.4);   // (a river or pond has no surf, only lapping)
-      lapT -= dt; if (!under && shoreR < 5 && lapT < 0) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, WL, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: shoreFresh ? 0.08 : 0.12 + 0.2 * sw }); }   // water lapping at the edge
+      lapT -= dt; if (!REC_.lap && !under && shoreR < 5 && lapT < 0) { lapT = 0.4 + Math.random() * 1.6; const a = Math.random() * 6.283; burst(P_.x + Math.cos(a) * shoreR, WL, P_.z + Math.sin(a) * shoreR, { f: 700 + Math.random() * 600, q: 1.2, dur: 0.35, vol: shoreFresh ? 0.08 : 0.12 + 0.2 * sw }); }   // water lapping at the edge
+      if (REC_.wind) { const lv = (g, v, k = 0.6) => g && g.gain.setTargetAtTime(v, ctx.currentTime, k);
+        lv(REC_.wind, under ? 0 : clampN((beds.wind.v ?? 0) * 3.2, 0, 0.75), 1.2); lv(REC_.rain, under ? 0.03 : 0.7 * WEATHER.rain * (1 - 0.6 * WEATHER.storm), 1.5); lv(REC_.storm, under ? 0.02 : 0.8 * WEATHER.storm, 1.5);
+        lv(REC_.surf, under ? 0.06 : clampN((beds.surf.v ?? 0) * 2.4, 0, 0.9), 0.5); lv(REC_.lap, under || shoreR >= 8 ? 0 : 0.55 * (1 - shoreR / 8), 0.5);
+        lv(REC_.stream, under || !shoreFresh || shoreR > 40 ? 0 : 0.6 * (1 - shoreR / 40), 0.8); lv(REC_.under, under ? 0.7 : 0, 0.3); }
       // under water: the world above goes dull and distant, a low hum of moving water instead
       uw.frequency.setTargetAtTime(under ? 420 : 18000, ctx.currentTime, 0.15); level(beds.under, under ? 0.35 : 0, 0.3);
       // your steps: every ~0.7 m when walking on the ground - dry sand and gravel, crackling litter under trees, wet mud, splashing in shallows
