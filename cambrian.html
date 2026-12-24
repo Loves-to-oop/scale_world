@@ -53202,9 +53202,9 @@ function biomeAt(x, z) { const c = landMask(x, z), h = baseH(x, z);
   const wet = wetness(x, z); return wet < 0.42 ? "desert" : wet > 0.53 ? "humid" : "plain"; }
 const BIOMES = {
   tidal: ["Tidal flats", "Mud and sand flooded and drained twice a day. Microbial mats (cyanobacteria and other microbes) bind the surface into wrinkled skins and build small domes and mounds: microbial reefs and stromatolites were still common in the Cambrian. Animals had not yet come onto the flats; the first tracks appear about 20 million years later."],
-  plain: ["Gravel and sand plain", "Bare, rolling ground of rock fragments and sand. With no roots there is no real soil, only rubble broken by heat, frost and water, and patches of dark microbial crust where moisture lingers."],
+  plain: ["Gravel and sand plain", "Bare, rolling ground of rock fragments and sand. With no roots there is no real soil, only rubble broken by heat and water and moved by every flood and wind."],
   desert: ["Dry sand sea", "The dry interior: red-brown sand piled by the wind into big dunes, and stony flats between. Bare land everywhere made the Cambrian far dustier than today, hazing the sky."],
-  humid: ["Humid lowland", "Where rain falls often, much of the ground is dark with biological soil crusts and microbial mats, and water stands in hollows. It is the nearest thing to green on land: no plants, only microbes, and perhaps some algae."],
+  humid: ["Damp lowland", "Wetter ground, with water standing in hollows. Bare, like all the land: whether microbial crusts grew here is debated (mat textures are known from some river deposits from before plants, but not how widespread they were), so only a few dark patches are shown, in the damp hollows."],
   river: ["Braided river plain", "With no plants to hold its banks, a river spreads into a wide sheet of shifting channels and gravel and sand bars, flooding across the plain after storms and carrying mud out to the delta, where the Chengjiang animals lived and were buried."],
   upland: ["Bare bedrock uplands", "Bare rock, weathering in place: no soil, no plants, only lichen-free stone (lichens are not known until the Devonian) and scattered rubble."],
   shoal: ["Sandy shallows", "Warm shallow water over rippled sand: the outer delta, stirred by waves."],
@@ -54194,6 +54194,18 @@ BODY.sponge2 = o => { const sp = o._sp, H = o.H, R = o.R ?? H * 0.15, P = [], ki
   const n = parts.reduce((a, q) => a + q.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), cc = new Float32Array(n * 3); let k = 0;
   for (const q of parts) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); cc.set(q.attributes.color.array, k * 3); k += q.attributes.position.count; }
   const out = new THREE.BufferGeometry(); out.setAttribute("position", new THREE.BufferAttribute(pos, 3)); out.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); out.setAttribute("color", new THREE.BufferAttribute(cc, 3)); return out; };
+// a microbial mat as fossil 'wrinkle structures' show it: a thin, irregular skin with fine wrinkles and blistered ridges, its edges ragged and
+// soft (drawn on a texture with transparency, so no hard polygon edge), slightly darker where wetter
+const MAT_TEX = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), im = g.createImageData(256, 256);
+  const nz = (x, y, f) => { let a = 0, w = 1, s = 0; for (let k = 0; k < 4; k++) { a += w * (Math.sin(x * f * (k + 1) * 1.7 + Math.sin(y * f * 1.3 * (k + 1)) * 2.1 + k) * 0.5 + 0.5); s += w; w *= 0.55; } return a / s; };
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const u = x / 128 - 1, v = y / 128 - 1, r = Math.hypot(u, v), edge = 0.55 + 0.28 * nz(Math.atan2(v, u) * 3, r, 1.3);
+    const a = Math.max(0, Math.min(1, (edge - r) * 6)), wr = Math.abs(Math.sin((u * 0.8 + v) * 26 + 6 * nz(u * 3, v * 3, 2.2))), blist = nz(u * 9, v * 9, 3.1);
+    const k = 0.55 + 0.3 * wr * wr + 0.25 * (blist > 0.72 ? 1 : 0), i = (y * 256 + x) * 4;
+    im.data[i] = 78 * k; im.data[i + 1] = 80 * k; im.data[i + 2] = 52 * k; im.data[i + 3] = a * 200; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+const MAT_M = new THREE.MeshStandardMaterial({ map: MAT_TEX, transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const CRUST_M = new THREE.MeshStandardMaterial({ map: MAT_TEX, transparent: true, depthWrite: false, roughness: 0.95, color: 0xb8a890, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+BODY.matTex = o => { const g = new THREE.PlaneGeometry(2 * (o.R ?? 1), 2 * (o.R ?? 1)).rotateX(-Math.PI / 2); g.translate(0, 0.01, 0); return { wood: g, painted: true }; };
 BODY.artio = artio; BODY.radio = radio; BODY.lobo = lobo; BODY.vetuli = vetuli; BODY.scaly = scaly; BODY.wormR = wormR;
 
 // ---------- the date and the world: Chengjiang, about 518 million years ago ----------
@@ -54598,9 +54610,9 @@ for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = s
 // the land's environments in the Cambrian's own words
 Object.assign(BIOMES, {
   tidal: ["Tidal flats", "Mud and sand flooded and drained twice a day. Microbial mats (cyanobacteria and other microbes) bind the surface into wrinkled skins and build small domes and mounds: microbial reefs and stromatolites were still common in the Cambrian. Animals had not yet come onto the flats; the first tracks appear about 20 million years later."],
-  plain: ["Gravel and sand plain", "Bare, rolling ground of rock fragments and sand. With no roots there is no real soil, only rubble broken by heat, frost and water, and patches of dark microbial crust where moisture lingers."],
+  plain: ["Gravel and sand plain", "Bare, rolling ground of rock fragments and sand. With no roots there is no real soil, only rubble broken by heat and water and moved by every flood and wind."],
   desert: ["Dry sand sea", "The dry interior: red-brown sand piled by the wind into big dunes, and stony flats between. Bare land everywhere made the Cambrian far dustier than today, hazing the sky."],
-  humid: ["Humid lowland", "Where rain falls often, much of the ground is dark with biological soil crusts and microbial mats, and water stands in hollows. It is the nearest thing to green on land: no plants, only microbes, and perhaps some algae."],
+  humid: ["Damp lowland", "Wetter ground, with water standing in hollows. Bare, like all the land: whether microbial crusts grew here is debated (mat textures are known from some river deposits from before plants, but not how widespread they were), so only a few dark patches are shown, in the damp hollows."],
   river: ["Braided river plain", "With no plants to hold its banks, a river spreads into a wide sheet of shifting channels and gravel and sand bars, flooding across the plain after storms and carrying mud out to the delta, where the Chengjiang animals lived and were buried."],
   upland: ["Bare bedrock uplands", "Bare rock, weathering in place: no soil, no plants, only lichen-free stone (lichens are not known until the Devonian) and scattered rubble."],
   shoal: ["Sandy shallows", "Warm shallow water over rippled sand: the outer delta, stirred by waves."],
@@ -54615,10 +54627,10 @@ Object.assign(GROUPS, {
   [LA]: { formal: "land animals (none yet)", kin: "", col: "" } });
 // what grows on land, and what you come upon: no plants anywhere (the first land plants are ~470 Ma), only microbial crusts and mats
 const FLORA = [
-  { genus: "Microbial mats", phylum: MB, yOff: 0.005, band: [0.15, 1.5], hint: "a dark, slimy skin on the upper flats", plan: "mat", variants: 3, o: { H: 0.02, R: 1.4 }, col: 0x2e3a24, col2: 0x22301c, habit: "sessile", dens: 6, cap: 3000, wet: true,
-    biomes: { tidal: 1, humid: 0.6 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "Mats of cyanobacteria and other microbes binding the mud of the upper flats into a tough, wrinkled skin that curls and cracks as it dries between tides. On Cambrian shores, before grazing animals came onto the flats, mats like these were everywhere; their wrinkle marks are common in tidal-flat rocks of the time." },
-  { genus: "Microbial soil crust", phylum: MB, yOff: 0.003, hint: "a dark crust on damp ground", plan: "mat", variants: 3, o: { H: 0.01, R: 1.0, c1: 0x3a342c, c2: 0x2a2620 }, col: 0x34302a, col2: 0x262420, habit: "sessile", dens: 2.5, cap: 3000,
-    biomes: { humid: 1, river: 0.5, plain: 0.25 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "A thin, dark crust of cyanobacteria and other microbes where the ground stays damp: the only life on land. Crusts like it still grow in deserts today. Whether they were as widespread in the Cambrian as they are now is not known: they leave few traces." },
+  { genus: "Microbial mats", phylum: MB, yOff: 0.0, band: [0.15, 1.4], hint: "a dark, wrinkled skin on the upper flats", plan: "matTex", mat: "mat", o: { H: 0.02, R: 1.6 }, col: 0x2e3a24, col2: 0x22301c, habit: "sessile", dens: 4, cap: 3000, wet: true,
+    biomes: { tidal: 1 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "Mats of cyanobacteria and other microbes binding the mud of the upper flats into a tough, wrinkled skin that blisters and cracks as it dries between tides. Their marks ('wrinkle structures') are common in tidal-flat rocks of this age: before grazing animals came onto the flats, mats like these covered much of them." },
+  { genus: "Microbial soil crust", phylum: MB, yOff: 0.0, hint: "a thin dark crust in a damp hollow", plan: "matTex", mat: "crust", o: { H: 0.01, R: 1.1 }, col: 0x3a342c, col2: 0x2a2620, habit: "sessile", dens: 0.5, cap: 1200,
+    biomes: { humid: 0.35, river: 0.25 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "A thin crust of cyanobacteria and other microbes where the ground stays damp, as such crusts grow in deserts today. Whether there was any life on Cambrian land is debated: mat textures turn up in some river and floodplain deposits from before plants, but how widespread crusts were is not known. Most of the land here is shown bare." },
   { genus: "The drift line", phylum: FD, hint: "shells and moults washed up", plan: "shellwrack", o: { H: 0.25 }, col: 0x7a6a52, col2: 0x5a4c3a, habit: "sessile", wet: true, band: [0.85, 1.5], yOff: 0, dens: 0.3, cap: 600,
     biomes: { tidal: 1 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "At the top of the shore the tide leaves a line of what it carried in: empty brachiopod shells, the cast-off moults of trilobites and the little two-shelled bradoriids, hyolith cones, tangles of algae. In the Cambrian the drift line held no plant debris at all: there were no plants." } ];
 FAUNA.forEach((s, k) => s.k = s.k ?? k * 7.3);
@@ -54665,7 +54677,7 @@ Object.assign(SITES, {
 SITES.chengjiang.zones = { tidal: ["Delta-top flats", "Bare mud and sand between the river mouths, flooded and drained by the tides and by river floods, matted dark with microbes and cracking where it dries. No plant grows anywhere, and nothing walks here: the animals are all in the sea."],
   shoal: ["The delta front", "Shallow, murky water over sand shoals and mouth bars where the braided rivers pour their sediment into the sea."] };
 Object.assign(SITES.chengjiang, { swell: 0.5, shallow: [0.19, 0.18, 0.11], deep: [0.05, 0.12, 0.12] });
-Object.assign(SITES.chengjiang.g, { delta: true, rocks: [[0.56, 0.54, 0.48], [0.42, 0.41, 0.38], [0.64, 0.57, 0.44], [0.50, 0.44, 0.38]], gravel: [0.57, 0.54, 0.47], bedrock: [0.52, 0.48, 0.42], sandLand: [0.70, 0.62, 0.48], dryLand: [0.62, 0.50, 0.40], soil: [0.58, 0.50, 0.40], wetMud: [0.30, 0.30, 0.25], stony: 0.8, outcrop: 0.8 });
+Object.assign(SITES.chengjiang.g, { delta: true, wetBias: 0.12, rocks: [[0.56, 0.54, 0.48], [0.42, 0.41, 0.38], [0.64, 0.57, 0.44], [0.50, 0.44, 0.38]], gravel: [0.57, 0.54, 0.47], bedrock: [0.52, 0.48, 0.42], sandLand: [0.70, 0.62, 0.48], dryLand: [0.62, 0.50, 0.40], soil: [0.58, 0.50, 0.40], wetMud: [0.30, 0.30, 0.25], stony: 0.8, outcrop: 0.8 });
 Object.assign(SITES.sirius, { swell: 0.75, shallow: [0.10, 0.28, 0.29], deep: [0.02, 0.07, 0.13] });
 Object.assign(SITES.sirius.g, { rocks: [[0.84, 0.82, 0.76], [0.64, 0.63, 0.60], [0.30, 0.30, 0.30]], gravel: [0.80, 0.78, 0.72], bedrock: [0.78, 0.76, 0.70], sandLand: [0.86, 0.84, 0.77], dryLand: [0.74, 0.72, 0.66], wetSand: [0.70, 0.68, 0.62], stony: 1.2, outcrop: 1.2, rocky: 0.3 });
 Object.assign(SITES.reef, { swell: 0.4, shallow: [0.08, 0.33, 0.33], deep: [0.02, 0.10, 0.18] });
@@ -54720,7 +54732,7 @@ function barkMat(kind, a, b, c, d) { const m = new THREE.MeshStandardMaterial({ 
 // (furrows: ridge width ~ uBark.x m, broken every ~uBark.y m; cushions: uBark.x wide, uBark.y tall; ribs: uBark.x apart)
 const BARKM = { archaeopteris: barkMat("furrow", 0.05, 0.4, 1, 0), lycopsid: barkMat("cushion", 0.0065, 0.0055, 1, 0), cladoxylopsid: barkMat("rib", 0.03, 0.5, 0.8, 0), sphenopsid: barkMat("rib", 0.02, 0.5, 0.7, 0) };
 for (const fl of FLORA) { const nv = fl.variants ?? 1;
-  for (let v = 0; v < nv; v++) { const b = BODY[fl.plan]({ ...fl.o, v }), cap = Math.ceil((fl.cap ?? 4000) / nv), im = new THREE.InstancedMesh(b.painted ? b.wood : paint(b.wood ?? b, fl), BARKM[fl.plan] ?? WOODM, cap);
+  for (let v = 0; v < nv; v++) { const b = BODY[fl.plan]({ ...fl.o, v }), cap = Math.ceil((fl.cap ?? 4000) / nv), im = new THREE.InstancedMesh(b.painted ? b.wood : paint(b.wood ?? b, fl), fl.mat === "mat" ? MAT_M : fl.mat === "crust" ? CRUST_M : BARKM[fl.plan] ?? WOODM, cap);
     im.count = 0; im.frustumCulled = false; scene.add(im); let lf = null;
     if (b.leaf) { lf = new THREE.InstancedMesh(b.leaf, FOLM[b.kind], cap); lf.count = 0; lf.frustumCulled = false; scene.add(lf); }
     FLIFE.push({ fl, im, lf, share: 1 / nv }); } }
