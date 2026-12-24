@@ -242,9 +242,17 @@ const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness
   map: tex(256, 256, speckle("#c4c4c4", 6000, ["#eeeeee", "#8a8a8a", "#a8a8a8", "#d8d8d8"], 1.5, 3)) });
 groundMat.onBeforeCompile = sh => { for (const t of [TEX_CRACKS, TEX_RIPPLE]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } sh.uniforms.tCr = { value: TEX_CRACKS }; sh.uniforms.tRp = { value: TEX_RIPPLE }; TEX_SEAFLOOR.wrapS = TEX_SEAFLOOR.wrapT = THREE.RepeatWrapping; GROUND_U.tSf.value = TEX_SEAFLOOR; Object.assign(sh.uniforms, GROUND_U);
   sh.vertexShader = "attribute vec2 deco; varying vec2 vDeco; varying vec2 vGX; varying float vWY;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vDeco = deco; vGX = position.xz; vWY = position.y;");
-  sh.fragmentShader = "uniform sampler2D tCr; uniform sampler2D tRp; uniform sampler2D tSf; uniform float uSF, uT, uSeaL, uCau; varying vec2 vDeco; varying vec2 vGX; varying float vWY;\n" + sh.fragmentShader.replace("#include <map_fragment>", "#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor.rgb *= mix(sampledDiffuseColor.rgb, vec3(0.55), (uSF > 0.5 && vWY < uSeaL - 0.2) ? 0.8 : 0.0);\n#endif").replace("#include <color_fragment>", `#include <color_fragment>
+  sh.fragmentShader = "uniform sampler2D tCr; uniform sampler2D tRp; uniform sampler2D tSf; uniform float uSF, uT, uSeaL, uCau; varying vec2 vDeco; varying vec2 vGX; varying float vWY;\n" + sh.fragmentShader.replace("#include <map_fragment>", "#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor.rgb *= mix(sampledDiffuseColor.rgb, vec3(0.55), uSF > 0.5 ? 0.85 : 0.0);\n#endif").replace("#include <color_fragment>", `#include <color_fragment>
    if (vDeco.x + vDeco.y > 0.01) { vec4 cr = texture2D(tCr, vGX / 3.0), rp = texture2D(tRp, vGX / 3.0);
-     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * cr.rgb * 1.6, cr.a * vDeco.x * (1.0 - uSF)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * rp.rgb * 1.6, rp.a * vDeco.y); }
+     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * cr.rgb * 1.6, cr.a * vDeco.x * (1.0 - uSF)); if (uSF < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * rp.rgb * 1.6, rp.a * vDeco.y); }
+   if (uSF > 0.5 && vDeco.y > 0.01) {   // wave ripples: rounded crests ~8 cm apart, parallel to the shore, gently wavering and forking, in patches
+     vec2 q = vGX; float u = dot(q, vec2(0.94, -0.34)), v = dot(q, vec2(0.34, 0.94));
+     float ph = u * 78.5 + 1.8 * sin(v * 3.1 + 0.6 * sin(u * 1.3)) + 0.9 * sin(v * 7.7);
+     float pw = fwidth(ph), fade = 1.0 - smoothstep(0.8, 2.6, pw);
+     float rpz = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(v * 0.9 + 1.7 * sin(u * 0.7)) * sin(u * 1.1 + 0.4));
+     float slope = cos(ph);   // the lit flank and the shaded flank of each ripple
+     diffuseColor.rgb *= 1.0 + 0.11 * slope * fade * vDeco.y * rpz;
+     diffuseColor.rgb *= 1.0 - 0.06 * smoothstep(0.6, 1.0, -sin(ph)) * fade * vDeco.y * rpz; }
    if (uSF > 0.5 && vDeco.x > 0.01) { vec4 s1 = texture2D(tSf, vGX / 1.5), s2 = texture2D(tSf, mat2(0.8, -0.6, 0.6, 0.8) * vGX / 2.3 + 0.37);
      diffuseColor.rgb = mix(diffuseColor.rgb, s1.rgb * 0.8, s1.a * vDeco.x); diffuseColor.rgb = mix(diffuseColor.rgb, s2.rgb * 0.8, s2.a * vDeco.x * 0.7); }   // (painted in their own colours: pale shells, dark holes)
    float dw = uSeaL - vWY; if (uCau > 0.01 && dw > 0.15 && dw < 10.0) { vec2 p = vGX * 1.3;
@@ -2389,7 +2397,8 @@ const restOnBottom = g => { g.computeBoundingBox(); g.translate(0, -g.boundingBo
 // Each file holds a smooth mesh, body length 1, with each vertex's tone (which of the species' colours) and shade; painted here with the card's
 // colours, as the assembled bodies are.
 const SCULPT_OF = { "Amplectobelua symbrachiata": "amplectobelua", "Anomalocaris cf. canadensis": "anomalocaris_canadensis", "Anomalocaris daleyae": "anomalocaris_daleyae" };
-function sculptGeo(sp) { const D = typeof SCULPT_DATA !== "undefined" && SCULPT_DATA[SCULPT_OF[sp.genus]]; if (!D) return null;
+const sculptKey = sp => SCULPT_OF[sp.genus] ?? (sp.plan === "artio" ? "a_" + sp.genus.toLowerCase().replace(/[^a-z0-9]/g, "_") : null);   // (arthropods built by artio_blender.py: a_<genus>)
+function sculptGeo(sp) { const D = typeof SCULPT_DATA !== "undefined" && SCULPT_DATA[sculptKey(sp)]; if (!D) return null;
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), n = D.n, qp = new Uint16Array(b64(D.pos).buffer), qn = new Int8Array(b64(D.nor).buffer), tn = b64(D.tone), sd = b64(D.shade);
   const idx = D.big ? new Uint32Array(b64(D.idx).buffer) : new Uint16Array(b64(D.idx).buffer), L = sp.o.L ?? 0.1;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), A = new THREE.Color(sp.col ?? 0x8a7a5e), B = new THREE.Color(sp.col2 ?? sp.col ?? 0xc8b89a), c = new THREE.Color();
@@ -2398,7 +2407,7 @@ function sculptGeo(sp) { const D = typeof SCULPT_DATA !== "undefined" && SCULPT_
     const t = tn[i]; if (t === 0) c.copy(B).lerp(A, clampN(0.5 + 0.7 * nor[i * 3 + 1], 0, 1)); else c.copy(tone[t] ?? A); c.multiplyScalar(sd[i] / 200); col.set([c.r, c.g, c.b], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g; }
 function speciesGeo(sp) { return sculptGeo(sp) ?? (sp.plan === "fish3" ? paintFish(BODY.fish3(sp.o), sp) : paint(BODY[sp.plan]({ ...sp.o, _sp: sp }), sp)); }
-for (const sp of FAUNA) { const fish = sp.plan === "fish3" && !SCULPT_OF[sp.genus], geo = speciesGeo(sp);
+for (const sp of FAUNA) { const fish = sp.plan === "fish3" && !(typeof SCULPT_DATA !== "undefined" && SCULPT_DATA[sculptKey(sp)]), geo = speciesGeo(sp);
   if (fish && sp.habit === "crawl") restOnBottom(geo);
   const mat = fish ? fishMaterial(sp) : sp.glass ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false })
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sp.shimmer ? 0.25 : 0.7, metalness: sp.shimmer ? 0.55 : 0.0 }), cap = sp.cap ?? 40, im = new THREE.InstancedMesh(geo, mat, sp.capBig ?? cap);   // room for a gathering
