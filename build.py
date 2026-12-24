@@ -2023,6 +2023,27 @@ FEN_JS = (gltf_addons() + (HERE / "bronze_data" / "fens_data.js").read_text(enco
 (HERE / "fens.html").write_text(FEN.replace("__THREE__", three).replace("__SCENE__", FEN_JS), encoding="utf-8")
 print("  wrote fens.html")
 
+
+# One drilled shaft of the new I-270 Mississippi River bridge, built under your room in mixed reality (shaft.js)
+SHP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>A drilled shaft under your room: the new Chain of Rocks Bridge</title>").replace("background:#c8d4d8", "background:#1c2328")
+i0, i1 = SHP.index('<div id="intro">'), SHP.index('<button id="vr">')
+SHP = SHP[:i0] + """<div id="intro"><div class="card">
+  <h1>A drilled shaft under your room</h1>
+  <p>Your floor becomes the surface of the Mississippi at pier 13 of the new I-270 bridge (the new Chain of Rocks Bridge). Under it, cut away to the shape of your room:
+  49 ft of river, 16 ft of sand, and the limestone. At real size, watch one of the pier's three foundations built: the 9-ft steel casing set and turned down through the
+  riverbed to the rock, the sand dug out of it, the socket drilled 25 ft 6 in into the limestone, the bottom cleaned, the reinforcing cage lowered in, and concrete poured
+  from the bottom up through the water until the shaft is finished.</p>
+  <p>Built from the contract's plans and special provisions (IDOT contract 76J90), the geotechnical report's boring at this pier, and the permit application. The panel says
+  where the record is silent: the makes of the machines and how long each step took here are typical, not recorded.</p>
+  <p><b>Quest 3: tap to begin in mixed reality.</b> It reads your room from Space Setup (or your Guardian boundary). The panel on your left wrist runs it; point with the right
+  controller and pull the trigger. <b>A</b> play / pause, <b>B</b> next step, <b>X</b> clear or real (murky) water, <b>Y</b> back a step. Look down into the river.</p>
+  <p>On a screen: drag to look round, scroll to zoom, the arrow keys go up and down the shaft and step through; <kbd>Space</kbd> play / pause.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + SHP[i1:]
+(HERE / "shaft.html").write_text(SHP.replace("__THREE__", three).replace("__SCENE__", (HERE / "shaft.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote shaft.html")
+
 # ---------- a link from each program's start card to its credits page (credits/<program>.html, made by make_credits.py) ----------
 import re as _re
 _OSM_CARD = {"etta1910"}   # (map data used, and its credit not yet on the card)
