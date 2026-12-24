@@ -1978,7 +1978,7 @@ BRZ = BRZ[:i0] + """<div id="intro"><div class="card">
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + BRZ[i1:]
-BRZ_JS = gltf_addons() + "const BRZ_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "bronze_data" / "models").glob("*.glb"))}) + ";\n" + (HERE / "bronze_villager.js").read_text(encoding="utf-8")
+BRZ_JS = gltf_addons() + "const BRZ_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "bronze_data" / "models").glob("villager_f1.glb"))}) + ";\n" + (HERE / "bronze_villager.js").read_text(encoding="utf-8")
 (HERE / "bronze_villager.html").write_text(BRZ.replace("__THREE__", three).replace("__SCENE__", BRZ_JS), encoding="utf-8")
 print("  wrote bronze_villager.html")
 
