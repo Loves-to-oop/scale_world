@@ -1225,6 +1225,30 @@ BODY.annelid = o => { const sp = o._sp, L = o.L, R = L * (o.r ?? 0.05), P = [], 
   if (o.bumps) for (let k = 0; k < n * 2; k++) { const t = (k + 0.5) / (n * 2), z = zF - t * L; for (let j = 0; j < 5; j++) { const a = (j / 4 - 0.5) * 2.6 + Math.PI / 2; P.push([SPH(4, 3), TM(Math.cos(a) * R, R * fl * 1.1 + Math.sin(a) * R * fl, z, R * 0.1, R * 0.1, R * 0.1), 2]); } }   // rows of small bumps
   return mergeT(P, sp); };
 
+// archaeo2: an archaeocyath cup - one porous wall (Archaeolynthus) or two nested walls joined by radial septa (plates), a rod lattice
+// (Dictyocyathus) or septa with stacked floors (Coscinocyathus); a chalice, cone, or very low saucer (Okulitchicyathus); alone or clustered
+BODY.archaeo2 = o => { const sp = o._sp, H = o.H, R = o.R, P = [], Ns = o.septa ?? 0;
+  const cup = (M) => { const prof = o.saucer ? [[0, 0.3], [0.4, 0.8], [1, 1]] : o.shape === "chalice" ? [[0, 0.25], [0.5, 0.75], [1, 1]] : [[0, 0.15], [1, 1]], h = o.saucer ? H * 0.25 : H;
+    const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(R * lerpArr(prof, t), t * h)); }
+    const out = new THREE.LatheGeometry(pts, 18); P.push([out.applyMatrix4(M), I4, 0]);
+    for (let k = 1; k < 7; k++) { const t = k / 7; P.push([new THREE.TorusGeometry(R * lerpArr(prof, t) * 1.005, R * 0.025, 3, 18), M.clone().multiply(TM(0, t * h, 0, 1, 1, 1, Math.PI / 2)), 2]); }   // rows of pores, as rings
+    if (o.inner) { const ip = pts.map(v => new THREE.Vector2(v.x * o.inner, Math.min(h, v.y + h * 0.05))); P.push([new THREE.LatheGeometry(ip, 14).applyMatrix4(M), I4, 5]);
+      for (let k = 0; k < Ns; k++) { const a = k / Ns * 6.28, t = 0.88, rm = R * lerpArr(prof, t), r0 = rm * o.inner, r1 = rm * 0.93; P.push([new THREE.BoxGeometry(r1 - r0, h * 0.2, R * 0.015), new THREE.Matrix4().makeRotationY(-a).setPosition(Math.cos(a) * (r0 + r1) / 2, h * 0.88, Math.sin(a) * (r0 + r1) / 2).premultiply(M), 4]); }   // thin radial septa between the walls
+      if (o.floors) for (let k = 1; k <= o.floors; k++) { const t = 0.3 + 0.65 * k / (o.floors + 1); P.push([new THREE.RingGeometry(R * o.inner * lerpArr(prof, t), R * lerpArr(prof, t), 18), M.clone().multiply(TM(0, t * h, 0, 1, 1, 1, -Math.PI / 2)), 4]); }   // stacked porous floors
+      if (o.lattice) for (let k = 0; k < 24; k++) { const a = k * 0.8, t = 0.3 + 0.65 * ((k * 0.37) % 1), r0 = R * o.inner * lerpArr(prof, t), r1 = R * lerpArr(prof, t); P.push([taper(V3(Math.cos(a) * r0, t * h, Math.sin(a) * r0), V3(Math.cos(a + 0.4) * r1, t * h + h * 0.05, Math.sin(a + 0.4) * r1), R * 0.02, R * 0.02, 3).applyMatrix4(M), I4, 4]); } } };   // a 3-D lattice of rods
+  if (o.cluster) for (let k = 0; k < o.cluster; k++) { const a = k * 2.4, r = R * 1.3 * Math.sqrt(k); cup(new THREE.Matrix4().makeRotationZ(k ? 0.25 * Math.sin(a) : 0).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r).multiply(new THREE.Matrix4().makeScale(1 - 0.06 * k, 1 - 0.08 * k, 1 - 0.06 * k))); }
+  else cup(new THREE.Matrix4());
+  return mergeT(P, sp); };
+// microbe2: calcified microbes - Renalcis's clusters of hollow kidney-shaped chambers in dark clotted masses; Girvanella's pale layered crusts
+// and rounded nodules of tangled tubes; Epiphyton's bushes of filaments forking at narrow angles
+BODY.microbe2 = o => { const sp = o._sp, H = o.H, P = [];
+  if (o.kind === "renalcis") for (let c = 0; c < 6; c++) { const ca = c * 2.4, cr = H * 0.25 * Math.sqrt(c), cx = Math.cos(ca) * cr, cz = Math.sin(ca) * cr; for (let k = 0; k < 9; k++) { const a = k * 2.1 + c, y = H * (0.15 + 0.6 * ((k * 0.43) % 1)) * (1 - 0.1 * c), r = H * 0.12; P.push([SPH(6, 4), TM(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, H * 0.08, H * 0.06, H * 0.05, 0, a, 0.3), (k % 3) ? 0 : 2]); } }
+  else if (o.kind === "girvanella") { for (let k = 0; k < 5; k++) { const a = k * 2.4, r = H * 0.6 * Math.sqrt(k), sz = H * (0.35 - 0.04 * k); P.push([SPH(10, 7), TM(Math.cos(a) * r, sz * 0.8, Math.sin(a) * r, sz, sz * 0.8, sz), 0]);
+      for (let j = 0; j < 4; j++) P.push([new THREE.TorusGeometry(sz * (0.98 - 0.15 * j), sz * 0.03, 3, 14), TM(Math.cos(a) * r, sz * 0.8 + sz * 0.6 * (j / 4 - 0.3), Math.sin(a) * r, 1, 1, 1, Math.PI / 2 + j * 0.4, j, 0), 2]); } }   // nodules wrapped in tangled layers
+  else { const grow = (p, d, len, depth) => { const q = p.clone().addScaledVector(d, len); P.push([taper(p, q, H * 0.012 * (depth + 1) * 0.5, H * 0.01 * (depth + 0.5) * 0.5, 4), I4, depth > 1 ? 0 : 2]); if (depth <= 0) return; for (const s of [-1, 1]) { const nd = d.clone().applyAxisAngle(V3(0, 0, 1), s * 0.25).applyAxisAngle(V3(0, 1, 0), s * 0.9 + depth); grow(q, nd.normalize(), len * 0.72, depth - 1); } };
+    for (let k = 0; k < (o.n ?? 4); k++) { const a = k * 2.4; grow(V3(Math.cos(a) * H * 0.15, 0, Math.sin(a) * H * 0.15), V3(Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25).normalize(), H * 0.3, 4); } }   // Epiphyton: fans forking at narrow angles
+  return mergeT(P, sp); };
+
 // ---------- Cambrian animals built from their reconstructions ----------
 // The old builders stacked ellipsoids (a trilobite was a ribbed sausage). These follow the published reconstructions: an arthropod is a
 // shield with its real outline, a row of overlapping tergites with their pleural spines, a tail spine, fan or shield, eyes where the
@@ -1494,9 +1518,9 @@ BODY.mat = o => { const r = seeded(991 + (o.v ?? 0) * 13), N = 22, R = (o.R ?? 1
 //  bag: Saetaspongia (densely bristled); grain: Triticispongia (tiny, wheat-grain shaped); disc: Choia (a low cone ringed with long radiating spicules)
 BODY.sponge2 = o => { const sp = o._sp, H = o.H, R = o.R ?? H * 0.15, P = [], kind = o.kind ?? "tube", N = 16, M = 14;
   const prof = { tube: t => R * (0.75 + 0.3 * t), vase: t => R * (0.45 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 0.95)) ** 0.8) * (t > 0.85 ? 0.85 : 1), bag: t => R * Math.max(0.15, Math.sin(Math.PI * Math.min(0.97, t)) ** 0.6),
-    grain: t => R * Math.max(0.1, Math.sin(Math.PI * t) ** 0.7), disc: t => R * (1 - t * 0.85) }[kind];
+    grain: t => R * Math.max(0.1, Math.sin(Math.PI * t) ** 0.7), disc: t => R * (1 - t * 0.85), bowl: t => R * (0.3 + 0.7 * Math.pow(t, 0.5)), ovoid: t => R * Math.max(0.25, Math.sin(Math.PI * Math.min(0.9, t * 0.95 + 0.04)) ** 0.6) }[kind];   // (bowl: Hamptonia's shallow bowl with an upturned rim; ovoid: Protospongia's sac)
   const Hh = kind === "disc" ? Math.min(H, R * 0.5) : H, pts = []; for (let i = 0; i <= M; i++) { const t = i / M; pts.push(new THREE.Vector2(Math.max(prof(t), 1e-4), t * Hh)); }
-  if (kind === "tube" || kind === "vase") { for (let i = M; i >= 1; i--) { const t = i / M; pts.push(new THREE.Vector2(Math.max(prof(t) * 0.82, 1e-4), t * Hh)); } }   // the inner wall: an open, hollow tube
+  if (kind === "tube" || kind === "vase" || kind === "bowl" || kind === "ovoid") { for (let i = M; i >= 1; i--) { const t = i / M; pts.push(new THREE.Vector2(Math.max(prof(t) * 0.82, 1e-4), t * Hh)); } }   // the inner wall: an open, hollow tube
   const g = new THREE.LatheGeometry(pts, N).toNonIndexed(); g.computeVertexNormals();
   const p = g.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(sp?.col ?? 0xc8b08a), B = new THREE.Color(sp?.col2 ?? 0xe8dcc0), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), u = a * (kind === "grain" || o.diag ? 1 : 0) + y / Hh * 6.283 * (o.diag ? 3 : 0);
@@ -1505,7 +1529,9 @@ BODY.sponge2 = o => { const sp = o._sp, H = o.H, R = o.R ?? H * 0.15, P = [], ki
   g.setAttribute("color", new THREE.BufferAttribute(col, 3)); const parts = [g];
   const bris = (n, from, len, r0) => { for (let k = 0; k < n; k++) { const t = from(k), a = (k * 7.31 + Math.sin(k * 3.7) * 2) % 6.283, y = t * Hh, rr = prof(t), base = V3(Math.cos(a) * rr, y, Math.sin(a) * rr), dir = V3(Math.cos(a), (o.up ?? 0.35) + (kind === "tube" ? 1.5 : 0), Math.sin(a)).normalize();
       const q = taper(base, base.clone().addScaledVector(dir, len), r0, r0 * 0.3, 3); const qq = q.index ? q.toNonIndexed() : q; qq.applyMatrix4(I4); const pc = qq.attributes.position.count, cc = new Float32Array(pc * 3); for (let j = 0; j < pc; j++) cc.set([B.r * 1.05, B.g * 1.05, B.b * 1.02], j * 3); qq.setAttribute("color", new THREE.BufferAttribute(cc, 3)); if (qq.attributes.uv) qq.deleteAttribute("uv"); parts.push(qq); } };
-  if (kind === "tube") bris(o.rim ?? 12, () => 1, H * 0.25, R * 0.04);                                  // the long spicules round the mouth (Leptomitus)
+  if (kind === "tube" || o.rim) bris(o.rim ?? 12, () => 1, H * (o.rimL ?? 0.25), R * 0.04);                                  // the spicules round the mouth (Leptomitus; Triticispongia's ring of rays)
+  if (o.root) for (let k = 0; k < o.root; k++) { const a = k * 2.4, base = V3(Math.cos(a) * R * 0.15, 0.002, Math.sin(a) * R * 0.15), q = taper(base, V3(Math.cos(a) * R * (0.8 + 0.6 * ((k * 0.37) % 1)), 0.001, Math.sin(a) * R * (0.8 + 0.6 * ((k * 0.37) % 1))), R * 0.03, R * 0.01, 3).toNonIndexed();
+    const pc = q.attributes.position.count, cc = new Float32Array(pc * 3); for (let j = 0; j < pc; j++) cc.set([B.r, B.g, B.b], j * 3); q.setAttribute("color", new THREE.BufferAttribute(cc, 3)); if (q.attributes.uv) q.deleteAttribute("uv"); parts.push(q); }   // a tuft of root spicules spreading over the mud
   if (kind === "disc") { for (let k = 0; k < (o.spic ?? 36); k++) { const a = k / (o.spic ?? 36) * 6.283, base = V3(Math.cos(a) * R * 0.9, Hh * 0.15, Math.sin(a) * R * 0.9), q = taper(base, V3(Math.cos(a) * R * (o.reach ?? 3), Hh * 0.05 + (o.raised ? R * 0.6 : 0), Math.sin(a) * R * (o.reach ?? 3)), R * 0.03, R * 0.008, 3).toNonIndexed();
       const pc = q.attributes.position.count, cc = new Float32Array(pc * 3); for (let j = 0; j < pc; j++) cc.set([B.r, B.g, B.b], j * 3); q.setAttribute("color", new THREE.BufferAttribute(cc, 3)); if (q.attributes.uv) q.deleteAttribute("uv"); parts.push(q); } }   // Choia's radiating coronal spicules
   if (o.bristles) bris(o.bristles, k => 0.15 + 0.8 * ((k * 0.618) % 1), H * (o.bristleL ?? 0.3), R * 0.025);   // dense fine bristles (Saetaspongia, Hamptonia)
@@ -2131,6 +2157,25 @@ Object.assign(REC, {
   "Microdictyon sinicum": { plan: "lobo", o: { r: 0.035, legs: 9, legLen: 0.22, legR: 0.6, plates: 0.08, snout: 0.15, prof: [[0, 0.5], [0.15, 0.8], [0.25, 1], [0.95, 1], [1, 0.6]] } },   // nine pairs of net plates, a long legless front, slender clawed legs
   "Luolishania longicruris": { plan: "lobo", o: { r: 0.05, legs: 15, legLen: 0.12, front: { n: 5, len: 0.3, setae: true }, dorsalSp: 3, ant2: [0.06], eyes: true } },   // five pairs of long bristly front legs for sieving, three small spines per segment
   "Hallucigenia fortis": { plan: "lobo", o: { r: 0.045, legs: 10, legLen: 0.2, front: { n: 2, len: 0.16 }, spines: [7, 0.15], spineFrom: 3, spineR: 0.55, head: "small", eyes: true, arch: 0.05 } },   // two pairs of slender front tentacles, eight walking legs, seven pairs of stout back spines
+});
+// ---- round 10: sponges, archaeocyaths and calcimicrobes from their descriptions (Rigby & Hou 1995; Wu et al. 2005; Botting et al. 2013;
+// Debrenne et al. 2002, 2015; Riding 1991, 2001; Kruse & Reitner 2014; research notes)
+Object.assign(REC, {
+  "Leptomitus teretiusculus": { plan: "sponge2", o: { kind: "tube", H: 0.08, R: 0.007, rim: 14, rimL: 0.15, rings: 18 } },   // a very long thin striped tube, a bristly fringe round the open top
+  "Paraleptomitella": { plan: "sponge2", o: { kind: "tube", H: 0.05, R: 0.007, rim: 0, rings: 12 } },   // (P. dictyodroma) a thin tube of vertically elongated mesh
+  "Saetaspongia densa": { plan: "sponge2", o: { kind: "bag", H: 0.02, R: 0.009, rings: 16 } },   // a globular mass of fine needles that line its outline but do not project beyond it
+  "Triticispongia diagonata": { plan: "sponge2", o: { kind: "ovoid", H: 0.01, R: 0.0035, diag: true, rim: 12, rimL: 0.35, up: 0.8, root: 10 } },   // a small grain-like sac, a ring of rays round its opening, a 'goatee' root tuft
+  "Quadrolaminiella diagonalis": { plan: "sponge2", o: { kind: "tube", H: 0.12, R: 0.02, diag: true, rim: 0 } },   // a large thin-walled cylinder, criss-cross lattice
+  "Hamptonia limatula": { plan: "sponge2", o: { kind: "bowl", H: 0.02, R: 0.025, rings: 6, bristles: 14, bristleL: 0.3 } },   // a shallow bowl with an upturned rim, a few scattered coarse needles, no fringe
+  "Protospongia (glass sponge)": { plan: "sponge2", o: { kind: "ovoid", H: 0.05, R: 0.018, rings: 14, rim: 14, rimL: 0.3 } },   // an ovoid sac of square-latticed cross-shaped spicules
+  "Nochoroicyathus": { plan: "archaeo2", o: { H: 0.012, R: 0.0018, inner: 0.55, septa: 30 } },   // two nested porous cones joined by radial septa
+  "Archaeolynthus": { plan: "archaeo2", o: { H: 0.011, R: 0.0025, shape: "chalice" } },   // a chalice with a single porous wall, no septa
+  "Dictyocyathus": { plan: "archaeo2", o: { H: 0.04, R: 0.011, inner: 0.5, lattice: true, cluster: 5 } },   // clustered cups, a lattice of rods between the walls
+  "Coscinocyathus": { plan: "archaeo2", o: { H: 0.03, R: 0.0075, inner: 0.5, septa: 24, floors: 4 } },   // septa and stacked porous floors: a sieve-like grid
+  "Okulitchicyathus": { plan: "archaeo2", o: { H: 0.06, R: 0.08, inner: 0.35, septa: 60, saucer: true } },   // a very low broad saucer
+  "Renalcis": { plan: "microbe2", o: { H: 0.04, kind: "renalcis" } },   // clusters of hollow kidney-shaped chambers in dark clotted masses
+  "Girvanella": { plan: "microbe2", o: { H: 0.02, kind: "girvanella" } },   // pale crusts and rounded nodules of tangled tubes
+  "Epiphyton": { plan: "microbe2", o: { H: 0.04, kind: "epiphyton", n: 4 } },   // bushes of filaments forking at narrow angles
 });
 for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = sp.o.L; sp.plan = r.plan; sp.o = { ...r.o }; if (sp.o.L === undefined || KEEP_L.has(sp.genus)) sp.o.L = L; if (r.plan === "fish3") sp.col2 = sp.col2 ?? 0xd8dcd4; }
 
