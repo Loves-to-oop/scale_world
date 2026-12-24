@@ -11,7 +11,7 @@ Credits and licences: https://loves-to-oop.github.io/scale_world/credits/triassi
 
 == Under the Mississippi at the Chain of Rocks (cor.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/cor.html
-Map data © OpenStreetMap contributors (ODbL)
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
 
 == The Fens, 900 BC: Flag Fen and the fen edge (fens.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/fens.html
@@ -42,16 +42,16 @@ Credits and licences: https://loves-to-oop.github.io/scale_world/credits/drosoph
 
 == Lambert Airport on your living-room floor (airport.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/airport.html
-Map data © OpenStreetMap contributors (ODbL)
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
 
 == Edwardsville, Illinois, 1962: the town and the Madison County jail (edwardsville.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/edwardsville.html
-Map data © OpenStreetMap contributors (ODbL)
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
 
 == Route 157, Glen Carbon, Illinois, in 3026 (glencarbon.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/glencarbon.html
-Map data © OpenStreetMap contributors (ODbL)
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
 
 == 218 Etta Avenue, 1910 (etta1910.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/etta1910.html
-Map data © OpenStreetMap contributors (ODbL)
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright

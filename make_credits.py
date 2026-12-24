@@ -133,7 +133,7 @@ OUT.mkdir(exist_ok=True); lines, idx = [], []
 for key, secs in PROGRAMS.items():
     (OUT / f"{key}.html").write_text(page(key, secs), encoding="utf-8")
     url = f"{SITE}credits/{key}.html"; t = title_of(key + ".html")
-    lines.append(f"== {t} ({key}.html)\nCredits and licences: {url}" + ("\nMap data © OpenStreetMap contributors (ODbL)" if key in NEEDS_OSM else "") + "\n")
+    lines.append(f"== {t} ({key}.html)\nCredits and licences: {url}" + ("\nMap data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright" if key in NEEDS_OSM else "") + "\n")
     idx.append(f'<li><a href="{key}.html">{E(t)}</a></li>')
 (OUT / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Credits</title><style>{CSS}</style></head><body><h1>Credits and licences, by program</h1><ul>{''.join(idx)}</ul>
