@@ -54099,6 +54099,57 @@ function paint(geo, sp) { if (geo.attributes.color) return geo;   // (a body col
     col.set([c.r, c.g, c.b], i * 3); }
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); return geo; }
 
+// ---- brachiopods, Pelagiella, hyoliths, tubes and algae, from their descriptions (round 5) ----
+// brach2: two valves (outline: [[t from the beak (0) to the front (1), half-width]]; convexity), lying on the mud or held up on a stalk (pedicle);
+// setae round the margin; Yuganotheca's cone and collar; feeding tentacles; clusters (Longtancunella: several together on a shell)
+BODY.brach2 = o => { const sp = o._sp, L = o.L, W = L * (o.W ?? 0.9), P = [], out = o.outline ?? [[0, 0.25], [0.15, 0.7], [0.5, 1], [0.85, 0.9], [1, 0.4]], cv = L * (o.convex ?? 0.12);
+  const one = (M) => { const st = []; for (let i = 0; i <= 16; i++) { const t = i / 16, k = Math.sqrt(Math.max(0.05, Math.sin(Math.PI * clampN(t, 0.02, 0.98)))); st.push({ z: -L / 2 + t * L, w: Math.max(W / 2 * (o.round ? Math.sqrt(Math.max(0, 4 * t * (1 - t))) * (1 - 0.25 * Math.max(0, 0.25 - t) / 0.25 * (o.beak ?? 0)) : lerpArr(out, t)), L * 0.01), h: cv * (o.dorsal ?? 1) * k, b: cv * (o.ventral ?? 1.2) * k, yc: 0 }); }
+    P.push([shell(st, 20, 0.95).applyMatrix4(M), I4, 0]);
+    if (o.setae) { for (let k = 0; k < o.setae; k++) { const t = 0.1 + 0.85 * k / (o.setae - 1), w = W / 2 * lerpArr(out, t); for (const s of [-1, 1]) spineAt(P, V3(s * w, 0, -L / 2 + t * L).applyMatrix4(M), V3(s * (w + L * (o.setaeL ?? 0.25)), 0, -L / 2 + t * L + L * 0.08 * (t - 0.4)).applyMatrix4(M), L * 0.006, 5); }
+      for (let k = 0; k < 7; k++) { const a0 = -0.9 + 1.8 * k / 6; spineAt(P, V3(Math.sin(a0) * W * 0.3, 0, L / 2 * 0.95).applyMatrix4(M), V3(Math.sin(a0) * W * 0.5, 0, L / 2 + L * (o.setaeL ?? 0.25)).applyMatrix4(M), L * 0.006, 5); } } };
+  const base = o.cone ? L * o.cone + L * 0.05 : 0;
+  if (o.upright) {   // held up on its stalk: front edge up, the stalk from the beak down into the mud (or the stalk hidden in a burrow)
+    const pl = L * (o.pedicle ?? 1.5) * (o.buried ? 0.12 : 1), pr = L * (o.pedR ?? 0.05);
+    one(new THREE.Matrix4().makeTranslation(0, pl + L * 0.5 + base, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2 + (o.lean ?? 0.15))));
+    if (!o.buried && !o.cone) { const pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(V3(Math.sin(u * 2) * pl * 0.05, (pl + L * 0.05) * (1 - u), Math.cos(u * 3) * pl * 0.03)); } limb(P, pts, pr, pr * 0.8, 3, 6);
+      if (o.rings) for (let i = 1; i < 10; i++) P.push([new THREE.TorusGeometry(pr * 1.05, pr * 0.15, 3, 8), TM(pts[0].x, (pl + L * 0.05) * (1 - i / 10), 0, 1, 1, 1, Math.PI / 2), 2]); } }
+  else one(new THREE.Matrix4().makeTranslation(0, cv * (o.ventral ?? 1.2) * 0.6 + base, 0));   // lying on the mud, the flatter valve down
+  if (o.cone) { const cl = L * o.cone; P.push([shell([{ z: 0, w: W * 0.42, h: W * 0.42, b: W * 0.42 }, { z: -cl * 0.25, w: W * 0.4, h: W * 0.4, b: W * 0.4 }, { z: -cl, w: L * 0.02, h: L * 0.02, b: L * 0.02 }], 10, 1), new THREE.Matrix4().makeTranslation(0, cl + L * 0.05, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)), 5]); }   // Yuganotheca's point-down cone and collar
+  if (o.tentacles) for (let k = 0; k < o.tentacles; k++) { const a = (k / Math.max(1, o.tentacles - 1) - 0.5) * 2.4, b0 = V3(Math.sin(a) * W * 0.25, base + (o.upright ? L * 1.2 : cv * 1.5), Math.cos(a) * L * 0.1); spineAt(P, b0, b0.clone().add(V3(Math.sin(a) * L * 0.3, L * 0.35, Math.cos(a) * L * 0.1)), L * 0.03, 5); }   // feeding tentacles held out of the gape
+  const G = mergeT(P, sp); if (!o.cluster) return G;
+  const parts = []; for (let k = 0; k < o.cluster; k++) { const a = k * 2.4, r = L * 0.5 * Math.sqrt(k); parts.push(G.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(a * 1.7).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r))); }
+  return mergeGeos(parts); };
+// glue copies of coloured geometry into one
+function mergeGeos(parts) { const n0 = parts.reduce((a, q) => a + q.attributes.position.count, 0), out = new THREE.BufferGeometry();
+  for (const nm of ["position", "normal", "color"]) { const arr = new Float32Array(n0 * 3); let o3 = 0; for (const q of parts) { arr.set(q.attributes[nm].array, o3); o3 += q.attributes[nm].array.length; } out.setAttribute(nm, new THREE.BufferAttribute(arr, 3)); } return out; }
+// Pelagiella: a tiny low-spired coil, its last whorl widening fast
+BODY.snail = o => { const sp = o._sp, L = o.L, P = [], pts = [], rs = [], N = 26, turns = o.turns ?? 2.2;
+  for (let i = 0; i <= N; i++) { const t = i / N, th = t * turns * Math.PI * 2, gr = Math.exp((t - 1) * 2.6); pts.push(V3(Math.cos(th) * L * 0.42 * gr, L * 0.09 * (1 - t) + L * 0.22 * gr, Math.sin(th) * L * 0.42 * gr)); rs.push(L * 0.2 * gr + L * 0.01); }
+  for (let i = 0; i < N; i++) P.push([taper(pts[i], pts[i + 1], rs[i], rs[i + 1], 8), I4, 0]);
+  P.push([new THREE.TorusGeometry(rs[N] * 0.95, rs[N] * 0.12, 4, 10), new THREE.Matrix4().compose(pts[N], new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), pts[N].clone().sub(pts[N - 1]).normalize()), V3(1, 1, 1)), 2]);   // the aperture's rim
+  return mergeT(P, sp); };
+// hyolith2: a long cone with a flat underside and a lid; hyolithids have a short shelf (ligula) and two curved struts (helens);
+// Triplicatella (the Chengjiang 'Linevitus') has no helens but a pair of short arms with tentacles
+BODY.hyolith2 = o => { const sp = o._sp, L = o.L, A = L / (o.ratio ?? 3.3), P = [], st = [];
+  for (let i = 0; i <= 8; i++) { const t = i / 8, w = A / 2 * Math.max(0.04, t); st.push({ z: -L / 2 + t * L, w, h: w * (o.dome ?? 0.8), b: w * 0.15, yc: w * 0.15 }); }
+  P.push([shell(st, 9, 0.85), I4, 0]);
+  for (let k = 1; k < 7; k++) { const t = k / 7, w = A / 2 * t; P.push([new THREE.TorusGeometry(1, 0.05, 3, 9, Math.PI), TM(0, w * 0.15, -L / 2 + t * L, w * 1.01, w * (o.dome ?? 0.8) * 1.01, w), 2]); }   // growth lines
+  P.push([SPH(10, 4), TM(0, A * 0.25, L / 2 + L * 0.005, A * 0.5, A * 0.42, L * 0.03, 0.2, 0, 0), 4]);   // the lid
+  if (o.ligula) P.push([SPH(8, 3), TM(0, A * 0.03, L / 2 + L * 0.06, A * 0.45, A * 0.04, L * 0.08), 0]);   // the shelf under the aperture
+  if (o.helens) for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(V3(s * (A * 0.5 + L * o.helens * 0.35 * Math.sin(u * 1.6)), A * 0.1 - L * 0.02 * u, L / 2 - L * o.helens * u * 0.9)); } limb(P, pts, L * 0.012, L * 0.004, 4, 4); }   // the helens, curving back
+  if (o.arms) for (const s of [-1, 1]) { const b = V3(s * A * 0.25, A * 0.12, L / 2 + L * 0.02); for (let k = 0; k < 6; k++) { const a = (k / 5 - 0.5) * 1.2; spineAt(P, b, b.clone().add(V3(s * L * 0.08 + Math.sin(a) * L * 0.05, L * 0.12 + Math.cos(a) * L * 0.04, L * 0.1)), L * 0.008, 5); } }   // a pair of short arms with a tuft of tentacles
+  return mergeT(P, sp); };
+// cone: a slender pointed tube standing on its point (Archotuba), alone or a few together
+BODY.cone = o => { const sp = o._sp, H = o.H, R = H / (o.ratio ?? 8) / 2, P = [[new THREE.CylinderGeometry(R, R * 0.06, H, 9, 1, true), TM(0, H / 2, 0), 0], [new THREE.CylinderGeometry(R * 0.85, R * 0.05, H * 0.98, 9, 1, true), TM(0, H / 2 + H * 0.01, 0), 2]];
+  for (let k = 0; k < (o.rings ?? 3); k++) { const f = 0.3 + 0.2 * k; P.push([new THREE.TorusGeometry(R * (f + 0.05), R * 0.06, 3, 9), TM(0, H * f, 0, 1, 1, 1, Math.PI / 2), 2]); }
+  const G = mergeT(P, sp); if (!o.cluster) return G; const parts = []; for (let k = 0; k < o.cluster; k++) { const a = k * 2.4, r = H * 0.08 * Math.sqrt(k + 1); parts.push(G.clone().applyMatrix4(new THREE.Matrix4().makeRotationZ(0.15 * Math.sin(a * 3)).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r))); } return mergeGeos(parts); };
+// algae: a helically coiled ribbon (Fuxianospira); an oval blade on a stalk (Longfengshania); tangled threads (Sinocylindra)
+BODY.alga2 = o => { const sp = o._sp, H = o.H, P = [];
+  if (o.kind === "spiral") { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * Math.PI * 2 * (o.turns ?? 5); pts.push(V3(Math.cos(a) * H * 0.06, H * 0.08 + Math.abs(Math.sin(u * 3)) * H * 0.06, Math.sin(a) * H * 0.06 + (u - 0.5) * H)); } limb(P, pts, H * 0.022, H * 0.022, 0, 6); }
+  else if (o.kind === "blade") { limb(P, [V3(0, 0, 0), V3(H * 0.03, H * 0.3, 0), V3(0, H * 0.6, H * 0.02)], H * 0.02, H * 0.012, 3, 5); P.push([SPH(10, 6), TM(0, H * 0.8, 0, H * 0.14, H * 0.2, H * 0.02), 0]); P.push([SPH(6, 4), TM(0, 0, 0, H * 0.05, H * 0.02, H * 0.05), 3]); }
+  else for (let k = 0; k < (o.n ?? 9); k++) { const pts = []; let p = V3(Math.sin(k * 7.1) * H * 0.2, 0.002 + k * 0.0004, Math.cos(k * 3.3) * H * 0.2), a = k * 1.3; for (let i = 0; i <= 10; i++) { pts.push(p.clone()); a += Math.sin(i * 1.7 + k) * 0.6; p = p.clone().add(V3(Math.cos(a) * H * 0.08, Math.max(0, Math.sin(i + k) * H * 0.01), Math.sin(a) * H * 0.08)); } limb(P, pts, H * 0.006, H * 0.006, 0, 3); }
+  return mergeT(P, sp); };
+
 // ---------- Cambrian animals built from their reconstructions ----------
 // The old builders stacked ellipsoids (a trilobite was a ribbed sausage). These follow the published reconstructions: an arthropod is a
 // shield with its real outline, a row of overlapping tergites with their pleural spines, a tail spine, fan or shield, eyes where the
@@ -54882,6 +54933,25 @@ Object.assign(REC, {
   "Echidnacaris briggsi": { plan: "radio", o: { W: 0.5, headL: 0.2, carapace: { H: [0.2, 0.3] }, flaps: 11, fan: 3, app: { segs: 13, len: 0.3, spine: 0.22, type: "rake", pincer: -1, aux: 2 }, eyes: { r: 0.05, sessile: true } } },   // a rake of long equal spines; eyes WITHOUT stalks, on the head
   "Cambroraster": { plan: "radio", o: { W: 0.6, headL: 0.55, bodyW: 0.35, carapace: { shield: [0.55, 0.6], rimSp: 9 }, flaps: 8, flapW: [[0, 0.3], [1, 0.15]], fan: 2, app: { segs: 10, len: 0.2, spine: 0.35, type: "rake", pincer: -1, endN: 5, aux: 3 }, eyes: { r: 0.035, notch: true } } },   // a huge horseshoe shield over half the body; eyes in notches behind; five-spined rakes
   "Tamisiocaris borealis": { plan: "radio", o: { W: 0.5, headL: 0.2, carapace: { H: [0.2, 0.25] }, flaps: 11, fan: 2, app: { segs: 17, len: 0.45, spine: 0.2, type: "rake", pincer: -1, aux: 4 }, eyes: { r: 0.03 } } },   // a long sweep-net arm with a fine comb of spines
+});
+// ---- round 5: brachiopods, Pelagiella, hyoliths, Archotuba and algae (Zhang et al. 2007, 2008, 2009, 2011, 2020; Zhang & Holmer 2013;
+// Holmer et al. 2008; Moysiuk et al. 2017; Sun et al. 2018 (Triplicatella); Hou et al. 2017; research notes)
+Object.assign(REC, {
+  "Diandongia pista": { plan: "brach2", o: { round: true, beak: 0.5, W: 1.0, outline: [[0, 0.5], [0.2, 0.9], [0.5, 1], [0.8, 0.92], [1, 0.5]], convex: 0.1 } },   // low round valves lying on the mud
+  "Lingulellotreta malongensis": { plan: "brach2", o: { W: 0.55, outline: [[0, 0.1], [0.15, 0.5], [0.5, 1], [0.85, 0.9], [1, 0.5]], convex: 0.12, upright: true, buried: true, pedicle: 1.5 } },   // an elongate, beaked shell standing out of its burrow (the Chengjiang fossils are now L. yuanshanensis)
+  "Heliomedusa orienta": { plan: "brach2", o: { round: true, beak: 0.5, W: 1.0, outline: [[0, 0.5], [0.2, 0.9], [0.5, 1], [0.8, 0.92], [1, 0.5]], convex: 0.06, setae: 9, setaeL: 0.25 } },   // a thin round disc with a fringe of fine bristles all round
+  "Longtancunella chengjiangensis": { plan: "brach2", o: { round: true, beak: 0.5, W: 1.0, outline: [[0, 0.45], [0.2, 0.88], [0.5, 1], [0.8, 0.9], [1, 0.5]], convex: 0.14, upright: true, pedicle: 0.4, pedR: 0.12, rings: true, setae: 5, setaeL: 0.12, cluster: 4 } },   // on short, thick, ringed stalks, in clusters
+  "Lingulella chengjiangensis": { plan: "brach2", o: { W: 0.8, outline: [[0, 0.2], [0.2, 0.65], [0.6, 1], [1, 0.8]], convex: 0.1, upright: true, buried: true, pedicle: 1.5 } },
+  "Yuganotheca elegans": { plan: "brach2", o: { W: 1.25, outline: [[0, 0.6], [0.3, 1], [0.7, 1], [1, 0.6]], convex: 0.1, cone: 1.2, tentacles: 8, setae: 6, setaeL: 0.1 } },   // sand-coated valves on top of a point-down cone, thick tentacles
+  "Emu Bay brachiopod": { plan: "brach2", o: { round: true, beak: 0.5, W: 1.0, outline: [[0, 0.5], [0.2, 0.9], [0.5, 1], [0.8, 0.92], [1, 0.5]], convex: 0.1 } },   // (as Diandongia: the Emu Bay records are of it and its family)
+  "Micrina etheridgei": { plan: "brach2", o: { W: 0.8, outline: [[0, 0.3], [0.3, 0.9], [1, 0.8]], convex: 0.3, dorsal: 0.5, ventral: 1.6, setae: 7, setaeL: 0.4 } },   // two unequal bristly plates, a deep cap and a flat saddle
+  "Pelagiella subangulata": { plan: "snail", o: { L: 0.002 } },   // a tiny coiled shell, not a brachiopod
+  "Linevitus": { plan: "hyolith2", o: { ratio: 3.2, dome: 0.9, arms: true } },   // (the Chengjiang form is now Triplicatella: no helens, a tuft of feeding tentacles)
+  "Hyoliths": { plan: "hyolith2", o: { ratio: 4.5, ligula: true, helens: 0.6 } },   // a long cone with a lid, a shelf, and two curved struts
+  "Archotuba conoidalis": { plan: "cone", o: { H: 0.04, ratio: 8, cluster: 4 } },   // slender cones standing on their points, a few together (often on brachiopod shells)
+  "Fuxianospira": { plan: "alga2", o: { H: 0.02, kind: "spiral", turns: 6 } },   // a helically coiled ribbon
+  "Longfengshania": { plan: "alga2", o: { H: 0.03, kind: "blade" } },   // an oval blade on a thin stalk
+  "Sinocylindra": { plan: "alga2", o: { H: 0.04, kind: "threads", n: 9 } },   // long smooth threads in tangles
 });
 for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = sp.o.L; sp.plan = r.plan; sp.o = { ...r.o }; if (sp.o.L === undefined || KEEP_L.has(sp.genus)) sp.o.L = L; if (r.plan === "fish3") sp.col2 = sp.col2 ?? 0xd8dcd4; }
 
