@@ -2022,3 +2022,15 @@ FEN_JS = (gltf_addons() + (HERE / "bronze_data" / "fens_data.js").read_text(enco
     + "\n".join((HERE / f).read_text(encoding="utf-8") for f in ("fens.js", "fens_village.js", "fens_loop.js")))
 (HERE / "fens.html").write_text(FEN.replace("__THREE__", three).replace("__SCENE__", FEN_JS), encoding="utf-8")
 print("  wrote fens.html")
+
+# ---------- a link from each program's start card to its credits page (credits/<program>.html, made by make_credits.py) ----------
+import re as _re
+_OSM_CARD = {"etta1910"}   # (map data used, and its credit not yet on the card)
+for _cp in sorted((HERE / "credits").glob("*.html")):
+    _k = _cp.stem; _pg = HERE / f"{_k}.html"
+    if _k == "index" or not _pg.exists(): continue
+    _s = _pg.read_text(encoding="utf-8"); _m = _re.search(r'</div></div>\s*<button id="vr">', _s)
+    if not _m: continue
+    _x = " · Map data © OpenStreetMap contributors (ODbL)" if _k in _OSM_CARD else ""
+    _s = _s[:_m.start()] + f'<p class="dim" style="margin-top:8px"><a href="credits/{_k}.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">Credits and licences</a>{_x}</p>' + _s[_m.start():]
+    _pg.write_text(_s, encoding="utf-8")

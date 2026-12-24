@@ -1,4 +1,238 @@
 {
+ "1A36": {
+  "title": "TOPOISOMERASE I/DNA COMPLEX",
+  "authors": [
+   "Stewart, L.",
+   "Redinbo, M.R.",
+   "Qiu, X.",
+   "Hol, W.G.",
+   "Champoux, J.J."
+  ],
+  "ctitle": "A model for the mechanism of human topoisomerase I.",
+  "journal": "Science",
+  "year": 1998,
+  "doi": "10.1126/science.279.5356.1534"
+ },
+ "1AO6": {
+  "title": "CRYSTAL STRUCTURE OF HUMAN SERUM ALBUMIN",
+  "authors": [
+   "Sugio, S.",
+   "Kashima, A.",
+   "Mochizuki, S.",
+   "Noda, M.",
+   "Kobayashi, K."
+  ],
+  "ctitle": "Crystal structure of human serum albumin at 2.5 A resolution.",
+  "journal": "Protein Eng",
+  "year": 1999,
+  "doi": "10.1093/protein/12.6.439"
+ },
+ "1AON": {
+  "title": "CRYSTAL STRUCTURE OF THE ASYMMETRIC CHAPERONIN COMPLEX GROEL/GROES/(ADP)7",
+  "authors": [
+   "Xu, Z.",
+   "Horwich, A.L.",
+   "Sigler, P.B."
+  ],
+  "ctitle": "The crystal structure of the asymmetric GroEL-GroES-(ADP)7 chaperonin complex.",
+  "journal": "Nature",
+  "year": 1997,
+  "doi": "10.1038/41944"
+ },
+ "1ATP": {
+  "title": "2.2 angstrom refined crystal structure of the catalytic subunit of cAMP-dependent protein kinase complexed with MNATP and a peptide inhibitor",
+  "authors": [
+   "Zheng, J.",
+   "Trafny, E.A.",
+   "Knighton, D.R.",
+   "Xuong, N.H.",
+   "Taylor, S.S.",
+   "Ten Eyck, L.F.",
+   "Sowadski, J.M."
+  ],
+  "ctitle": "2.2 A refined crystal structure of the catalytic subunit of cAMP-dependent protein kinase complexed with MnATP and a peptide inhibitor.",
+  "journal": "Acta Crystallogr D Biol Crystallogr",
+  "year": 1993,
+  "doi": "10.1107/S0907444993000423"
+ },
+ "1AV1": {
+  "title": "CRYSTAL STRUCTURE OF HUMAN APOLIPOPROTEIN A-I",
+  "authors": [
+   "Borhani, D.W.",
+   "Rogers, D.P.",
+   "Engler, J.A.",
+   "Brouillette, C.G."
+  ],
+  "ctitle": "Crystal structure of truncated human apolipoprotein A-I suggests a lipid-bound conformation.",
+  "journal": "Proc Natl Acad Sci U S A",
+  "year": 1997,
+  "doi": "10.1073/pnas.94.23.12291"
+ },
+ "1AXC": {
+  "title": "HUMAN PCNA",
+  "authors": [
+   "Gulbis, J.M.",
+   "Kelman, Z.",
+   "Hurwitz, J.",
+   "O'Donnell, M.",
+   "Kuriyan, J."
+  ],
+  "ctitle": "Structure of the C-terminal region of p21(WAF1/CIP1) complexed with human PCNA.",
+  "journal": "Cell",
+  "year": 1996,
+  "doi": "10.1016/S0092-8674(00)81347-1"
+ },
+ "1B09": {
+  "title": "HUMAN C-REACTIVE PROTEIN COMPLEXED WITH PHOSPHOCHOLINE",
+  "authors": [
+   "Thompson, D.",
+   "Pepys, M.B.",
+   "Wood, S.P."
+  ],
+  "ctitle": "The physiological structure of human C-reactive protein and its complex with phosphocholine.",
+  "journal": "Structure",
+  "year": 1999,
+  "doi": "10.1016/S0969-2126(99)80023-9"
+ },
+ "1BE3": {
+  "title": "CYTOCHROME BC1 COMPLEX FROM BOVINE",
+  "authors": [
+   "Iwata, S.",
+   "Lee, J.W.",
+   "Okada, K.",
+   "Lee, J.K.",
+   "Iwata, M.",
+   "Rasmussen, B.",
+   "Link, T.A.",
+   "Ramaswamy, S.",
+   "Jap, B.K."
+  ],
+  "ctitle": "Complete structure of the 11-subunit bovine mitochondrial cytochrome bc1 complex.",
+  "journal": "Science",
+  "year": 1998,
+  "doi": "10.1126/science.281.5373.64"
+ },
+ "1BKV": {
+  "title": "COLLAGEN",
+  "authors": [
+   "Kramer, R.Z.",
+   "Bella, J.",
+   "Mayville, P.",
+   "Brodsky, B.",
+   "Berman, H.M."
+  ],
+  "ctitle": "Sequence dependent conformational variations of collagen triple-helical structure.",
+  "journal": "Nat Struct Biol",
+  "year": 1999,
+  "doi": "10.1038/8259"
+ },
+ "1BL8": {
+  "title": "POTASSIUM CHANNEL (KCSA) FROM STREPTOMYCES LIVIDANS",
+  "authors": [
+   "Doyle, D.A.",
+   "Morais Cabral, J.",
+   "Pfuetzner, R.A.",
+   "Kuo, A.",
+   "Gulbis, J.M.",
+   "Cohen, S.L.",
+   "Chait, B.T.",
+   "MacKinnon, R."
+  ],
+  "ctitle": "The structure of the potassium channel: molecular basis of K+ conduction and selectivity.",
+  "journal": "Science",
+  "year": 1998,
+  "doi": "10.1126/science.280.5360.69"
+ },
+ "1BNA": {
+  "title": "STRUCTURE OF A B-DNA DODECAMER. CONFORMATION AND DYNAMICS",
+  "authors": [
+   "Drew, H.R.",
+   "Wing, R.M.",
+   "Takano, T.",
+   "Broka, C.",
+   "Tanaka, S.",
+   "Itakura, K.",
+   "Dickerson, R.E."
+  ],
+  "ctitle": "Structure of a B-DNA dodecamer: conformation and dynamics.",
+  "journal": "Proc Natl Acad Sci U S A",
+  "year": 1981,
+  "doi": "10.1073/pnas.78.4.2179"
+ },
+ "1BYN": {
+  "title": "SOLUTION STRUCTURE OF THE CALCIUM-BOUND FIRST C2-DOMAIN OF SYNAPTOTAGMIN I",
+  "authors": [
+   "Shao, X.",
+   "Fernandez, I.",
+   "Sudhof, T.C.",
+   "Rizo, J."
+  ],
+  "ctitle": "Solution structures of the Ca2+-free and Ca2+-bound C2A domain of synaptotagmin I: does Ca2+ induce a conformational change?",
+  "journal": "Biochemistry",
+  "year": 1998,
+  "doi": "10.1021/bi981789h"
+ },
+ "1C1G": {
+  "title": "CRYSTAL STRUCTURE OF TROPOMYOSIN AT 7 ANGSTROMS RESOLUTION IN THE SPERMINE-INDUCED CRYSTAL FORM",
+  "authors": [
+   "Whitby, F.G.",
+   "Phillips Jr., G.N."
+  ],
+  "ctitle": "Crystal structure of tropomyosin at 7 Angstroms resolution.",
+  "journal": "Proteins",
+  "year": 2000,
+  "doi": "10.1002/(SICI)1097-0134(20000101)38:1<49::AID-PROT6>3.3.CO;2-2"
+ },
+ "1CA2": {
+  "title": "REFINED STRUCTURE OF HUMAN CARBONIC ANHYDRASE II AT 2.0 ANGSTROMS RESOLUTION",
+  "authors": [
+   "Eriksson, A.E.",
+   "Jones, T.A.",
+   "Liljas, A."
+  ],
+  "ctitle": "Refined structure of human carbonic anhydrase II at 2.0 A resolution.",
+  "journal": "Proteins",
+  "year": 1988,
+  "doi": "10.1002/prot.340040406"
+ },
+ "1CLL": {
+  "title": "CALMODULIN STRUCTURE REFINED AT 1.7 ANGSTROMS RESOLUTION",
+  "authors": [
+   "Chattopadhyaya, R.",
+   "Meador, W.E.",
+   "Means, A.R.",
+   "Quiocho, F.A."
+  ],
+  "ctitle": "Calmodulin structure refined at 1.7 A resolution.",
+  "journal": "J Mol Biol",
+  "year": 1992,
+  "doi": "10.1016/0022-2836(92)90324-D"
+ },
+ "1CTS": {
+  "title": "CRYSTALLOGRAPHIC REFINEMENT AND ATOMIC MODELS OF TWO DIFFERENT FORMS OF CITRATE SYNTHASE AT 2.7 AND 1.7 ANGSTROMS RESOLUTION",
+  "authors": [
+   "Remington, S.",
+   "Wiegand, G.",
+   "Huber, R."
+  ],
+  "ctitle": "Crystallographic refinement and atomic models of two different forms of citrate synthase at 2.7 and 1.7 A resolution.",
+  "journal": "J Mol Biol",
+  "year": 1982,
+  "doi": "10.1016/0022-2836(82)90452-1"
+ },
+ "1DGF": {
+  "title": "HUMAN ERYTHROCYTE CATALASE",
+  "authors": [
+   "Putnam, C.D.",
+   "Arvai, A.S.",
+   "Bourne, Y.",
+   "Tainer, J.A."
+  ],
+  "ctitle": "Active and inhibited human catalase structures: ligand and NADPH binding and catalytic mechanism.",
+  "journal": "J Mol Biol",
+  "year": 2000,
+  "doi": "10.1006/jmbi.1999.3458"
+ },
  "1E79": {
   "title": "Bovine F1-ATPase inhibited by DCCD (dicyclohexylcarbodiimide)",
   "authors": [
@@ -10,9 +244,39 @@
   "ctitle": "The Structure of the Central Stalk in Bovine F(1)-ATPase at 2.4 A Resolution.",
   "journal": "Nat Struct Biol",
   "year": 2000,
-  "doi": "10.1038/80981",
-  "vol": "7",
-  "page": "1055"
+  "doi": "10.1038/80981"
+ },
+ "1EA5": {
+  "title": "NATIVE ACETYLCHOLINESTERASE (E.C. 3.1.1.7) FROM TORPEDO CALIFORNICA at 1.8A resolution",
+  "authors": [
+   "Dvir, H.",
+   "Jiang, H.L.",
+   "Wong, D.M.",
+   "Harel, M.",
+   "Chetrit, M.",
+   "He, X.C.",
+   "Jin, G.Y.",
+   "Yu, G.L.",
+   "Tang, X.C.",
+   "Silman, I.",
+   "Bai, D.L.",
+   "Sussman, J.L."
+  ],
+  "ctitle": "X-Ray Structures of Torpedo Californica Acetylcholinesterase Complexed with (+)-Huperzine a and (-)-Huperzine B: Structural Evidence for an Active Site Rearrangement",
+  "journal": "Biochemistry",
+  "year": 2002,
+  "doi": "10.1021/BI020151+"
+ },
+ "1EHZ": {
+  "title": "The crystal structure of yeast phenylalanine tRNA at 1.93 A resolution",
+  "authors": [
+   "Shi, H.",
+   "Moore, P.B."
+  ],
+  "ctitle": "The crystal structure of yeast phenylalanine tRNA at 1.93 A resolution: a classic structure revisited",
+  "journal": "RNA",
+  "year": 2000,
+  "doi": "10.1017/S1355838200000364"
  },
  "1EMA": {
   "title": "GREEN FLUORESCENT PROTEIN FROM AEQUOREA VICTORIA",
@@ -27,9 +291,109 @@
   "ctitle": "Crystal structure of the Aequorea victoria green fluorescent protein.",
   "journal": "Science",
   "year": 1996,
-  "doi": null,
-  "vol": "273",
-  "page": "1392"
+  "doi": null
+ },
+ "1FHA": {
+  "title": "SOLVING THE STRUCTURE OF HUMAN H FERRITIN BY GENETICALLY ENGINEERING INTERMOLECULAR CRYSTAL CONTACTS",
+  "authors": [
+   "Lawson, D.M.",
+   "Artymiuk, P.J.",
+   "Yewdall, S.J.",
+   "Smith, J.M.",
+   "Livingstone, J.C.",
+   "Treffry, A.",
+   "Luzzago, A.",
+   "Levi, S.",
+   "Arosio, P.",
+   "Cesareni, G.",
+   "Thomas, C.D.",
+   "Shaw, W.V.",
+   "Harrison, P.M."
+  ],
+  "ctitle": "Solving the structure of human H ferritin by genetically engineering intermolecular crystal contacts.",
+  "journal": "Nature",
+  "year": 1991,
+  "doi": "10.1038/349541a0"
+ },
+ "1GPB": {
+  "title": "GLYCOGEN PHOSPHORYLASE B: DESCRIPTION OF THE PROTEIN STRUCTURE",
+  "authors": [
+   "Acharya, K.R.",
+   "Stuart, D.I.",
+   "Varvill, K.M.",
+   "Johnson, L.N."
+  ],
+  "ctitle": "Glycogen Phosphorylase B: Description of the Protein Structure",
+  "journal": "Glycogen Phosphorylase B: Description Of The Protein Structure",
+  "year": 1991,
+  "doi": null
+ },
+ "1HKB": {
+  "title": "CRYSTAL STRUCTURE OF RECOMBINANT HUMAN BRAIN HEXOKINASE TYPE I COMPLEXED WITH GLUCOSE AND GLUCOSE-6-PHOSPHATE",
+  "authors": [
+   "Aleshin, A.E.",
+   "Zeng, C.",
+   "Bourenkov, G.P.",
+   "Bartunik, H.D.",
+   "Fromm, H.J.",
+   "Honzatko, R.B."
+  ],
+  "ctitle": "The mechanism of regulation of hexokinase: new insights from the crystal structure of recombinant human brain hexokinase complexed with glucose and glucose-6-phosphate.",
+  "journal": "Structure",
+  "year": 1998,
+  "doi": "10.1016/S0969-2126(98)00006-9"
+ },
+ "1HRC": {
+  "title": "HIGH-RESOLUTION THREE-DIMENSIONAL STRUCTURE OF HORSE HEART CYTOCHROME C",
+  "authors": [
+   "Bushnell, G.W.",
+   "Louie, G.V.",
+   "Brayer, G.D."
+  ],
+  "ctitle": "High-resolution three-dimensional structure of horse heart cytochrome c.",
+  "journal": "J Mol Biol",
+  "year": 1990,
+  "doi": "10.1016/0022-2836(90)90200-6"
+ },
+ "1HSO": {
+  "title": "HUMAN ALPHA ALCOHOL DEHYDROGENASE (ADH1A)",
+  "authors": [
+   "Niederhut, M.S.",
+   "Gibbons, B.J.",
+   "Perez-Miller, S.",
+   "Hurley, T.D."
+  ],
+  "ctitle": "Three-dimensional structures of the three human class I alcohol dehydrogenases.",
+  "journal": "Protein Sci",
+  "year": 2001,
+  "doi": "10.1110/ps.45001"
+ },
+ "1I50": {
+  "title": "RNA POLYMERASE II CRYSTAL FORM II AT 2.8 A RESOLUTION",
+  "authors": [
+   "Cramer, P.",
+   "Bushnell, D.A.",
+   "Kornberg, R.D."
+  ],
+  "ctitle": "Structural basis of transcription: RNA polymerase II at 2.8 angstrom resolution.",
+  "journal": "Science",
+  "year": 2001,
+  "doi": "10.1126/science.1059493"
+ },
+ "1IAT": {
+  "title": "CRYSTAL STRUCTURE OF HUMAN PHOSPHOGLUCOSE ISOMERASE/NEUROLEUKIN/AUTOCRINE MOTILITY FACTOR/MATURATION FACTOR",
+  "authors": [
+   "Read, J.",
+   "Pearce, J.",
+   "Li, X.",
+   "Muirhead, H.",
+   "Chirgwin, J.",
+   "Davies, C."
+  ],
+  "ctitle": "The crystal structure of human phosphoglucose isomerase at 1.6 A resolution: implications for catalytic mechanism, cytokine activity and haemolytic anaemia.",
+  "journal": "J Mol Biol",
+  "year": 2001,
+  "doi": "10.1006/jmbi.2001.4680"
  },
  "1IGT": {
   "title": "STRUCTURE OF IMMUNOGLOBULIN",
@@ -42,9 +406,7 @@
   "ctitle": "Refined structure of an intact IgG2a monoclonal antibody.",
   "journal": "Biochemistry",
   "year": 1997,
-  "doi": "10.1021/bi962514+",
-  "vol": "36",
-  "page": "1581"
+  "doi": "10.1021/bi962514+"
  },
  "1IPC": {
   "title": "CRYSTAL STRUCTURE OF EUKARYOTIC INITIATION FACTOR 4E COMPLEXED WITH 7-METHYL GTP",
@@ -69,9 +431,46 @@
   "ctitle": "Crystal structures of 7-methylguanosine 5'-triphosphate (m(7)GTP)- and\nP(1)-7-methylguanosine-P(3)-adenosine-5',5'-triphosphate (m(7)GpppA)-bound human full-length eukaryotic\ninitiation factor 4E: biological importance of the C-terminal flexible region",
   "journal": "Biochem J",
   "year": 2002,
-  "doi": "10.1042/0264-6021:3620539",
-  "vol": "362",
-  "page": "539"
+  "doi": "10.1042/0264-6021:3620539"
+ },
+ "1J1E": {
+  "title": "Crystal structure of the 52kDa domain of human cardiac troponin in the Ca2+ saturated form",
+  "authors": [
+   "Takeda, S.",
+   "Yamashita, A.",
+   "Maeda, K.",
+   "Maeda, Y."
+  ],
+  "ctitle": "Structure of the core domain of human cardiac troponin in the Ca2+-saturated form",
+  "journal": "Nature",
+  "year": 2003,
+  "doi": "10.1038/nature01780"
+ },
+ "1J4N": {
+  "title": "Crystal Structure of the AQP1 water channel",
+  "authors": [
+   "Sui, H.",
+   "Han, B.G.",
+   "Lee, J.K.",
+   "Walian, P.",
+   "Jap, B.K."
+  ],
+  "ctitle": "Structural basis of water-specific transport through the AQP1 water channel.",
+  "journal": "Nature",
+  "year": 2001,
+  "doi": "10.1038/414872a"
+ },
+ "1J6Z": {
+  "title": "UNCOMPLEXED ACTIN",
+  "authors": [
+   "Otterbein, L.R.",
+   "Graceffa, P.",
+   "Dominguez, R."
+  ],
+  "ctitle": "The crystal structure of uncomplexed actin in the ADP state.",
+  "journal": "Science",
+  "year": 2001,
+  "doi": "10.1126/science.1059700"
  },
  "1JFF": {
   "title": "Refined structure of alpha-beta tubulin from zinc-induced sheets stabilized with taxol",
@@ -84,9 +483,48 @@
   "ctitle": "Refined structure of alpha beta-tubulin at 3.5 A resolution.",
   "journal": "J Mol Biol",
   "year": 2001,
-  "doi": "10.1006/jmbi.2001.5077",
-  "vol": "313",
-  "page": "1045"
+  "doi": "10.1006/jmbi.2001.5077"
+ },
+ "1KX5": {
+  "title": "X-Ray Structure of the Nucleosome Core Particle, NCP147, at 1.9 A Resolution",
+  "authors": [
+   "Davey, C.A.",
+   "Sargent, D.F.",
+   "Luger, K.",
+   "Maeder, A.W.",
+   "Richmond, T.J."
+  ],
+  "ctitle": "Solvent Mediated Interactions in the Structure of the Nucleosome Core Particle at 1.9 A Resolution",
+  "journal": "J Mol Biol",
+  "year": 2002,
+  "doi": "10.1016/S0022-2836(02)00386-8"
+ },
+ "1LFG": {
+  "title": "Structure of diferric human lactoferrin",
+  "authors": [
+   "Haridas, M.",
+   "Anderson, B.F.",
+   "Baker, E.N."
+  ],
+  "ctitle": "Structure of human diferric lactoferrin refined at 2.2 A resolution.",
+  "journal": "Acta Crystallogr D Biol Crystallogr",
+  "year": 1995,
+  "doi": "10.1107/S0907444994013521"
+ },
+ "1LPB": {
+  "title": "THE 2.46 ANGSTROMS RESOLUTION STRUCTURE OF THE PANCREATIC LIPASE COLIPASE COMPLEX INHIBITED BY A C11 ALKYL PHOSPHONATE",
+  "authors": [
+   "Egloff, M.P.",
+   "Marguet, F.",
+   "Buono, G.",
+   "Verger, R.",
+   "Cambillau, C.",
+   "van Tilbeurgh, H."
+  ],
+  "ctitle": "The 2.46 A resolution structure of the pancreatic lipase-colipase complex inhibited by a C11 alkyl phosphonate.",
+  "journal": "Biochemistry",
+  "year": 1995,
+  "doi": "10.1021/bi00009a003"
  },
  "1LYZ": {
   "title": "Real-space refinement of the structure of hen egg-white lysozyme",
@@ -96,9 +534,321 @@
   "ctitle": "Real-space refinement of the structure of hen egg-white lysozyme.",
   "journal": "J Mol Biol",
   "year": 1974,
-  "doi": "10.1016/0022-2836(74)90598-1",
-  "vol": "82",
-  "page": "371"
+  "doi": "10.1016/0022-2836(74)90598-1"
+ },
+ "1MBN": {
+  "title": "The stereochemistry of the protein myoglobin",
+  "authors": [
+   "Watson, H.C."
+  ],
+  "ctitle": "The Stereochemistry of the Protein Myoglobin",
+  "journal": "Prog Stereochem",
+  "year": 1969,
+  "doi": null
+ },
+ "1PPB": {
+  "title": "THE REFINED 1.9 ANGSTROMS CRYSTAL STRUCTURE OF HUMAN ALPHA-THROMBIN: INTERACTION WITH D-PHE-PRO-ARG CHLOROMETHYLKETONE AND SIGNIFICANCE OF THE TYR-PRO-PRO-TRP INSERTION SEGMENT",
+  "authors": [
+   "Bode, W.",
+   "Mayr, I.",
+   "Baumann, U.",
+   "Huber, R.",
+   "Stone, S.R.",
+   "Hofsteenge, J."
+  ],
+  "ctitle": "The refined 1.9 A crystal structure of human alpha-thrombin: interaction with D-Phe-Pro-Arg chloromethylketone and significance of the Tyr-Pro-Pro-Trp insertion segment.",
+  "journal": "EMBO J",
+  "year": 1989,
+  "doi": null
+ },
+ "1PSN": {
+  "title": "THE CRYSTAL STRUCTURE OF HUMAN PEPSIN AND ITS COMPLEX WITH PEPSTATIN",
+  "authors": [
+   "Fujinaga, M.",
+   "Chernaia, M.M.",
+   "Tarasova, N.I.",
+   "Mosimann, S.C.",
+   "James, M.N."
+  ],
+  "ctitle": "Crystal structure of human pepsin and its complex with pepstatin.",
+  "journal": "Protein Sci",
+  "year": 1995,
+  "doi": null
+ },
+ "1PWB": {
+  "title": "High resolution crystal structure of an active recombinant fragment of human lung surfactant protein D with maltose",
+  "authors": [
+   "Shrive, A.K.",
+   "Tharia, H.A.",
+   "Strong, P.",
+   "Kishore, U.",
+   "Burns, I.",
+   "Rizkallah, P.J.",
+   "Reid, K.B.",
+   "Greenhough, T.J."
+  ],
+  "ctitle": "High-resolution structural insights into ligand binding and immune cell recognition by human lung surfactant protein D",
+  "journal": "J Mol Biol",
+  "year": 2003,
+  "doi": "10.1016/S0022-2836(03)00761-7"
+ },
+ "1Q8G": {
+  "title": "NMR structure of human Cofilin",
+  "authors": [
+   "Pope, B.J.",
+   "Zierler-Gould, K.M.",
+   "Kuhne, R.",
+   "Weeds, A.G.",
+   "Ball, L.J."
+  ],
+  "ctitle": "The solution structure of human cofilin: rationalizing actin binding and pH sensitivity",
+  "journal": "J Biol Chem",
+  "year": 2004,
+  "doi": "10.1074/jbc.M310148200"
+ },
+ "1QJB": {
+  "title": "14-3-3 ZETA/PHOSPHOPEPTIDE COMPLEX (MODE 1)",
+  "authors": [
+   "Rittinger, K.",
+   "Budman, J.",
+   "Xu, J.",
+   "Volinia, S.",
+   "Cantley, L.C.",
+   "Smerdon, S.J.",
+   "Gamblin, S.J.",
+   "Yaffe, M.B."
+  ],
+  "ctitle": "Structural Analysis of 14-3-3 Phosphopeptide Complexes Identifies a Dual Role for the Nuclear Export Signal of 14-3-3 in Ligand Binding",
+  "journal": "Mol Cell",
+  "year": 1999,
+  "doi": "10.1016/S1097-2765(00)80363-9"
+ },
+ "1QK1": {
+  "title": "CRYSTAL STRUCTURE OF HUMAN UBIQUITOUS MITOCHONDRIAL CREATINE KINASE",
+  "authors": [
+   "Eder, M.",
+   "Fritz-Wolf, K.",
+   "Kabsch, W.",
+   "Wallimann, T.",
+   "Schlattner, U."
+  ],
+  "ctitle": "Crystal Structure of Human Ubiquitous Mitochondrial Creatine Kinase",
+  "journal": "Proteins",
+  "year": 2000,
+  "doi": "10.1002/(SICI)1097-0134(20000515)39:3<216::AID-PROT40>3.0.CO;2-#"
+ },
+ "1QLP": {
+  "title": "2.0 ANGSTROM STRUCTURE OF INTACT ALPHA-1-ANTITRYPSIN: A CANONICAL TEMPLATE FOR ACTIVE SERPINS",
+  "authors": [
+   "Elliott, P.R.",
+   "Pei, X.Y.",
+   "Dafforn, T.R.",
+   "Lomas, D.A."
+  ],
+  "ctitle": "Topography of a 2.0 A structure of alpha1-antitrypsin reveals targets for rational drug design to prevent conformational disease.",
+  "journal": "Protein Sci",
+  "year": 2000,
+  "doi": "10.1110/ps.9.7.1274"
+ },
+ "1QMV": {
+  "title": "thioredoxin peroxidase B from red blood cells",
+  "authors": [
+   "Schroder, E.",
+   "Littlechild, J.A.",
+   "Lebedev, A.A.",
+   "Errington, N.",
+   "Vagin, A.A.",
+   "Isupov, M.N."
+  ],
+  "ctitle": "Crystal Structure of Decameric 2-Cys Peroxiredoxin from Human Erythrocytes at 1.7 A Resolution.",
+  "journal": "Structure",
+  "year": 2000,
+  "doi": "10.1016/S0969-2126(00)00147-7"
+ },
+ "1RYP": {
+  "title": "CRYSTAL STRUCTURE OF THE 20S PROTEASOME FROM YEAST AT 2.4 ANGSTROMS RESOLUTION",
+  "authors": [
+   "Groll, M.",
+   "Ditzel, L.",
+   "Lowe, J.",
+   "Stock, D.",
+   "Bochtler, M.",
+   "Bartunik, H.D.",
+   "Huber, R."
+  ],
+  "ctitle": "Structure of 20S proteasome from yeast at 2.4 A resolution.",
+  "journal": "Nature",
+  "year": 1997,
+  "doi": "10.1038/386463a0"
+ },
+ "1SFC": {
+  "title": "NEURONAL SYNAPTIC FUSION COMPLEX",
+  "authors": [
+   "Sutton, R.B.",
+   "Fasshauer, D.",
+   "Jahn, R.",
+   "Brunger, A.T."
+  ],
+  "ctitle": "Crystal structure of a SNARE complex involved in synaptic exocytosis at 2.4 A resolution.",
+  "journal": "Nature",
+  "year": 1998,
+  "doi": "10.1038/26412"
+ },
+ "1SMD": {
+  "title": "HUMAN SALIVARY AMYLASE",
+  "authors": [
+   "Ramasubbu, N.",
+   "Paloth, V.",
+   "Luo, Y.",
+   "Brayer, G.D.",
+   "Levine, M.J."
+  ],
+  "ctitle": "Structure of human salivary alpha-amylase at 1.6 A resolution: implications for its role in the oral cavity.",
+  "journal": "Acta Crystallogr D Biol Crystallogr",
+  "year": 1996,
+  "doi": "10.1107/S0907444995014119"
+ },
+ "1SPD": {
+  "title": "AMYOTROPHIC LATERAL SCLEROSIS AND STRUCTURAL DEFECTS IN CU,ZN SUPEROXIDE DISMUTASE",
+  "authors": [
+   "Deng, H.X.",
+   "Hentati, A.",
+   "Tainer, J.A.",
+   "Iqbal, Z.",
+   "Cayabyab, A.",
+   "Hung, W.Y.",
+   "Getzoff, E.D.",
+   "Hu, P.",
+   "Herzfeldt, B.",
+   "Roos, R.P.",
+   "Warner, C.",
+   "Deng, G.",
+   "Soriano, E.",
+   "Smyth, C.",
+   "Parge, H.E.",
+   "Ahmed, A.",
+   "Roses, A.D.",
+   "Hallewell, R.A.",
+   "Pericak-Vance, M.A.",
+   "Siddique, T."
+  ],
+  "ctitle": "Amyotrophic lateral sclerosis and structural defects in Cu,Zn superoxide dismutase.",
+  "journal": "Science",
+  "year": 1993,
+  "doi": null
+ },
+ "1TIT": {
+  "title": "TITIN, IG REPEAT 27, NMR, MINIMIZED AVERAGE STRUCTURE",
+  "authors": [
+   "Improta, S.",
+   "Politou, A.S.",
+   "Pastore, A."
+  ],
+  "ctitle": "Immunoglobulin-like modules from titin I-band: extensible components of muscle elasticity.",
+  "journal": "Structure",
+  "year": 1996,
+  "doi": "10.1016/S0969-2126(96)00036-6"
+ },
+ "1TQN": {
+  "title": "Crystal Structure of Human Microsomal P450 3A4",
+  "authors": [
+   "Yano, J.K.",
+   "Wester, M.R.",
+   "Schoch, G.A.",
+   "Griffin, K.J.",
+   "Stout, C.D.",
+   "Johnson, E.F."
+  ],
+  "ctitle": "The Structure of Human Microsomal Cytochrome P450 3A4 Determined by X-ray Crystallography to 2.05-A Resolution",
+  "journal": "J Biol Chem",
+  "year": 2004,
+  "doi": "10.1074/jbc.C400293200"
+ },
+ "1TSR": {
+  "title": "P53 CORE DOMAIN IN COMPLEX WITH DNA",
+  "authors": [
+   "Cho, Y.",
+   "Gorina, S.",
+   "Jeffrey, P.D.",
+   "Pavletich, N.P."
+  ],
+  "ctitle": "Crystal structure of a p53 tumor suppressor-DNA complex: understanding tumorigenic mutations.",
+  "journal": "Science",
+  "year": 1994,
+  "doi": null
+ },
+ "1TTT": {
+  "title": "Phe-tRNA, elongation factoR EF-TU:GDPNP ternary complex",
+  "authors": [
+   "Nissen, P.",
+   "Kjeldgaard, M.",
+   "Thirup, S.",
+   "Polekhina, G.",
+   "Reshetnikova, L.",
+   "Clark, B.F.",
+   "Nyborg, J."
+  ],
+  "ctitle": "Crystal structure of the ternary complex of Phe-tRNAPhe, EF-Tu, and a GTP analog.",
+  "journal": "Science",
+  "year": 1995,
+  "doi": null
+ },
+ "1U5P": {
+  "title": "Crystal Structure of Repeats 15 and 16 of Chicken Brain Alpha Spectrin",
+  "authors": [
+   "Kusunoki, H.",
+   "Minasov, G.",
+   "Macdonald, R.I.",
+   "Mondragon, A."
+  ],
+  "ctitle": "Independent Movement, Dimerization and Stability of Tandem Repeats of Chicken Brain alpha-Spectrin",
+  "journal": "J Mol Biol",
+  "year": 2004,
+  "doi": "10.1016/j.jmb.2004.09.019"
+ },
+ "1U8F": {
+  "title": "Crystal Structure Of Human Placental Glyceraldehyde-3-Phosphate Dehydrogenase At 1.75 Resolution",
+  "authors": [
+   "Jenkins, J.L.",
+   "Tanner, J.J."
+  ],
+  "ctitle": "High-resolution structure of human D-glyceraldehyde-3-phosphate dehydrogenase.",
+  "journal": "Acta Crystallogr D Biol Crystallogr",
+  "year": 2006,
+  "doi": "10.1107/S0907444905042289"
+ },
+ "1UBQ": {
+  "title": "STRUCTURE OF UBIQUITIN REFINED AT 1.8 ANGSTROMS RESOLUTION",
+  "authors": [
+   "Vijay-Kumar, S.",
+   "Bugg, C.E.",
+   "Cook, W.J."
+  ],
+  "ctitle": "Structure of ubiquitin refined at 1.8 A resolution.",
+  "journal": "J Mol Biol",
+  "year": 1987,
+  "doi": "10.1016/0022-2836(87)90679-6"
+ },
+ "1V54": {
+  "title": "Bovine heart cytochrome c oxidase at the fully oxidized state",
+  "authors": [
+   "Tsukihara, T.",
+   "Shimokata, K.",
+   "Katayama, Y.",
+   "Shimada, H.",
+   "Muramoto, K.",
+   "Aoyama, H.",
+   "Mochizuki, M.",
+   "Shinzawa-Itoh, K.",
+   "Yamashita, E.",
+   "Yao, M.",
+   "Ishimura, Y.",
+   "Yoshikawa, S."
+  ],
+  "ctitle": "The low-spin heme of cytochrome c oxidase as the driving element of the proton-pumping process.",
+  "journal": "Proc Natl Acad Sci U S A",
+  "year": 2003,
+  "doi": "10.1073/pnas.2635097100"
  },
  "1XI4": {
   "title": "Clathrin D6 Coat",
@@ -114,9 +864,145 @@
   "ctitle": "Molecular model for a complete clathrin lattice from electron cryomicroscopy",
   "journal": "Nature",
   "year": 2004,
-  "doi": "10.1038/nature03079",
-  "vol": "432",
-  "page": "573"
+  "doi": "10.1038/nature03079"
+ },
+ "1YFK": {
+  "title": "Crystal structure of human B type phosphoglycerate mutase",
+  "authors": [
+   "Wang, Y.",
+   "Wei, Z.",
+   "Liu, L.",
+   "Cheng, Z.",
+   "Lin, Y.",
+   "Ji, F.",
+   "Gong, W."
+  ],
+  "ctitle": "Crystal structure of human B-type phosphoglycerate mutase bound with citrate.",
+  "journal": "Biochem Biophys Res Commun",
+  "year": 2005,
+  "doi": "10.1016/j.bbrc.2005.03.243"
+ },
+ "1YTB": {
+  "title": "CRYSTAL STRUCTURE OF A YEAST TBP/TATA-BOX COMPLEX",
+  "authors": [
+   "Kim, Y.",
+   "Geiger, J.H.",
+   "Hahn, S.",
+   "Sigler, P.B."
+  ],
+  "ctitle": "Crystal structure of a yeast TBP/TATA-box complex.",
+  "journal": "Nature",
+  "year": 1993,
+  "doi": "10.1038/365512a0"
+ },
+ "1ZOY": {
+  "title": "Crystal Structure of Mitochondrial Respiratory Complex II from porcine heart at 2.4 Angstroms",
+  "authors": [
+   "Sun, F.",
+   "Huo, X.",
+   "Zhai, Y.",
+   "Wang, A.",
+   "Xu, J.",
+   "Su, D.",
+   "Bartlam, M.",
+   "Rao, Z."
+  ],
+  "ctitle": "Crystal Structure of Mitochondrial Respiratory Membrane Protein Complex II",
+  "journal": "Cell",
+  "year": 2005,
+  "doi": "10.1016/j.cell.2005.05.025"
+ },
+ "2A73": {
+  "title": "Human Complement Component C3",
+  "authors": [
+   "Janssen, B.J.",
+   "Huizinga, E.G.",
+   "Raaijmakers, H.C.",
+   "Roos, A.",
+   "Daha, M.R.",
+   "Nilsson-Ekdahl, K.",
+   "Nilsson, B.",
+   "Gros, P."
+  ],
+  "ctitle": "Structures of complement component C3 provide insights into the function and evolution of immunity.",
+  "journal": "Nature",
+  "year": 2005,
+  "doi": "10.1038/nature04005"
+ },
+ "2BG9": {
+  "title": "REFINED STRUCTURE OF THE NICOTINIC ACETYLCHOLINE RECEPTOR AT 4A RESOLUTION.",
+  "authors": [
+   "Unwin, N."
+  ],
+  "ctitle": "Refined Structure of the Nicotinic Acetylcholine Receptor at 4A Resolution",
+  "journal": "J Mol Biol",
+  "year": 2005,
+  "doi": "10.1016/J.JMB.2004.12.031"
+ },
+ "2BTF": {
+  "title": "THE STRUCTURE OF CRYSTALLINE PROFILIN-BETA-ACTIN",
+  "authors": [
+   "Schutt, C.E.",
+   "Myslik, J.C.",
+   "Rozycki, M.D.",
+   "Goonesekere, N.C.",
+   "Lindberg, U."
+  ],
+  "ctitle": "The structure of crystalline profilin-beta-actin.",
+  "journal": "Nature",
+  "year": 1993,
+  "doi": "10.1038/365810a0"
+ },
+ "2CG9": {
+  "title": "Crystal structure of an Hsp90-Sba1 closed chaperone complex",
+  "authors": [
+   "Ali, M.M.U.",
+   "Roe, S.M.",
+   "Vaughan, C.",
+   "Meyer, P.",
+   "Panaretou, B.",
+   "Piper, P.W.",
+   "Prodromou, C.",
+   "Pearl, L.H."
+  ],
+  "ctitle": "Crystal Structure of an Hsp90-Nucleotide-P23/Sba1 Closed Chaperone Complex",
+  "journal": "Nature",
+  "year": 2006,
+  "doi": "10.1038/NATURE04716"
+ },
+ "2HAV": {
+  "title": "Apo-Human Serum Transferrin (Glycosylated)",
+  "authors": [
+   "Wally, J.",
+   "Halbrooks, P.J.",
+   "Vonrhein, C.",
+   "Rould, M.A.",
+   "Everse, S.J.",
+   "Mason, A.B.",
+   "Buchanan, S.K."
+  ],
+  "ctitle": "The Crystal Structure of Iron-free Human Serum Transferrin Provides Insight into Inter-lobe Communication and Receptor Binding.",
+  "journal": "J Biol Chem",
+  "year": 2006,
+  "doi": "10.1074/jbc.M604592200"
+ },
+ "2JK2": {
+  "title": "STRUCTURAL BASIS OF HUMAN TRIOSEPHOSPHATE ISOMERASE DEFICIENCY. CRYSTAL STRUCTURE OF THE WILD TYPE ENZYME.",
+  "authors": [
+   "Rodriguez-Almazan, C.",
+   "Arreola, R.",
+   "Rodriguez-Larrea, D.",
+   "Aguirre-Lopez, B.",
+   "De Gomez-Puyou, M.T.",
+   "Perez-Montfort, R.",
+   "Costas, M.",
+   "Gomez-Puyou, A.",
+   "Torres-Larios, A."
+  ],
+  "ctitle": "Structural Basis of Human Triosephosphate Isomerase Deficiency: Mutation E104D is Related to Alterations of a Conserved Water Network at the Dimer Interface.",
+  "journal": "J Biol Chem",
+  "year": 2008,
+  "doi": "10.1074/JBC.M802145200"
  },
  "2L7B": {
   "title": "NMR Structure of full length apoE3",
@@ -128,9 +1014,131 @@
   "ctitle": "Topology of human apolipoprotein E3 uniquely regulates its diverse biological functions.",
   "journal": "Proc Natl Acad Sci U S A",
   "year": 2011,
-  "doi": "10.1073/pnas.1106420108",
-  "vol": "108",
-  "page": "14813"
+  "doi": "10.1073/pnas.1106420108"
+ },
+ "2MYS": {
+  "title": "MYOSIN SUBFRAGMENT-1, ALPHA CARBON COORDINATES ONLY FOR THE TWO LIGHT CHAINS",
+  "authors": [
+   "Rayment, I.",
+   "Rypniewski, W.R.",
+   "Schmidt-Base, K.",
+   "Smith, R.",
+   "Tomchick, D.R.",
+   "Benning, M.M.",
+   "Winkelmann, D.A.",
+   "Wesenberg, G.",
+   "Holden, H.M."
+  ],
+  "ctitle": "Three-dimensional structure of myosin subfragment-1: a molecular motor.",
+  "journal": "Science",
+  "year": 1993,
+  "doi": null
+ },
+ "2PTN": {
+  "title": "ON THE DISORDERED ACTIVATION DOMAIN IN TRYPSINOGEN. CHEMICAL LABELLING AND LOW-TEMPERATURE CRYSTALLOGRAPHY",
+  "authors": [
+   "Walter, J.",
+   "Steigemann, W.",
+   "Singh, T.P.",
+   "Bartunik, H.",
+   "Bode, W.",
+   "Huber, R."
+  ],
+  "ctitle": "On the Disordered Activation Domain in Trypsinogen. Chemical Labelling and Low-Temperature Crystallography",
+  "journal": "Acta Crystallogr B",
+  "year": 1982,
+  "doi": null
+ },
+ "2XE7": {
+  "title": "The complete reaction cycle of human phosphoglycerate kinase: The open ternary complex with 3PG and ADP",
+  "authors": [
+   "Zerrad, L.",
+   "Merli, A.",
+   "Schroder, G.F.",
+   "Varga, A.",
+   "Graczer, E.",
+   "Pernot, P.",
+   "Round, A.",
+   "Vas, M.",
+   "Bowler, M.W."
+  ],
+  "ctitle": "A Spring Loaded Release Mechanism Regulates Domain Movement and Catalysis in Phosphoglycerate Kinase.",
+  "journal": "J Biol Chem",
+  "year": 2011,
+  "doi": "10.1074/JBC.M110.206813"
+ },
+ "3B8E": {
+  "title": "Crystal structure of the sodium-potassium pump",
+  "authors": [
+   "Morth, J.P.",
+   "Pedersen, B.P.",
+   "Toustrup-Jensen, M.S.",
+   "Sorensen, T.L.",
+   "Petersen, J.",
+   "Andersen, J.P.",
+   "Vilsen, B.",
+   "Nissen, P."
+  ],
+  "ctitle": "Crystal structure of the sodium-potassium pump.",
+  "journal": "Nature",
+  "year": 2007,
+  "doi": "10.1038/nature06419"
+ },
+ "3B97": {
+  "title": "Crystal Structure of human Enolase 1",
+  "authors": [
+   "Kang, H.J.",
+   "Jung, S.K.",
+   "Kim, S.J.",
+   "Chung, S.J."
+  ],
+  "ctitle": "Structure of human alpha-enolase (hENO1), a multifunctional glycolytic enzyme.",
+  "journal": "Acta Crystallogr D Biol Crystallogr",
+  "year": 2008,
+  "doi": "10.1107/S0907444908008561"
+ },
+ "3EMN": {
+  "title": "The Crystal Structure of Mouse VDAC1 at 2.3 A resolution",
+  "authors": [
+   "Ujwal, R.",
+   "Cascio, D.",
+   "Colletier, J.P.",
+   "Faham, S.",
+   "Zhang, J.",
+   "Toro, L.",
+   "Ping, P.",
+   "Abramson, J."
+  ],
+  "ctitle": "The crystal structure of mouse VDAC1 at 2.3 A resolution reveals mechanistic insights into metabolite gating",
+  "journal": "Proc Natl Acad Sci U S A",
+  "year": 2008,
+  "doi": "10.1073/pnas.0809634105"
+ },
+ "3GHG": {
+  "title": "Crystal Structure of Human Fibrinogen",
+  "authors": [
+   "Kollman, J.M.",
+   "Pandi, L.",
+   "Sawaya, M.R.",
+   "Riley, M.",
+   "Doolittle, R.F."
+  ],
+  "ctitle": "Crystal structure of human fibrinogen.",
+  "journal": "Biochemistry",
+  "year": 2009,
+  "doi": "10.1021/bi802205g"
+ },
+ "3HSC": {
+  "title": "THREE-DIMENSIONAL STRUCTURE OF THE ATPASE FRAGMENT OF A 70K HEAT-SHOCK COGNATE PROTEIN",
+  "authors": [
+   "Flaherty, K.M.",
+   "DeLuca-Flaherty, C.",
+   "McKay, D.B."
+  ],
+  "ctitle": "Three-dimensional structure of the ATPase fragment of a 70K heat-shock cognate protein.",
+  "journal": "Nature",
+  "year": 1990,
+  "doi": "10.1038/346623a0"
  },
  "3KIN": {
   "title": "KINESIN (DIMERIC) FROM RATTUS NORVEGICUS",
@@ -148,9 +1156,60 @@
   "ctitle": "The crystal structure of dimeric kinesin and implications for microtubule-dependent motility.",
   "journal": "Cell",
   "year": 1997,
-  "doi": "10.1016/S0092-8674(00)80489-4",
-  "vol": "91",
-  "page": "985"
+  "doi": "10.1016/S0092-8674(00)80489-4"
+ },
+ "3SRD": {
+  "title": "Human M2 pyruvate kinase in complex with fructose 1-6 bisphosphate and Oxalate.",
+  "authors": [
+   "Morgan, H.P.",
+   "O'Reilly, F.",
+   "Palmer, R.",
+   "McNae, I.W.",
+   "Nowicki, M.W.",
+   "Wear, M.A.",
+   "Fothergill-Gilmore, L.A.",
+   "Walkinshaw, M.D."
+  ],
+  "ctitle": "Allosetric regulation of M2 pyruvate kinase.",
+  "journal": "To be published",
+  "year": null,
+  "doi": null
+ },
+ "4AKE": {
+  "title": "ADENYLATE KINASE",
+  "authors": [
+   "Muller, C.W.",
+   "Schlauderer, G.J.",
+   "Reinstein, J.",
+   "Schulz, G.E."
+  ],
+  "ctitle": "Adenylate kinase motions during catalysis: an energetic counterweight balancing substrate binding.",
+  "journal": "Structure",
+  "year": 1996,
+  "doi": "10.1016/S0969-2126(96)00018-4"
+ },
+ "4ALD": {
+  "title": "HUMAN MUSCLE FRUCTOSE 1,6-BISPHOSPHATE ALDOLASE COMPLEXED WITH FRUCTOSE 1,6-BISPHOSPHATE",
+  "authors": [
+   "Dalby, A.",
+   "Dauter, Z.",
+   "Littlechild, J.A."
+  ],
+  "ctitle": "Crystal structure of human muscle aldolase complexed with fructose 1,6-bisphosphate: mechanistic implications.",
+  "journal": "Protein Sci",
+  "year": 1999,
+  "doi": null
+ },
+ "4CHA": {
+  "title": "STRUCTURE OF ALPHA-*CHYMOTRYPSIN REFINED AT 1.68 ANGSTROMS RESOLUTION",
+  "authors": [
+   "Tsukada, H.",
+   "Blow, D.M."
+  ],
+  "ctitle": "Structure of alpha-chymotrypsin refined at 1.68 A resolution.",
+  "journal": "J Mol Biol",
+  "year": 1985,
+  "doi": "10.1016/0022-2836(85)90314-6"
  },
  "4F02": {
   "title": "Crystal structure of the PABP-binding site of eIF4G in complex with RRM1-2 of PABP and poly(A)",
@@ -165,9 +1224,7 @@
   "ctitle": "Interdomain Allostery Promotes Assembly of the Poly(A) mRNA Complex with PABP and eIF4G.",
   "journal": "Mol Cell",
   "year": 2012,
-  "doi": "10.1016/j.molcel.2012.09.001",
-  "vol": "48",
-  "page": "375"
+  "doi": "10.1016/j.molcel.2012.09.001"
  },
  "4HHB": {
   "title": "THE CRYSTAL STRUCTURE OF HUMAN DEOXYHAEMOGLOBIN AT 1.74 ANGSTROMS RESOLUTION",
@@ -180,9 +1237,7 @@
   "ctitle": "The crystal structure of human deoxyhaemoglobin at 1.74 A resolution",
   "journal": "J Mol Biol",
   "year": 1984,
-  "doi": "10.1016/0022-2836(84)90472-8",
-  "vol": "175",
-  "page": "159"
+  "doi": "10.1016/0022-2836(84)90472-8"
  },
  "4INS": {
   "title": "THE STRUCTURE OF 2ZN PIG INSULIN CRYSTALS AT 1.5 ANGSTROMS RESOLUTION",
@@ -204,9 +1259,121 @@
   "ctitle": "The structure of 2Zn pig insulin crystals at 1.5 A resolution.",
   "journal": "Philos Trans R Soc London,ser B",
   "year": 1988,
-  "doi": null,
-  "vol": "319",
-  "page": "369"
+  "doi": null
+ },
+ "4MDH": {
+  "title": "REFINED CRYSTAL STRUCTURE OF CYTOPLASMIC MALATE DEHYDROGENASE AT 2.5-ANGSTROMS RESOLUTION",
+  "authors": [
+   "Birktoft, J.J.",
+   "Rhodes, G.",
+   "Banaszak, L.J."
+  ],
+  "ctitle": "Refined crystal structure of cytoplasmic malate dehydrogenase at 2.5-A resolution.",
+  "journal": "Biochemistry",
+  "year": 1989,
+  "doi": "10.1021/bi00440a051"
+ },
+ "4PYP": {
+  "title": "Crystal structure of the human glucose transporter GLUT1",
+  "authors": [
+   "Deng, D.",
+   "Xu, C.",
+   "Sun, P.C.",
+   "Wu, J.P.",
+   "Yan, C.Y.",
+   "Hu, M.X.",
+   "Yan, N."
+  ],
+  "ctitle": "Crystal structure of the human glucose transporter GLUT1",
+  "journal": "Nature",
+  "year": 2014,
+  "doi": "10.1038/nature13306"
+ },
+ "4XYJ": {
+  "title": "Crystal structure of human phosphofructokinase-1 in complex with ATP and Mg, Northeast Structural Genomics Consortium Target HR9275",
+  "authors": [
+   "Webb, B.A.",
+   "Forouhar, F.",
+   "Szu, F.E.",
+   "Seetharaman, J.",
+   "Tong, L.",
+   "Barber, D.L."
+  ],
+  "ctitle": "Structures of human phosphofructokinase-1 and atomic basis of cancer-associated mutations.",
+  "journal": "Nature",
+  "year": 2015,
+  "doi": "10.1038/nature14405"
+ },
+ "4YBB": {
+  "title": "High-resolution structure of the Escherichia coli ribosome",
+  "authors": [
+   "Noeske, J.",
+   "Wasserman, M.R.",
+   "Terry, D.S.",
+   "Altman, R.B.",
+   "Blanchard, S.C.",
+   "Cate, J.H."
+  ],
+  "ctitle": "High-resolution structure of the Escherichia coli ribosome.",
+  "journal": "Nat Struct Mol Biol",
+  "year": 2015,
+  "doi": "10.1038/nsmb.2994"
+ },
+ "5CPA": {
+  "title": "REFINED CRYSTAL STRUCTURE OF CARBOXYPEPTIDASE A AT 1.54 ANGSTROMS RESOLUTION.",
+  "authors": [
+   "Rees, D.C.",
+   "Lewis, M.",
+   "Lipscomb, W.N."
+  ],
+  "ctitle": "Refined crystal structure of carboxypeptidase A at 1.54 A resolution.",
+  "journal": "J Mol Biol",
+  "year": 1983,
+  "doi": "10.1016/S0022-2836(83)80024-2"
+ },
+ "5EK0": {
+  "title": "Human Nav1.7-VSD4-NavAb in complex with GX-936.",
+  "authors": [
+   "Ahuja, S.",
+   "Mukund, S.",
+   "Deng, L.",
+   "Khakh, K.",
+   "Chang, E.",
+   "Ho, H.",
+   "Shriver, S.",
+   "Young, C.",
+   "Lin, S.",
+   "Johnson, J.P.",
+   "Wu, P.",
+   "Li, J.",
+   "Coons, M.",
+   "Tam, C.",
+   "Brillantes, B.",
+   "Sampang, H.",
+   "Mortara, K.",
+   "Bowman, K.K.",
+   "Clark, K.R.",
+   "Estevez, A.",
+   "Xie, Z.",
+   "Verschoof, H.",
+   "Grimwood, M.",
+   "Dehnhardt, C.",
+   "Andrez, J.C.",
+   "Focken, T.",
+   "Sutherlin, D.P.",
+   "Safina, B.S.",
+   "Starovasnik, M.A.",
+   "Ortwine, D.F.",
+   "Franke, Y.",
+   "Cohen, C.J.",
+   "Hackos, D.H.",
+   "Koth, C.M.",
+   "Payandeh, J."
+  ],
+  "ctitle": "Structural basis of Nav1.7 inhibition by an isoform-selective small-molecule antagonist.",
+  "journal": "Science",
+  "year": 2015,
+  "doi": "10.1126/science.aac5464"
  },
  "5GJR": {
   "title": "An atomic structure of the human 26S proteasome",
@@ -219,9 +1386,58 @@
   "ctitle": "An atomic structure of the human 26S proteasome.",
   "journal": "Nat Struct Mol Biol",
   "year": 2016,
-  "doi": "10.1038/nsmb.3273",
-  "vol": "23",
-  "page": "778"
+  "doi": "10.1038/nsmb.3273"
+ },
+ "5P21": {
+  "title": "REFINED CRYSTAL STRUCTURE OF THE TRIPHOSPHATE CONFORMATION OF H-RAS P21 AT 1.35 ANGSTROMS RESOLUTION: IMPLICATIONS FOR THE MECHANISM OF GTP HYDROLYSIS",
+  "authors": [
+   "Pai, E.F.",
+   "Krengel, U.",
+   "Petsko, G.A.",
+   "Goody, R.S.",
+   "Kabsch, W.",
+   "Wittinghofer, A."
+  ],
+  "ctitle": "Refined crystal structure of the triphosphate conformation of H-ras p21 at 1.35 A resolution: implications for the mechanism of GTP hydrolysis.",
+  "journal": "EMBO J",
+  "year": 1990,
+  "doi": null
+ },
+ "6RFR": {
+  "title": "Cryo-EM structure of respiratory complex I from Yarrowia lipolytica at 3.2 A resolution",
+  "authors": [
+   "Parey, K.",
+   "Haapanen, O.",
+   "Sharma, V.",
+   "Kofeler, H.",
+   "Zullig, T.",
+   "Prinz, S.",
+   "Siegmund, K.",
+   "Wittig, I.",
+   "Mills, D.J.",
+   "Vonck, J.",
+   "Kuhlbrandt, W.",
+   "Zickermann, V."
+  ],
+  "ctitle": "High-resolution cryo-EM structures of respiratory complex I: Mechanism, assembly, and disease.",
+  "journal": "Sci Adv",
+  "year": 2019,
+  "doi": "10.1126/sciadv.aax9484"
+ },
+ "6VXX": {
+  "title": "Structure of the SARS-CoV-2 spike glycoprotein (closed state)",
+  "authors": [
+   "Walls, A.C.",
+   "Park, Y.J.",
+   "Tortorici, M.A.",
+   "Wall, A.",
+   "McGuire, A.T.",
+   "Veesler, D."
+  ],
+  "ctitle": "Structure, Function, and Antigenicity of the SARS-CoV-2 Spike Glycoprotein.",
+  "journal": "Cell",
+  "year": 2020,
+  "doi": "10.1016/j.cell.2020.02.058"
  },
  "6Y0G": {
   "title": "Structure of human ribosome in classical-PRE state",
@@ -241,9 +1457,32 @@
   "ctitle": "Dynamics of uS19 C-Terminal Tail during the Translation Elongation Cycle in Human Ribosomes.",
   "journal": "Cell Rep",
   "year": 2020,
-  "doi": "10.1016/j.celrep.2020.03.037",
-  "vol": "31",
-  "page": "107473"
+  "doi": "10.1016/j.celrep.2020.03.037"
+ },
+ "7ACN": {
+  "title": "CRYSTAL STRUCTURES OF ACONITASE WITH ISOCITRATE AND NITROISOCITRATE BOUND",
+  "authors": [
+   "Lauble, H.",
+   "Kennedy, M.C.",
+   "Beinert, H.",
+   "Stout, C.D."
+  ],
+  "ctitle": "Crystal structures of aconitase with isocitrate and nitroisocitrate bound.",
+  "journal": "Biochemistry",
+  "year": 1992,
+  "doi": "10.1021/bi00125a014"
+ },
+ "7AJB": {
+  "title": "bovine ATP synthase dimer state1:state1",
+  "authors": [
+   "Spikes, T.E.",
+   "Montgomery, M.G.",
+   "Walker, J.E."
+  ],
+  "ctitle": "Interface mobility between monomers in dimeric bovine ATP synthase participates in the ultrastructure of inner mitochondrial membranes.",
+  "journal": "Proc Natl Acad Sci U S A",
+  "year": 2021,
+  "doi": "10.1073/pnas.2021012118"
  },
  "7L7K": {
   "title": "Cryo-EM structure of protein encoded by vaccine candidate BNT162b2",
@@ -326,9 +1565,7 @@
   "ctitle": "BNT162b vaccines protect rhesus macaques from SARS-CoV-2.",
   "journal": "Nature",
   "year": 2021,
-  "doi": "10.1038/s41586-021-03275-y",
-  "vol": "592",
-  "page": "283"
+  "doi": "10.1038/s41586-021-03275-y"
  },
  "7NFX": {
   "title": "Mammalian ribosome nascent chain complex with SRP and SRP receptor in early state A",
@@ -351,9 +1588,7 @@
   "ctitle": "Receptor compaction and GTPase rearrangement drive SRP-mediated cotranslational protein translocation into the ER.",
   "journal": "Sci Adv",
   "year": 2021,
-  "doi": "10.1126/sciadv.abg0942",
-  "vol": "7",
-  "page": null
+  "doi": "10.1126/sciadv.abg0942"
  },
  "7P3D": {
   "title": "MHC I A02 Allele presenting YLQPRTFLL",
@@ -380,9 +1615,7 @@
   "ctitle": "Emergence of immune escape at dominant SARS-CoV-2 killer T cell epitope.",
   "journal": "Cell",
   "year": 2022,
-  "doi": "10.1016/j.cell.2022.07.002",
-  "vol": "185",
-  "page": "2936"
+  "doi": "10.1016/j.cell.2022.07.002"
  },
  "8T4F": {
   "title": "Transporter associated with antigen processing (TAP) bound to the 9-mer peptide RRYQKSTEL",
@@ -395,9 +1628,7 @@
   "ctitle": "Principles of peptide selection by the transporter associated with antigen processing.",
   "journal": "Proc Natl Acad Sci U S A",
   "year": 2024,
-  "doi": "10.1073/pnas.2320879121",
-  "vol": "121",
-  "page": "e2320879121"
+  "doi": "10.1073/pnas.2320879121"
  },
  "9N9J": {
   "title": "Structure of a GRP94 folding intermediate engaged with a CCDC134- and FKBP11-bound secretory translocon",
@@ -416,8 +1647,6 @@
   "ctitle": "Structural basis of regulated N-glycosylation at the secretory translocon.",
   "journal": "Nature",
   "year": 2026,
-  "doi": "10.1038/s41586-025-09756-8",
-  "vol": "649",
-  "page": "777"
+  "doi": "10.1038/s41586-025-09756-8"
  }
 }

@@ -103,7 +103,7 @@ PROGRAMS = {
                     "Surfaces made for this program from the atomic coordinates. PDB data are CC0; the depositors are credited as the PDB asks.",
                     ["<li><b>Spike protein with its sugar coat</b>: Sikora M. et al. (2021) <i>PLoS Comput Biol</i> 17:e1008790; data " + a("https://doi.org/10.5281/zenodo.4442942", "Zenodo 10.5281/zenodo.4442942") + ", " + lic_html("CC BY 4.0") + "</li>",
                      "<li><b>Lipid nanoparticle</b>: Trollmann M. F. W. &amp; Böckmann R. A. (2022) <i>Biophys J</i> 121:3927; data " + a("https://doi.org/10.5281/zenodo.7037843", "Zenodo 10.5281/zenodo.7037843") + ", " + lic_html("CC BY 4.0") + "</li>"])],
-    "proteins": [pdb(["4HHB", "1EMA", "1LYZ", "4INS", "1IGT", "3KIN", "1JFF", "1E79"], "Surfaces made for this program from the atomic coordinates. PDB data are CC0; the depositors are credited as the PDB asks.")],
+    "proteins": [pdb(sorted(set(re.findall(r'"id":"([0-9][A-Z0-9]{3})"', (HERE / "proteins.js").read_text(encoding="utf-8")))), "Surfaces made for this program from the atomic coordinates. PDB data are CC0; the depositors are credited as the PDB asks.")],
     "galaxy": [fixed("Star data", "Positions and brightnesses of the stars; Deneb's distance corrected (Schiller &amp; Przybilla 2008).",
                      ["<li>HYG database v4.1, David Nash (astronexus), " + lic_html("CC BY-SA 4.0") + ", " + a("https://github.com/astronexus/HYG-Database", "source") + "</li>"])],
     "hole": [HOLE, fixed("Textures", "No credit is required; given as thanks.", ["<li>Rock and soil textures: <a href=\"https://ambientcg.com/\">ambientCG</a>, CC0</li>"])],
