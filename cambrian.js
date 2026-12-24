@@ -46,17 +46,17 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(50000, 32, 16), skyMat); sky
 // Near the start (the origin) the coast runs roughly north-south, land to the west, sea to the east.
 // each place you can visit is its own stretch of coast: SG holds its settings (set when you arrive)
 const SG = { ox: 0, oz: 0, wetBias: 0, carbonate: false, deep: 1, mud: [0.42, 0.40, 0.33], sand: [0.66, 0.60, 0.47], land: 1, stroma: false, reef: false };
-function landMask(x, z) { const r = Math.hypot(x, z);
+function landMask(x, z) { if (SG.wdelta) return landMaskD(x, z); const r = Math.hypot(x, z);
   return fbm(x / 9000 + 31 + SG.ox, z / 9000 - 17 + SG.oz, 4) - 0.5 + 0.22 * Math.tanh(-(x + 120 * Math.sin(z / 700)) / 2500) * Math.exp(-r / 30000) + 0.03 * (fbm(x / 900, z / 900 + 4, 3) - 0.5); }
 // Environments on land (no plants, so they differ by water, rock and microbes, not vegetation): a moisture field across the
 // region decides dry red sand seas and gravel plains, or humid lowlands darkened by microbial mats with wet hollows; braided
 // river plains run through both; bedrock uplands rise inland; tidal flats with wrinkled mats and small microbial mounds edge the sea.
 const wetness = (x, z) => fbm(x / 14000 + 120 + SG.ox, z / 14000 - 60 + SG.oz, 4) + SG.wetBias;
-const washW = (x, z) => { const k = 2200 * (SG.rs ?? 1); return Math.abs(fbm(x / k + 70, z / k - 30, 3) - 0.5); };   // (rs < 1: rivers closer together - a delta's many distributaries)
+const washW = (x, z) => { if (SG.wdelta) return washWD(x, z); const k = 2200 * (SG.rs ?? 1); return Math.abs(fbm(x / k + 70, z / k - 30, 3) - 0.5); };   // (rs < 1: rivers closer together - a delta's many distributaries)
 // the shore changes as you walk along it: stretches of sandy beach with bars offshore, and stretches of broad, nearly level mud flats cut by
 // tidal creeks (an estuary's shores are both, by turns). 0 = sand, 1 = mud.
 const shoreMud = (x, z) => sstepN(fbm(x / 900 + 61 + SG.ox, z / 900 - 23 + SG.oz, 3), 0.42, 0.6);
-function baseH(x, z) { const c = landMask(x, z); let h = creek(x, z, baseH0(x, z, c), c); if (c > -0.03 && c < 0.012) h -= 0.9 * tidePool(x, z, h); return h; }
+function baseH(x, z) { const c = landMask(x, z); if (SG.wdelta) return baseHD(x, z, c); let h = creek(x, z, baseH0(x, z, c), c); if (c > -0.03 && c < 0.012) h -= 0.9 * tidePool(x, z, h); return h; }
 // tidal creeks: meandering channels the ebbing tide scours through the flats and a little way inland, more and wider on the muddy stretches;
 // they hold water at every tide, so fish come up them
 function creek(x, z, h, c) { const zone = 1 - sstepN(Math.abs(c + 0.002), 0.004, 0.016); if (zone <= 0) return h;
@@ -84,12 +84,79 @@ function baseH0(x, z, c) {
     const inB = sstepN(ww - w, 0, 0.015); if (br < 0.06) h = Math.min(h, B - 0.15 - 0.55 * (1 - br / 0.06) * inB);
     const wc = RIVER_W; if (w < wc) h = Math.min(h, B - 0.15 - 0.9 * Math.sqrt(1 - (w / wc) ** 2)); }   // the main thread, deeper but still shallow
   return h * sstepN(c, 0, 0.004) + (SG.scarp ?? 0) * 55 * sstepN(c, 0.004, 0.04); }   // (at Emu Bay a fault scarp rises close behind the shore)
+// ---------- Chengjiang's own coast (SG.wdelta) ----------
+// It had been the Devonian page's estuary, unchanged: the same random seed and offsets drew the very same coastline as Miguasha, with broad
+// tidal mud flats, tidal creeks and pools, and a forest floor's colours. The evidence for Chengjiang is different:
+//  - a river- and wave-influenced delta hit by storm floods; "no tidally generated structures have been detected" (Saleh et al. 2022, Nature
+//    Communications 13:1569) - so a coast with almost no tide: a narrow sandy beach, mouth bars and low beach ridges, no tidal flats
+//  - the land (the Kangdian landmass) lay to the west and south-west, the coast running roughly NNW-SSE, the sea to the east (Zhu, Zhang & Li 2001
+//    facies map); rivers before plants were wide, shallow, braided sheets on bare sand and gravel (Davies & Gibling 2010), and kept little mud on
+//    land (McMahon & Davies 2018)
+//  - the sea floor was grey to dark-grey mud with thin light-grey very fine sand beds; the familiar yellow of the rocks is modern weathering
+//    (Lei et al. 2024; Saleh et al. 2022; UNESCO nomination 2011)
+//  - the land's rocks: purple-red Neoproterozoic sandstones, grey basalts and tuffs, pink-grey granites, light-grey Ediacaran dolomite
+// Distances here are in metres from the shoreline (landMask changes by DLT.G per metre near the coast).
+const DLT = { cs: 0.94, sn: -0.34, G: 1 / 16000 };
+const dU = (x, z) => x * DLT.cs + z * DLT.sn, dV = (x, z) => -x * DLT.sn + z * DLT.cs;   // u: toward the sea (east-north-east), v: along the coast
+// the distributaries: channels running down to the sea (the noise is stretched along the slope, so they run across the plain, branching and rejoining)
+const washWD = (x, z) => { const u = dU(x, z), v = dV(x, z); return Math.abs(fbm(u / 7000 + 70 + SG.ox, v / 900 - 30, 3) - 0.5); };
+function landMaskD(x, z) { const u = dU(x, z), v = dV(x, z);
+  return -u * DLT.G + 0.09 * (fbm(v / 7000 + 31 + SG.ox, 3.7, 3) - 0.5) + 0.02 * (fbm(x / 1600 + 11, z / 1600 - 5, 3) - 0.5) + 0.004 * (fbm(x / 300, z / 300 + 9, 2) - 0.5)
+    + 0.01 * (1 - sstepN(washWD(x, z), 0.03, 0.1)); }   // each river mouth builds the shore out a little
+// the delta plain's slope: a beach berm, then ground rising a few metres over the first kilometres and more toward the hills
+const plainH = dl => 1.3 * sstepN(dl, 0, 40) + 2.2 * sstepN(dl, 250, 3000) + 14 * sstepN(dl, 2500, 12000) + 60 * sstepN(dl, 10000, 16000);
+const braidW = dl => 0.055 + 0.03 * (1 - sstepN(dl, 0, 2500));   // the braid belts widen toward the sea
+const hollowD = (x, z, dl) => sstepN(fbm(x / 90 + 40, z / 90, 3), 0.58, 0.7) * sstepN(dl, 300, 800) * sstepN(wetness(x, z), 0.5, 0.56);   // damp hollows (water after rain)
+function baseHD(x, z, c) { const n1 = fbm(x / 160 + 3, z / 160 - 7, 3) - 0.5;
+  if (c < 0) { const dm = -c / DLT.G;   // the sea: a short beach face, then the delta front deepening slowly over kilometres to the prodelta mud
+    let h = -2.2 * sstepN(dm, 0, 90) - 8 * sstepN(dm, 60, 1500) - 20 * sstepN(dm, 1000, 6000) - 28 * sstepN(dm, 5000, 14000);
+    const mouth = (1 - sstepN(washWD(x, z), 0.03, 0.11)) * (1 - sstepN(dm, 400, 1600));
+    h = lerpN(h, Math.max(h, -0.5 - 2.4 * sstepN(dm, 0, 1300) + 0.9 * n1), mouth);   // sandy mouth bars off each river
+    h += 1.4 * n1 * sstepN(dm, 150, 900);
+    h += 0.7 * Math.pow(Math.max(0, Math.sin(dV(x, z) / 90 + 3 * fbm(x / 500, z / 500, 2))), 2) * sstepN(dm, 40, 90) * (1 - sstepN(dm, 220, 420));   // a broken longshore bar
+    return h + 0.15 * Math.sin(x * 0.9 + Math.sin(z * 0.37) * 2) * (1 - sstepN(dm, 120, 500)); }
+  const dl = c / DLT.G, wet = wetness(x, z), dry = 1 - sstepN(wet, 0.4, 0.5);
+  let h = plainH(dl) + 0.9 * n1 * sstepN(dl, 60, 300) + 0.3 * (fbm(x / 22, z / 22, 2) - 0.5) * sstepN(dl, 40, 120);
+  h += 0.6 * Math.pow(Math.max(0, Math.sin(dl / 45 * 6.283 + 2.5 * fbm(x / 500, z / 500, 2))), 2) * sstepN(dl, 35, 60) * (1 - sstepN(dl, 300, 520));   // low beach ridges, each an old shoreline
+  h += (0.8 + 1.6 * dry) * Math.max(0, Math.sin((x * 0.8 + z * 0.6) / 14 + 3 * fbm(x / 200, z / 200, 2))) * sstepN(fbm(x / 1500 + 50, z / 1500, 3), 0.5, 0.62) * sstepN(dl, 120, 400);   // small wind-blown dunes on the bare plain
+  h -= 1.0 * hollowD(x, z, dl);
+  const w = washWD(x, z), ww = braidW(dl);
+  if (w < ww) { const B = 0.3 + 0.85 * plainH(dl); h = lerpN(h, Math.min(h, B), sstepN(ww - w, 0, 0.02));
+    const br = Math.min(Math.abs(fbm(x / 55 + 3, z / 75 - 8, 3) - 0.5), Math.abs(fbm(x / 80 - 11, z / 50 + 5, 3) - 0.5)), inB = sstepN(ww - w, 0, 0.015);
+    if (br < 0.06) h = Math.min(h, B - 0.15 - 0.5 * (1 - br / 0.06) * inB);   // the shifting net of shallow channels between bars
+    if (w < RIVER_W) h = Math.min(h, B - 0.15 - 0.9 * Math.sqrt(1 - (w / RIVER_W) ** 2)); }
+  return h; }
+function freshLevelD(x, z, c) { if (c <= 0) return -1e9; const dl = c / DLT.G, w = washWD(x, z), ww = braidW(dl); let L = -1e9;
+  if (w < ww) L = 0.3 + 0.85 * plainH(dl) - 0.5 - 2 * Math.max(0, w - ww * 0.9) / RIVER_W;   // (water only in the channels; the bars between stand dry)
+  const S = hollowD(x, z, dl); if (S > 0.05) L = Math.max(L, baseH(x, z) + S - 0.45);
+  return L; }
+function biomeD(x, z, c, h) { if (c < 0) { if (h > -0.4) return "tidal"; if (h < -50) return "deep"; if (h > -6) return "shoal"; return "delta"; }
+  const dl = c / DLT.G; if (dl < 110 && h < 2.6) return "tidal"; if (h > 40) return "upland"; if (washWD(x, z) < braidW(dl) + 0.01) return "river";
+  const wet = wetness(x, z); return wet > 0.53 ? "humid" : wet < 0.42 ? "desert" : "plain"; }
+// colours: given as the rocks' own colours (sRGB, 0-255) and turned into the ground's linear colours
+let GC_CELL = 1; const SRGB = (r, g, b) => [r, g, b].map(v => { v /= 255; return (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)) * 1.6; });
+const DC = { sand: SRGB(192, 183, 163), wsand: SRGB(138, 133, 120), fsand: SRGB(160, 156, 147), mud: SRGB(88, 88, 83), dmud: SRGB(60, 62, 60), crust: SRGB(72, 66, 56),
+  clasts: [SRGB(124, 74, 68), SRGB(84, 84, 90), SRGB(172, 152, 142), SRGB(186, 181, 171)], plain: SRGB(168, 146, 128) };
+const setL = (c, a) => c.setRGB(a[0], a[1], a[2]), mixL = (c, a, t) => c.lerp(_c1.setRGB(a[0], a[1], a[2]), clampN(t, 0, 1));
+function groundColorD(x, z, h, c) { const m = landMask(x, z), n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x / 9, z / 9, 2), fine = 1 - sstepN(GC_CELL, 2, 8);
+  if (m < 0) { setL(c, DC.mud); mixL(c, DC.dmud, sstepN(h, -10, -40)); mixL(c, DC.fsand, sstepN(h, -7, -2) * (0.55 + 0.45 * n1));   // grey mud; thin light-grey sand nearer the shore
+    mixL(c, DC.wsand, sstepN(h, -1.2, -0.3)); if (fbm(x / 60 + 11, z / 60, 3) > 0.62) mixL(c, DC.dmud, 0.35); return c.multiplyScalar(0.92 + 0.16 * n1); }
+  const dl = m / DLT.G, w = washWD(x, z), ww = braidW(dl);
+  setL(c, DC.sand); mixL(c, DC.plain, sstepN(dl, 400, 4000) * (0.4 + 0.5 * n1));   // light grey-buff quartz-feldspar sand; inland, more weathered gravel
+  const gr = Math.max(w < ww + 0.02 ? sstepN(ww + 0.02 - w, 0, 0.03) * (0.5 + 0.5 * sstepN(n1, 0.35, 0.6)) : 0, 0.25 * sstepN(dl, 600, 3000) * sstepN(n1, 0.55, 0.68));   // gravel: on the river bars, and patches inland
+  if (gr > 0) { const k = clampN(Math.floor(hash(Math.floor(x * 1.7), Math.floor(z * 1.7)) * 4.2), 0, 3);
+    mixL(c, DC.avg, gr * 0.45); mixL(c, DC.clasts[k], gr * 0.3 * fine); }   // pebbles of the land's rocks: purple-red sandstone, grey basalt, pink granite, pale dolomite
+  const wl = h - Math.max(SEA, 0); mixL(c, DC.wsand, (1 - sstepN(wl, 0.25, 0.9)) * 0.9);   // wet sand at the water's edge (washed by the swash)
+  if (w < RIVER_W * 1.2) mixL(c, DC.wsand, 0.7 * sstepN(RIVER_W * 1.2 - w, 0, 0.002));
+  const hol = hollowD(x, z, dl); if (hol > 0) mixL(c, DC.crust, hol * 0.85 * (0.6 + 0.4 * sstepN(n2, 0.3, 0.6)));   // damp hollows: patchy dark microbial crust
+  return c.multiplyScalar(0.93 + 0.14 * n1); }
+DC.avg = [0, 1, 2].map(i => DC.clasts.reduce((a, q) => a + q[i], 0) / 4);
 const RIVER_W = 0.0065;   // the channel's half-width in washW units (~20 m: a channel ~40 m across, meandering with the belt)
 // tidal pools: shallow hollows in the flats, between the tides' reach, that keep their water when the tide goes out - and whatever was in it
 const tidePool = (x, z, h) => sstepN(fbm(x / 34 + 17 + SG.ox, z / 34 - 9, 3), 0.6, 0.7) * sstepN(h, -0.9, -0.5) * (1 - sstepN(h, 0.7, 1.0));
 // Fresh water standing above the sea: the level of the river in its channel, of a pond in a hollow, of a pool left by the tide - or
 // -1e9 where there is none. The water you see, swim in and where fish live is the higher of this and the sea (the tide covers them all).
-function freshLevel(x, z) { const c = landMask(x, z);
+function freshLevel(x, z) { const c = landMask(x, z); if (SG.wdelta) return freshLevelD(x, z, c);
   // (each level runs on smoothly below the ground away from its water, never jumping: a jump showed as a stair-stepped shore on flat ground)
   if (c > -0.03 && c < 0.012) { const h = creek(x, z, baseH0(x, z, c), c), p = tidePool(x, z, h); return h - 0.08 - 3.6 * Math.max(0, 0.15 - p); }   // a pool left by the tide: full nearly to its rim
   if (c <= 0) return -1e9;
@@ -100,8 +167,8 @@ function freshLevel(x, z) { const c = landMask(x, z);
   return L; }
 const waterLevel = (x, z) => Math.max(SEA, freshLevel(x, z));
 // sea water above the sea level: only the pools the tide leaves on the flats (the rivers and ponds are fresh, and nothing is known to have lived in them yet)
-const marineLevel = (x, z) => { const c = landMask(x, z); return c > -0.03 && c < 0.012 ? freshLevel(x, z) : -1e9; };
-function biomeAt(x, z) { const c = landMask(x, z), h = baseH(x, z);
+const marineLevel = (x, z) => { const c = landMask(x, z); if (SG.wdelta) return -1e9; return c > -0.03 && c < 0.012 ? freshLevel(x, z) : -1e9; };
+function biomeAt(x, z) { const c = landMask(x, z), h = baseH(x, z); if (SG.wdelta) return biomeD(x, z, c, h);
   if (c < 0) { if (h > -0.3) return "tidal"; if (h < -50) return "deep"; if (h > -8) return "shoal"; return "delta"; }
   if (h < 1.6 && c < 0.01) return "tidal"; if (h > 45) return "upland"; if (washW(x, z) < 0.06 + 0.02 * (wetness(x, z) > 0.45)) return "river";
   const wet = wetness(x, z); return wet < 0.42 ? "desert" : wet > 0.53 ? "humid" : "plain"; }
@@ -115,7 +182,7 @@ const BIOMES = {
   shoal: ["Sandy shallows", "Warm shallow water over rippled sand: the outer delta, stirred by waves."],
   delta: ["The muddy delta front", "Soft grey mud under murky water, fed by river floods: the home of the Chengjiang animals. Floods and storms sometimes buried them alive, which is why they are preserved so well."],
   deep: ["The oxygen-poor deep", "Below about 50 m the outer shelf held an oxygen-poor water mass. Little or nothing lived here."] };
-function groundColor(x, z, h, c) { const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x / 700 + 5, z / 700, 3), m = landMask(x, z);
+function groundColor(x, z, h, c) { if (SG.wdelta) return groundColorD(x, z, h, c); const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x / 700 + 5, z / 700, 3), m = landMask(x, z);
   if (m < 0) { c.setRGB(SG.mud[0] + 0.06 * n1, SG.mud[1] + 0.05 * n1, SG.mud[2] + 0.03 * n1);                     // the seafloor: mud, or pale lime sand
     if (h > -6 * SG.deep) c.lerp(_c1.setRGB(SG.sand[0] + 0.06 * n1, SG.sand[1] + 0.05 * n1, SG.sand[2]), sstepN(h, -6 * SG.deep, -1.5) * (1 - 0.8 * shoreMud(x, z)));   // sand in the shallows (mud off the muddy stretches)
     if (fbm(x / 60 + 11, z / 60, 3) > 0.6 && h > -25) c.lerp(_c1.setRGB(0.32, 0.32, 0.27), 0.4);                   // darker, organic-rich mud
@@ -130,20 +197,39 @@ function groundColor(x, z, h, c) { const n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x
   const mud = shoreMud(x, z), WS = SG.wetSand ?? [0.60, 0.55, 0.43], WM = SG.wetMud ?? [0.29, 0.29, 0.24];
   if (h < 1.6) c.lerp(SG.carbonate ? _c1.setRGB(0.70 + 0.05 * n1, 0.68, 0.58) : _c1.setRGB(lerpN(WS[0], WM[0], mud) + 0.05 * n1, lerpN(WS[1], WM[1], mud), lerpN(WS[2], WM[2], mud)), sstepN(1.6 - h, 0, 1.2) * 0.85);   // wet sand, or grey estuary mud (lime mud on carbonate coasts)
   const damp = Math.max(sstepN(1 - Math.abs(2 * fbm(x / 160 + 3, z / 160, 3) - 1), 0.75, 0.95) * (h < 6 ? 1 : 0.4), hum * (0.8 + 0.2 * sstepN(n1, 0.3, 0.6)));
-  // Damp ground and the forest floor: brown organic soil and litter - shed branch systems and rotting wood (drawn over it near you) - with a
-  // faint olive cast only where mosses and low plants grow thickest. It was painted a flat dark green, like a lawn; but there was no grass
-  // or anything like it for another 300 million years: low plants grew in patches with bare soil between, and the plants themselves are drawn.
-  const above = sstepN(h, 1.2, 1.7);   // above the reach of the tides (high water is at 1.1 m)
-  c.lerp(_c1.setRGB(0.27 + 0.07 * n1, 0.21 + 0.05 * n1, 0.14 + 0.03 * n1), damp * 0.85 * above);
-  c.lerp(_c1.setRGB(0.25 + 0.04 * n1, 0.27 + 0.04 * n1, 0.17), damp * 0.3 * above * sstepN(fbm(x / 23 + 7, z / 23, 3), 0.55, 0.75));
-  c.lerp(_c1.setRGB(0.10 + 0.03 * n1, 0.075 + 0.02 * n1, 0.045 + 0.01 * n1), hum * 0.6 * above);   // under the forest, dark humus: roots and rotting litter were making the first deep soils
+  // Damp ground: darker, wet sand and gravel, with patchy dark microbial crust in places (no plants in the Cambrian: the Devonian page's
+  // forest-floor humus, litter and moss colours had been left running here)
+  const above = sstepN(h, ENV.tideAmp + 0.1, ENV.tideAmp + 0.6);
+  c.multiplyScalar(1 - 0.18 * damp * above);
+  c.lerp(_c1.setRGB(0.28 + 0.04 * n1, 0.25 + 0.03 * n1, 0.20), damp * 0.35 * above * sstepN(fbm(x / 23 + 7, z / 23, 3), 0.6, 0.75));
   if (wet > 0.58 && fbm(x / 90 + 40, z / 90, 3) > 0.6) c.lerp(_c1.setRGB(0.16, 0.15, 0.11), 0.75);                    // the dark, organic mud of a pond's floor (the pond itself is real water now)
   const w = washW(x, z), G0 = SG.gravel ?? [0.58, 0.56, 0.50]; if (w < 0.08) c.lerp(_c1.setRGB(G0[0] + 0.08 * n1, G0[1] + 0.06 * n1, G0[2]), 0.7 * sstepN(0.08 - w, 0, 0.03) * (0.5 + 0.5 * sstepN(n1, 0.4, 0.6)));   // river gravel bars
   if (m > 0 && w < RIVER_W * 1.05) c.lerp(_c1.setRGB(0.2 + 0.03 * n1, 0.19 + 0.03 * n1, 0.15), 0.8 * sstepN(RIVER_W * 1.05 - w, 0, 0.0015));   // the river channel's bed: dark wet silt (seen through the water near you; far off, it reads as the river)
-  if (h > 0.8 && h < 1.6 && m < 0.012) c.lerp(_c1.setRGB(0.22 + 0.04 * n1, 0.17, 0.11), 0.45 * sstepN(h, 0.85, 1.0) * (1 - sstepN(h, 1.3, 1.55)));   // the drift line: a dark band of plant debris left at the top of the tide
   const B0 = SG.bedrock ?? [0.47, 0.45, 0.43]; if (h > 25) c.lerp(_c1.setRGB(B0[0] + 0.08 * n1, B0[1] + 0.06 * n1, B0[2]), sstepN(h, 25, 80));   // bedrock showing on the uplands (each site's own)
   return c; }
 const _c1 = new THREE.Color();
+
+// ---------- the Kangdian uplands on the western horizon (Chengjiang) ----------
+// The delta's sand and mud came from the Kangdian landmass to the west and south-west (Zhu, Zhang & Li 2001; Luo et al. 2026). How high it stood is not
+// known; fine sediment only tens of km offshore suggests low to moderate relief, so: bare hills a few hundred metres high, ~14 km away across the plain,
+// banded in the colours of its rocks (purple-red sandstone, grey basalt, pink-grey granite, pale dolomite), hazed by distance. They follow you, like the sky.
+const HILLS = (() => { const N = 240, R = 14000, rows = 3, pos = new Float32Array((N + 1) * rows * 3), col = new Float32Array((N + 1) * rows * 3), hz = new Float32Array((N + 1) * rows), idx = [];
+  const rock = [SRGB(124, 74, 68), SRGB(84, 84, 90), SRGB(172, 152, 142), SRGB(186, 181, 171)].map(a => a.map(v => v / 1.6));
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, f = fbm(a * 5 + 3, 1.7, 3), k = clampN(Math.floor(fbm(a * 9 + 11, 4.2, 2) * 5.5 - 0.8), 0, 3), k2 = (k + 1) % 4;
+    for (let r = 0; r < rows; r++) { const o = i * rows + r, t = r / (rows - 1), c = rock[k].map((v, j) => lerpN(v, rock[k2][j], 0.35 * t) * (0.75 + 0.35 * f));
+      col.set(c, o * 3); hz[o] = lerpN(0.78, 0.42, t); } }
+  for (let i = 0; i < N; i++) for (let r = 0; r < rows - 1; r++) { const a = i * rows + r, b = a + rows; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setAttribute("hz", new THREE.BufferAttribute(hz, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uHor: { value: new THREE.Color() }, uDay: { value: 1 } }, side: THREE.DoubleSide, fog: false,
+    vertexShader: "attribute vec3 color; attribute float hz; varying vec3 vC; varying float vH; void main(){ vC = color; vH = hz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform vec3 uHor; uniform float uDay; varying vec3 vC; varying float vH; void main(){ gl_FragColor = vec4(mix(vC * (0.25 + 0.75 * uDay), uHor, vH), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh); let at = null;
+  return { update(p, hor, day, under) { mesh.visible = !!SG.wdelta && !under; if (!mesh.visible) return;   // (not through the water: it was drawn as a line across the murk) mat.uniforms.uHor.value.copy(hor); mat.uniforms.uDay.value = day;
+      if (at && Math.hypot(p.x - at[0], p.z - at[1]) < 400 && at[2] === SITE_KEY) return; at = [p.x, p.z, SITE_KEY];
+      for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), x = p.x + dx * R, z = p.z + dz * R, land = sstepN(landMask(x, z), 0.05, 0.25);
+        const top = land * (180 + 420 * Math.pow(fbm(a * 7 + 1, 0.3, 4), 1.6) + 120 * Math.abs(Math.sin(a * 23 + 4 * fbm(a * 3, 2, 2)))), base = Math.max(0, baseH(x, z)) - 40;
+        for (let r = 0; r < rows; r++) { const t = r / (rows - 1); pos.set([x, base + (top + 40) * (r === 1 ? 0.45 : t), z], (i * rows + r) * 3); } }
+      g.attributes.position.needsUpdate = true; } }; })();
 
 // ---------- the ground: nested grids, each twice as coarse as the last, that follow you ----------
 // Heights and colours are kept from step to step; only the new rows and columns are worked out.
@@ -166,13 +252,14 @@ for (let k = 0; k < NLV; k++) { const n = GN + 1, geo = new THREE.BufferGeometry
   LEVELS.push({ c: CELL0 * 2 ** k, ox: NaN, oz: NaN, H: new Float32Array(n * n), C: new Float32Array(n * n * 3), D: new Float32Array(n * n * 2), geo, mesh, dirty: true }); }
 const _gc = new THREE.Color();
 // Ripple marks and mud cracks are drawn in the ground itself (they were flat 3 m tiles laid over it, which floated over bumps and sank into slopes)
-function decoAt(x, z, h, D, o) { const m = landMask(x, z); if (Math.abs(m) > 0.03 || SG.carbonate) { D[o] = 0; D[o + 1] = 0; return; } const mud = shoreMud(x, z);
+function decoAt(x, z, h, D, o) { const m = landMask(x, z); if (SG.wdelta) { D[o] = 0; D[o + 1] = m < 0 ? sstepN(h, -4.5, -3.5) * (1 - sstepN(h, -0.6, -0.25)) * (1 - sstepN(washWD(x, z), 0.02, 0.06) * 0) : 0; return; }   // (Chengjiang: wave ripples on the sandy sea floor; no mud cracks: there were no tidal flats)
+  if (Math.abs(m) > 0.03 || SG.carbonate) { D[o] = 0; D[o + 1] = 0; return; } const mud = shoreMud(x, z);
   D[o] = sstepN(mud, 0.45, 0.7) * sstepN(h, 0.55, 0.85) * (1 - sstepN(h, 1.45, 1.75));                 // the upper flats, drying between tides: cracks
   D[o + 1] = (1 - sstepN(mud, 0.3, 0.55)) * sstepN(h, -2.5, -1.8) * (1 - sstepN(h, 0.6, 0.95)); }       // rippled sand, wet or under water
 function levelRecentre(L, cx, cz) { const c = L.c, n = GN + 1, step = 2 * c, ox = Math.round(cx / step) * step, oz = Math.round(cz / step) * step;
   if (ox === L.ox && oz === L.oz) return false;
   const D2 = new Float32Array(n * n * 2), H2 = new Float32Array(n * n), C2 = new Float32Array(n * n * 3), had = !isNaN(L.ox), di = had ? Math.round((ox - L.ox) / c) : 0, dj = had ? Math.round((oz - L.oz) / c) : 0;
-  for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, si = i + di, sj = j + dj;
+  GC_CELL = c; for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, si = i + di, sj = j + dj;
     if (had && si >= 0 && si <= GN && sj >= 0 && sj <= GN) { const q = sj * n + si; H2[k] = L.H[q]; C2[3 * k] = L.C[3 * q]; C2[3 * k + 1] = L.C[3 * q + 1]; C2[3 * k + 2] = L.C[3 * q + 2]; D2[2 * k] = L.D[2 * q]; D2[2 * k + 1] = L.D[2 * q + 1]; continue; }
     const x = ox + (i - GN / 2) * c, z = oz + (j - GN / 2) * c, h = baseH(x, z); H2[k] = h; groundColor(x, z, h, _gc); C2[3 * k] = _gc.r; C2[3 * k + 1] = _gc.g; C2[3 * k + 2] = _gc.b; if (c <= 4) decoAt(x, z, h, D2, 2 * k); }
   L.H = H2; L.C = C2; L.D = D2; L.ox = ox; L.oz = oz; L.dirty = true; return true; }
@@ -983,9 +1070,9 @@ function artio(o) { const sp = o._sp, L = o.L, W = L * (o.W ?? 0.5), P = [], th 
       for (const s of [-1, 1]) { const spl = o.shellV ? 0.15 : 1, a = V3(s * wb, yb - th * 0.1, z), b = V3(s * (wb + ll * 0.55 * spl), yb * 0.65 + th * 0.2 - (o.shellV ? ll * 0.45 : 0), z - ll * 0.05), c = V3(s * (wb + ll * 0.8 * spl), o.shellV ? yb - ll * 0.9 : 0.0, z - ll * 0.15); limb(P, [a, b, c], L * 0.006, L * 0.003, 3, 4);
         if (o.exopod) P.push([SPH(5, 3), TM(s * (wb + ll * 0.3), yb + th * 0.05, z - ll * 0.08, ll * 0.25, th * 0.06, ll * 0.12, 0, s * 0.3), 5]); } } }
   // a bivalved carapace folded over the body (Isoxys, Canadaspis, Tuzoia, Chuandianella...)
-  if (o.shellV) { const S = o.shellV, sl = L * (S.len ?? 0.7), sh = L * (S.h ?? 0.35), zc = zF - sl * 0.5 - L * (S.back ?? 0.02);
-    for (const s of [-1, 1]) { const g = new THREE.SphereGeometry(1, 18, 10, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI); P.push([g, TM(s * W * 0.01, yb + sh * 0.12, zc, W * (S.w ?? 0.45) * 0.32, sh * 0.5, sl * 0.5), 0]);   // one valve each side, flattened like a clam's
-      if (S.spines) { spineAt(P, V3(s * W * 0.05, yb + sh * 0.55, zc + sl * 0.45), V3(s * W * 0.05, yb + sh * 0.6, zc + sl * 0.5 + L * S.spines), L * 0.01); spineAt(P, V3(s * W * 0.05, yb + sh * 0.55, zc - sl * 0.45), V3(s * W * 0.05, yb + sh * 0.62, zc - sl * 0.5 - L * S.spines), L * 0.01); }
+  if (o.shellV) { const S = o.shellV, sl = L * (S.len ?? 0.7), sh = L * (S.h ?? 0.35), zc = zF - sl * 0.5 - L * (S.back ?? 0.02), vw = Math.max(W * (S.w ?? 0.45) * 0.32, W / 2 * Math.max(...trunk.map(q => q[1])) * 1.1);   // (never narrower than the body it covers)
+    for (const s of [-1, 1]) { const g = new THREE.SphereGeometry(1, 18, 10, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI); P.push([g, TM(s * W * 0.01, yb + sh * 0.12, zc, vw, sh * 0.5, sl * 0.5), 0]);   // one valve each side, flattened like a clam's
+      if (S.spines && s > 0) { const yt = yb + sh * 0.12 + sh * 0.5 * 0.6; spineAt(P, V3(0, yt, zc + sl * 0.4), V3(0, yt + sh * 0.04, zc + sl * 0.5 + L * S.spines), L * 0.012); spineAt(P, V3(0, yt, zc - sl * 0.4), V3(0, yt + sh * 0.06, zc - sl * 0.5 - L * S.spines), L * 0.012); }   // (Isoxys: the hinge line runs on into a long spine at each end)
       if (S.margin) for (let k = 0; k < 9; k++) { const a = -Math.PI * 0.85 + k * Math.PI * 0.2, py = yb + sh * 0.15 + Math.sin(a) * sh * 0.55, pz = zc + Math.cos(a) * sl * 0.5; spineAt(P, V3(s * W * (S.w ?? 0.45) * 0.4, py, pz), V3(s * W * (S.w ?? 0.45) * 0.5, py + Math.sin(a) * L * S.margin, pz + Math.cos(a) * L * S.margin), L * 0.004); } } }
   return mergeT(P, sp); }
 
@@ -1162,7 +1249,7 @@ const ENV = { dateLabel: "about 518 million years ago", siteLabel: "the Chengjia
   deepNote: "Below about 50 m the water here lost its oxygen: the outer shelf held an oxygen-poor water mass. Nothing lives down here; the animals are in the shallower, oxygenated water toward shore." };
 function findStart() {   // a beach: dry land a little above the water, with the sea within ~200 m; you face the sea
   for (let r = 0; r < 80000; r += 250) { const n = Math.max(1, Math.round(r / 250 * 6)); for (let q = 0; q < n; q++) { const a = q / n * 6.283, x = r * Math.cos(a), z = r * Math.sin(a), h = baseH(x, z);
-      if (h < 0.4 || h > 4) continue; if (SG.delta && washW(x, z) > 0.12) continue; /* on a delta coast, start near a river mouth */ for (let k = 0; k < 16; k++) { const b = k / 16 * 6.283; if (baseH(x + Math.cos(b) * 150, z + Math.sin(b) * 150) < -2 && baseH(x + Math.cos(b) * 60, z + Math.sin(b) * 60) < 0.6) return { x, z, yaw: Math.atan2(-Math.cos(b), -Math.sin(b)) }; } } }
+      if (h < 0.4 || h > 4) continue; if (SG.delta && washW(x, z) > 0.12) continue; /* on a delta coast, start near a river mouth */ if (SG.wdelta && (washW(x, z) < braidW(0) || freshLevel(x, z) > h - 0.1)) continue; /* (but on dry sand beside it, not in its water) */ for (let k = 0; k < 16; k++) { const b = k / 16 * 6.283; if (baseH(x + Math.cos(b) * 150, z + Math.sin(b) * 150) < -2 && baseH(x + Math.cos(b) * 60, z + Math.sin(b) * 60) < 0.6) return { x, z, yaw: Math.atan2(-Math.cos(b), -Math.sin(b)) }; } } }
   return { x: 0, z: 0, yaw: -Math.PI / 2 }; }
 let START = { x: 0, z: 0, yaw: 0 };
 // more body plans
@@ -1548,6 +1635,9 @@ const REC_SPEC = {"Amplectobelua symbrachiata": {"plan": "radio","o": {"L": 0.35
 for (const [k, v] of Object.entries(REC_SPEC)) { const b = REC[k]; REC[k] = { plan: b?.plan === "fish3" ? "fish3" : b?.plan === "artio" && v.plan === "radio" ? "artio" : v.plan, o: { ...(b?.o ?? {}), ...v.o, ...(b?.o?.shellV ? { shellV: b.o.shellV } : {}), ...(b?.o?.great ? { great: b.o.great } : {}), ...(b?.o?.segs === 0 ? { segs: 0 } : {}) } }; }   // (a nektaspid's trunk segments are fused into one shield)
 Object.assign(REC["Retifacies abnormalis"].o, { tail: { type: "spine", len: 0.45, r: 0.012, up: 0.05 }, trunk: [[0, 1], [0.4, 0.97], [0.75, 0.75], [1, 0.4]], pleura: 0.12, sweep: 1.1, ceph: { len: 0.16, outline: [[0, 0.35], [0.3, 0.75], [0.7, 0.95], [1, 1]] } });
 REC["Naraoia spinosa"].o.marginSp = 14;
+REC["Isoxys auritus"].o.shellV.h = 0.36;   // (a long, low shell: about twice as long as high)
+REC["Canadaspis laevigata"].o.W = 0.3;   // (its shell is flattened side to side: the body widths traced from side-on fossils are heights)
+Object.assign(REC["Onychodictyon ferox"].o, { r: 0.065, legLen: 0.22 }); REC["Microdictyon sinicum"].o.legLen = 0.22;   // (plump bodies on long legs, as drawn from the fossils)
 Object.assign(REC["Kylinxia zhangi"].o, { great: { len: 0.3, type: "raptor" } });   // (its defining radiodont-like claws had been drawn as four small spines)
 Object.assign(REC["Xandarella spectaculum"].o, { ceph: { len: 0.3, outline: [[0, 0.3], [0.15, 0.62], [0.35, 0.85], [0.6, 0.97], [1, 1]], dome: 1 } });   // (a rounded, semicircular head shield, as in the fossils, not a square one)
 REC["Eoredlichia intermedia"].o.ceph.genalOut = 0.08;   // (the cheek spines sweep back along the body)
@@ -1581,7 +1671,7 @@ Object.assign(GROUPS, {
 // what grows on land, and what you come upon: no plants anywhere (the first land plants are ~470 Ma), only microbial crusts and mats
 const FLORA = [
   { genus: "Microbial mats", phylum: MB, yOff: 0.0, band: [0.15, 1.4], hint: "a dark, wrinkled skin on the upper flats", plan: "matTex", mat: "mat", flat: 1.1, o: { H: 0.02, R: 1.2 }, col: 0x2e3a24, col2: 0x22301c, habit: "sessile", dens: 4, cap: 3000, wet: true,
-    biomes: { tidal: 1 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "Mats of cyanobacteria and other microbes binding the mud of the upper flats into a tough, wrinkled skin that blisters and cracks as it dries between tides. Their marks ('wrinkle structures') are common in tidal-flat rocks of this age: before grazing animals came onto the flats, mats like these covered much of them." },
+    biomes: { tidal: 1 }, at: { chengjiang: 0, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "Mats of cyanobacteria and other microbes binding the mud of the upper flats into a tough, wrinkled skin that blisters and cracks as it dries between tides. Their marks ('wrinkle structures') are common in tidal-flat rocks of this age: before grazing animals came onto the flats, mats like these covered much of them." },
   { genus: "Microbial soil crust", phylum: MB, yOff: 0.0, hint: "a thin dark crust in a damp hollow", plan: "matTex", mat: "crust", flat: 0.9, o: { H: 0.01, R: 0.9 }, col: 0x3a342c, col2: 0x2a2620, habit: "sessile", dens: 0.5, cap: 1200,
     biomes: { humid: 0.35, river: 0.25 }, at: { chengjiang: 1, sirius: 1, reef: 1, emubay: 1, flinders: 1 }, text: "A thin crust of cyanobacteria and other microbes where the ground stays damp, as such crusts grow in deserts today. Whether there was any life on Cambrian land is debated: mat textures turn up in some river and floodplain deposits from before plants, but how widespread crusts were is not known. Most of the land here is shown bare." },
   { genus: "The drift line", phylum: FD, hint: "shells and moults washed up", plan: "shellwrack", o: { H: 0.25 }, col: 0x7a6a52, col2: 0x5a4c3a, habit: "sessile", wet: true, band: [0.85, 1.5], yOff: 0, dens: 0.3, cap: 600,
@@ -1627,10 +1717,17 @@ Object.assign(SITES, {
     arrival: "You arrive on wide, sun-baked carbonate tidal flats on the dry edge of Gondwana (today's South Australia). The flats are studded with stromatolites, dark living microbial mats over layered lime; trilobites swarm in the pools; offshore lie clear lagoons and small archaeocyath patch reefs." } });
 
 // each place's own rocks, gravel, ground and sea colours (the engine's site settings; colours from the rocks of each formation and its setting)
-SITES.chengjiang.zones = { tidal: ["Delta-top flats", "Bare mud and sand between the river mouths, flooded and drained by the tides and by river floods, matted dark with microbes and cracking where it dries. No plant grows anywhere, and nothing walks here: the animals are all in the sea."],
-  shoal: ["The delta front", "Shallow, murky water over sand shoals and mouth bars where the braided rivers pour their sediment into the sea."] };
-Object.assign(SITES.chengjiang, { swell: 0.5, shallow: [0.19, 0.18, 0.11], deep: [0.05, 0.12, 0.12] });
-Object.assign(SITES.chengjiang.g, { delta: true, rs: 0.5, wetBias: 0.12, rocks: [[0.56, 0.54, 0.48], [0.42, 0.41, 0.38], [0.64, 0.57, 0.44], [0.50, 0.44, 0.38]], gravel: [0.57, 0.54, 0.47], bedrock: [0.52, 0.48, 0.42], sandLand: [0.70, 0.62, 0.48], dryLand: [0.62, 0.50, 0.40], soil: [0.58, 0.50, 0.40], wetMud: [0.30, 0.30, 0.25], stony: 0.8, outcrop: 0.8 });
+SITES.chengjiang.zones = {
+  tidal: ["The beach", "A narrow beach of light grey quartz and feldspar sand, built by waves between the river mouths, with low ridges behind it where older beaches stood. There was hardly any tide here: the Chengjiang rocks show storms and river floods but no tidal structures, so no broad tidal flats. Nothing walks here: all the animals are in the sea."],
+  plain: ["The delta plain", "Flat, bare sand and gravel built by the rivers, with no plant, no soil and nothing alive but microbes. The pebbles are the land's own rocks, washed down from the Kangdian uplands to the west: purple-red sandstone, grey basalt, pink granite and pale grey dolomite."],
+  desert: ["Wind-blown sand", "With no plants to hold it, dry sand was blown into small dunes and ripples across the plain."],
+  humid: ["Damp hollows", "Low ground where rain and floodwater stand for a while. A thin dark crust of microbes may have grown on the damp sand (such crusts are known from long before plants, but how widespread they were is unknown)."],
+  river: ["Braided distributaries", "The rivers that fed the delta: wide, shallow sheets of shifting channels between bars of sand and gravel, as all rivers were before plants held their banks. In the wet season their floods carried mud far out to sea in murky plumes, burying the animals that made Chengjiang famous."],
+  upland: ["Rising ground", "The plain rising toward the bare hills of the Kangdian landmass, the land that the delta's sand and mud came from."],
+  shoal: ["The delta front", "Shallow, murky water over sand bars and grey mud where the rivers meet the sea: the living place of most Chengjiang animals, between the reach of everyday waves and of storms."],
+  delta: ["The prodelta", "Deeper water over soft grey mud, where flood plumes and storms dropped their sediment and sometimes buried animals swept out from the delta front: this is where the Chengjiang fossils were preserved. (The yellow of the rocks today is weathering; the mud was grey.)"] };
+Object.assign(SITES.chengjiang, { swell: 0.55, tide: 0.3, shallow: [0.26, 0.20, 0.10], deep: [0.07, 0.13, 0.11], water: [0.17, 0.21, 0.15], murk: 0.12, sky: [[0.22, 0.40, 0.78], [0.66, 0.74, 0.84]] });   // (almost no tide; water murky olive-brown with river silt near shore, grey-green offshore; a blue, slightly hazy tropical sky)
+Object.assign(SITES.chengjiang.g, { wdelta: true, ox: 37, delta: true, rs: 0.5, wetBias: -0.02, rocks: [[0.38, 0.17, 0.15], [0.20, 0.20, 0.22], [0.55, 0.42, 0.37], [0.62, 0.59, 0.53]], gravel: [0.57, 0.54, 0.47], bedrock: [0.52, 0.48, 0.42], sandLand: [0.70, 0.62, 0.48], dryLand: [0.62, 0.50, 0.40], soil: [0.58, 0.50, 0.40], wetMud: [0.30, 0.30, 0.25], stony: 0.35, outcrop: 0.15 });   // (Chengjiang: mats off - no tidal flats; few boulders on a sandy delta)
 Object.assign(SITES.sirius, { swell: 0.75, shallow: [0.10, 0.28, 0.29], deep: [0.02, 0.07, 0.13] });
 Object.assign(SITES.sirius.g, { rocks: [[0.84, 0.82, 0.76], [0.64, 0.63, 0.60], [0.30, 0.30, 0.30]], gravel: [0.80, 0.78, 0.72], bedrock: [0.78, 0.76, 0.70], sandLand: [0.86, 0.84, 0.77], dryLand: [0.74, 0.72, 0.66], wetSand: [0.70, 0.68, 0.62], stony: 1.2, outcrop: 1.2, rocky: 0.3 });
 Object.assign(SITES.reef, { swell: 0.4, shallow: [0.08, 0.33, 0.33], deep: [0.02, 0.10, 0.18] });
@@ -1640,7 +1737,8 @@ Object.assign(SITES.emubay.g, { steep: 4, scarp: 1, rocks: [[0.52, 0.49, 0.44], 
 Object.assign(SITES.flinders, { swell: 0.3, shallow: [0.10, 0.34, 0.32], deep: [0.03, 0.12, 0.18] });
 Object.assign(SITES.flinders.g, { rocks: [[0.80, 0.76, 0.66], [0.62, 0.42, 0.34], [0.72, 0.68, 0.58]], gravel: [0.78, 0.72, 0.62], bedrock: [0.70, 0.60, 0.50], sandLand: [0.84, 0.78, 0.66], dryLand: [0.72, 0.56, 0.44], wetSand: [0.76, 0.72, 0.62], wetMud: [0.56, 0.52, 0.44], stony: 0.7, outcrop: 1 });
 
-let applySite = function (key) { SITE_KEY = key; SITE = SITES[key]; SG.rocky = 0; SG.calcrete = 0; SG.delta = false; SG.rs = 1; SG.steep = 1; SG.scarp = 0; Object.assign(SG, SITE.g);
+let applySite = function (key) { SITE_KEY = key; SITE = SITES[key]; SG.wdelta = false; SG.rocky = 0; SG.calcrete = 0; SG.delta = false; SG.rs = 1; SG.steep = 1; SG.scarp = 0; Object.assign(SG, SITE.g);
+  ENV.tideAmp = SITE.tide ?? 1.2; const dr = FLORA.find(f => f.genus === "The drift line"); if (dr) dr.band = [ENV.tideAmp * 0.75 + 0.15, ENV.tideAmp + 0.6];   // (each coast its own tide: Chengjiang's was tiny)
   ENV.siteLabel = SITE.name; ENV.seaT = SITE.seaT; ENV.murk = SITE.murk; ENV.skyUp = new THREE.Color(...SITE.sky[0]); ENV.skyHor = new THREE.Color(...SITE.sky[1]);
   for (const k in BIOMES0) BIOMES[k] = BIOMES0[k].slice(); Object.assign(BIOMES, SITE.zones || {}); ENV.deepNote = SITE.deepNote || ENV.deepNote; ENV.arrival = SITE.arrival; };
 applySite("chengjiang"); START = findStart();
@@ -2628,7 +2726,7 @@ function frame() {
   sun.intensity = 2.5 * ENV.sunL * clampN(el * 3, 0, 1) * att * (1 - 0.8 * Wc); sun.color.setRGB(1, 0.9 - 0.3 * dusk, 0.78 - 0.45 * dusk); hemi.intensity = ((0.12 + 1.0 * day) * (1 - 0.3 * Wc) + 2.5 * Wf) * (under ? 0.5 + 0.5 * att : 1);   // (a lightning flash lights everything)
   const upC = ENV.skyUp.clone().multiplyScalar(0.05 + 0.95 * day), hor = ENV.skyHor.clone().multiplyScalar(0.06 + 0.94 * day).lerp(new THREE.Color(0.95, 0.5, 0.28), dusk * 0.65);
   { const grey = new THREE.Color(0.42, 0.45, 0.48).multiplyScalar(0.08 + 0.92 * day); upC.lerp(grey, Wc * 0.85); hor.lerp(grey.multiplyScalar(1.1), Wc * 0.75); if (Wf > 0) { upC.lerp(new THREE.Color(0.9, 0.92, 1), Wf * 0.7); hor.lerp(new THREE.Color(0.9, 0.92, 1), Wf * 0.7); } }   // cloud, and lightning
-  skyMat.uniforms.up.value.copy(upC); skyMat.uniforms.hor.value.copy(hor); sky.position.copy(rig.position);
+  skyMat.uniforms.up.value.copy(upC); skyMat.uniforms.hor.value.copy(hor); sky.position.copy(rig.position); HILLS.update(rig.position, hor, day, under);
   if (under) { const u = new THREE.Color(...SITE.water).multiplyScalar((0.2 + 0.8 * day) * (0.35 + 0.65 * att)); scene.fog.color.copy(u); scene.fog.density = ENV.murk; renderer.setClearColor(u); sky.visible = false; }
   else { scene.fog.color.copy(hor); scene.fog.density = (IS_HEADSET ? 0.00016 : 0.00011) * (1 + 12 * WEATHER.rain + 25 * WEATHER.storm); sky.visible = true; }   // rain closes the view in
   sunDisc.position.copy(rig.position).addScaledVector(sunDir, 45000); sunDisc.lookAt(rig.position); sunDisc.visible = el > -0.05 && !under && Wc < 0.7; sunDisc.material.color.setRGB(1, 0.95 - 0.35 * dusk, 0.85 - 0.5 * dusk);
