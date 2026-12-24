@@ -2,3 +2,5 @@
 micrographs/raw/
 sun_data/*.eep
 sf.txt
+
+cambrian_data/sculpt/__pycache__/

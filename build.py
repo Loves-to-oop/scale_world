@@ -2044,6 +2044,25 @@ SHP = SHP[:i0] + """<div id="intro"><div class="card">
 (HERE / "shaft.html").write_text(SHP.replace("__THREE__", three).replace("__SCENE__", (HERE / "shaft.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote shaft.html")
 
+
+# A family tree in 3D, in your room (family.js; the data laid out by family_data/make_family.py from the GEDCOM)
+FAMP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The family tree in your room</title>").replace("background:#c8d4d8", "background:#15191e")
+i0, i1 = FAMP.index('<div id="intro">'), FAMP.index('<button id="vr">')
+FAMP = FAMP[:i0] + """<div id="intro"><div class="card">
+  <h1>The family tree in your room</h1>
+  <p>The Cozl and Fraundorf family tree, everyone in it, standing in your room in three dimensions. Time runs from left to right: each person is a bar from their birth
+  to their death, coloured by where they were born (Bohemia or America). Husband and wife are joined where they married, and a line runs from each couple to each child's
+  birth. Height and depth are free, so relatives can stay together and the lines need not cross, as they must on paper.</p>
+  <p>Point at anyone (or click them) for their card: dates, places, parents, marriages and children. Their ancestors light up in gold and their descendants in blue.
+  Pick out a surname, or the Fraundorfs. A paler bar means a birth year estimated from relatives.</p>
+  <p><b>Quest 3: tap to begin in mixed reality.</b> Squeeze a grip to take hold of the tree and move or turn it; the right stick makes it bigger or smaller; the panel on
+  your left wrist does the rest. On a screen: drag to turn, scroll to zoom, click someone.</p>
+  <p class="dim">From the family's Ancestry GEDCOM: names, dates, places and family links only. Click to begin.</p>
+</div></div>
+""" + FAMP[i1:]
+if (HERE / "family_data" / "family_data.js").exists(): (HERE / "family.html").write_text(FAMP.replace("__THREE__", three).replace("__SCENE__", (HERE / "family_data" / "family_data.js").read_text(encoding="utf-8") + (HERE / "family.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote family.html" if (HERE / "family_data" / "family_data.js").exists() else "  (family.html skipped: no family data)")
+
 # ---------- a link from each program's start card to its credits page (credits/<program>.html, made by make_credits.py) ----------
 import re as _re
 _OSM_CARD = {"etta1910"}   # (map data used, and its credit not yet on the card)
