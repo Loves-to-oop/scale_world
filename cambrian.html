@@ -54349,6 +54349,32 @@ BODY.microbe2 = o => { const sp = o._sp, H = o.H, P = [];
     for (let k = 0; k < (o.n ?? 4); k++) { const a = k * 2.4; grow(V3(Math.cos(a) * H * 0.15, 0, Math.sin(a) * H * 0.15), V3(Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25).normalize(), H * 0.3, 4); } }   // Epiphyton: fans forking at narrow angles
   return mergeT(P, sp); };
 
+// armour: a low, elongate slug or worm covered in sclerites (round 11) - caps (shells) at the front and/or rear with radial ribs; scale zones
+// (leaf scales down the middle, blades on the flanks pointing in, sickles along the edges pointing back - Halkieria; tiny central scales and
+// upward daggers - Orthrozanclus); a ring of long blade spines round the edge (Orthrozanclus); rows of ribbed cone plates (Wufengella,
+// Lapworthella: two offset rows; Dailyatia: one midline row plus twisted flank cones); fans of long bristles along the sides; segments
+BODY.armour = o => { const sp = o._sp, L = o.L, W = L * (o.W ?? 0.3), H = L * (o.H ?? 0.08), P = [], zF = L / 2, st = [];
+  const wAt = t => W / 2 * Math.pow(Math.sin(Math.PI * clampN(t * 0.96 + 0.02, 0, 1)), 0.45), hAt = t => H * Math.pow(Math.sin(Math.PI * clampN(t * 0.96 + 0.02, 0, 1)), 0.4);
+  for (let i = 0; i <= 14; i++) { const t = i / 14; st.push({ z: zF - t * L, w: wAt(t), h: hAt(t), b: H * 0.15, yc: H * 0.15 }); }
+  P.push([shell(st, 12, 0.85), I4, 5]);
+  const surf = (t, a) => { const w = wAt(t), h = hAt(t); return [V3(Math.sin(a) * w, H * 0.15 + Math.cos(a) * h, zF - t * L), V3(Math.sin(a) / Math.max(w, 1e-4) * h, Math.cos(a), 0).normalize()]; };   // a point on the back and its outward normal (a: -pi/2 left edge, 0 top, pi/2 right edge)
+  for (const [t, flip] of [[0.06, 1], [0.94, -1]]) { if ((flip > 0 && !o.capF) || (flip < 0 && !o.capR)) continue; const c = surf(t, 0)[0]; P.push([new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), TM(c.x, c.y - H * 0.1, c.z - flip * L * 0.03, W * 0.28, H * 0.9, L * 0.11), 4]);
+    for (let k = 0; k < 9; k++) { const a = -1.2 + 2.4 * k / 8; P.push([taper(V3(c.x, c.y + H * 0.75, c.z - flip * L * 0.03), V3(c.x + Math.sin(a) * W * 0.27, c.y - H * 0.05, c.z - flip * L * 0.03 + Math.cos(a) * L * 0.1 * flip), L * 0.004, L * 0.004, 3), I4, 2]); } }   // shells with radial ribs
+  const scale = (t, a, len, wid, tilt, tone) => { const [q, n] = surf(t, a), back = V3(0, 0, -1), ax = n.clone().multiplyScalar(Math.cos(tilt)).add(back.clone().multiplyScalar(Math.sin(tilt))).normalize(), side = V3(Math.cos(a), -Math.sin(a), 0), nn = ax.clone().cross(side).normalize();
+    const m = new THREE.Matrix4().makeBasis(side, nn, ax).scale(V3(wid, wid * 0.25, len * 0.5)).setPosition(q.clone().add(ax.clone().multiplyScalar(len * 0.45))); P.push([SPH(5, 3), m, tone]); };
+  if (o.scales) { const t0 = o.capF ? 0.16 : 0.06, t1 = o.capR ? 0.84 : 0.94; for (let r = 0; r < o.scales; r++) { const t = t0 + (t1 - t0) * r / (o.scales - 1);
+      for (const a of [-0.25, 0, 0.25]) scale(t, a + (r % 2) * 0.12, L * (o.scaleL ?? 0.06), L * 0.025, 1.1, 0);   // leaf scales in oblique rows down the middle
+      for (const s of [-1, 1]) { scale(t, s * 0.85, L * (o.scaleL ?? 0.06) * 1.2, L * 0.02, o.dagger ? 0.25 : 0.9, 0); scale(t, s * 1.45, L * (o.scaleL ?? 0.06) * 1.5, L * 0.014, 1.35, 4); } } }   // flank blades (or upright daggers), edge sickles pointing back
+  if (o.edge) for (let k = 0; k < o.edge; k++) { const t = 0.12 + 0.86 * k / (o.edge - 1); for (const s of [-1, 1]) { const [q] = surf(t, s * 1.5), len = L * (o.edgeL ?? 0.3) * (0.7 + 0.5 * t); P.push([taper(q, q.clone().add(V3(s * len * 0.7, len * 0.25, -len * 0.7)), L * 0.012, L * 0.002, 3).scale(1, 0.4, 1), I4, 4]); } }   // a ring of long flat ribbed blades round the edge, flaring at the rear
+  if (o.cones) for (let k = 0; k < o.cones; k++) { const t = 0.08 + 0.84 * k / (o.cones - 1); for (const s of (o.coneRows === 1 ? [0] : [-1, 1])) { if (o.coneRows !== 1 && (k % 2) !== (s > 0 ? 0 : 1) && o.offset) continue; const a = s * 0.45, [q, n] = surf(t, a), hgt = L * (o.coneH ?? 0.08), bw = L * (o.coneW ?? 0.035);
+      P.push([taper(q, q.clone().add(n.clone().multiplyScalar(hgt)).add(V3(0, 0, -hgt * 0.3)), bw, bw * 0.08, 5), I4, 4]);
+      for (let j = 1; j < 4; j++) P.push([new THREE.TorusGeometry(bw * (1 - j / 4) * 1.05, bw * 0.08, 3, 6), new THREE.Matrix4().compose(q.clone().add(n.clone().multiplyScalar(hgt * j / 4)), new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), n), V3(1, 1, 1)), 2]); }   // growth ribs
+    if (o.flankCones) for (const s of [-1, 1]) for (const dt of [-0.02, 0.02]) { const [q, n] = surf(t + dt, s * 1.0), hgt = L * (o.coneH ?? 0.08) * 0.6; P.push([taper(q, q.clone().add(n.clone().multiplyScalar(hgt)).add(V3(s * hgt * 0.3, 0, hgt * 0.2)), L * 0.02, L * 0.002, 4), I4, 4]); } }   // twisted flank cones
+  if (o.caps2) for (let k = 0; k < o.caps2; k++) { const t = 0.08 + 0.84 * ((k * 0.618) % 1); for (const s of [-1, 1]) { const [q] = surf(t, s * (0.8 + 0.3 * (k % 2))); P.push([SPH(5, 3), TM(q.x, q.y, q.z, L * 0.015, L * 0.01, L * 0.015), 4]); } }   // small cap-shaped plates around them
+  if (o.bristles) for (let k = 0; k < o.bristles; k++) { const t = 0.08 + 0.84 * k / (o.bristles - 1); for (const s of [-1, 1]) { const [q] = surf(t, s * 1.55); for (let j = 0; j < 5; j++) { const a = (j / 4 - 0.5) * 0.7; spineAt(P, q, q.clone().add(V3(s * Math.cos(a) * W * (o.bristleL ?? 0.9), H * 0.2, Math.sin(a) * W * 0.6 - W * 0.2)), L * 0.002, 5); } } }   // fans of long bristles along the sides
+  if (o.segs) for (let k = 1; k < o.segs; k++) { const t = k / o.segs; P.push([new THREE.TorusGeometry(1, 0.04, 3, 10, Math.PI), TM(0, H * 0.15, zF - t * L, wAt(t) * 1.02, hAt(t) * 1.02, wAt(t), 0, 0, Math.PI / 2 - Math.PI / 2), 2]); }   // segment boundaries
+  return mergeT(P, sp); };
+
 // ---------- Cambrian animals built from their reconstructions ----------
 // The old builders stacked ellipsoids (a trilobite was a ribbed sausage). These follow the published reconstructions: an arthropod is a
 // shield with its real outline, a row of overlapping tergites with their pleural spines, a tail spine, fan or shield, eyes where the
@@ -55277,7 +55303,16 @@ Object.assign(REC, {
   "Girvanella": { plan: "microbe2", o: { H: 0.02, kind: "girvanella" } },   // pale crusts and rounded nodules of tangled tubes
   "Epiphyton": { plan: "microbe2", o: { H: 0.04, kind: "epiphyton", n: 4 } },   // bushes of filaments forking at narrow angles
 });
-for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = sp.o.L; sp.plan = r.plan; sp.o = { ...r.o }; if (sp.o.L === undefined || KEEP_L.has(sp.genus)) sp.o.L = L; if (r.plan === "fish3") sp.col2 = sp.col2 ?? 0xd8dcd4; }
+// ---- round 11: armoured slug-like animals (Conway Morris & Peel 1995, 2008; Conway Morris & Caron 2007; Zhao et al. 2017; Guo et al.
+// 2022 (Wufengella); Skovsted et al. 2015 (Dailyatia); Devaere et al. 2019 (Lapworthella); research notes)
+Object.assign(REC, {
+  "Orthrozanclus elongata": { plan: "armour", o: { W: 0.15, H: 0.05, capF: true, scales: 10, scaleL: 0.04, dagger: true, edge: 15, edgeL: 0.3 } },   // a long low slab, one shell at the front, a fringe of long blade spines all round flaring at the rear
+  "Halkieria evangelista": { plan: "armour", o: { W: 0.33, H: 0.08, capF: true, capR: true, scales: 14, scaleL: 0.06 } },   // a flat slug with a ribbed shell at each end and ~2000 scales in three zones
+  "Wufengella bengtsoni": { plan: "armour", o: { W: 0.2, H: 0.07, cones: 12, offset: true, coneH: 0.09, caps2: 16, bristles: 20, bristleL: 0.9, segs: 14 } },   // two offset rows of big conical plates, bundles of long bristles along the sides
+  "Dailyatia ajax": { plan: "armour", o: { W: 0.25, H: 0.07, cones: 11, coneRows: 1, coneH: 0.1, flankCones: true } },   // (known only from its plates) a midline row of tall ribbed cones, twisted cones on the flanks
+  "Lapworthella": { plan: "armour", habit: "crawl", o: { L: 0.018, W: 0.22, H: 0.07, cones: 12, offset: true, coneH: 0.09, coneW: 0.04, caps2: 12, bristles: 14, bristleL: 0.7 } },   // a tommotiid: a crawling, armoured slug (it had been drawn as a stalked cup) - plates as in its relative Wufengella
+});
+for (const sp of FAUNA) { const r = REC[sp.genus]; if (!r) continue; const L = sp.o.L; sp.plan = r.plan; sp.o = { ...r.o }; if (r.habit) sp.habit = r.habit; if (sp.o.L === undefined || KEEP_L.has(sp.genus)) sp.o.L = L; if (r.plan === "fish3") sp.col2 = sp.col2 ?? 0xd8dcd4; }
 
 // the land's environments in the Cambrian's own words
 Object.assign(BIOMES, {
