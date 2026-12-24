@@ -53245,22 +53245,32 @@ const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness
   map: tex(256, 256, speckle("#c4c4c4", 6000, ["#eeeeee", "#8a8a8a", "#a8a8a8", "#d8d8d8"], 1.5, 3)) });
 groundMat.onBeforeCompile = sh => { sh.uniforms.uDry = SEASON_U.uDry; sh.uniforms.uAsh = SEASON_U.uAsh;
   sh.fragmentShader = "uniform float uDry, uAsh;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.1, 1.03, 0.92) + 0.03, uDry * 0.6);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.69, 0.66), uAsh * 0.85);"); };
+groundMat.onBeforeCompile = sh => { for (const t of [TEX_CRACKS, TEX_RIPPLE]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } sh.uniforms.tCr = { value: TEX_CRACKS }; sh.uniforms.tRp = { value: TEX_RIPPLE };
+  sh.vertexShader = "attribute vec2 deco; varying vec2 vDeco; varying vec2 vGX;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vDeco = deco; vGX = position.xz;");
+  sh.fragmentShader = "uniform sampler2D tCr; uniform sampler2D tRp; varying vec2 vDeco; varying vec2 vGX;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+   if (vDeco.x + vDeco.y > 0.01) { vec4 cr = texture2D(tCr, vGX / 3.0), rp = texture2D(tRp, vGX / 3.0);
+     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * cr.rgb * 1.6, cr.a * vDeco.x); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * rp.rgb * 1.6, rp.a * vDeco.y); }`); };
+groundMat.customProgramCacheKey = () => "ground-deco";
 const LEVELS = [];
 for (let k = 0; k < NLV; k++) { const n = GN + 1, geo = new THREE.BufferGeometry(), idx = new Uint16Array(GN * GN * 6); let o = 0;
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.set([a, c, b, b, c, d], o); o += 6; }
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
-  geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * n * 2), 2)); geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * n * 2), 2)); geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); geo.setAttribute("deco", new THREE.BufferAttribute(new Float32Array(n * n * 2), 2));
   const mesh = new THREE.Mesh(geo, groundMat); mesh.frustumCulled = false; scene.add(mesh);
-  LEVELS.push({ c: CELL0 * 2 ** k, ox: NaN, oz: NaN, H: new Float32Array(n * n), C: new Float32Array(n * n * 3), geo, mesh, dirty: true }); }
+  LEVELS.push({ c: CELL0 * 2 ** k, ox: NaN, oz: NaN, H: new Float32Array(n * n), C: new Float32Array(n * n * 3), D: new Float32Array(n * n * 2), geo, mesh, dirty: true }); }
 const _gc = new THREE.Color();
+// Ripple marks and mud cracks are drawn in the ground itself (they were flat 3 m tiles laid over it, which floated over bumps and sank into slopes)
+function decoAt(x, z, h, D, o) { const m = landMask(x, z); if (Math.abs(m) > 0.03 || SG.carbonate) { D[o] = 0; D[o + 1] = 0; return; } const mud = shoreMud(x, z);
+  D[o] = sstepN(mud, 0.45, 0.7) * sstepN(h, 0.55, 0.85) * (1 - sstepN(h, 1.45, 1.75));                 // the upper flats, drying between tides: cracks
+  D[o + 1] = (1 - sstepN(mud, 0.3, 0.55)) * sstepN(h, -2.5, -1.8) * (1 - sstepN(h, 0.6, 0.95)); }       // rippled sand, wet or under water
 function levelRecentre(L, cx, cz) { const c = L.c, n = GN + 1, step = 2 * c, ox = Math.round(cx / step) * step, oz = Math.round(cz / step) * step;
   if (ox === L.ox && oz === L.oz) return false;
-  const H2 = new Float32Array(n * n), C2 = new Float32Array(n * n * 3), had = !isNaN(L.ox), di = had ? Math.round((ox - L.ox) / c) : 0, dj = had ? Math.round((oz - L.oz) / c) : 0;
+  const D2 = new Float32Array(n * n * 2), H2 = new Float32Array(n * n), C2 = new Float32Array(n * n * 3), had = !isNaN(L.ox), di = had ? Math.round((ox - L.ox) / c) : 0, dj = had ? Math.round((oz - L.oz) / c) : 0;
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, si = i + di, sj = j + dj;
-    if (had && si >= 0 && si <= GN && sj >= 0 && sj <= GN) { const q = sj * n + si; H2[k] = L.H[q]; C2[3 * k] = L.C[3 * q]; C2[3 * k + 1] = L.C[3 * q + 1]; C2[3 * k + 2] = L.C[3 * q + 2]; continue; }
-    const x = ox + (i - GN / 2) * c, z = oz + (j - GN / 2) * c, h = baseH(x, z); H2[k] = h; groundColor(x, z, h, _gc); C2[3 * k] = _gc.r; C2[3 * k + 1] = _gc.g; C2[3 * k + 2] = _gc.b; }
-  L.H = H2; L.C = C2; L.ox = ox; L.oz = oz; L.dirty = true; return true; }
+    if (had && si >= 0 && si <= GN && sj >= 0 && sj <= GN) { const q = sj * n + si; H2[k] = L.H[q]; C2[3 * k] = L.C[3 * q]; C2[3 * k + 1] = L.C[3 * q + 1]; C2[3 * k + 2] = L.C[3 * q + 2]; D2[2 * k] = L.D[2 * q]; D2[2 * k + 1] = L.D[2 * q + 1]; continue; }
+    const x = ox + (i - GN / 2) * c, z = oz + (j - GN / 2) * c, h = baseH(x, z); H2[k] = h; groundColor(x, z, h, _gc); C2[3 * k] = _gc.r; C2[3 * k + 1] = _gc.g; C2[3 * k + 2] = _gc.b; if (c <= 4) decoAt(x, z, h, D2, 2 * k); }
+  L.H = H2; L.C = C2; L.D = D2; L.ox = ox; L.oz = oz; L.dirty = true; return true; }
 function levelWrite(L, F) { const c = L.c, n = GN + 1, p = L.geo.attributes.position.array, uv = L.geo.attributes.uv.array, half = F ? GN / 2 * F.c - c * 1.01 : 0;
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, x = L.ox + (i - GN / 2) * c, z = L.oz + (j - GN / 2) * c;
     const ex = F ? Math.max(Math.abs(x - F.ox), Math.abs(z - F.oz)) : 1e9, inner = ex < half, edge = !inner && ex < half + c * 0.99;   // under the finer grid: pushed down out of sight
@@ -53268,8 +53278,8 @@ function levelWrite(L, F) { const c = L.c, n = GN + 1, p = L.geo.attributes.posi
   const nr = L.geo.attributes.normal.array, H = L.H;                                     // normals from the true heights, not the sunk ones
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const k = j * n + i, gx = (H[j * n + Math.min(GN, i + 1)] - H[j * n + Math.max(0, i - 1)]) / ((Math.min(GN, i + 1) - Math.max(0, i - 1)) * c),
     gz = (H[Math.min(GN, j + 1) * n + i] - H[Math.max(0, j - 1) * n + i]) / ((Math.min(GN, j + 1) - Math.max(0, j - 1)) * c), l = Math.hypot(gx, 1, gz); nr[3 * k] = -gx / l; nr[3 * k + 1] = 1 / l; nr[3 * k + 2] = -gz / l; }
-  L.geo.attributes.color.array.set(L.C);
-  for (const a of ["position", "color", "uv", "normal"]) L.geo.attributes[a].needsUpdate = true; L.dirty = false; }
+  L.geo.attributes.color.array.set(L.C); L.geo.attributes.deco.array.set(L.D);
+  for (const a of ["position", "color", "uv", "normal", "deco"]) L.geo.attributes[a].needsUpdate = true; L.dirty = false; }
 function updateGround(x, z, budget = 3) { let moved = [];
   for (let k = 0; k < NLV; k++) { const L = LEVELS[k]; if (budget > 0 && levelRecentre(L, x, z)) { budget--; moved[k] = true; } }
   for (let k = 0; k < NLV; k++) { const L = LEVELS[k]; if (isNaN(L.ox)) continue; if (L.dirty || moved[k - 1]) levelWrite(L, k ? LEVELS[k - 1] : null); } }
@@ -53853,7 +53863,8 @@ BODY.fern2 = o => ({ ...BODY.fern(o), kind: "fern2" });
 // clothed in small narrow leaves; relatives of today's clubmosses and quillworts
 BODY.lycopsid = o => { const H = o.H, r = seeded(577 + (o.v ?? 0) * 13), P = [], Q = [], big = H > 3, segs = [];
   const top = V3((r() - 0.5) * H * 0.04, H * (big ? 0.7 : 0.55), (r() - 0.5) * H * 0.04), sr = big ? H * 0.0135 : 0.008; P.push(between(V3(0, 0, 0), top, sr, 3));
-  if (big) P.push([new THREE.CylinderGeometry(sr, sr * 2.2, H * 0.08, 10, 1, true), TM(0, H * 0.04, 0)]);   // the flanged base (trunks 8-10 cm wide on bases up to 20 cm) segs.push([V3(0, H * (big ? 0.4 : 0.05), 0), top, sr]);
+  if (big) P.push([new THREE.CylinderGeometry(sr, sr * 2.2, H * 0.08, 10, 1, true), TM(0, H * 0.04, 0)]);   // the flanged base (trunks 8-10 cm wide on bases up to 20 cm)
+  segs.push([V3(0, H * (big ? 0.4 : 0.05), 0), top, sr]);
   const fork = (p, d, len, rad, depth) => { const q = p.clone().addScaledVector(d, len); P.push(between(p, q, rad, 2)); segs.push([p, q, rad]); if (depth === 0) return;
     for (const sd of [-1, 1]) { const ax = V3(Math.cos(depth * 1.9 + r() * 2), 0, Math.sin(depth * 1.9 + r() * 2)); fork(q, d.clone().applyAxisAngle(ax, sd * (0.35 + r() * 0.2)).normalize(), len * 0.78, rad * 0.75, depth - 1); } };
   fork(top, V3(0, 1, 0), H * (big ? 0.13 : 0.24), big ? sr * 0.8 : 0.006, big ? 2 : 1);
@@ -54119,7 +54130,8 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
     for (let y = H - 1; y >= 0; y--) { const runs = []; let st = -1; for (let x = sp2.a; x <= sp2.b + 1; x++) { const on = x <= sp2.b && lab[y * W + x] === best; if (on && st < 0) st = x; if (!on && st >= 0) { runs.push([st, x - 1]); st = -1; } }
       if (!runs.length) continue; let pick = runs[0]; if (prev < 0) { const ref = [0, 0, 0]; let nr = 0; const xm = Math.round((sp2.a + sp2.b) / 2); for (let yy = top[xm]; yy < bot[xm] && yy < H; yy++) if (lab[yy * W + xm] === best && yy < (top[xm] + bot[xm]) / 2) { for (let c3 = 0; c3 < 3; c3++) ref[c3] += px[4 * (yy * W + xm) + c3]; nr++; }
         const score = r => { let d = 0, n = 0; for (let x = r[0]; x <= r[1]; x++) { for (let c3 = 0; c3 < 3; c3++) d += Math.abs(px[4 * (y * W + x) + c3] - ref[c3] / Math.max(1, nr)); n++; } return -d / Math.max(1, n); };
-        for (const r of runs) if (score(r) > score(pick)) pick = r; }   // (the near leg: the one most like the body in colour - the far one is drawn in shade) else { for (const r of runs) if (Math.abs((r[0] + r[1]) / 2 - prev) < Math.abs((pick[0] + pick[1]) / 2 - prev)) pick = r; }
+        for (const r of runs) if (score(r) > score(pick)) pick = r; }   // (the near leg: the one most like the body in colour - the far one is drawn in shade)
+        else { for (const r of runs) if (Math.abs((r[0] + r[1]) / 2 - prev) < Math.abs((pick[0] + pick[1]) / 2 - prev)) pick = r; }
       m[y] = prev = (pick[0] + pick[1]) / 2; }
     for (let y = 1; y < H; y++) if (m[y] < 0) m[y] = m[y - 1]; for (let y = H - 2; y >= 0; y--) if (m[y] < 0) m[y] = m[y + 1]; return m; };
   for (const sp2 of spans) { sp2.row = legRow(sp2); sp2.foot = 0; for (let y = 0; y < H; y++) for (let x = sp2.a; x <= sp2.b; x++) if (lab[y * W + x] === best) { sp2.foot = y; break; } }   // (and how low its legs reach in the picture)
@@ -54156,7 +54168,8 @@ function tetraFromPicture(sp, cfg, img) { const [c0x, c0y, c1x, c1y] = cfg.crop 
     for (const p of parts) { const n = p.attributes.position.count, la = new Float32Array(n * 2), ha = new Float32Array(n * 3), ka = new Float32Array(n * 3), u = p.userData;
       if (u?.id) for (let k = 0; k < n; k++) { la.set([u.id, u.seg], k * 2); ha.set([u.hip.x, u.hip.y, u.hip.z], k * 3); ka.set([u.knee.x, u.knee.y, u.knee.z], k * 3); }
       p.setAttribute("leg", new THREE.BufferAttribute(la, 2)); p.setAttribute("hip", new THREE.BufferAttribute(ha, 3)); p.setAttribute("knee", new THREE.BufferAttribute(ka, 3)); }
-    const out = mergeAttrs(parts); { const xn = Math.round(xa + len * (cfg.headTo ?? 0.14) * 1.15); ud.zN = Z(xn); ud.neckY = Y((top[xn] + bb[xn]) / 2); }   // (the head bows from its back, not from the shoulders) if (!ud.zH) ud.zH = Z(xa + len * 0.6); ud.neckY = ud.neckY || Y((top[xa + Math.round(len * 0.2)] + bb[xa + Math.round(len * 0.2)]) / 2);
+    const out = mergeAttrs(parts); { const xn = Math.round(xa + len * (cfg.headTo ?? 0.14) * 1.15); ud.zN = Z(xn); ud.neckY = Y((top[xn] + bb[xn]) / 2); }   // (the head bows from its back, not from the shoulders)
+    if (!ud.zH) ud.zH = Z(xa + len * 0.6); ud.neckY = ud.neckY || Y((top[xa + Math.round(len * 0.2)] + bb[xa + Math.round(len * 0.2)]) / 2);
     out.userData = ud; return out; };
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const near = build(70, 18), far = build(24, 8), mat = tetraMaterial(sp, near.userData, tex);
@@ -54505,7 +54518,8 @@ for (const sp of FAUNA) { const fish = sp.plan === "fish3", tetra = sp.plan === 
 function cellAnimals(ci, cj) { const r = seeded(ci * 92821 + cj * 68917 + 3), out = [], x0 = ci * LCELL, z0 = cj * LCELL;
   const hc = baseH(x0 + LCELL / 2, z0 + LCELL / 2), d = Math.max(-hc, freshLevel(x0 + LCELL / 2, z0 + LCELL / 2) - hc), onLand = d < 0.3;   // water animals in the water (sea, river, pond, pool); land animals on land
   const reef = SG.reef ? reefAt(x0 + LCELL / 2, z0 + LCELL / 2) : 0;
-  for (const L of LIFE) { const sp = L.sp, at = sp.at?.[SITE_KEY]; if (!at || !!at.land !== onLand || (sp.maxH !== undefined && hc > sp.maxH)) continue;   // (some live only low on the shore) const [d0, d1] = at.depth ?? sp.depth; if (!onLand && (d < d0 || d > d1)) continue;
+  for (const L of LIFE) { const sp = L.sp, at = sp.at?.[SITE_KEY]; if (!at || !!at.land !== onLand || (sp.maxH !== undefined && hc > sp.maxH)) continue;   // (some live only low on the shore)
+    const [d0, d1] = at.depth ?? sp.depth; if (!onLand && (d < d0 || d > d1)) continue;   // each kind at its own depths (this check had been swallowed by the comment before it)
     // now and then a place where one kind gathers in numbers (a crowd of Bothriolepis, a nursery of young acanthodians): rare, so you stumble on them
     const gather = sp.agg && seeded(ci * 4409 + cj * 9601 + Math.round(sp.k * 10))() < 0.03;
     const lam = at.dens * DENS_X * LCELL * LCELL / 100 * (0.5 + fbm(x0 / 90 + sp.k, z0 / 90, 2)) * (at.reef === 1 ? reef : at.reef === -1 ? 1 - reef : 1) * (gather ? sp.agg : 1);   // patchy; reef builders only on the reefs
@@ -54620,7 +54634,8 @@ const decalMat = (t, band) => { const m = new THREE.MeshStandardMaterial({ map: 
 const RIPPLES = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), decalMat(TEX_RIPPLE, [-2.5, -1.8, 0.6, 0.95]), 500), CRACKS = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), decalMat(TEX_CRACKS, [0.55, 0.85, 1.45, 1.75]), 500);   // 3 m tiles on a 3 m grid
 for (const m of [RIPPLES, CRACKS]) { m.count = 0; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); } let decalAt = null;
 const _fc = new THREE.Color(); RIPPLES.setColorAt(0, _fc.setRGB(1, 1, 1)); CRACKS.setColorAt(0, _fc);
-function refreshDecals() { const C = 3, ci = Math.floor(P_.x / C), cj = Math.floor(P_.z / C), n = 10; let kr = 0, kc = 0;
+function refreshDecals() { return;   // (now drawn in the ground: see decoAt)
+ const C = 3, ci = Math.floor(P_.x / C), cj = Math.floor(P_.z / C), n = 10; let kr = 0, kc = 0;
   for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const x = (i + 0.5) * C, z = (j + 0.5) * C, h = baseH(x, z), mud = shoreMud(x, z), m = landMask(x, z);
     if (Math.abs(m) > 0.03 || SG.carbonate) continue;
     O3.position.set(x, h + 0.01, z); O3.rotation.set(0, 0, 0); O3.scale.setScalar(1); O3.updateMatrix();
