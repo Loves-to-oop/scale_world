@@ -106,6 +106,8 @@ function landMaskD(x, z) { const u = dU(x, z), v = dV(x, z);
 // the delta plain's slope: a beach berm, then ground rising a few metres over the first kilometres and more toward the hills
 const plainH = dl => 1.3 * sstepN(dl, 0, 40) + 2.2 * sstepN(dl, 250, 3000) + 14 * sstepN(dl, 2500, 12000) + 60 * sstepN(dl, 10000, 16000);
 const braidW = dl => 0.055 + 0.03 * (1 - sstepN(dl, 0, 2500));   // the braid belts widen toward the sea
+const siltD = (x, z, h) => { const sh = sstepN(h, -16, -5); return sstepN(fbm(x / 14 + 5, z / 14 - 3, 3), 0.66 - 0.1 * sh, 0.72 - 0.1 * sh); };   // silt covers ~25% of the delta front, ~5% of the prodelta
+const eventD = (x, z) => sstepN(fbm(x / 25 + 9, z / 25, 3), 0.64, 0.7);
 const hollowD = (x, z, dl) => sstepN(fbm(x / 90 + 40, z / 90, 3), 0.58, 0.7) * sstepN(dl, 300, 800) * sstepN(wetness(x, z), 0.5, 0.56);   // damp hollows (water after rain)
 function baseHD(x, z, c) { const n1 = fbm(x / 160 + 3, z / 160 - 7, 3) - 0.5;
   if (c < 0) { const dm = -c / DLT.G;   // the sea: a short beach face, then the delta front deepening slowly over kilometres to the prodelta mud
@@ -135,12 +137,13 @@ function biomeD(x, z, c, h) { if (c < 0) { if (h > -0.4) return "tidal"; if (h <
   const wet = wetness(x, z); return wet > 0.53 ? "humid" : wet < 0.42 ? "desert" : "plain"; }
 // colours: given as the rocks' own colours (sRGB, 0-255) and turned into the ground's linear colours
 let GC_CELL = 1; const SRGB = (r, g, b) => [r, g, b].map(v => { v /= 255; return (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)) * 1.6; });
-const DC = { sand: SRGB(192, 183, 163), wsand: SRGB(138, 133, 120), fsand: SRGB(160, 156, 147), mud: SRGB(88, 88, 83), dmud: SRGB(60, 62, 60), crust: SRGB(72, 66, 56),
+const DC = { mudO: SRGB(107, 106, 85), mudB: SRGB(122, 117, 96), silt: SRGB(165, 160, 140), event: SRGB(94, 92, 77), sand: SRGB(192, 183, 163), wsand: SRGB(138, 133, 120), fsand: SRGB(160, 156, 147), mud: SRGB(88, 88, 83), dmud: SRGB(60, 62, 60), crust: SRGB(72, 66, 56),
   clasts: [SRGB(124, 74, 68), SRGB(84, 84, 90), SRGB(172, 152, 142), SRGB(186, 181, 171)], plain: SRGB(168, 146, 128) };
 const setL = (c, a) => c.setRGB(a[0], a[1], a[2]), mixL = (c, a, t) => c.lerp(_c1.setRGB(a[0], a[1], a[2]), clampN(t, 0, 1));
 function groundColorD(x, z, h, c) { const m = landMask(x, z), n1 = fbm(x / 40, z / 40, 3), n2 = fbm(x / 9, z / 9, 2), fine = 1 - sstepN(GC_CELL, 2, 8);
-  if (m < 0) { setL(c, DC.mud); mixL(c, DC.dmud, sstepN(h, -10, -40)); mixL(c, DC.fsand, sstepN(h, -7, -2) * (0.55 + 0.45 * n1));   // grey mud; thin light-grey sand nearer the shore
-    mixL(c, DC.wsand, sstepN(h, -1.2, -0.3)); if (fbm(x / 60 + 11, z / 60, 3) > 0.62) mixL(c, DC.dmud, 0.35); return c.multiplyScalar(0.92 + 0.16 * n1); }
+  if (m < 0) { setL(c, DC.mudO); mixL(c, DC.mudB, n1);   // olive-grey to brownish-grey mud (oxygenated: no black ooze where things lived)
+    mixL(c, DC.silt, siltD(x, z, h) * 0.85); mixL(c, DC.event, eventD(x, z) * 0.55);   // patches of pale silt and very fine sand; smooth sheets of fresh flood mud
+    mixL(c, DC.wsand, sstepN(h, -1.2, -0.3)); return c.multiplyScalar(0.94 + 0.12 * n2); }
   const dl = m / DLT.G, w = washWD(x, z), ww = braidW(dl);
   setL(c, DC.sand); mixL(c, DC.plain, sstepN(dl, 400, 4000) * (0.4 + 0.5 * n1));   // light grey-buff quartz-feldspar sand; inland, more weathered gravel
   const gr = Math.max(w < ww + 0.02 ? sstepN(ww + 0.02 - w, 0, 0.03) * (0.5 + 0.5 * sstepN(n1, 0.35, 0.6)) : 0, 0.25 * sstepN(dl, 600, 3000) * sstepN(n1, 0.55, 0.68));   // gravel: on the river bars, and patches inland
@@ -234,14 +237,20 @@ const HILLS = (() => { const N = 240, R = 14000, rows = 3, pos = new Float32Arra
 // ---------- the ground: nested grids, each twice as coarse as the last, that follow you ----------
 // Heights and colours are kept from step to step; only the new rows and columns are worked out.
 const GN = IS_HEADSET ? 96 : 128, NLV = IS_HEADSET ? 8 : 9, CELL0 = IS_HEADSET ? 2 : 1;
+const GROUND_U = { tSf: { value: null }, uSF: { value: 0 }, uT: { value: 0 }, uSeaL: { value: 0 }, uCau: { value: 0 } };   // (the sea floor's detail texture, and light rippling over the shallow floor)
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95,
   map: tex(256, 256, speckle("#c4c4c4", 6000, ["#eeeeee", "#8a8a8a", "#a8a8a8", "#d8d8d8"], 1.5, 3)) });
-groundMat.onBeforeCompile = sh => { for (const t of [TEX_CRACKS, TEX_RIPPLE]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } sh.uniforms.tCr = { value: TEX_CRACKS }; sh.uniforms.tRp = { value: TEX_RIPPLE };
-  sh.vertexShader = "attribute vec2 deco; varying vec2 vDeco; varying vec2 vGX;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vDeco = deco; vGX = position.xz;");
-  sh.fragmentShader = "uniform sampler2D tCr; uniform sampler2D tRp; varying vec2 vDeco; varying vec2 vGX;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+groundMat.onBeforeCompile = sh => { for (const t of [TEX_CRACKS, TEX_RIPPLE]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } sh.uniforms.tCr = { value: TEX_CRACKS }; sh.uniforms.tRp = { value: TEX_RIPPLE }; TEX_SEAFLOOR.wrapS = TEX_SEAFLOOR.wrapT = THREE.RepeatWrapping; GROUND_U.tSf.value = TEX_SEAFLOOR; Object.assign(sh.uniforms, GROUND_U);
+  sh.vertexShader = "attribute vec2 deco; varying vec2 vDeco; varying vec2 vGX; varying float vWY;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vDeco = deco; vGX = position.xz; vWY = position.y;");
+  sh.fragmentShader = "uniform sampler2D tCr; uniform sampler2D tRp; uniform sampler2D tSf; uniform float uSF, uT, uSeaL, uCau; varying vec2 vDeco; varying vec2 vGX; varying float vWY;\n" + sh.fragmentShader.replace("#include <map_fragment>", "#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor.rgb *= mix(sampledDiffuseColor.rgb, vec3(0.55), (uSF > 0.5 && vWY < uSeaL - 0.2) ? 0.8 : 0.0);\n#endif").replace("#include <color_fragment>", `#include <color_fragment>
    if (vDeco.x + vDeco.y > 0.01) { vec4 cr = texture2D(tCr, vGX / 3.0), rp = texture2D(tRp, vGX / 3.0);
-     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * cr.rgb * 1.6, cr.a * vDeco.x); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * rp.rgb * 1.6, rp.a * vDeco.y); }`); };
-groundMat.customProgramCacheKey = () => "ground-deco";
+     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * cr.rgb * 1.6, cr.a * vDeco.x * (1.0 - uSF)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * rp.rgb * 1.6, rp.a * vDeco.y); }
+   if (uSF > 0.5 && vDeco.x > 0.01) { vec4 s1 = texture2D(tSf, vGX / 1.5), s2 = texture2D(tSf, mat2(0.8, -0.6, 0.6, 0.8) * vGX / 2.3 + 0.37);
+     diffuseColor.rgb = mix(diffuseColor.rgb, s1.rgb * 0.8, s1.a * vDeco.x); diffuseColor.rgb = mix(diffuseColor.rgb, s2.rgb * 0.8, s2.a * vDeco.x * 0.7); }   // (painted in their own colours: pale shells, dark holes)
+   float dw = uSeaL - vWY; if (uCau > 0.01 && dw > 0.15 && dw < 10.0) { vec2 p = vGX * 1.3;
+     float c = sin(p.x * 2.1 + sin(p.y * 1.7 + uT * 0.9) * 1.6 + uT * 0.6) * sin(p.y * 2.4 + sin(p.x * 1.3 - uT * 0.7) * 1.4 - uT * 0.5);
+     diffuseColor.rgb *= 1.0 + uCau * pow(abs(c), 6.0) * 0.8 * smoothstep(0.15, 1.0, dw) * (1.0 - smoothstep(4.0, 10.0, dw)); }`); };
+groundMat.customProgramCacheKey = () => "ground-deco-sf";
 const LEVELS = [];
 for (let k = 0; k < NLV; k++) { const n = GN + 1, geo = new THREE.BufferGeometry(), idx = new Uint16Array(GN * GN * 6); let o = 0;
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.set([a, c, b, b, c, d], o); o += 6; }
@@ -252,7 +261,8 @@ for (let k = 0; k < NLV; k++) { const n = GN + 1, geo = new THREE.BufferGeometry
   LEVELS.push({ c: CELL0 * 2 ** k, ox: NaN, oz: NaN, H: new Float32Array(n * n), C: new Float32Array(n * n * 3), D: new Float32Array(n * n * 2), geo, mesh, dirty: true }); }
 const _gc = new THREE.Color();
 // Ripple marks and mud cracks are drawn in the ground itself (they were flat 3 m tiles laid over it, which floated over bumps and sank into slopes)
-function decoAt(x, z, h, D, o) { const m = landMask(x, z); if (SG.wdelta) { D[o] = 0; D[o + 1] = m < 0 ? sstepN(h, -4.5, -3.5) * (1 - sstepN(h, -0.6, -0.25)) * (1 - sstepN(washWD(x, z), 0.02, 0.06) * 0) : 0; return; }   // (Chengjiang: wave ripples on the sandy sea floor; no mud cracks: there were no tidal flats)
+function decoAt(x, z, h, D, o) { const m = landMask(x, z); if (SG.wdelta) { if (m >= 0) { D[o] = 0; D[o + 1] = 0; return; } const ev = eventD(x, z), sl = siltD(x, z, h);   // (Chengjiang: burrows and litter in patches, half the floor nearly unmarked; wave ripples near shore and on the silt; no mud cracks)
+   D[o] = (0.2 + 0.8 * sstepN(fbm(x / 7 + 2, z / 7 - 6, 3), 0.42, 0.58)) * (1 - 0.85 * ev); D[o + 1] = Math.max(sstepN(h, -4.5, -3.5) * (1 - sstepN(h, -0.6, -0.25)), 0.8 * sl * (1 - ev) * (1 - sstepN(-h, 14, 22))); return; }
   if (Math.abs(m) > 0.03 || SG.carbonate) { D[o] = 0; D[o + 1] = 0; return; } const mud = shoreMud(x, z);
   D[o] = sstepN(mud, 0.45, 0.7) * sstepN(h, 0.55, 0.85) * (1 - sstepN(h, 1.45, 1.75));                 // the upper flats, drying between tides: cracks
   D[o + 1] = (1 - sstepN(mud, 0.3, 0.55)) * sstepN(h, -2.5, -1.8) * (1 - sstepN(h, 0.6, 0.95)); }       // rippled sand, wet or under water
@@ -1071,7 +1081,15 @@ function artio(o) { const sp = o._sp, L = o.L, W = L * (o.W ?? 0.5), P = [], th 
         if (o.exopod) P.push([SPH(5, 3), TM(s * (wb + ll * 0.3), yb + th * 0.05, z - ll * 0.08, ll * 0.25, th * 0.06, ll * 0.12, 0, s * 0.3), 5]); } } }
   // a bivalved carapace folded over the body (Isoxys, Canadaspis, Tuzoia, Chuandianella...)
   if (o.shellV) { const S = o.shellV, sl = L * (S.len ?? 0.7), sh = L * (S.h ?? 0.35), zc = zF - sl * 0.5 - L * (S.back ?? 0.02), vw = Math.max(W * (S.w ?? 0.45) * 0.32, W / 2 * Math.max(...trunk.map(q => q[1])) * 1.1);   // (never narrower than the body it covers)
-    for (const s of [-1, 1]) { const g = new THREE.SphereGeometry(1, 18, 10, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI); P.push([g, TM(s * W * 0.01, yb + sh * 0.12, zc, vw, sh * 0.5, sl * 0.5), 0]);   // one valve each side, flattened like a clam's
+    // the two valves as one lens, drawn from the species' side outline (S.outline: [t front to back, height above the hinge line's level
+    // as a fraction of the shell's half-height (top), depth below it (bottom)]); the default has the straight top edge (the hinge) of most
+    // bivalved arthropods, not an egg (every species had been the same ellipsoid)
+    { const out = S.outline ?? [[0, 0.55, 0.45], [0.12, 0.9, 0.85], [0.5, 1, 1], [0.88, 0.92, 0.85], [1, 0.5, 0.35]], st = [], yh = yb + sh * 0.12;
+      for (let i = 0; i <= 14; i++) { const t = i / 14, tp = lerpArr(out.map(q => [q[0], q[1]]), t), bt = lerpArr(out.map(q => [q[0], q[2]]), t), r = Math.sqrt(Math.max(0.02, Math.sin(Math.PI * clampN(t, 0.02, 0.98))));
+        st.push({ z: zc + sl * 0.5 - t * sl, w: Math.max(vw * r * (S.bulge ?? 1), W * 0.02), h: sh * 0.5 * tp, b: sh * 0.5 * bt, yc: yh }); }
+      P.push([shell(st, 16, S.square ?? 0.9), I4, 0]);
+      P.push([taper(V3(0, yh + sh * 0.5 * 0.98, zc + sl * 0.44), V3(0, yh + sh * 0.5 * 0.98, zc - sl * 0.44), L * 0.004, L * 0.004, 4), I4, 2]); }   // the hinge line
+    for (const s of [-1, 1]) {
       if (S.spines && s > 0) { const yt = yb + sh * 0.12 + sh * 0.5 * 0.6; spineAt(P, V3(0, yt, zc + sl * 0.4), V3(0, yt + sh * 0.04, zc + sl * 0.5 + L * S.spines), L * 0.012); spineAt(P, V3(0, yt, zc - sl * 0.4), V3(0, yt + sh * 0.06, zc - sl * 0.5 - L * S.spines), L * 0.012); }   // (Isoxys: the hinge line runs on into a long spine at each end)
       if (S.margin) for (let k = 0; k < 9; k++) { const a = -Math.PI * 0.85 + k * Math.PI * 0.2, py = yb + sh * 0.15 + Math.sin(a) * sh * 0.55, pz = zc + Math.cos(a) * sl * 0.5; spineAt(P, V3(s * W * (S.w ?? 0.45) * 0.4, py, pz), V3(s * W * (S.w ?? 0.45) * 0.5, py + Math.sin(a) * L * S.margin, pz + Math.cos(a) * L * S.margin), L * 0.004); } } }
   return mergeT(P, sp); }
@@ -1127,8 +1145,11 @@ function lobo(o) { const sp = o._sp, L = o.L, R = L * (o.r ?? 0.05), P = [], n =
   for (let k = 0; k < n; k++) { const t = 0.12 + 0.82 * k / Math.max(1, n - 1), z = zF - t * L, yc = yb + (o.arch ?? 0) * L * Math.sin(Math.PI * t), front = k < nf;
     for (const s of [-1, 1]) { if (front) { const FL = L * o.front.len, pts = [], set = o.front.setae; for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push(set ? V3(s * (R * 0.8 + FL * 0.35 * u), yc + FL * 0.7 * Math.sin(u * 1.4), z + FL * 0.5 * u) : V3(s * (R * 0.7 + FL * 0.3 * u), yc - R * 0.3 - FL * 0.55 * u + FL * 0.25 * u * u, z + FL * 0.55 * u)); } limb(P, pts, R * (set ? 0.45 : 0.28), R * 0.1, set ? 3 : 5, 5);   // (Hallucigenia's slender front tentacles reach down and forward)
         if (o.front.setae) for (let i = 1; i < 6; i++) spineAt(P, pts[Math.min(i, 5)], pts[Math.min(i, 5)].clone().add(V3(0, -FL * 0.15, FL * 0.05)), R * 0.06, 3); continue; }
-      const a = V3(s * R * 0.7, yc - R * 0.3, z), b = V3(s * (R + ll * 0.18), yc - R - ll * 0.4, z + ll * 0.04), c = V3(s * (R + ll * 0.28), 0.002, z + ll * 0.08);
-      P.push([taper(a, b, R * 0.55, R * 0.42, 6), I4, 5]); P.push([taper(b, c, R * 0.42, R * 0.25, 6), I4, 5]);
+      // (soft lobe-legs: stout where they leave the body, tapering to a narrow foot, splayed outward and a little forward - they had been drawn as
+      // straight, near-parallel posts, which read as boxes)
+      const lr = Math.min(R * (o.legR ?? 0.5), ll * 0.22), a = V3(s * R * 0.75, yc - R * 0.35, z), b = V3(s * (R + ll * 0.38), yc - R * 0.3 - ll * 0.42, z + ll * 0.06), c = V3(s * (R + ll * 0.55), 0.002, z + ll * 0.12);
+      P.push([taper(a, b, lr, lr * 0.62, 7), I4, 5]); P.push([taper(b, c, lr * 0.62, lr * 0.28, 7), I4, 5]);
+      for (const f of [0.35, 0.7]) { const q = b.clone().lerp(c, f), d = c.clone().sub(b).normalize(); P.push([new THREE.TorusGeometry(lr * (0.62 - 0.34 * f) * 1.02, lr * 0.06, 3, 8), new THREE.Matrix4().compose(q, new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), d), V3(1, 1, 1)), 2]); }   // annulations
       if (o.claws !== false) for (const cdir of [-1, 1]) spineAt(P, c, c.clone().add(V3(s * ll * 0.08, -0.001, ll * 0.12 + cdir * ll * 0.04)), R * 0.08, 2);
       if (o.legSpines) for (let i = 0; i < 3; i++) spineAt(P, a.clone().lerp(c, 0.25 + 0.25 * i), a.clone().lerp(c, 0.25 + 0.25 * i).add(V3(s * ll * 0.15, ll * 0.05, 0)), R * 0.06);
       if (o.plates) P.push([new THREE.CircleGeometry(L * Math.max(o.plates, 0.04) * 0.55, 10), TM(s * R * 1.02, yc + R * 0.2, z, 1, 1.25, 1, 0, s * Math.PI / 2 - s * 0.25, 0), 2]);
@@ -1726,7 +1747,7 @@ SITES.chengjiang.zones = {
   upland: ["Rising ground", "The plain rising toward the bare hills of the Kangdian landmass, the land that the delta's sand and mud came from."],
   shoal: ["The delta front", "Shallow, murky water over sand bars and grey mud where the rivers meet the sea: the living place of most Chengjiang animals, between the reach of everyday waves and of storms."],
   delta: ["The prodelta", "Deeper water over soft grey mud, where flood plumes and storms dropped their sediment and sometimes buried animals swept out from the delta front: this is where the Chengjiang fossils were preserved. (The yellow of the rocks today is weathering; the mud was grey.)"] };
-Object.assign(SITES.chengjiang, { swell: 0.55, tide: 0.3, shallow: [0.26, 0.20, 0.10], deep: [0.07, 0.13, 0.11], water: [0.17, 0.21, 0.15], murk: 0.12, sky: [[0.22, 0.40, 0.78], [0.66, 0.74, 0.84]] });   // (almost no tide; water murky olive-brown with river silt near shore, grey-green offshore; a blue, slightly hazy tropical sky)
+Object.assign(SITES.chengjiang, { swell: 0.55, tide: 0.3, shallow: [0.26, 0.20, 0.10], deep: [0.07, 0.13, 0.11], water: [0.149, 0.204, 0.094], murk: 0.16, caustics: 0.45, sky: [[0.22, 0.40, 0.78], [0.66, 0.74, 0.84]] });   // (almost no tide; water murky olive-brown with river silt near shore, grey-green offshore; a blue, slightly hazy tropical sky)
 Object.assign(SITES.chengjiang.g, { wdelta: true, ox: 37, delta: true, rs: 0.5, wetBias: -0.02, rocks: [[0.38, 0.17, 0.15], [0.20, 0.20, 0.22], [0.55, 0.42, 0.37], [0.62, 0.59, 0.53]], gravel: [0.57, 0.54, 0.47], bedrock: [0.52, 0.48, 0.42], sandLand: [0.70, 0.62, 0.48], dryLand: [0.62, 0.50, 0.40], soil: [0.58, 0.50, 0.40], wetMud: [0.30, 0.30, 0.25], stony: 0.35, outcrop: 0.15 });   // (Chengjiang: mats off - no tidal flats; few boulders on a sandy delta)
 Object.assign(SITES.sirius, { swell: 0.75, shallow: [0.10, 0.28, 0.29], deep: [0.02, 0.07, 0.13] });
 Object.assign(SITES.sirius.g, { rocks: [[0.84, 0.82, 0.76], [0.64, 0.63, 0.60], [0.30, 0.30, 0.30]], gravel: [0.80, 0.78, 0.72], bedrock: [0.78, 0.76, 0.70], sandLand: [0.86, 0.84, 0.77], dryLand: [0.74, 0.72, 0.66], wetSand: [0.70, 0.68, 0.62], stony: 1.2, outcrop: 1.2, rocky: 0.3 });
@@ -1941,6 +1962,32 @@ const TEX_RIPPLE = (() => { const c = document.createElement("canvas"); c.width 
   for (let k = 0; k < 24; k++) { const y0 = k * 256 / 24 + 2, ph = r() * 6, a = 2 + r() * 2;
     for (const [dy, col] of [[0, "rgba(40,34,26,0.34)"], [2.2, "rgba(255,248,230,0.2)"]]) { g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath();
       for (let x = 0; x <= 256; x += 4) { const y = y0 + dy + a * Math.sin(x * T * 2 + ph) + 1.5 * Math.sin(x * T * 5 + ph * 2); if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+// The Chengjiang sea floor up close (1 px = 1.5 mm; the tile is 1.5 m, drawn twice at different scales and angles so its repeats do not show).
+// From the evidence (Saleh et al. 2022; Zhao et al. 2009 census; Vannier & Chen 2005; Zhang et al. 2009): small shallow mud-filled burrows
+// (Planolites, Palaeophycus: 1-4 mm wide, a few cm long, in clusters) and burrow openings, in patches, half the floor nearly unmarked (low
+// bioturbation, frequent burial by flood muds); litter of the commonest hard parts - the little bivalved Kunmingella's valves (2-5 mm, by far the
+// most common), brachiopod shells, hyolith cones, pieces of trilobite moults - dark strings of organic matter and droppings full of shell bits.
+// No microbial mats (none reported, and a stormy, fast-filling delta is a poor place for them) and no arthropod trackways (none reported here).
+const TEX_SEAFLOOR = (() => { const W = 1024, c = document.createElement("canvas"); c.width = c.height = W; const g = c.getContext("2d"), r = seeded(313), PX = W / 1500;
+  const wrap = (x, y, ext, f) => { for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const X = x + ox, Y = y + oy; if (X > -ext && X < W + ext && Y > -ext && Y < W + ext) f(X, Y); } };
+  const ell = (x, y, rx, ry, a, fill, stroke) => wrap(x, y, Math.max(rx, ry) + 2, (X, Y) => { g.beginPath(); g.ellipse(X, Y, rx, ry, a, 0, 6.2832); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 0.7; g.stroke(); } });
+  const curve = (x, y, len, w, col, wig = 0.35) => { const pts = [[x, y]]; let a = r() * 6.2832; for (let k = 0; k < len / 3; k++) { a += (r() - 0.5) * wig; x += Math.cos(a) * 3; y += Math.sin(a) * 3; pts.push([x, y]); }
+    wrap(pts[0][0], pts[0][1], len + 4, (X, Y) => { const dx = X - pts[0][0], dy = Y - pts[0][1]; g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy)); g.stroke(); }); };
+  for (let k = 0; k < 5000; k++) ell(r() * W, r() * W, 0.6 + r() * 1.4, 0.6 + r() * 1.2, 0, r() < 0.5 ? "rgba(200,196,176,0.05)" : "rgba(70,68,54,0.06)");   // the mud's own grain: tiny lumps and pits
+  for (let cl = 0; cl < 6; cl++) { const cx = r() * W, cy = r() * W; for (let k = 0; k < 3 + r() * 4; k++) { const x = cx + (r() - 0.5) * 160, y = cy + (r() - 0.5) * 160, len = (30 + r() * 120) * PX * 1.5, w = (1 + r() * 3) * PX * 1.5;
+      curve(x, y, len, w + 2.5, "rgba(92,88,70,0.22)", 0.12); curve(x, y, len, w + 0.8, "rgba(150,144,118,0.28)", 0.12); } }   // burrows just under the surface: low, soft, mud-filled ridges, gently curving
+  for (let cl = 0; cl < 4; cl++) { const cx = r() * W, cy = r() * W; for (let k = 0; k < 6 + r() * 8; k++) { const x = cx + (r() - 0.5) * 120, y = cy + (r() - 0.5) * 120, rr = (0.7 + r() * 1.4) * PX * 1.5;
+      ell(x, y, rr + 1.2, rr + 1.2, 0, "rgba(205,198,176,0.35)"); ell(x, y, rr, rr, 0, "rgba(34,32,26,0.85)"); } }   // worm burrow openings, a raised lighter rim round a dark hole
+  for (let k = 0; k < 2; k++) { const x = r() * W, y = r() * W, rr = 4 + r() * 3; ell(x, y, rr, rr, 0, "rgba(70,66,52,0.35)"); ell(x, y, rr * 0.5, rr * 0.5, 0, "rgba(50,47,38,0.4)"); }   // a few shallow dimples (Bergaueria-like)
+  for (let k = 0; k < 140; k++) { const x = r() * W, y = r() * W, a = r() * 3.14, L2 = (2 + r() * 3) / 1.5 * 0.5 * 1.3; ell(x, y, L2, L2 * 0.7, a, "rgba(150,104,58,0.75)", "rgba(95,62,32,0.6)"); }   // Kunmingella valves
+  for (let k = 0; k < 14; k++) { const x = r() * W, y = r() * W, a = r() * 3.14, L2 = (5 + r() * 10) / 1.5 * 0.5; ell(x, y, L2, L2 * 0.85, a, "rgba(226,219,200,0.9)", "rgba(140,130,110,0.7)"); ell(x, y, L2 * 0.6, L2 * 0.5, a, null, "rgba(150,140,118,0.5)"); }   // brachiopod shells, with growth lines
+  for (let k = 0; k < 9; k++) { const x = r() * W, y = r() * W, a = r() * 6.28, L2 = (5 + r() * 15) / 1.5, w = L2 * 0.18; wrap(x, y, L2 + 2, (X, Y) => { g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = "rgba(208,202,186,0.9)"; g.beginPath(); g.moveTo(0, 0); g.lineTo(L2, -w); g.lineTo(L2, w); g.closePath(); g.fill(); g.strokeStyle = "rgba(130,122,104,0.6)"; g.lineWidth = 0.6; g.stroke(); g.restore(); }); }   // hyolith cones
+  for (let k = 0; k < 3; k++) { const x = r() * W, y = r() * W, a = r() * 6.28, S = (10 + r() * 25) / 1.5; wrap(x, y, S + 4, (X, Y) => { g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = "rgba(176,160,128,0.8)"; g.strokeStyle = "rgba(110,96,72,0.7)"; g.lineWidth = 0.8;
+      g.beginPath(); g.arc(0, 0, S * 0.5, Math.PI, 0); g.lineTo(S * 0.5, S * 0.25); g.lineTo(S * 0.2, S * 0.05); g.lineTo(-S * 0.2, S * 0.05); g.lineTo(-S * 0.5, S * 0.25); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-S * 0.5, 0); g.lineTo(-S * 0.55, S * 0.6); g.moveTo(S * 0.5, 0); g.lineTo(S * 0.55, S * 0.6); g.stroke(); g.restore(); }); }   // pieces of trilobite moults: a head shield with its cheek spines
+  for (let k = 0; k < 24; k++) curve(r() * W, r() * W, (10 + r() * 40) / 1.5 * 1.2, 1.1, "rgba(52,46,34,0.45)", 0.25);   // strings of organic matter and droppings
+  for (let k = 0; k < 2; k++) { const x = r() * W, y = r() * W, a = r() * 3.14, L2 = (10 + r() * 30) / 1.5 * 0.5; ell(x, y, L2, L2 * 0.6, a, "rgba(112,102,82,0.6)"); for (let j = 0; j < 30; j++) ell(x + (r() - 0.5) * L2 * 1.4, y + (r() - 0.5) * L2 * 0.9, 0.8, 0.6, r() * 3, "rgba(215,205,180,0.7)"); }   // droppings full of shell bits
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
 const TEX_CRACKS = (() => { const W = 256, c = document.createElement("canvas"); c.width = c.height = W; const g = c.getContext("2d"), r = seeded(77), P = [];
   for (let k = 0; k < 46; k++) P.push([r() * W, r() * W]);
@@ -2731,7 +2778,7 @@ function frame() {
   else { scene.fog.color.copy(hor); scene.fog.density = (IS_HEADSET ? 0.00016 : 0.00011) * (1 + 12 * WEATHER.rain + 25 * WEATHER.storm); sky.visible = true; }   // rain closes the view in
   sunDisc.position.copy(rig.position).addScaledVector(sunDir, 45000); sunDisc.lookAt(rig.position); sunDisc.visible = el > -0.05 && !under && Wc < 0.7; sunDisc.material.color.setRGB(1, 0.95 - 0.35 * dusk, 0.85 - 0.5 * dusk);
   const moonDir = V3(Math.cos(dayA + 2.4), Math.sin(dayA + 2.4) * 0.8 + 0.1, -0.25).normalize(); moonDisc.position.copy(rig.position).addScaledVector(moonDir, 45000); moonDisc.lookAt(rig.position); moonDisc.visible = moonDir.y > 0 && !under; moonDisc.material.opacity = 0.35 + 0.65 * (1 - day);
-  placeWater(); const U = WATER_U; U.uT.value = t; U.uSea.value = SEA; U.uSwell.value = (SITE.swell ?? 0.45) * (1 + 0.5 * WEATHER.rain + 1.6 * WEATHER.storm); U.uSky.value.copy(upC); U.uHor.value.copy(hor); U.uSun.value.copy(sunDir);
+  placeWater(); const U = WATER_U; U.uT.value = t; U.uSea.value = SEA; GROUND_U.uT.value = t; GROUND_U.uSeaL.value = SEA; GROUND_U.uCau.value = clampN(el * 3, 0, 1) * (1 - 0.9 * Wc) * (SITE.caustics ?? 0.6); GROUND_U.uSF.value = SG.wdelta ? 1 : 0; U.uSwell.value = (SITE.swell ?? 0.45) * (1 + 0.5 * WEATHER.rain + 1.6 * WEATHER.storm); U.uSky.value.copy(upC); U.uHor.value.copy(hor); U.uSun.value.copy(sunDir);
   U.uSunC.value.copy(sun.color).multiplyScalar(clampN(el * 4, 0, 1)); U.uShallow.value.setRGB(...(SITE.shallow ?? [0.16, 0.16, 0.09])); U.uDeep.value.setRGB(...(SITE.deep ?? [0.04, 0.12, 0.14])); U.uUnder.value = under ? 1 : 0; U.uDay.value = day;   // from below, the surface glows with daylight
   snow.visible = under; if (under) { const cp = camera.getWorldPosition(V3(0, 0, 0)); snow.position.set(Math.round(cp.x / 30) * 30, cp.y, Math.round(cp.z / 30) * 30);
     const a = snow.geometry.attributes.position; for (let i = 0; i < NSNOW; i++) { let y = a.getY(i) - dt * 0.02; if (y < -15) y += 30; a.setY(i, y); } a.needsUpdate = true; }
