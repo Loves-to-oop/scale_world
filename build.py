@@ -1981,3 +1981,38 @@ BRZ = BRZ[:i0] + """<div id="intro"><div class="card">
 BRZ_JS = gltf_addons() + "const BRZ_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "bronze_data" / "models").glob("*.glb"))}) + ";\n" + (HERE / "bronze_villager.js").read_text(encoding="utf-8")
 (HERE / "bronze_villager.html").write_text(BRZ.replace("__THREE__", three).replace("__SCENE__", BRZ_JS), encoding="utf-8")
 print("  wrote bronze_villager.html")
+
+# ---------- Bronze Age Britain, c. 900 BC: the Flag Fen basin (the first region of the Bronze Age world) ----------
+FEN = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The Fens, 900 BC: Flag Fen and the fen edge</title>").replace("background:#c8d4d8", "background:#c4ccd0").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = FEN.index('<div id="intro">'), FEN.index('<button id="vr">')
+_fs = _json.loads((HERE / "bronze_data" / "sounds" / "credits.json").read_text(encoding="utf-8"))
+_fsrows = "".join('<li>%s: %s, <a href="%s" target="_blank" rel="noopener">source</a>, %s</li>' % (_html.escape(c.get("title", c["clip"])[:80]), _html.escape(c.get("author", "")), _html.escape(c.get("url", "")), _html.escape(c.get("licence", ""))) for c in _fs)
+_acr = HERE / "bronze_data" / "models" / "CREDITS.json"
+_amrows = "".join('<li>%s: %s, <a href="%s" target="_blank" rel="noopener">source</a>, %s%s</li>' % (_html.escape(c.get("name", "")), _html.escape(c.get("author", "")), _html.escape(c.get("url", "")), _html.escape(c.get("licence", "")), (", " + _html.escape(c.get("changes", ""))) if c.get("changes") else "") for c in (_json.loads(_acr.read_text(encoding="utf-8")) if _acr.exists() else []))
+FEN = FEN[:i0] + """<div id="intro"><div class="card">
+  <h1>The Fens, 900 BC: Flag Fen and the fen edge</h1>
+  <p>A 20 km square of real ground on the western edge of the Fens, east of where Peterborough is now, as it may have been on a summer day
+  about 900 BC. The drained farmland of today is back under reed fen and meres, with islands of dry ground (Eye, Thorney, Whittlesey).
+  Across the fen runs the Flag Fen post alignment, five rows of posts about a kilometre long, in its last years of use, with bronze laid
+  in the water beside it. On the fen edge people farm, weave, grind grain and fetch water round their roundhouses, near the river channel
+  where the Must Farm houses will be built about 50 years later.</p>
+  <p>Point at anything to read what is known about it. Each note says whether it is <b>found from this time</b>, <b>inferred</b>,
+  <b>placed by the generator</b> (where farms, fields and woods are is generated, not known) or <b>not known, so invented</b>.</p>
+  <p><b>Screen:</b> drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, <kbd>Shift</kbd> to run, <kbd>F</kbd> fast travel (fly; <kbd>Q</kbd>/<kbd>E</kbd> lower and higher),
+  <kbd>1</kbd>-<kbd>7</kbd> jump to places, click the map to go there, click a thing to read about it. Walk into deep water and you are in a logboat.
+  <b>Quest:</b> left stick walks, right stick turns, hold the right grip to go fast; the panel on your left wrist has the places, fast travel and the time of day.</p>
+  <details class="dim" onclick="event.stopPropagation()"><summary>Sources, credits and licences</summary><ul style="font-size:12px;line-height:1.45">
+  <li>Ground: OS Terrain 50. Contains OS data &copy; Crown copyright and database right 2026 (Open Government Licence v3). Edited for 900 BC: the drained peat raised back to a wet fen surface at about +1 m OD (an estimate), modern pits filled, the river laid along the lowest ground through the Must Farm channel (approximate).</li>
+  <li>Evidence: Knight, Ballantyne, Brudenell, Cooper, Gibson and Robinson Zeki 2024, <i>Must Farm pile-dwelling settlement</i>, vol. 1 (McDonald Institute, open access, doi:10.17863/CAM.106697); Flag Fen (F. Pryor and others); Bradley Fen and King's Dyke (Knight and Brudenell 2020).</li>
+  <li>People: MakeHuman bodies (CC0); motion capture from the Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by B. Hahne (cgspeed).</li>
+  """ + _amrows + """</ul>
+  <p style="font-size:12px">Sound recordings (real recordings, cut and levelled; today's birds of the region stand in for those of the time):</p><ul style="font-size:12px;line-height:1.45">""" + _fsrows + """</ul></details>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + FEN[i1:]
+FEN_JS = (gltf_addons() + (HERE / "bronze_data" / "fens_data.js").read_text(encoding="utf-8")
+    + "const BRZ_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "bronze_data" / "models").glob("*.glb"))}) + ";\n"
+    + "const BRZ_SOUNDS = " + _json.dumps({p.stem: data_url(p, "audio/mp4") for p in sorted((HERE / "bronze_data" / "sounds").glob("*.m4a"))}) + ";\n"
+    + "\n".join((HERE / f).read_text(encoding="utf-8") for f in ("fens.js", "fens_village.js", "fens_loop.js")))
+(HERE / "fens.html").write_text(FEN.replace("__THREE__", three).replace("__SCENE__", FEN_JS), encoding="utf-8")
+print("  wrote fens.html")

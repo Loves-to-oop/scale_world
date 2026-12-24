@@ -15,7 +15,7 @@ GROUPS = [
      ["torridon", "rhynie", "cambrian", "burgess", "devonian", "neanderthals"]),
     ("History", "Real places on real days, from the first towns to the twentieth century.",
      ["catalhoyuk", "eridu", "uruk", "train2500", "london1066", "forge", "medieval_train", "cahokia", "stlouis1800", "etta1910",
-      "ws1903", "edwardsville", "time_train", "glencarbon", "bronze_villager"]),
+      "ws1903", "edwardsville", "time_train", "glencarbon", "fens", "bronze_villager"]),
     ("In your room", "Mixed reality: things at full size where you stand.",
      ["mechanics", "giants", "pets", "tech", "homebuilds", "sodabot", "house", "hole", "spring", "stairs", "airport", "blower"]),
     ("Out in the world", "Open land, rivers, woods, and practice.",

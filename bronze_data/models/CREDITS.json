@@ -1,0 +1,30 @@
+[
+ {
+  "name": "cattle (Celtic-shorthorn look-alike)",
+  "author": "Rukh3D (rukh3d)",
+  "url": "https://sketchfab.com/3d-models/farm-cow-animated-dairy-cattle-0e780cb5ab6d457198ded7d4e191a03e",
+  "licence": "CC BY 4.0",
+  "changes": "modified: Holstein black/white texture recoloured to a near-uniform dark red-brown coat; Eye mesh merged into the body mesh; Decimated from 9,546 to 3,817 triangles; Scaled to 1.15 m at the withers; Kept original clip idle2 as 'idle'; dropped Attack1, Attack2, Death and"
+ },
+ {
+  "name": "sheep (Soay look-alike)",
+  "author": "Nioma van der Steen (fromthestone)",
+  "url": "https://sketchfab.com/3d-models/bighorn-sheep-d02aca356cfb4d5b9836b7c4663bd447",
+  "licence": "CC BY 4.0",
+  "changes": "modified: Texture darkened/warmed to a Soay-like brown, keeping the pale rump and belly; Scaled to 0.55 m at the withers; Rotated 90 degrees to face +Z; Original 'Take 001' renamed 'walk'; NEW 'idle' clip; Converted to one material; Wrapped in a root node that rescales "
+ },
+ {
+  "name": "pig (bristly boar-like Bronze Age pig)",
+  "author": "jbnotjeebe",
+  "url": "https://sketchfab.com/3d-models/wild-boar-92abe05c0496475c8a9c325fbd8e9c37",
+  "licence": "CC BY 4.0",
+  "changes": "modified: Texture brightened and warmed towards dark brown; KHR_materials_unlit removed so it is lit like the rest of the scene; Scaled to 0.70 m at the withers/crest; Original 'Take 001' renamed 'walk'; NEW 'idle' clip; Converted to one material; Wrapped in a root node"
+ },
+ {
+  "name": "dog (medium, plain dark brown)",
+  "author": "MAXDESIGN-3D (MAXDESIGN)",
+  "url": "https://sketchfab.com/3d-models/dog-animated-21b7336c58a442578ab88fc47233ef11",
+  "licence": "CC BY 4.0",
+  "changes": "modified: Tan/ginger texture darkened to a plain mid-dark brown; Decimated from 11,786 to 2,946 triangles; normal map dropped; Scaled to 0.50 m at the withers; Single 8.1 s 'Take 001' split into 'walk'; Converted to one material; Wrapped in a root node that rescales to "
+ }
+]
