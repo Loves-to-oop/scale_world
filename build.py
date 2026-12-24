@@ -431,7 +431,7 @@ CAMB = CAMB.replace('<p class="dim">', '<details class="dim" onclick="event.stop
 CAMB = CAMB.replace("The sites span about ±5 million years around 380 Ma, as noted on arrival.", "Chengjiang, Sirius Passet and the reefs are about 518 million years old; Emu Bay is a few million years younger, as noted on arrival.")
 out9 = HERE / "cambrian.html"
 pics_c = HERE / "cambrian_pics.js"
-out9.write_text(CAMB.replace("__THREE__", three).replace("__SCENE__", (pics_c.read_text(encoding="utf-8") if pics_c.exists() else "const PIC_DATA = {};") + "\nconst CAMB_SOUNDS = " + _json.dumps({p.stem: data_url(p, "audio/mp4") for p in sorted((HERE / "cambrian_data" / "sounds").glob("*.m4a"))}) + ";\n" + (HERE / "cambrian.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian_net.js").read_text(encoding="utf-8")), encoding="utf-8")
+out9.write_text(CAMB.replace("__THREE__", three).replace("__SCENE__", (pics_c.read_text(encoding="utf-8") if pics_c.exists() else "const PIC_DATA = {};") + "\nconst SCULPT_DATA = " + _json.dumps({q.stem: _json.loads(q.read_text(encoding="utf-8")) for q in sorted((HERE / "cambrian_data" / "sculpt").glob("*.json"))}) + ";\nconst CAMB_SOUNDS = " + _json.dumps({p.stem: data_url(p, "audio/mp4") for p in sorted((HERE / "cambrian_data" / "sounds").glob("*.m4a"))}) + ";\n" + (HERE / "cambrian.js").read_text(encoding="utf-8") + "\n" + (HERE / "devonian_net.js").read_text(encoding="utf-8")), encoding="utf-8")
 print(f"  wrote {out9.name}, {out9.stat().st_size // 1024} KB")
 
 

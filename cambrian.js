@@ -2384,7 +2384,20 @@ function refreshFlora() { const ci = Math.floor(P_.x / FCELL), cj = Math.floor(P
 // same animals are always in the same places. Only the cells around you are filled (in this murky water you can see ~10-20 m).
 const LCELL = 16, LR = IS_HEADSET ? 30 : 40, LIFE = [];
 const restOnBottom = g => { g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); return g; };   // resting on the bottom, not sunk into it
-for (const sp of FAUNA) { const fish = sp.plan === "fish3", geo = fish ? paintFish(BODY.fish3(sp.o), sp) : paint(BODY[sp.plan]({ ...sp.o, _sp: sp }), sp);
+// ---- sculpted models: animals modelled in Blender from their descriptions (cambrian_data/sculpt/<name>.py), replacing the assembled ones ----
+// Each file holds a smooth mesh, body length 1, with each vertex's tone (which of the species' colours) and shade; painted here with the card's
+// colours, as the assembled bodies are.
+const SCULPT_OF = { "Amplectobelua symbrachiata": "amplectobelua" };
+function sculptGeo(sp) { const D = typeof SCULPT_DATA !== "undefined" && SCULPT_DATA[SCULPT_OF[sp.genus]]; if (!D) return null;
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), n = D.n, qp = new Uint16Array(b64(D.pos).buffer), qn = new Int8Array(b64(D.nor).buffer), tn = b64(D.tone), sd = b64(D.shade);
+  const idx = D.big ? new Uint32Array(b64(D.idx).buffer) : new Uint16Array(b64(D.idx).buffer), L = sp.o.L ?? 0.1;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), A = new THREE.Color(sp.col ?? 0x8a7a5e), B = new THREE.Color(sp.col2 ?? sp.col ?? 0xc8b89a), c = new THREE.Color();
+  const tone = [A, B, A.clone().multiplyScalar(0.35), A.clone().lerp(B, 0.55), A.clone().lerp(B, 0.3).multiplyScalar(0.9), B.clone().lerp(new THREE.Color(1, 0.95, 0.9), 0.25)];
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { pos[i * 3 + k] = (D.min[k] + qp[i * 3 + k] / 65535 * D.span[k]) * L; nor[i * 3 + k] = qn[i * 3 + k] / 127; }
+    const t = tn[i]; if (t === 0) c.copy(B).lerp(A, clampN(0.5 + 0.7 * nor[i * 3 + 1], 0, 1)); else c.copy(tone[t] ?? A); c.multiplyScalar(sd[i] / 200); col.set([c.r, c.g, c.b], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g; }
+function speciesGeo(sp) { return sculptGeo(sp) ?? (sp.plan === "fish3" ? paintFish(BODY.fish3(sp.o), sp) : paint(BODY[sp.plan]({ ...sp.o, _sp: sp }), sp)); }
+for (const sp of FAUNA) { const fish = sp.plan === "fish3" && !SCULPT_OF[sp.genus], geo = speciesGeo(sp);
   if (fish && sp.habit === "crawl") restOnBottom(geo);
   const mat = fish ? fishMaterial(sp) : sp.glass ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false })
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sp.shimmer ? 0.25 : 0.7, metalness: sp.shimmer ? 0.55 : 0.0 }), cap = sp.cap ?? 40, im = new THREE.InstancedMesh(geo, mat, sp.capBig ?? cap);   // room for a gathering
