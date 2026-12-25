@@ -509,13 +509,20 @@ LN = LN[:i0] + """<div id="intro"><div class="card">
   <kbd>N</kbd> next moment &nbsp;&middot;&nbsp; <kbd>T</kbd> time speed &nbsp;&middot;&nbsp; <kbd>L</kbd> markers &nbsp;&middot;&nbsp; <kbd>F</kbd> fly &nbsp;&middot;&nbsp; <kbd>G</kbd> graphics quality<br>
   In VR: left stick walk, right stick turn, <b>A</b> read / go in, <b>B</b> next place, <b>X</b> next moment, <b>Y</b> time speed</p>
   <p><b>Mixed reality</b> (Quest 3): your own room becomes the inside of a timber house on the Strand. Its oak frame and thatch go over your walls and ceiling (your floor and furniture stay visible), your windows look out on the Strand, and your door becomes the house door: open it, step onto the threshold, and you are outside in VR to explore London. Press A at the house door to come home.</p>
+  <p class="dim">The people near you are MakeHuman bodies (CC0) dressed after the evidence for each date: for 1066 the Bayeux Tapestry, Owen-Crocker's
+  <i>Dress in Anglo-Saxon England</i> and late Saxon London finds; for 1285 the Museum of London's excavated textiles, shoes and dress accessories and
+  13th-century pictures such as the Maciejowski Bible (notes in london_data/people/DRESS.md). Their movements are motion capture of modern people
+  (Carnegie Mellon University). Further off, people are simpler figures in the same colours. <a href="credits/london1066.html" target="_blank" rel="noopener">Credits</a></p>
   <p class="dim">Every marker says whether a thing is <b>known</b> (archaeology, records), <b>inferred</b> (place known, form guessed), or <b>typical</b> (a stand-in where
   what stood is unknown). The places on the guide list are all open from the start. Click to begin.</p>
 </div></div>
 """ + LN[i1:]
 out13 = HERE / "london1066.html"
 _lnph = "const LN_PH = {" + ",".join(f'{k}: ["{img("ln_" + k + ".jpg")}", "{img("ln_" + k + "_n.jpg")}"]' for k in ["thatch", "plaster", "plank", "rock", "siding", "ground"]) + "};\n"
-out13.write_text(LN.replace("__THREE__", three).replace("__SCENE__", _lnph + (HERE / "london1066.js").read_text(encoding="utf-8")), encoding="utf-8")
+# the detailed people near you (london_people.js): MakeHuman bodies dressed for 1066 and 1285, built by london_data/people/src
+_lpjs = (gltf_addons() + addon("meshopt_decoder.js", ["MeshoptDecoder"]) + "const LP_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "london_data" / "people").glob("*.glb"))}) + ";\n"
+         + (HERE / "london_people.js").read_text(encoding="utf-8")) if list((HERE / "london_data" / "people").glob("*.glb")) else ""
+out13.write_text(LN.replace("__THREE__", three).replace("__SCENE__", _lnph + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + _lpjs), encoding="utf-8")
 print(f"  wrote {out13.name}, {out13.stat().st_size // 1024} KB")
 
 # St. Louis, 1800
@@ -1094,7 +1101,7 @@ FGH = FGH[:i0] + """<div id="intro"><div class="card">
   <p class="dim">Click to begin.</p>
 </div></div>
 """ + FGH[i1:]
-(HERE / "forge.html").write_text(FGH.replace("__THREE__", three).replace("__SCENE__", _lnph + "const FORGE_MODE = true;\n" + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + (HERE / "forge.js").read_text(encoding="utf-8")), encoding="utf-8")
+(HERE / "forge.html").write_text(FGH.replace("__THREE__", three).replace("__SCENE__", _lnph + "const FORGE_MODE = true;\n" + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + _lpjs + "\n" + (HERE / "forge.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote forge.html")
 
 # Home builds: your room fitted with a sink, a range, a workbench, a coffee table and your window, each carrying a real build you could make (mixed reality)

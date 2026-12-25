@@ -19,6 +19,12 @@ Credits and licences: https://loves-to-oop.github.io/scale_world/credits/fens.ht
 == Bronze Age Britain, c. 900 BC: the first villager (bronze_villager.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/bronze_villager.html
 
+== London, Christmas Day 1066: the crowning of William (london1066.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/london1066.html
+
+== The smithy by the Fleet, 1285 (forge.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/forge.html
+
 == Eridu, about 4500 BC: the temple town of the Ubaid (eridu.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/eridu.html
 

@@ -61,7 +61,8 @@ const WHO = LIVES[Q.get("who")] ? Q.get("who") : "traveller", LIFE = LIVES[WHO],
 const SKINS = [0xe8c4a8, 0xdcb494, 0xf0d0b8, 0xd8a888, 0xe4bc9c];
 // cloth colours: most people wore undyed wool (off-white, oatmeal, grey, brown) or cheap, faded dyes (woad blue, madder red, weld yellow,
 // woad-and-weld green); the rich wore strong reds, blues and purples, with tablet-woven or embroidered bands at hems and cuffs
-const NATURAL = [0xd2c8b0, 0xb8ab90, 0x8c8476, 0x6e5e4c, 0x5a4a3a, 0x3e342c], COMMON = [0x56607a, 0x7a3e30, 0xa08c4c, 0x5c6640, 0x6a4f56], RICH = [0x9a2424, 0x2c4880, 0x4e2a58, 0x2e5a3a, 0xa8302a, 0x1e3a6a], TRIMS = [0xc8a040, 0xb8302a, 0x2a3a7a, 0xd8c890];
+// (hex values: london_data/people/DRESS.md, estimates of natural dyes on wool as worn, after the London and York dye analyses)
+const NATURAL = [0xd6cbb0, 0xb8ad95, 0x8c877d, 0x5a5650, 0x6e5544, 0x3a322c], COMMON = [0x8fa3b3, 0x56708a, 0xa85a3c, 0x7a3e30, 0x6b6a42, 0xb59b62, 0x6d4c3d, 0xb97a6e], RICH = [0x9e3b2f, 0x2f4460, 0x5f6e44, 0x5b3a4a, 0xa3242c, 0x3e4a32], TRIMS = [0xc8a040, 0xb8302a, 0x2a3a7a, 0xd8c890];
 const HAIRS = [0x3a2618, 0x5a3a20, 0x7a5a32, 0xa07a40, 0x2a1c12, 0x6a4a2a];
 // geometry helpers: parts carry a vertex shade (darker in fold valleys and on undersides, a cheap stand-in for soft shadow)
 function mergeG(parts) { let n = 0; const gs = parts.map(([g, m]) => { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m); n += q.attributes.position.count; return q; });
@@ -269,7 +270,7 @@ function personMesh(i, role, kind, x, y, z, h, t = 0) { const L = looks(i, role)
   PARTS.forEach((p, k) => { if (ms[k] === ZEROM) return; const m = new THREE.Mesh(PGEO[p] || PG[p], M(colorOf(L, p), { roughness: METAL.has(p) ? 0.35 : 0.85, metalness: METAL.has(p) ? 0.7 : 0, side: THREE.DoubleSide, vertexColors: true })); m.matrixAutoUpdate = false; m.matrix.copy(ms[k]); g.add(m); });
   g.position.set(x, y, z); g.rotation.y = h; g.userData = { i, role, kind }; return g; }
 // the crowd: one instanced mesh per garment or part; each packs only the people wearing it into its first slots, so nothing unworn is drawn
-var CROWD_EYE = { x: 0, z: 0 }, LOD_INDOOR = false; const CROWD_TINY20 = new Set(["eyeW", "eyes", "brows"]), CROWD_TINY35 = new Set(["handL", "handR", "shoeL", "shoeR", "belt", "trim", "brooch", "moustache"]);
+var CROWD_EYE = { x: 0, z: 0 }, LOD_INDOOR = false, LP_TAKE = null, LP_DROP = null, LP_FRAME = null; /* LP_*: the detailed people near you (london_people.js) */ const CROWD_TINY20 = new Set(["eyeW", "eyes", "brows"]), CROWD_TINY35 = new Set(["handL", "handR", "shoeL", "shoeR", "belt", "trim", "brooch", "moustache"]);
 class Crowd { constructor(n) { this.n = n; this.L = []; this.P = PARTS.map(p => { const im = new THREE.InstancedMesh(PGEO[p] || PG[p], METAL.has(p) ? new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.7, vertexColors: true }) : SKIN_PARTS.has(p) ? personMat : clothMat, n);
       im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, new THREE.Color()); im.count = 0; scene.add(im); return { p, im, slot: new Int32Array(n).fill(-1), who: new Int32Array(n), count: 0 }; });
     this.ms = []; this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this.count = 0; this.on = new Uint8Array(n); this._bm = new THREE.Matrix4();
@@ -278,10 +279,11 @@ class Crowd { constructor(n) { this.n = n; this.L = []; this.P = PARTS.map(p => 
   free(Q, i) { const s = Q.slot[i]; if (s < 0) return; const last = --Q.count, j = Q.who[last];
     if (s !== last) { Q.im.getMatrixAt(last, this._m); Q.im.setMatrixAt(s, this._m); Q.im.getColorAt(last, this._c); Q.im.setColorAt(s, this._c); Q.slot[j] = s; Q.who[s] = j; } Q.slot[i] = -1; Q.dirty = true; }
   look(i, L) { this.L[i] = L; for (const Q of this.P) if (Q.slot[i] >= 0) { if (shows(L, Q.p)) { Q.im.setColorAt(Q.slot[i], this._c.setHex(colorOf(L, Q.p))); Q.dirty = true; } else this.free(Q, i); } }
-  set(i, x, y, z, h, kind, t, walkAmt = 1) { const L = this.L[i]; this.ms.length = 0; const d2 = (x - CROWD_EYE.x) ** 2 + (z - CROWD_EYE.z) ** 2; this._bm.makeTranslation(x, y + 0.03, z); this.blob.setMatrixAt(i, this._bm); partMatrices(x, y, z, h, L, poseOf(kind, t, i * 1.7, walkAmt), this.ms); if (!this.on[i]) { this.on[i] = 1; this.count++; }
+  set(i, x, y, z, h, kind, t, walkAmt = 1) { const L = this.L[i]; this.ms.length = 0; const d2 = (x - CROWD_EYE.x) ** 2 + (z - CROWD_EYE.z) ** 2; this._bm.makeTranslation(x, y + 0.03, z); this.blob.setMatrixAt(i, this._bm);
+    if (LP_TAKE && LP_TAKE(i, x, y, z, h, kind, walkAmt, d2)) { for (const Q of this.P) this.free(Q, i); if (!this.on[i]) { this.on[i] = 1; this.count++; } return; } /* drawn as a detailed body instead */ partMatrices(x, y, z, h, L, poseOf(kind, t, i * 1.7, walkAmt), this.ms); if (!this.on[i]) { this.on[i] = 1; this.count++; }
     this.P.forEach((Q, k) => { const m = d2 > 400 && (CROWD_TINY20.has(Q.p) || (d2 > 1225 && CROWD_TINY35.has(Q.p))) ? ZEROM : this.ms[k]; if (m === ZEROM) { if (Q.slot[i] >= 0) this.free(Q, i); return; }
       if (Q.slot[i] < 0) { const s = Q.count++; Q.slot[i] = s; Q.who[s] = i; Q.im.setColorAt(s, this._c.setHex(colorOf(L, Q.p))); Q.dirty = true; } Q.im.setMatrixAt(Q.slot[i], m); }); }
-  hide(i) { if (this.on[i]) { this.on[i] = 0; this.count--; } for (const Q of this.P) this.free(Q, i); this.blob.setMatrixAt(i, this._z0); }
+  hide(i) { if (LP_DROP) LP_DROP(i); if (this.on[i]) { this.on[i] = 0; this.count--; } for (const Q of this.P) this.free(Q, i); this.blob.setMatrixAt(i, this._z0); }
   done() { this.blob.instanceMatrix.needsUpdate = true; for (const Q of this.P) { Q.im.count = Q.count; Q.im.instanceMatrix.needsUpdate = true; if (Q.dirty && Q.im.instanceColor) { Q.im.instanceColor.needsUpdate = true; Q.dirty = false; } } } }
 
 
@@ -3037,7 +3039,7 @@ function lifeStep(dt, t) { frameN++; const px = P_.x, pz = P_.z, rate = Math.min
     if (A.key === "william") { const crowned = SIM > T.crown + 20; if (crowned !== !!A.crowned) { A.crowned = crowned; A.L = looks(A.i, crowned ? "king" : "duke"); crowd.look(A.i, A.L); } }
     let y = personY(x, z); if (A.yOff) y = groundH(x, z) + A.yOff; if (A.key === "william" && kind === "sit" && inAbbey(x, z)) y = AB_Y + 0.76; if (A.rower) y = WATER + 0.05; if (kind === "ride") y = Math.max(groundH(x, z), spanY(x, z)) + 0.92;
     crowd.set(A.i, x, y, z, h, kind, t, moving ? Math.min(2, (sp || 0.9) / 1.2) * Math.min(rate, 3) : 1); A.shown = true;  if (A.prop) propSet(A, y); }
-  crowd.done(); }
+  crowd.done(); if (LP_FRAME) LP_FRAME(dt); }
 
 // ---------- fire and smoke ----------
 const fireM = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
