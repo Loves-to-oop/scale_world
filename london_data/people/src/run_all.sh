@@ -13,6 +13,7 @@ body g1 '{"name":"g1","gender":0,"age":0.16,"muscle":0.5,"weight":0.4,"height":0
 for p in m1:m m2:m f1:f f2:f b1:b g1:g; do n=${p%:*}; x=${p#*:}
   $B -b --python lp_dress.py -- $n $x 2>&1 | grep -E "Traceback" -A4
   $B -b --python lp_finish.py -- $n $x 2>&1 | grep -E "TRIS|Traceback" -A3
-  $B -b --python lp_retarget.py -- $R/$n.blend $R/$n.glb walk:$M/82_11.bvh:2.2:0:1 stand:$M/77_02.bvh:1:0:0 2>&1 | grep -E "GLB KB|Traceback" -A3
+  $B -b --python lp_retarget.py -- $R/$n.blend $R/$n.glb 2>&1 | grep -E "GLB KB|Traceback" -A3
   cp $R/$n.glb ../$n.glb; echo "built $n"
 done
+./run_clips.sh

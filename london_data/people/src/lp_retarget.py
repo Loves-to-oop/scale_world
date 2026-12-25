@@ -89,6 +89,9 @@ def retarget(name, path, t0, t1, inplace):
     print("CLIP", name, len(poses), "frames, scale %.4f" % s)
     for n in order: p = poses[0]
 CYC = {"walk": (0.9, 1.4), "stand": (3.0, 6.0)}
+if rig.animation_data:
+    for t in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(t)   # bodies are exported without clips now (clips.glb has them)
+    rig.animation_data.action = None
 for name, path, t0, t1, inpl in CLIPS: retarget(name, path, float(t0), float(t1), inpl == "1")
 bpy.ops.wm.save_as_mainfile(filepath=OUTGLB.replace(".glb", ".blend"))
 bpy.ops.export_scene.gltf(filepath=OUTGLB, export_format="GLB", export_apply=False, export_skins=True, export_animations=True, export_animation_mode="NLA_TRACKS", export_yup=True, export_image_format="JPEG", export_image_quality=82, export_extras=False, export_meshopt_compression_enable=True)
