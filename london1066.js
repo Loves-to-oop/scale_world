@@ -3173,7 +3173,8 @@ const MAPC = document.createElement("canvas"); MAPC.width = MAPC.height = 240; M
 document.body.append(HUD, MSG, GUIDE, MAPC);
 let msgT = 0, msgText = "", vrDirty = true;
 function say(t, secs = 12) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.style.display = "block"; vrDirty = true; }
-function start() { if (started) return; started = true; intro?.classList.add("gone"); if (!UNSEEN) return roleStart();
+function start() { if (started) return; started = true; intro?.classList.add("gone"); if (typeof lsInit === "function") lsInit();   /* the sounds of 1285 (london_sound.js); a click is needed to start audio */
+  if (!UNSEEN) return roleStart();
   if (ERA === 1285) return say("Michaelmas, Saturday 29 September 1285, at Westminster: quarter day, when rents fall due, and a market day. Edward I is king; this summer he took the City into his own hands. Before you, Henry III's soaring Gothic abbey joined to the old Romanesque nave. Downriver: St Paul's with its great spire, the stone London Bridge lined with houses, the whitewashed Tower in its new walls and moat; friaries, the Temple's round church, the Great Conduit in Cheapside. Some 80,000 people now, and the suburbs spill out along every road. Walk into the abbey by Solomon's Porch, into St Paul's, the Temple, the Guildhall and the great halls; climb the stair into the White Tower; see the Stocks Market and the goldsmiths of Cheapside. The leaves are turning and the harvest is in. Walk anywhere, or take a boat.", 26);
   if (ERA === 1100) return say("Lammas Day, 1 August 1100, at Westminster: a summer morning a generation after the Conquest. Before you, the abbey, its nave finished; beyond the palace, William Rufus's new hall. Downriver, the White Tower rises over the City; Baynard's Castle and Montfichet's Tower guard the west; the new St Paul's is building. The markets are busy and the harvest is beginning. Walk anywhere, or take a boat.", 24);
   if (MARKET) return say("A market day a few days before Christmas 1066, at Westminster. The City is about 3 km east, along the Strand (or take a boat from the wharf, or use the guide's 'Things to do'). In the City: stalls on Cheapside, butchers at the Shambles and in Eastcheap, fish by the hithes. You carry 30 silver pennies: press E at a stall to buy.", 22);
@@ -3669,7 +3670,7 @@ P_.y = groundAt(P_.x, P_.z); updateGround(P_.x, P_.z, 99);
 renderer.setAnimationLoop(() => { try { frame(); } catch (e) { if (loopErrs++ < 5) console.error(e); renderer.render(scene, camera); } });
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime, vr = renderer.xr.isPresenting;
-  if (started) SIM += dt * timeRate;
+  if (started) SIM += dt * timeRate; if (started && typeof lsStep === "function") lsStep(dt);
   let ni = -1; for (let k = 0; k < NARR.length; k++) if (SIM >= NARR[k][0]) ni = k;
   if (ni !== narrI) { const first = narrI === -1 && ni === 0 && !started; narrI = ni; if (ni >= 0 && started && !first && Math.hypot(P_.x, P_.z) < 1800) say(`<b>${String(Math.floor(NARR[ni][0] / 3600)).padStart(2, "0")}:${String(Math.floor(NARR[ni][0] / 60) % 60).padStart(2, "0")}</b> · ${NARR[ni][1]}`, 24); }
   let mx = 0, my = 0, run = 1, up = 0;

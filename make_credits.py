@@ -97,7 +97,7 @@ PROGRAMS = {
     "fens": [models("bronze_data/models/CREDITS.json", "Adapted for this program: simplified for VR, scaled and animated."),
              sounds("bronze_data/sounds/credits.json", "Cut, looped and levelled."), MOCAP],
     "bronze_villager": [MOCAP],
-    "london1066": [MOCAP], "forge": [MOCAP],
+    "london1066": [MOCAP, sounds("london_data/sounds/credits.json", "The sounds of Michaelmas 1285. All are CC0 (public domain): no credit is required; given as thanks. Cut, filtered and levelled.")], "forge": [MOCAP],
     "eridu": [sounds("sounds/credits.json", "Cut and levelled (no other changes). Today's birds of the region stand in for those of the time.", build_kinds("_er_snd, _er_card"))],
     "terqa": [sounds("sounds/credits.json", "Cut and levelled (no other changes). Today's birds of the region stand in for those of the time.", build_kinds("_tq_snd, _tq_card"))],
     "vaccine": [pdb(["7L7K", "1XI4", "2L7B", "1IPC", "4F02", "5GJR", "9N9J", "6Y0G", "7NFX", "7P3D", "8T4F"],

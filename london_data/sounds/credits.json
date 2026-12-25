@@ -1,0 +1,752 @@
+[
+ {
+  "kind": "crowd",
+  "clip": "crowd_0",
+  "file": "crowd_murmur_distant_flemish_fs640254_gecop_CC0.mp3",
+  "how": "loop 10-70 s",
+  "title": "geroezemoes.wav (Freesound #640254)",
+  "url": "https://freesound.org/people/gecop/sounds/640254/",
+  "author": "gecop",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "wind",
+  "clip": "wind_0",
+  "file": "wind_open_field_fs553733_Globofonia_CC0.mp3",
+  "how": "loop 10-40 s",
+  "title": "wind open field (Freesound #553733)",
+  "url": "https://freesound.org/people/Globofonia/sounds/553733/",
+  "author": "Globofonia",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "river",
+  "clip": "river_0",
+  "file": "pier_lap_wood_creak_fs438839_craigsmith_CC0.mp3",
+  "how": "loop 106-136 s",
+  "title": "G54-04-Pier Lap.wav (Freesound #438839)",
+  "url": "https://freesound.org/people/craigsmith/sounds/438839/",
+  "author": "craigsmith",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "rush",
+  "clip": "rush_0",
+  "file": "weir_thundering_close_mono_fs423925_OutofPhaze_CC0.mp3",
+  "how": "loop 14-44 s",
+  "title": "weir_CU1.wav (Freesound #423925)",
+  "url": "https://freesound.org/people/OutofPhaze/sounds/423925/",
+  "author": "OutofPhaze",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "fire",
+  "clip": "fire_0",
+  "file": "fire_fireplace_old_house_low_fs484338_BonnyOrbit_CC0.mp3",
+  "how": "loop 24-54 s",
+  "title": "Fireplace crackling wood little flame.wav (Freesound #484338)",
+  "url": "https://freesound.org/people/BonnyOrbit/sounds/484338/",
+  "author": "BonnyOrbit",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "sparrows",
+  "clip": "sparrows_0",
+  "file": "house_sparrows_large_flock_fs706495_SEF7_CC0.mp3",
+  "how": "loop 192-222 s",
+  "title": "House Sparrows chirping - large flock (Freesound #706495)",
+  "url": "https://freesound.org/people/SEF7/sounds/706495/",
+  "author": "SEF7",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "anvil",
+  "clip": "anvil_0",
+  "file": "blacksmith_hammering_anvil_fs254370_Emmaproductions_CC0.mp3",
+  "how": "loop 32-62 s",
+  "title": "By ther blacksmith-002.wav (Freesound #254370)",
+  "url": "https://freesound.org/people/Emmaproductions/sounds/254370/",
+  "author": "Emmaproductions",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "chisel",
+  "clip": "chisel_0",
+  "file": "stonemason_shaping_stone_wales_fs812116_achats57_CC0.mp3",
+  "how": "loop 3-38 s",
+  "title": "Stonemason (Freesound #812116)",
+  "url": "https://freesound.org/people/achats57/sounds/812116/",
+  "author": "achats57",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "chisel",
+  "clip": "chisel_1",
+  "file": "chisel_struck_with_wooden_mallet_fs675978_craigsmith_CC0.mp3",
+  "how": "loop 0-20 s",
+  "title": "S10-03 Chiseling; Striking chisel with wooden hammer.wav (Freesound #675978)",
+  "url": "https://freesound.org/people/craigsmith/sounds/675978/",
+  "author": "craigsmith",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "mallet",
+  "clip": "mallet_0",
+  "file": "chisel_struck_with_wooden_mallet_fs675978_craigsmith_CC0.mp3",
+  "how": "loop 2-24 s",
+  "title": "S10-03 Chiseling; Striking chisel with wooden hammer.wav (Freesound #675978)",
+  "url": "https://freesound.org/people/craigsmith/sounds/675978/",
+  "author": "craigsmith",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "mallet",
+  "clip": "mallet_1",
+  "file": "handsaw_sawing_wood_fs511738_SamuelGremaud_CC0.mp3",
+  "how": "loop 2-32 s",
+  "title": "HANDSAW - 1 (Freesound #511738)",
+  "url": "https://freesound.org/people/SamuelGremaud/sounds/511738/",
+  "author": "SamuelGremaud",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "hooves",
+  "clip": "hooves_0",
+  "file": "horses_walking_gravel_fs233345_Ornery_CC0.mp3",
+  "how": "loop 3-30 s",
+  "title": "Horses.WAV (Freesound #233345)",
+  "url": "https://freesound.org/people/Ornery/sounds/233345/",
+  "author": "Ornery",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "cart",
+  "clip": "cart_0",
+  "file": "ox_cart_wooden_wheels_fs437078_craigsmith_CC0.mp3",
+  "how": "loop 18-48 s",
+  "title": "G52-05-Ox Cart.wav (Freesound #437078)",
+  "url": "https://freesound.org/people/craigsmith/sounds/437078/",
+  "author": "craigsmith",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "cart",
+  "clip": "cart_1",
+  "file": "horse_cart_old_creaking_fs538438_brunoauzet_CC0.mp3",
+  "how": "loop 0-24 s",
+  "title": "horse with old cart.wav (Freesound #538438)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/538438/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "bell",
+  "clip": "bell_0",
+  "file": "bell_toll_distant_english_village_fs824588_TicAshfield_CC0.mp3",
+  "how": "loop 8-29 s",
+  "title": "St Peters Church, Kinver - Distant Tolling Bell (Freesound #824588)",
+  "url": "https://freesound.org/people/TicAshfield/sounds/824588/",
+  "author": "TicAshfield",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "bell",
+  "clip": "bell_1",
+  "file": "bell_toll_single_funeral_fs454855_SamuelGremaud_CC0.mp3",
+  "how": "loop 11-41 s",
+  "title": "TOLLING BELL (Freesound #454855)",
+  "url": "https://freesound.org/people/SamuelGremaud/sounds/454855/",
+  "author": "SamuelGremaud",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "bell",
+  "clip": "bell_2",
+  "file": "bells_funeral_medieval_church_coupiac_fs329324_aoristos_CC0.mp3",
+  "how": "loop 8-28 s",
+  "title": "funeral bell-cloche funèbre.wav (Freesound #329324)",
+  "url": "https://freesound.org/people/aoristos/sounds/329324/",
+  "author": "aoristos",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "bell",
+  "clip": "bell_3",
+  "file": "bell_toll_gothic_church_fs180330_Aeonemi_CC0.mp3",
+  "how": "loop 14-44 s",
+  "title": "Gothic church bells.mp3 (Freesound #180330)",
+  "url": "https://freesound.org/people/Aeonemi/sounds/180330/",
+  "author": "Aeonemi",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "bell_big",
+  "clip": "bell_big_0",
+  "file": "bell_toll_major_bell_angelus_dardine_wc_CiroliniP_CC0.mp3",
+  "how": "loop 40-75 s",
+  "title": "Campane Dardine - Angelus Mezzogiorno.wav",
+  "url": "https://commons.wikimedia.org/wiki/File%3ACampane_Dardine_-_Angelus_Mezzogiorno.wav",
+  "author": "Cirolini P",
+  "licence": "CC0 1.0 Universal (Wikimedia Commons file page licence tag cc-zero/CC0)"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_0",
+  "file": "pig_grunting_close_limousin_fs158746_felixblume_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "A pig grunting, grumbling and falling asleep (France, Limousin) (Freesound #158746)",
+  "url": "https://freesound.org/people/felix.blume/sounds/158746/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_1",
+  "file": "pig_grunting_close_limousin_fs158746_felixblume_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "A pig grunting, grumbling and falling asleep (France, Limousin) (Freesound #158746)",
+  "url": "https://freesound.org/people/felix.blume/sounds/158746/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_2",
+  "file": "pig_grunting_close_limousin_fs158746_felixblume_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "A pig grunting, grumbling and falling asleep (France, Limousin) (Freesound #158746)",
+  "url": "https://freesound.org/people/felix.blume/sounds/158746/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_3",
+  "file": "pig_grunting_close_limousin_fs158746_felixblume_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "A pig grunting, grumbling and falling asleep (France, Limousin) (Freesound #158746)",
+  "url": "https://freesound.org/people/felix.blume/sounds/158746/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_4",
+  "file": "pigs_grunting_sniffing_fs692838_brunoauzet_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "pigs.wav (Freesound #692838)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/692838/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_5",
+  "file": "pigs_grunting_sniffing_fs692838_brunoauzet_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "pigs.wav (Freesound #692838)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/692838/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "pig",
+  "clip": "pig_6",
+  "file": "pigs_grunting_sniffing_fs692838_brunoauzet_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "pigs.wav (Freesound #692838)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/692838/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "sheep",
+  "clip": "sheep_0",
+  "file": "sheep_bleating_farm_fs383144_zachrau_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "Sheep bleating (Freesound #383144)",
+  "url": "https://freesound.org/people/zachrau/sounds/383144/",
+  "author": "zachrau",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "sheep",
+  "clip": "sheep_1",
+  "file": "sheep_bleating_farm_fs383144_zachrau_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "Sheep bleating (Freesound #383144)",
+  "url": "https://freesound.org/people/zachrau/sounds/383144/",
+  "author": "zachrau",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "sheep",
+  "clip": "sheep_2",
+  "file": "sheep_bleating_farm_fs383144_zachrau_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "Sheep bleating (Freesound #383144)",
+  "url": "https://freesound.org/people/zachrau/sounds/383144/",
+  "author": "zachrau",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "sheep",
+  "clip": "sheep_3",
+  "file": "sheep_bleating_farm_fs383144_zachrau_CC0.mp3",
+  "how": "4 calls of 3 s",
+  "title": "Sheep bleating (Freesound #383144)",
+  "url": "https://freesound.org/people/zachrau/sounds/383144/",
+  "author": "zachrau",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "hens",
+  "clip": "hens_0",
+  "file": "chickens_henhouse_patagonia_fs187549_felixblume_CC0.mp3",
+  "how": "4 calls of 5 s",
+  "title": "Chickens in the hen house, in a farm in the south of Patagonia (Freesound #187549)",
+  "url": "https://freesound.org/people/felix.blume/sounds/187549/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "hens",
+  "clip": "hens_1",
+  "file": "chickens_henhouse_patagonia_fs187549_felixblume_CC0.mp3",
+  "how": "4 calls of 5 s",
+  "title": "Chickens in the hen house, in a farm in the south of Patagonia (Freesound #187549)",
+  "url": "https://freesound.org/people/felix.blume/sounds/187549/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "hens",
+  "clip": "hens_2",
+  "file": "chickens_henhouse_patagonia_fs187549_felixblume_CC0.mp3",
+  "how": "4 calls of 5 s",
+  "title": "Chickens in the hen house, in a farm in the south of Patagonia (Freesound #187549)",
+  "url": "https://freesound.org/people/felix.blume/sounds/187549/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "hens",
+  "clip": "hens_3",
+  "file": "chickens_henhouse_patagonia_fs187549_felixblume_CC0.mp3",
+  "how": "4 calls of 5 s",
+  "title": "Chickens in the hen house, in a farm in the south of Patagonia (Freesound #187549)",
+  "url": "https://freesound.org/people/felix.blume/sounds/187549/",
+  "author": "felix.blume",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "geese",
+  "clip": "geese_0",
+  "file": "geese_farmyard_pigeons_fs528945_fthgurdy_CC0.mp3",
+  "how": "3 calls of 4 s",
+  "title": "Geese and some pigeons (Freesound #528945)",
+  "url": "https://freesound.org/people/fthgurdy/sounds/528945/",
+  "author": "fthgurdy",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "geese",
+  "clip": "geese_1",
+  "file": "geese_farmyard_pigeons_fs528945_fthgurdy_CC0.mp3",
+  "how": "3 calls of 4 s",
+  "title": "Geese and some pigeons (Freesound #528945)",
+  "url": "https://freesound.org/people/fthgurdy/sounds/528945/",
+  "author": "fthgurdy",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "geese",
+  "clip": "geese_2",
+  "file": "geese_farmyard_pigeons_fs528945_fthgurdy_CC0.mp3",
+  "how": "3 calls of 4 s",
+  "title": "Geese and some pigeons (Freesound #528945)",
+  "url": "https://freesound.org/people/fthgurdy/sounds/528945/",
+  "author": "fthgurdy",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "geese",
+  "clip": "geese_3",
+  "file": "geese_honking_gaggle_fs149192_videog_CC0.mp3",
+  "how": "2 calls of 5 s",
+  "title": "geese honking (Freesound #149192)",
+  "url": "https://freesound.org/people/videog/sounds/149192/",
+  "author": "videog",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "geese",
+  "clip": "geese_4",
+  "file": "geese_honking_gaggle_fs149192_videog_CC0.mp3",
+  "how": "2 calls of 5 s",
+  "title": "geese honking (Freesound #149192)",
+  "url": "https://freesound.org/people/videog/sounds/149192/",
+  "author": "videog",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "dog",
+  "clip": "dog_0",
+  "file": "dog_barks_distant_rural_fs737196_Sadiquecat_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "Rural Distant Dog barks (Freesound #737196)",
+  "url": "https://freesound.org/people/Sadiquecat/sounds/737196/",
+  "author": "Sadiquecat",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "dog",
+  "clip": "dog_1",
+  "file": "dog_barks_distant_rural_fs737196_Sadiquecat_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "Rural Distant Dog barks (Freesound #737196)",
+  "url": "https://freesound.org/people/Sadiquecat/sounds/737196/",
+  "author": "Sadiquecat",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "dog",
+  "clip": "dog_2",
+  "file": "dog_barks_distant_rural_fs737196_Sadiquecat_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "Rural Distant Dog barks (Freesound #737196)",
+  "url": "https://freesound.org/people/Sadiquecat/sounds/737196/",
+  "author": "Sadiquecat",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "horse",
+  "clip": "horse_0",
+  "file": "horse_neigh_fs510903_Lydmakeren_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Horse_neighing.wav (Freesound #510903)",
+  "url": "https://freesound.org/people/Lydmakeren/sounds/510903/",
+  "author": "Lydmakeren",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "horse",
+  "clip": "horse_1",
+  "file": "horse_neigh_fs510903_Lydmakeren_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Horse_neighing.wav (Freesound #510903)",
+  "url": "https://freesound.org/people/Lydmakeren/sounds/510903/",
+  "author": "Lydmakeren",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "horse",
+  "clip": "horse_2",
+  "file": "horse_snort_walking_fs538697_brunoauzet_CC0.mp3",
+  "how": "2 calls of 2.5 s",
+  "title": "horse snort.wav (Freesound #538697)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/538697/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "horse",
+  "clip": "horse_3",
+  "file": "horse_snort_walking_fs538697_brunoauzet_CC0.mp3",
+  "how": "2 calls of 2.5 s",
+  "title": "horse snort.wav (Freesound #538697)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/538697/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_0",
+  "file": "red_kite_calls_norfolk_inat132659_glennj_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Milvus milvus (Red Kite), Norfolk, UK, 2020-08-24 (iNat sound 132659)",
+  "url": "https://www.inaturalist.org/observations/57561680",
+  "author": "Glenn (glennj)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_1",
+  "file": "red_kite_calls_norfolk_inat132659_glennj_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Milvus milvus (Red Kite), Norfolk, UK, 2020-08-24 (iNat sound 132659)",
+  "url": "https://www.inaturalist.org/observations/57561680",
+  "author": "Glenn (glennj)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_2",
+  "file": "red_kite_calls_wallingford_inat758356_tomaugust_CC0.wav",
+  "how": "3 calls of 2.5 s",
+  "title": "Milvus milvus (Red Kite), Wallingford OX10 8DY, UK, 2023-07-03 (iNat sound 758356)",
+  "url": "https://www.inaturalist.org/observations/170800243",
+  "author": "Tom August (tomaugust)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_3",
+  "file": "red_kite_calls_wallingford_inat758356_tomaugust_CC0.wav",
+  "how": "3 calls of 2.5 s",
+  "title": "Milvus milvus (Red Kite), Wallingford OX10 8DY, UK, 2023-07-03 (iNat sound 758356)",
+  "url": "https://www.inaturalist.org/observations/170800243",
+  "author": "Tom August (tomaugust)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_4",
+  "file": "red_kite_calls_wallingford_inat758356_tomaugust_CC0.wav",
+  "how": "3 calls of 2.5 s",
+  "title": "Milvus milvus (Red Kite), Wallingford OX10 8DY, UK, 2023-07-03 (iNat sound 758356)",
+  "url": "https://www.inaturalist.org/observations/170800243",
+  "author": "Tom August (tomaugust)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_5",
+  "file": "red_kite_calls_hertfordshire_inat175880_batchwoodjeff_CC0.mp3",
+  "how": "2 calls of 2.5 s",
+  "title": "Milvus milvus (Red Kite), Hertfordshire, UK, 2021-03-22 (iNat sound 175880)",
+  "url": "https://www.inaturalist.org/observations/71883286",
+  "author": "Jeff Jones (batchwoodjeff)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "kite",
+  "clip": "kite_6",
+  "file": "red_kite_calls_hertfordshire_inat175880_batchwoodjeff_CC0.mp3",
+  "how": "2 calls of 2.5 s",
+  "title": "Milvus milvus (Red Kite), Hertfordshire, UK, 2021-03-22 (iNat sound 175880)",
+  "url": "https://www.inaturalist.org/observations/71883286",
+  "author": "Jeff Jones (batchwoodjeff)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "raven",
+  "clip": "raven_0",
+  "file": "ravens_two_calling_estonia_fs849152_inspire153_CC0.mp3",
+  "how": "3 calls of 2.5 s",
+  "title": "Ravens calling in rural Estonia (Kurgja) (Freesound #849152)",
+  "url": "https://freesound.org/people/inspire153/sounds/849152/",
+  "author": "inspire153",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "raven",
+  "clip": "raven_1",
+  "file": "ravens_two_calling_estonia_fs849152_inspire153_CC0.mp3",
+  "how": "3 calls of 2.5 s",
+  "title": "Ravens calling in rural Estonia (Kurgja) (Freesound #849152)",
+  "url": "https://freesound.org/people/inspire153/sounds/849152/",
+  "author": "inspire153",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "raven",
+  "clip": "raven_2",
+  "file": "ravens_two_calling_estonia_fs849152_inspire153_CC0.mp3",
+  "how": "3 calls of 2.5 s",
+  "title": "Ravens calling in rural Estonia (Kurgja) (Freesound #849152)",
+  "url": "https://freesound.org/people/inspire153/sounds/849152/",
+  "author": "inspire153",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "raven",
+  "clip": "raven_3",
+  "file": "ravens_chorus_roost_denmark_fs251789_jeo_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "raven_corvus-corax_chorus.mp3 (Freesound #251789)",
+  "url": "https://freesound.org/people/jeo/sounds/251789/",
+  "author": "jeo",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "raven",
+  "clip": "raven_4",
+  "file": "ravens_chorus_roost_denmark_fs251789_jeo_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "raven_corvus-corax_chorus.mp3 (Freesound #251789)",
+  "url": "https://freesound.org/people/jeo/sounds/251789/",
+  "author": "jeo",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "rook",
+  "clip": "rook_0",
+  "file": "rooks_nesting_gloucestershire_fs434847_mikestranks_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "Nesting Rooks (Freesound #434847)",
+  "url": "https://freesound.org/people/mike_stranks/sounds/434847/",
+  "author": "mike_stranks",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "rook",
+  "clip": "rook_1",
+  "file": "rooks_nesting_gloucestershire_fs434847_mikestranks_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "Nesting Rooks (Freesound #434847)",
+  "url": "https://freesound.org/people/mike_stranks/sounds/434847/",
+  "author": "mike_stranks",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "rook",
+  "clip": "rook_2",
+  "file": "rooks_nesting_gloucestershire_fs434847_mikestranks_CC0.mp3",
+  "how": "3 calls of 3 s",
+  "title": "Nesting Rooks (Freesound #434847)",
+  "url": "https://freesound.org/people/mike_stranks/sounds/434847/",
+  "author": "mike_stranks",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "rook",
+  "clip": "rook_3",
+  "file": "rooks_calling_tartu_inat175510_reosarevok_CC0.wav",
+  "how": "2 calls of 3 s",
+  "title": "Corvus frugilegus (Rook), Tartu, Estonia, 2021-03-22 (iNat sound 175510)",
+  "url": "https://www.inaturalist.org/observations/71822714",
+  "author": "Nicolás Tamargo (reosarevok)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "rook",
+  "clip": "rook_4",
+  "file": "rooks_calling_tartu_inat175510_reosarevok_CC0.wav",
+  "how": "2 calls of 3 s",
+  "title": "Corvus frugilegus (Rook), Tartu, Estonia, 2021-03-22 (iNat sound 175510)",
+  "url": "https://www.inaturalist.org/observations/71822714",
+  "author": "Nicolás Tamargo (reosarevok)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "jackdaw",
+  "clip": "jackdaw_0",
+  "file": "jackdaws_calling_lexy_france_inat502200_flaview_CC0.wav",
+  "how": "3 calls of 2.5 s",
+  "title": "Coloeus monedula (Eurasian Jackdaw), Lexy, France, 2022-07-08 (iNat sound 502200)",
+  "url": "https://www.inaturalist.org/observations/126830079",
+  "author": "Yohann Flavier (flaview)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "jackdaw",
+  "clip": "jackdaw_1",
+  "file": "jackdaws_calling_lexy_france_inat502200_flaview_CC0.wav",
+  "how": "3 calls of 2.5 s",
+  "title": "Coloeus monedula (Eurasian Jackdaw), Lexy, France, 2022-07-08 (iNat sound 502200)",
+  "url": "https://www.inaturalist.org/observations/126830079",
+  "author": "Yohann Flavier (flaview)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "jackdaw",
+  "clip": "jackdaw_2",
+  "file": "jackdaws_calling_lexy_france_inat502200_flaview_CC0.wav",
+  "how": "3 calls of 2.5 s",
+  "title": "Coloeus monedula (Eurasian Jackdaw), Lexy, France, 2022-07-08 (iNat sound 502200)",
+  "url": "https://www.inaturalist.org/observations/126830079",
+  "author": "Yohann Flavier (flaview)",
+  "licence": "CC0 1.0 Universal (iNaturalist sound licence 'cc0', per observation API record)"
+ },
+ {
+  "kind": "jackdaw",
+  "clip": "jackdaw_3",
+  "file": "jackdaws_finland_fs736975_northern87_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Jackdaws (Freesound #736975)",
+  "url": "https://freesound.org/people/northern87/sounds/736975/",
+  "author": "northern87",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "jackdaw",
+  "clip": "jackdaw_4",
+  "file": "jackdaws_finland_fs736975_northern87_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Jackdaws (Freesound #736975)",
+  "url": "https://freesound.org/people/northern87/sounds/736975/",
+  "author": "northern87",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_0",
+  "file": "herring_gull_flight_call_normandy_wc_SonothequeADVL_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+  "url": "https://commons.wikimedia.org/wiki/File%3AXC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+  "author": "Sonothèque ADVL",
+  "licence": "CC0 1.0 Universal (Wikimedia Commons file page licence tag cc-zero/CC0)"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_1",
+  "file": "herring_gull_flight_call_normandy_wc_SonothequeADVL_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+  "url": "https://commons.wikimedia.org/wiki/File%3AXC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+  "author": "Sonothèque ADVL",
+  "licence": "CC0 1.0 Universal (Wikimedia Commons file page licence tag cc-zero/CC0)"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_2",
+  "file": "herring_gulls_coast_anglesey_fs372213_achats57_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Gulls at Moelfre.wav (Freesound #372213)",
+  "url": "https://freesound.org/people/achats57/sounds/372213/",
+  "author": "achats57",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_3",
+  "file": "herring_gulls_coast_anglesey_fs372213_achats57_CC0.mp3",
+  "how": "2 calls of 3 s",
+  "title": "Gulls at Moelfre.wav (Freesound #372213)",
+  "url": "https://freesound.org/people/achats57/sounds/372213/",
+  "author": "achats57",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "oars",
+  "clip": "oars_0",
+  "file": "oar_small_boat_river_close_fs525030_brunoauzet_CC0.mp3",
+  "how": "3 calls of 5 s",
+  "title": "oar.wav (Freesound #525030)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/525030/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "oars",
+  "clip": "oars_1",
+  "file": "oar_small_boat_river_close_fs525030_brunoauzet_CC0.mp3",
+  "how": "3 calls of 5 s",
+  "title": "oar.wav (Freesound #525030)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/525030/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ },
+ {
+  "kind": "oars",
+  "clip": "oars_2",
+  "file": "oar_small_boat_river_close_fs525030_brunoauzet_CC0.mp3",
+  "how": "3 calls of 5 s",
+  "title": "oar.wav (Freesound #525030)",
+  "url": "https://freesound.org/people/bruno.auzet/sounds/525030/",
+  "author": "bruno.auzet",
+  "licence": "CC0 1.0 Universal (Freesound 'Creative Commons 0')"
+ }
+]

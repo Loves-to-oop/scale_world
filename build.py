@@ -522,7 +522,13 @@ _lnph = "const LN_PH = {" + ",".join(f'{k}: ["{img("ln_" + k + ".jpg")}", "{img(
 # the detailed people near you (london_people.js): MakeHuman bodies dressed for 1066 and 1285, built by london_data/people/src
 _lpjs = (gltf_addons() + addon("meshopt_decoder.js", ["MeshoptDecoder"]) + "const LP_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "london_data" / "people").glob("*.glb"))}) + ";\n"
          + (HERE / "london_people.js").read_text(encoding="utf-8")) if list((HERE / "london_data" / "people").glob("*.glb")) else ""
-out13.write_text(LN.replace("__THREE__", three).replace("__SCENE__", _lnph + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + _lpjs), encoding="utf-8")
+# the sounds of 1285 (london_sound.js), in their own file, fetched after you start (so the page loads no slower); all CC0 (london_data/sounds/credits.json)
+_lsd = HERE / "london_data" / "sounds"
+if (_lsd / "credits.json").exists():
+    _lsc = _json.loads((_lsd / "credits.json").read_text(encoding="utf-8")); _lss = {}
+    for c in _lsc: _lss.setdefault(c["kind"], []).append(data_url(_lsd / (c["clip"] + ".m4a"), "audio/mp4"))
+    (_lsd / "sounds1285.js").write_text("var LN_SOUNDS = " + _json.dumps(_lss) + ";\nif (typeof lsLoaded === 'function') lsLoaded();\n", encoding="utf-8")
+out13.write_text(LN.replace("__THREE__", three).replace("__SCENE__", _lnph + (HERE / "london1066.js").read_text(encoding="utf-8") + "\n" + (HERE / "london_sound.js").read_text(encoding="utf-8") + "\n" + _lpjs), encoding="utf-8")
 print(f"  wrote {out13.name}, {out13.stat().st_size // 1024} KB")
 
 # St. Louis, 1800
