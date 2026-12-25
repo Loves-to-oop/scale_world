@@ -2052,6 +2052,29 @@ SHP = SHP[:i0] + """<div id="intro"><div class="card">
 print("  wrote shaft.html")
 
 
+# DEEPSEA CHALLENGER in a pool in your room; step into its hatch and dive the Challenger Deep (deepsea.js; evidence in deepsea_data/DOSSIER.md)
+DSP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>DEEPSEA CHALLENGER: dive the Challenger Deep from your room</title>").replace("background:#c8d4d8", "background:#0d1a22")
+i0, i1 = DSP.index('<div id="intro">'), DSP.index('<button id="vr">')
+DSP = DSP[:i0] + """<div id="intro"><div class="card">
+  <h1>DEEPSEA CHALLENGER in your room</h1>
+  <p>The 7.3 m submersible James Cameron took alone to the bottom of the Challenger Deep on 26 March 2012 floats in a pool cut into your floor, lying on its side with the
+  hatch up, as divers laid it in the water to recover it. Gear from the expedition's dive control stands in front of your windows. Step into the open hatch and you are in the
+  pilot sphere, 1.09 m across, which shuts out your room. Tell the surface you are ready; the divers let go and the sub falls, spinning slowly, 10.9 km to the bottom, as it did
+  in 2 h 36 min. Watch on the "virtual viewport" screen, as he did; trim with steel shot as you near the bottom, light the floor, drive with the thrusters, take a sample, and
+  drop the ascent weights to come home. His hydraulic leak, failed arm and lost starboard thrusters happen as on the day (you can turn that off).</p>
+  <p>Built from National Geographic's DEEPSEA CHALLENGE pages and expedition journal, Cameron's own accounts, L-3 Nautronix's paper on the acoustic link, the sub's structural
+  engineers, WHOI and Gallo et al. 2015 (notes in deepsea_data/DOSSIER.md). The width and depth of the hull, where its thrusters and fins sit, and the lie of the sea floor were
+  not published and are estimates; the pool is made up (the real sub went over the side of the Mermaid Sapphire, and its hatch was opened only on deck). Point at anything to read about it.</p>
+  <p><b>Quest 3:</b> mixed reality reads your room and its windows from Space Setup. The panel on your left wrist has the time (real time, or faster) and skips; the panel on
+  your left inside the sphere has the sub's switches. Right stick drives and turns, left stick works the vertical thrusters.</p>
+  <p>On a screen: click the hatch (or press Enter) to get in; drag to look; click the switches; <kbd>W</kbd><kbd>S</kbd> drive, <kbd>A</kbd><kbd>D</kbd> turn, <kbd>R</kbd><kbd>F</kbd> up and down, <kbd>1</kbd>-<kbd>4</kbd> time speed.</p>
+  <p class="dim">Click to begin.</p>
+</div></div>
+""" + DSP[i1:]
+(HERE / "deepsea.html").write_text(DSP.replace("__THREE__", three).replace("__SCENE__", (HERE / "deepsea.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote deepsea.html")
+
+
 # A family tree in 3D, in your room (family.js; the data laid out by family_data/make_family.py from the GEDCOM)
 FAMP = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>The family tree in your room</title>").replace("background:#c8d4d8", "background:#15191e")
 i0, i1 = FAMP.index('<div id="intro">'), FAMP.index('<button id="vr">')
