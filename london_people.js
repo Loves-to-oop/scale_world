@@ -6,7 +6,7 @@
 const LP = { ready: false, protos: {}, free: {}, byI: new Map(), R: IS_HEADSET ? 20 : 30, MAX: IS_HEADSET ? 10 : 20, frame: 0 };
 // who a body can stand in for (a body is one MakeHuman figure with every garment it may wear; the page switches them per person).
 // Townspeople only for now: clergy, soldiers, William and the bishops stay the instanced figures (their dress is not built yet).
-const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
+const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "chop", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
 LP.clipSrc = null; LP.clips = {};
 function lpBodyFor(L, i) {
   const r = L.role, man = r === "eng" || r === "noble" || r === "norman", old = hash(i * 13 + 51, 77) < 0.33, P = LP.protos;
@@ -42,7 +42,7 @@ function lpRebase(proto, src) {
   const q = new THREE.Quaternion(), v3 = new THREE.Vector3();
   const fx = new THREE.Vector3(1, 0, 0), curl = new THREE.Quaternion();
   for (const clip of src.animations) {
-    const lv = /^idle/.test(clip.name) ? 0.55 : /^(talk|baby)/.test(clip.name) ? 0.3 : 0, grip = /^(hammer|rake|baby)/.test(clip.name) ? 1 : 0, seen = new Set();
+    const lv = /^idle/.test(clip.name) ? 0.55 : /^(talk|baby)/.test(clip.name) ? 0.3 : 0, grip = /^(hammer|chop|rake|baby)/.test(clip.name) ? 1 : 0, seen = new Set();
     const tracks = clip.tracks.map(t => {
       const dot = t.name.lastIndexOf("."), bone = t.name.slice(0, dot), prop = t.name.slice(dot + 1), a = r0[bone], b = r1[bone];
       if (!a || !b) return t.clone();
@@ -130,6 +130,7 @@ function lpWant(H, kind, i) {
     case "bow": return "bow";
     case "cheer": return "wave";
     case "hammer": return "hammer";
+    case "chop": return "chop";   // an axe swung two-handed (CMU 80_71, chopping wood): hewing timber
     case "reap": return "rake";
     case "sit": return "sit";
     case "kneel": case "pray": return "kneel";
@@ -165,17 +166,22 @@ function lpBaby(H) {   // a swaddled baby (linen bands round a small body, the f
 const LP_WOOD = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 0.85 }), LP_IRON = new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.5, metalness: 0.6 });
 function lpTool(kind) {
   const g = new THREE.Group();
-  if (kind === "hammer") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.34, 6), LP_WOOD); h.position.y = 0.12; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.035), LP_IRON); hd.position.y = 0.28; g.add(hd); }
+  if (kind === "axe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.78, 6), LP_WOOD); h.position.y = 0.3; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.028), LP_IRON); hd.position.set(0.05, 0.64, 0); g.add(hd); }
+  else if (kind === "hammer") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.34, 6), LP_WOOD); h.position.y = 0.12; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.035), LP_IRON); hd.position.y = 0.28; g.add(hd); }
   else { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.75, 6), LP_WOOD); h.position.y = 0.875; g.add(h); const bar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.035, 0.035), LP_WOOD); bar.position.y = 1.75; g.add(bar);
     for (let k = 0; k < 9; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.004, 0.09, 4), LP_WOOD); t.position.set(-0.24 + k * 0.06, 1.75, 0.04); t.rotation.x = Math.PI / 2; g.add(t); } }
   g.visible = false; scene.add(g); return g; }
 const _lpY = new THREE.Vector3(0, 1, 0);
 function lpTools(H) {
-  const want = H.clip === "hammer" ? "hammer" : H.clip === "rake" ? "rake" : null;
-  for (const k of ["hammer", "rake"]) if (H.tools && H.tools[k]) H.tools[k].visible = false;
+  const want = H.clip === "hammer" ? "hammer" : H.clip === "chop" ? "axe" : H.clip === "rake" ? "rake" : null;
+  for (const k of ["hammer", "axe", "rake"]) if (H.tools && H.tools[k]) H.tools[k].visible = false;
   if (!want || !H.root.visible) return;
   H.tools = H.tools || {}; const T = H.tools[want] || (H.tools[want] = lpTool(want)), B = H.bones; T.visible = true; T.scale.setScalar(H.root.scale.x); H.root.updateMatrixWorld(true);
-  if (want === "hammer") {   // gripped in the right fist, the handle across the line of the forearm
+  if (want === "axe") {   // the haft held in both fists near its end, the head out beyond them in the plane of the swing, its edge leading
+    B.RightHand.getWorldPosition(_lpA); B.RightForeArm.getWorldPosition(_lpB); const fore = _lpA.clone().sub(_lpB).normalize();
+    const side = new THREE.Vector3().setFromMatrixColumn(H.root.matrixWorld, 0).normalize(), ax = fore.clone().cross(side).normalize().negate(), y = ax.lengthSq() > 0.5 ? ax : fore, x = y.clone().cross(side).normalize(), z = x.clone().cross(y).normalize();
+    T.position.copy(_lpA).addScaledVector(y, -0.05); T.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); }
+  else if (want === "hammer") {   // gripped in the right fist, the handle across the line of the forearm
     B.RightHand.getWorldPosition(_lpA); B.RightForeArm.getWorldPosition(_lpB); const fore = _lpA.clone().sub(_lpB).normalize();
     const side = new THREE.Vector3().setFromMatrixColumn(H.root.matrixWorld, 0).normalize(), ax = fore.clone().cross(side).normalize().negate();
     T.position.copy(_lpA).addScaledVector(fore, 0.06); T.quaternion.setFromUnitVectors(_lpY, ax.lengthSq() > 0.5 ? ax : fore); }

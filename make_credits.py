@@ -79,6 +79,9 @@ MOCAP = fixed("People and motion", "No credit is required for these; given as th
               ["<li>Bodies: <a href=\"https://www.makehumancommunity.org/\">MakeHuman</a> (assets CC0), built in Blender with MPFB</li>",
                "<li>Motion capture: Carnegie Mellon University Graphics Lab Motion Capture Database, <a href=\"http://mocap.cs.cmu.edu/\">mocap.cs.cmu.edu</a> (the database was created with funding from NSF EIA-0196217); BVH conversion by B. Hahne (cgspeed)</li>"])
 
+GLASS = fixed("Stained glass in the chapel of St Thomas", "Public domain (CC0): no credit is required; given as thanks. Cropped, combined and shaped to the windows.",
+              ["<li>The Metropolitan Museum of Art, New York, Open Access (CC0): Grisaille Panel, France, about 1240 (1982.204.2); Scenes from the Life of Saint Nicholas, France, about 1200-1210 (two panels); The Vision of Saint Germain of Paris, Saint-Germain-des-Pr&eacute;s, 1245-47; King Louis IX Carrying the Crown of Thorns, about 1245-48. <a href=\"https://www.metmuseum.org/about-the-met/policies-and-documents/open-access\">metmuseum.org/open-access</a></li>"])
+
 def build_kinds(name):   # the sound kinds a program asks build.py for
     src = (HERE / "build.py").read_text(encoding="utf-8"); m = re.search(name + r"\s*=\s*sound_js\((\{[^}]*\})\)", src)
     return set(eval(m.group(1)))
@@ -97,7 +100,7 @@ PROGRAMS = {
     "fens": [models("bronze_data/models/CREDITS.json", "Adapted for this program: simplified for VR, scaled and animated."),
              sounds("bronze_data/sounds/credits.json", "Cut, looped and levelled."), MOCAP],
     "bronze_villager": [MOCAP],
-    "london1066": [MOCAP, sounds("london_data/sounds/credits.json", "The sounds of Michaelmas 1285. All are CC0 (public domain): no credit is required; given as thanks. Cut, filtered and levelled.")], "forge": [MOCAP],
+    "london1066": [MOCAP, GLASS, sounds("london_data/sounds/credits.json", "The sounds of Michaelmas 1285. All are CC0 (public domain): no credit is required; given as thanks. Cut, filtered and levelled.")], "forge": [MOCAP],
     "eridu": [sounds("sounds/credits.json", "Cut and levelled (no other changes). Today's birds of the region stand in for those of the time.", build_kinds("_er_snd, _er_card"))],
     "terqa": [sounds("sounds/credits.json", "Cut and levelled (no other changes). Today's birds of the region stand in for those of the time.", build_kinds("_tq_snd, _tq_card"))],
     "vaccine": [pdb(["7L7K", "1XI4", "2L7B", "1IPC", "4F02", "5GJR", "9N9J", "6Y0G", "7NFX", "7P3D", "8T4F"],

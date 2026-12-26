@@ -518,7 +518,9 @@ LN = LN[:i0] + """<div id="intro"><div class="card">
 </div></div>
 """ + LN[i1:]
 out13 = HERE / "london1066.html"
-_lnph = "const LN_PH = {" + ",".join(f'{k}: ["{img("ln_" + k + ".jpg")}", "{img("ln_" + k + "_n.jpg")}"]' for k in ["thatch", "plaster", "plank", "rock", "siding", "ground"]) + "};\n"
+# photographs of 13th-century stained glass for the bridge chapel (the Met, Open Access, CC0), shaped to the windows: london_data/chapel
+_lnph_glass = ("const LN_GLASS = " + _json.dumps({p.stem: data_url(p, "image/jpeg") for p in sorted((HERE / "london_data" / "chapel").glob("*.jpg"))}) + ";\n") if list((HERE / "london_data" / "chapel").glob("*.jpg")) else ""
+_lnph = _lnph_glass + "const LN_PH = {" + ",".join(f'{k}: ["{img("ln_" + k + ".jpg")}", "{img("ln_" + k + "_n.jpg")}"]' for k in ["thatch", "plaster", "plank", "rock", "siding", "ground"]) + "};\n"
 # the detailed people near you (london_people.js): MakeHuman bodies dressed for 1066 and 1285, built by london_data/people/src
 _lpjs = (gltf_addons() + addon("meshopt_decoder.js", ["MeshoptDecoder"]) + "const LP_MODELS = " + _json.dumps({p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "london_data" / "people").glob("*.glb"))}) + ";\n"
          + (HERE / "london_people.js").read_text(encoding="utf-8")) if list((HERE / "london_data" / "people").glob("*.glb")) else ""

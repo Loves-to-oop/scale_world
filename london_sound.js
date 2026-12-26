@@ -49,7 +49,7 @@ function lsStep(dt) { if (!LSND.on) return; const ctx = LSND.ctx; LSND.t += dt; 
   let near = 0; for (const A of AG2) { if (!A.shown) continue; const d = Math.hypot(A.x - P_.x, A.z - P_.z); if (d < 30) near += d < 10 ? 1 : 0.5; }
   const rd = Math.max(0, THAMES.d(P_.x, P_.z) - RIVER_HW), bd = BRIDGE.d(P_.x, P_.z);
   lsFade(LSND.beds.crowd, clampN(near / 18, 0, 1) * 0.55 * (0.3 + 0.7 * day), dt); lsFade(LSND.beds.wind, inHouse ? 0.05 : city ? 0.12 : 0.28, dt);
-  lsFade(LSND.beds.river, 0.5 * clampN(1 - rd / 90, 0, 1), dt); lsFade(LSND.beds.rush, 0.9 * clampN(1 - bd / 260, 0, 1) ** 1.5, dt);
+  lsFade(LSND.beds.river, 0.5 * clampN(1 - rd / 90, 0, 1), dt); lsFade(LSND.beds.rush, 0.9 * (0.15 + 0.85 * (self.RACE ?? 1)) * clampN(1 - bd / 260, 0, 1) ** 1.5, dt);   // the roar follows the tide: loud when the race runs, faint at slack water
   lsFade(LSND.beds.fire, inHouse ? 0.5 : 0, dt); lsFade(LSND.beds.sparrows, city && !inHouse ? 0.18 * day : 0, dt);
   // the forges' anvils, the building sites' chisels, the boatyards' mallets
   for (const m of MARKS) { if (/forge|farrier|smithy/i.test(m.name)) lsLoop("f" + m.name + m.x, "anvil", m.x, 1, m.z, 0.9, 5, 70); else if (/crane|masons/i.test(m.name)) lsLoop("m" + m.name + m.x, "chisel", m.x, 1, m.z, 0.8, 5, 70); }
