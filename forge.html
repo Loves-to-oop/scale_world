@@ -53937,7 +53937,7 @@ function addChurch(x, z, o = {}) { const nw = o.nw || 6.5, nl = o.nl || 14, cw =
 // ---------- bridges ----------
 // London Bridge was timber, rebuilt several times; dendro-dated timbers from Fennings Wharf on the Southwark side date to about 987-1032.
 // Roughly 300 m of trestles carrying a plank deck about 4-6 m wide, with no houses on it (those came with the stone bridge after 1176).
-const SPANS = [{ L: BRIDGE, y: ERA === 1285 ? 6.0 : BRIDGE_Y, hw: 2.6, name: "London Bridge" }, { L: line([[51.5140, -0.1036], [51.5140, -0.1050]]), y: 4.5, hw: 2.8, name: "Fleet Bridge" },
+const SPANS = [{ L: BRIDGE, y: ERA === 1285 ? 6.0 : BRIDGE_Y, hw: ERA === 1285 ? 2.3 : 2.6, name: "London Bridge" }, { L: line([[51.5140, -0.1036], [51.5140, -0.1050]]), y: 4.5, hw: 2.8, name: "Fleet Bridge" },
   { L: line([[51.5028, -0.1266], [51.5017, -0.1266]]), y: 2.4, hw: 2, name: "the bridge over the Tyburn" }];
 // each bridge runs on past its ends onto dry land, its deck ramping down to the ground on either bank (timber approaches on earth banks)
 for (const B of SPANS) { const [ax0, az0, bx0, bz0] = B.L.S[0], len0 = Math.hypot(bx0 - ax0, bz0 - az0), ux = (bx0 - ax0) / len0, uz = (bz0 - az0) / len0;
@@ -54570,14 +54570,6 @@ if (ERA === 1285) {
     const [qx, qz] = LL(51.4998, -0.1295); mark("The sanctuary", qx, qz, "known", "The abbey's precinct is a sanctuary: a fugitive, even a felon, who reaches it can claim the protection of the Church and cannot be taken by force. Debtors and criminals live here for years; later a great stone sanctuary tower stood on this spot.", { y: 6, range: 600, r: 20 }); }
 }
 
-// ---------- London in 1285: the stone bridge ----------
-// Peter of Colechurch's bridge, begun in 1176 and finished in 1209, a little downstream of the old timber one: about 270-280 m long,
-// nineteen pointed arches of very unequal span on massive piers, each pier standing on a 'starling', a boat-shaped platform of elm piles
-// filled with rubble, so wide that they choked the river to about a third of its width and the tide poured through in rapids. A wooden
-// drawbridge near the Southwark end let ships through to Queenhithe. On the middle pier stood the chapel of St Thomas Becket (Peter of
-// Colechurch was buried in it); timber houses and shops lined both sides, some overhanging the water; the Great Stone Gate stood near the
-// Southwark end (traitors' heads were not set on it until 1305). Spans are evened out here; the real ones ranged from about 4.5 to 10 m.
-// The roadway's height is not recorded: set about 6 m above high water, so the arches stand clear at high tide as in the earliest views.
 // a walk-in stone hall: door at the west end, rush floor, central hearth, trestle tables and benches, the dais with the high table, a hanging
 function walkHall(x, z, w, d, h, roofT, key, tint = [1.3, 1.25, 1.12], bare = false) { let gy = 1e9; for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) gy = Math.min(gy, groundH(x + v * d, z + u * w)); gy -= 0.3; const F = FR(x, z, Math.PI / 2, gy, key); flatUnder(F, w + 0.6, d + 0.6, gy + 0.28);
   GTINT = tint; gWalls(F, "rubble", w, d, h, 0.8, [["-z", 0, 2.2, 3.6]]); gGableBoth(F, "rubble", w, d, h, w * 0.4); GTINT = roofT; groof(F, "shingle", w, d, h, w * 0.4, { e: 0.4, under: "plank" });
@@ -54611,70 +54603,204 @@ function throughArch(path) { if (!ARCH_S.length) return path; const B = SPANS[0]
   for (let k = 0; k < path.length; k++) { if (k > 0) { const a = path[k - 1], b = path[k], sa = side(a), sb = side(b); if (sa * sb < 0) { const t = sa / (sa - sb); for (const dt of [-30, -12, 0, 12, 30]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = clampN(t + dt / L, 0, 1); out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } } }
     out.push(path[k]); }
   return out.map(p => archSnap(p[0], p[1])); }
+// ---------- London in 1285: the stone bridge ----------
+// Every number here is from london_data/bridge/DOSSIER.md. The arch spans and pier sizes are Hawksmoor's survey of 1736 (Thomson 1827),
+// taken while the bridge still had its medieval openings: twenty openings from 10 to 32 ft (19 pointed arches and the drawbridge, the 14th from
+// the City), on piers 15 to 35 ft wide and up to 95 ft long. The masonry is about 24 ft (7.4 m) wide and the street between the house fronts
+// about 15 ft (4.6 m) (Gerhold 2019). Houses 10-11 ft wide, probably only two storeys at first, every one a shop, their backs out over the
+// river on the piers and on 'hammer beams' laid from pier to pier (Gerhold). The road's rise over the middle (much of it from the 1759
+// Great Arch) is left out. What 1285 itself does not record is labelled as a guess where it stands: where the five arches that fell in the
+// winter of 1281-82 were and how the gap was crossed; the 13th-century form of the chapel; the tower at the drawbridge.
 if (ERA === 1285) {
-  const B = SPANS[0], hw = B.hw, W = hw * 2 + 2.4, Y = B.y, east = Math.sign(B.uz) || 1, at = s => [B.ax + B.ux * s, B.az + B.uz * s];
+  const B = SPANS[0], hw = B.hw, W = 7.4, Y = B.y, east = Math.sign(B.uz) || 1, at = s => [B.ax + B.ux * s, B.az + B.uz * s], FT = 0.3048;
   let sA = 0, sB = B.len; for (let s = 0; s < B.len; s += 0.5) if (baseH(...at(s)) < 0.4) { sA = s; break; } for (let s = B.len; s > 0; s -= 0.5) if (baseH(...at(s)) < 0.4) { sB = s; break; }
   let bed = 0; for (let s = sA; s < sB; s += 2) bed = Math.min(bed, baseH(...at(s)));
-  const Lw = sB - sA, NA = 19, P = Lw * 0.36 / (NA - 1), A = (Lw - P * (NA - 1)) / NA, DRAW = NA - 7, yBot = bed - 2, ys = 0.7, yA = Y - 1.25;
+  const Lw = sB - sA, yBot = bed - 2, yA = Y - 1.1;
+  // the openings from the City end (ft), and the piers between them: width along the bridge, length up and down stream. The chapel pier
+  // ran out about 65 ft downstream of the centre line and 30 ft up.
+  const SPAN_FT = [10, 15, 25, 21, 27, 29, 29, 26, 32, 25, 16, 24, 25.67, 29.33, 22.83, 21.83, 29.33, 24, 27, 15];
+  const PIER_FT = [30, 18, 17, 18, 21, 21, 21, 21, 21, 35.5, 21, 21, 27, 17, 26, 15, 25, 17, 17];
+  const PLEN_FT = [44, 47, 41, 47, 47, 54, 54, 54, 54, 95, 37, 38, 50, 26, 47.6, 46, 46, 46, 49];
+  const NA = 20, DRAW = 13, CHP = 9, GATEP = 16, FELL = [4, 5, 6, 7, 8];   // the drawbridge; the chapel on the 10th pier; the stone gate on the 17th (a likely seat)
+  const tot = (SPAN_FT.reduce((a, b) => a + b) + PIER_FT.reduce((a, b) => a + b)) * FT, ab0 = 3, k = (Lw - 2 * ab0) / tot, OP = [], PI = [];
+  { let u = ab0; for (let i = 0; i < NA; i++) { const w = SPAN_FT[i] * FT * k; OP.push([u, u + w]); u += w; if (i < NA - 1) { const pw = PIER_FT[i] * FT * k, L = PLEN_FT[i] * FT;
+      PI.push({ u0: u, u1: u + pw, w: pw, vN: i === CHP ? (east > 0 ? -9.5 : -19.5) : -L / 2, vS: i === CHP ? (east > 0 ? 19.5 : 9.5) : L / 2 }); u += pw; } } }
+  const spring = i => Math.max(1.0, yA - (OP[i][1] - OP[i][0]) * 0.95);
   const G = new THREE.Group(); G.position.set(at(sA)[0], 0, at(sA)[1]); G.rotation.y = Math.atan2(-B.uz, B.ux); scene.add(G);
-  const stoneT = G_TEX.rubble, stoneM = new THREE.MeshStandardMaterial({ map: stoneT, color: 0xd8ccb4, roughness: 0.95 }), slimeM = new THREE.MeshStandardMaterial({ map: stoneT, color: 0x6a6a52, roughness: 1 });
-  // the bridge's side elevation, pierced by pointed arches, extruded across its width; two pieces either side of the drawbridge gap
-  const archL = k => k * (A + P), shapes = [];
-  for (const [k0, k1, left, right] of [[0, DRAW, -8, archL(DRAW)], [DRAW + 1, NA, archL(DRAW) + A, Lw + 8]]) { const sh = new THREE.Shape();
-    sh.moveTo(left, yBot); sh.lineTo(right, yBot); sh.lineTo(right, Y - 0.02); sh.lineTo(left, Y - 0.02); sh.lineTo(left, yBot);
-    for (let k = k0; k < k1; k++) { const a0 = archL(k), a1 = a0 + A, m = (a0 + a1) / 2, h = new THREE.Path(), yb = yBot + 0.6;
-      h.moveTo(a0, yb); h.lineTo(a1, yb); h.lineTo(a1, ys); h.quadraticCurveTo(a1, ys + (yA - ys) * 0.8, m, yA); h.quadraticCurveTo(a0, ys + (yA - ys) * 0.8, a0, ys); h.lineTo(a0, yb); sh.holes.push(h); }
-    shapes.push(sh); }
-  const eg = new THREE.ExtrudeGeometry(shapes, { depth: W, bevelEnabled: false, curveSegments: 7 }); eg.translate(0, 0, -W / 2); { const uv = eg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.3, uv.getY(i) * 0.3); }
-  G.add(new THREE.Mesh(eg, stoneM));
-  // starlings round every pier, awash at high tide, green with weed
-  const st = []; for (let k = 1; k < NA; k++) { const u = archL(k) - P / 2, sw = P + 3, sl = W + 11, pt = 4, s2 = new THREE.Shape([[-sw / 2, -sl / 2 + pt], [0, -sl / 2], [sw / 2, -sl / 2 + pt], [sw / 2, sl / 2 - pt], [0, sl / 2], [-sw / 2, sl / 2 - pt]].map(([a, b]) => new THREE.Vector2(a, b)));
-    const g = new THREE.ExtrudeGeometry(s2, { depth: 0.25 - yBot, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(u, yBot, 0); st.push(g); }
-  for (const g of st) G.add(new THREE.Mesh(g, slimeM));
-  // the race below every arch: the starlings dam the ebb, and the river drops through the arches in white water (a metre or more at the turn)
-  { const ft = tex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(236,242,244,0.85)"); gr.addColorStop(0.35, "rgba(236,242,244,0.5)"); gr.addColorStop(1, "rgba(236,242,244,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); const R = seeded(77); for (let k = 0; k < 900; k++) { const y = R() * h, a = 0.25 + 0.6 * (1 - y / h); g.strokeStyle = `rgba(240,246,248,${(a * (0.3 + R() * 0.7)).toFixed(2)})`; g.lineWidth = 1 + R() * 3; const x = R() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 6, y + 8 + R() * 30); g.stroke(); } g.globalCompositeOperation = "destination-in"; const hz = g.createLinearGradient(0, 0, w, 0); hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.25, "rgba(0,0,0,1)"); hz.addColorStop(0.75, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = hz; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; });
-    ft.wrapS = ft.wrapT = THREE.RepeatWrapping; self.FOAM_T = ft; const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.85, fog: true }), ry = Math.atan2(B.uz, -B.ux);
-    for (let k = 0; k < NA; k++) { if (k === DRAW || k === Math.floor(NA / 2) || k === Math.floor(NA / 2) - 1) continue; const u = archL(k) + A / 2, len = 16, [fx, fz] = [B.ax + B.ux * (sA + u) + B.uz * east * (W / 2 + 5.5 + len / 2 - 6), B.az + B.uz * (sA + u) - B.ux * east * (W / 2 + 5.5 + len / 2 - 6)];
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(A * 0.95, len).rotateX(-Math.PI / 2), fm); m.position.set(fx, WATER + 0.55, fz); m.rotation.y = ry + (east > 0 ? 0 : Math.PI); m.renderOrder = 2; scene.add(m); } }
-  // the roadway: rammed gravel between the parapets and house fronts
-  { const rd = new THREE.Mesh(new THREE.BoxGeometry(Lw + 16, 0.08, hw * 2), M(0x7a6c58, { roughness: 1 })); rd.position.set(Lw / 2, Y + 0.01, 0); G.add(rd); }
-  // the drawbridge: a heavy timber leaf across the gap, with its lifting beams overhead
-  { const u0 = archL(DRAW), wM = MAT.wood; for (let q = 0; q < 6; q++) { const b = new THREE.Mesh(new THREE.BoxGeometry(A + 0.6, 0.35, W / 6 - 0.05), wM); b.position.set(u0 + A / 2, Y - 0.2, -W / 2 + (q + 0.5) * W / 6); G.add(b); }
-    for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7, 0.5), wM); p.position.set(u0 - 0.6, Y + 3.5, sz * (hw + 0.6)); G.add(p); const bm = new THREE.Mesh(new THREE.BoxGeometry(A + 2, 0.4, 0.4), wM); bm.position.set(u0 + A / 2 - 0.6, Y + 6.8, sz * (hw + 0.6)); bm.rotation.z = -0.12; G.add(bm); } }
-  const L2W = (u, v) => { const s = sA + u, [x, z] = at(s); return [x + B.uz * v, z - B.ux * v]; };
-  for (let k = 0; k < NA; k++) ARCH_S.push(sA + archL(k) + A / 2);
-  // what stands on the bridge: [u0, u1, side] stretches taken by buildings; parapets fill the rest
-  const taken = [], CH = Math.floor(NA / 2), chU = archL(CH) - P / 2, gateU = archL(NA - 2) - P / 2, drU0 = archL(DRAW) - 3, drU1 = archL(DRAW) + A + 3;
-  taken.push([chU - 5, chU + 5, east], [gateU - 3.5, gateU + 3.5, 1], [gateU - 3.5, gateU + 3.5, -1], [drU0, drU1, 1], [drU0, drU1, -1]);
-  // the chapel of St Thomas: stone, two storeys, its undercroft down on the starling and the chapel at road level, built out to the east
-  { const [cx, cz] = L2W(chU, east * (hw + 7.5)), F = FR(cx, cz, Math.atan2(B.ux, B.uz) + Math.PI / 2, 0.25, "bridge"), w = 9, d = 15, wh = Y - 0.25 + 9;
-    GTINT = [1.08, 1.04, 0.96]; gbox(F, "dress", 0, wh / 2, 0, w, wh, d); gGableBoth(F, "dress", w, d, wh, 5); GTINT = [0.62, 0.64, 0.68]; groof(F, "shingle", w, d, wh, 5, { e: 0.3 });
-    GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (let z = -d / 2 + 2.5; z < d / 2 - 1; z += 3.2) { garch(F, "dark", sx * w / 2, Y + 1.5, z, 1.1, 4.2, [sx, 0, 0]); garch(F, "dark", sx * w / 2, 1.2, z, 0.8, 1.4, [sx, 0, 0]); }
-    garch(F, "dark", 0, Y + 1.4, east * d / 2, 3.4, 6.2, [0, 0, east]); garch(F, "dark", 0, Y - 0.25, -east * d / 2, 1.8, 3.2, [0, 0, -east]);
-    GTINT = [1.08, 1.04, 0.96]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) gbox(F, "dress", sx * (w / 2 + 0.3), wh / 2 + 1, sz * (d / 2 + 0.3), 0.9, wh + 2, 0.9); gbox(F, "dress", 0, wh + 5.6, east * (d / 2 - 1.5), 1.4, 2.2, 1.4); GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const [qx, , qz] = gw(F, sx * (w / 2 + 0.3), 0, sz * (d / 2 + 0.3)); put("brpin", CONE4_G, STONEK, qx, 0.25 + wh + 2, qz, 1.0, 3.2, 1.0); }   // pinnacles
-    solid(cx, cz, w + 1, d + 1, Math.atan2(B.ux, B.uz) + Math.PI / 2);
-    mark("The chapel of St Thomas on the Bridge", cx, cz, "known", "Built on the bridge's central pier and dedicated to St Thomas Becket, the Londoner murdered at Canterbury in 1170 and made a saint. Two storeys: a lower chapel down on the starling, reached by a stair, and the chapel at road level. Peter of Colechurch, the priest who designed the bridge, was buried in it in 1205. Travellers stopped to pray here and give alms for the bridge's upkeep.", { y: 18, range: 1500, r: 25 }); }
-  // the Great Stone Gate: twin towers and a gatehouse over the road near the Southwark end, its gates shut at curfew
-  { const [gx, gz] = L2W(gateU, 0), F = FR(gx, gz, Math.atan2(B.ux, B.uz), Y, "bridge"), tw = 5.4, th = 15;
-    GTINT = [1.1, 1.06, 0.98]; for (const sx of [-1, 1]) { const [px, , pz] = gw(F, sx * (hw + tw / 2), 0, 0), TF = FR(px, pz, Math.atan2(B.ux, B.uz), Y, "bridge"); GTINT = [1.1, 1.06, 0.98]; gWalls(TF, "rubble", tw, 6.5, th - 1, 0.7, [[sx > 0 ? "-x" : "+x", 0, 1.3, 2.5]]); gbox(TF, "rubble", 0, th - 1.2, 0, tw, 0.4, 6.5, ""); gbox(TF, "rubble", 0, 3.4, 0, tw - 1.4, 0.25, 5.1, "");
-      for (let u = -3; u < 3.2; u += 1.5) gbox(F, "rubble", sx * (hw + tw / 2), th - 0.4, u, tw, 1.0, 0.7, "b"); guardRoom(TF, tw - 1.4, 5.1, 3.3); }
-    gbox(F, "rubble", 0, 9, 0, hw * 2 + 0.1, 6, 6.5); for (let u = -hw; u < hw; u += 1.5) for (const sz of [-1, 1]) gbox(F, "rubble", u + 0.4, 12.5, sz * 3, 0.7, 1.0, 0.6, "b");
-    GTINT = [1, 1, 1]; for (const sz of [-1, 1]) for (const sx of [-1, 1]) garch(F, "dark", sx * (hw + tw / 2), 8, sz * 3.25, 0.7, 1.6, [0, 0, sz]); for (const sz of [-1, 1]) garch(F, "dark", 0, 9.2, sz * 3.25, 1.2, 2.2, [0, 0, sz]);
-    mark("The Great Stone Gate", gx, gz, "known", "The bridge's southern gatehouse, near the Southwark end: the gates were shut at curfew and the road could be held against attack (in 1263 the Londoners shut the bridge against Henry III's queen). From 1305, starting with William Wallace's, the heads of executed traitors were set on poles above it; in 1285 that grim custom had not begun.", { y: 18, range: 1500, r: 20 }); }
-  // timber houses and shops along both sides, their backs jutting out over the river on brackets; in 1285 not yet a continuous street
-  { const R = seeded(1285); for (const side of [1, -1]) { let u = -4; while (u < Lw + 4) { const w = 4.5 + R() * 2.5;
-      if (R() < 0.3 || taken.some(([a, b, sd]) => sd === side && u + w > a && u < b)) { u += w + 1 + R() * 4; continue; }
-      const d = 5 + R() * 1.2, two = R() < 0.65, [hx, hz] = L2W(u + w / 2, side * (hw + d / 2)), rot = Math.atan2(B.ux, B.uz) + Math.PI / 2, F = FR(hx, hz, rot, Y, "bridge");
-      addHouse(hx, hz, w, d, rot, { gy: Y, wall: "daub", roof: "thatch", door: side > 0 ? "-z" : "+z", wh: two ? 5.8 + R() * 0.6 : 3.2, kind: "house" });
-      GTINT = [0.5, 0.4, 0.3]; for (const sx of [-1, 1]) gbox(F, "oak", sx * (w / 2 - 0.3), -1.4, side * (d / 2 - 1.2), 0.25, 2.8, 0.25, ""); gbox(F, "oak", -w / 5, 0.95, -side * (d / 2 + 0.35), 1.6, 0.1, 0.7, ""); GTINT = [1, 1, 1];
-      taken.push([u, u + w, side]); u += w + (R() < 0.6 ? 0 : 1 + R() * 3); } } }
-  // parapets wherever no building stands
-  for (const side of [1, -1]) for (let u = -6; u < Lw + 6; u += 1) { if (taken.some(([a, b, sd]) => sd === side && u + 1 > a && u < b)) continue; const [px, pz] = L2W(u + 0.5, side * (hw + 0.3)); put("parapet", BOX_G, MAT.rag, px, Y, pz, 0.55, 1.0, 1.02, Math.atan2(B.ux, B.uz)); solid(px, pz, 0.55, 1.0, Math.atan2(B.ux, B.uz)); }
+  const stoneM = new THREE.MeshStandardMaterial({ map: G_TEX.rubble, color: 0xd6cab2, roughness: 0.95 }), slimeM = new THREE.MeshStandardMaterial({ map: G_TEX.rubble, color: 0x5e624a, roughness: 1 });
+  const L2W = (u, v) => { const [x, z] = at(sA + u); return [x + B.uz * v, z - B.ux * v]; };   // along the bridge from the City end, across it (v > 0 to the east when the bridge runs south)
+  const ALONG = Math.atan2(B.ux, B.uz), rot = ALONG + Math.PI / 2, FRB = (u, v, gy) => { const [x, z] = L2W(u, v); return FR(x, z, rot, gy ?? Y, "bridge"); };   // FRB: local x along the bridge (towards the City), z across (+v)
+  self.BRIDGE_FOLK = [];   // [role, x, z, face x, face z, kind, the height they stand at (or null: on the ground or the street)] or { cross }
+  const folk = (role, [x, z], [tx, tz], kind, y) => self.BRIDGE_FOLK.push([role, x, z, tx, tz, kind, y]);
+  // the masonry: the side elevation pierced by pointed arches, across the deck's width, in three runs (the fallen arches and the drawbridge between)
+  const runShape = (xl, xr, ops) => { const sh = new THREE.Shape(); sh.moveTo(xl, yBot); sh.lineTo(xr, yBot); sh.lineTo(xr, Y - 0.02); sh.lineTo(xl, Y - 0.02); sh.lineTo(xl, yBot);
+    for (const i of ops) { const [a0, a1] = OP[i], m = (a0 + a1) / 2, s0 = spring(i), h = new THREE.Path(), yb = yBot + 0.6; h.moveTo(a0, yb); h.lineTo(a1, yb); h.lineTo(a1, s0); h.quadraticCurveTo(a1, s0 + (yA - s0) * 0.82, m, yA); h.quadraticCurveTo(a0, s0 + (yA - s0) * 0.82, a0, s0); h.lineTo(a0, yb); sh.holes.push(h); } return sh; };
+  const eg = new THREE.ExtrudeGeometry([runShape(-8, PI[3].u1, [0, 1, 2, 3]), runShape(PI[8].u0, PI[12].u1, [9, 10, 11, 12]), runShape(PI[13].u0, Lw + 8, [14, 15, 16, 17, 18, 19])], { depth: W, bevelEnabled: false, curveSegments: 8 });
+  eg.translate(0, 0, -W / 2); G.add(new THREE.Mesh(eg, stoneM));
+  // the piers run out beyond the deck up and down stream, with pointed cutwaters. Under each its starling, a boat-shaped mass of Kentish rag,
+  // flint and chalk rubble in a casing of oak and elm piles, built with the bridge (1821: no piles under the pier itself), about 1.7 m out from
+  // the pier and awash at high tide (they grew wider over the centuries). The piers of the fallen arches stand as broken stumps.
+  const plan = (u0, u1, vN, vS, pt) => new THREE.Shape([[u0, vN], [(u0 + u1) / 2, vN - pt], [u1, vN], [u1, vS], [(u0 + u1) / 2, vS + pt], [u0, vS]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const prism = (sh, y0, y1, mat) => { const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); G.add(new THREE.Mesh(g, mat)); };
+  PI.forEach((p, i) => { const stump = i >= 4 && i <= 7; prism(plan(p.u0, p.u1, p.vN, p.vS, p.w * 0.6), yBot, stump ? spring(i) + 0.4 : Y - 0.45, stoneM);
+    prism(plan(p.u0 - 1.7, p.u1 + 1.7, p.vN - 1.7, p.vS + 1.7, (p.w + 3.4) * 0.55), yBot, 0.25, slimeM); });
+  // the race below the arches: the starlings dam the ebb and the river drops through in white water ('shooting the bridge', practised by 1263)
+  { const ft = tex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(236,242,244,0.85)"); gr.addColorStop(0.35, "rgba(236,242,244,0.5)"); gr.addColorStop(1, "rgba(236,242,244,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const R = seeded(77); for (let q = 0; q < 900; q++) { const y = R() * h, a = 0.25 + 0.6 * (1 - y / h); g.strokeStyle = `rgba(240,246,248,${(a * (0.3 + R() * 0.7)).toFixed(2)})`; g.lineWidth = 1 + R() * 3; const x = R() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 6, y + 8 + R() * 30); g.stroke(); }
+      g.globalCompositeOperation = "destination-in"; const hz = g.createLinearGradient(0, 0, w, 0); hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.25, "rgba(0,0,0,1)"); hz.addColorStop(0.75, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = hz; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; });   // soft at the sides
+    self.FOAM_T = ft; const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.8, fog: true }), ry = Math.atan2(B.uz, -B.ux);
+    for (let i = 0; i < NA; i++) { const w = OP[i][1] - OP[i][0], len = 14, [fx, fz] = L2W((OP[i][0] + OP[i][1]) / 2, east * (10 + len / 2)); const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.95, len).rotateX(-Math.PI / 2), fm); m.position.set(fx, WATER + 0.55, fz); m.rotation.y = ry + (east > 0 ? 0 : Math.PI); m.renderOrder = 2; scene.add(m); } }
+  for (let i = 0; i < NA; i++) ARCH_S.push(sA + (OP[i][0] + OP[i][1]) / 2);
+  // ----- the street: flints and cobbles on gravel, a channel down the middle; planks over the drawbridge and the stopgap. The surface in 1285 is
+  // not recorded: the 15th-century bridge kept a paviour and bought gravel for paving. -----
+  { const pv = tex(512, 512, (g, w, h) => { const R = seeded(1209); g.fillStyle = "#857a66"; g.fillRect(0, 0, w, h); for (let q = 0; q < 2600; q++) { const x = R() * w, y = R() * h, r = 4 + R() * 9, c = 90 + R() * 70;
+        g.fillStyle = `rgb(${c + 10 | 0},${c | 0},${c - 14 | 0})`; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + R() * 0.4), R() * 3, 0, 6.283); g.fill(); g.strokeStyle = "rgba(40,34,26,0.35)"; g.lineWidth = 1.2; g.stroke(); }
+      for (let q = 0; q < 300; q++) { g.fillStyle = R() < 0.5 ? "rgba(60,50,36,0.18)" : "rgba(190,180,160,0.18)"; g.fillRect(R() * w, R() * h, 2 + R() * 6, 2 + R() * 6); } });
+    const pm = new THREE.MeshStandardMaterial({ map: pv, roughness: 1 }), km = new THREE.MeshStandardMaterial({ color: 0x3e382e, roughness: 0.5 });
+    for (const [a, b] of [[-8, PI[3].u1], [PI[8].u0, PI[12].u1], [PI[13].u0, Lw + 8]]) { const g = new THREE.BoxGeometry(b - a, 0.08, hw * 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (b - a) / 2.2, uv.getY(i) * hw * 2 / 2.2);
+      const rd = new THREE.Mesh(g, pm); rd.position.set((a + b) / 2, Y + 0.01, 0); G.add(rd); const ch = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.02, 0.35), km); ch.position.set((a + b) / 2, Y + 0.05, 0); G.add(ch); } }
+  // ----- the five fallen arches. 'Five arches of London Bridge ... were borne downe and carried away' by the ice of Christmas 1281 to Candlemas
+  // 1282 (Stow), and on 4 Feb 1282 a toll was granted 'because of the sudden ruin of the Bridge'. Which five fell, and how the gap was crossed by
+  // 1285, are NOT recorded. Here (a guess, labelled as one): five arches on the City side of the chapel (Hawksmoor, a late source, says the damage
+  // was on one side of it), crossed by a timber deck on trestles, and the first new arch going up on timber centring, with a pile-driver ('ram'
+  // in the later bridge accounts, worked by a gang on ropes) on a starling. -----
+  { const u0 = PI[3].u1, u1 = PI[8].u0, wM = MAT.wood, dw = hw * 2 + 0.6, len = u1 - u0 + 1, [cx, cz] = L2W((u0 + u1) / 2, 0);
+    GTINT = [0.85, 0.8, 0.72]; gbox(FRB((u0 + u1) / 2, 0, Y), "plank", 0, -0.16, 0, len, 0.32, dw, ""); GTINT = [1, 1, 1];   // planks laid across
+    for (const v of [-dw / 2 + 0.3, -0.8, 0.8, dw / 2 - 0.3]) { const [x, z] = L2W((u0 + u1) / 2, v); put("sgbeam", BOX_G, wM, x, Y - 0.85, z, 0.38, 0.5, len, ALONG); }
+    const bent = (u, yb) => { for (const v of [-dw / 2 + 0.3, -0.8, 0.8, dw / 2 - 0.3]) { const [x, z] = L2W(u, v); put("sgpost", BOX_G, wM, x, yb, z, 0.32, Y - 0.85 - yb, 0.32, ALONG); }
+      const [x, z] = L2W(u, 0); put("sgcap", BOX_G, wM, x, Y - 1.2, z, dw, 0.35, 0.36, ALONG); put("sgcap", BOX_G, wM, x, (yb + Y) / 2 - 1, z, dw * 1.05, 0.2, 0.2, ALONG); };
+    for (let i = 4; i <= 7; i++) bent((PI[i].u0 + PI[i].u1) / 2, spring(i) + 0.4);   // on the stumps
+    for (let i = 4; i <= 7; i++) bent((OP[i][0] + OP[i][1]) / 2, yBot + 1);           // and in the middle of each gap, down to the river bed
+    for (const sv of [-1, 1]) { for (let u = u0; u <= u1; u += 2) { const [x, z] = L2W(u, sv * (hw + 0.25)); put("sgrail", BOX_G, wM, x, Y, z, 0.14, 1.05, 0.14, ALONG); }
+      const [x, z] = L2W((u0 + u1) / 2, sv * (hw + 0.25)); put("sgrail", BOX_G, wM, x, Y + 0.95, z, 0.12, 0.12, len, ALONG); solid(x, z, 0.3, len, ALONG); }
+    // the new arch in the gap next to the chapel pier: ribs of timber centring on the curve, the first stones laid either side
+    { const i = 8, [a0, a1] = OP[i], s0 = spring(i), m = (a0 + a1) / 2, curve = t => { const x = t < 0.5 ? a0 + (m - a0) * t * 2 : m + (a1 - m) * (t - 0.5) * 2, q = t < 0.5 ? t * 2 : (1 - t) * 2; return [x, s0 + (yA - 0.5 - s0) * Math.sin(q * Math.PI / 2)]; };
+      for (const v of [-2.6, -0.9, 0.9, 2.6]) for (let n = 0; n < 12; n++) { const [xa, ya] = curve(n / 12), [xb, yb] = curve((n + 1) / 12), [x, z] = L2W((xa + xb) / 2, v); put("centring", BOX_G, wM, x, (ya + yb) / 2 - 0.15, z, 0.22, 0.3, Math.hypot(xb - xa, yb - ya) + 0.05, ALONG, Math.atan2(ya - yb, xb - xa)); }
+      for (const v of [-2.6, 2.6]) { const [x, z] = L2W(m, v); put("centring", BOX_G, wM, x, s0 - 0.25, z, 0.25, 0.25, a1 - a0, ALONG); for (const u of [a0 + 0.6, m, a1 - 0.6]) { const [px, pz] = L2W(u, v); put("centring", BOX_G, wM, px, 0.25, pz, 0.25, s0 - 0.5, 0.25, ALONG); } }
+      for (const t of [0.02, 0.07, 0.12, 0.88, 0.93, 0.98]) { const [x0, y0] = curve(t), [x, z] = L2W(x0, 0); put("voussoir", BOX_G, STONEK, x, y0 + 0.1, z, W, 0.6, 0.9, ALONG); }
+      folk("eng", L2W(a0 + 1.0, 0.6), L2W(m, 0.6), "hammer", null); }
+    { const p = PI[6], v = east > 0 ? p.vN - 1.0 : p.vS + 1.0, [x, z] = L2W((p.u0 + p.u1) / 2, v), ox = B.ux * 0.6, oz = B.uz * 0.6;
+      put("ram", BOX_G, wM, x - ox, 0.25, z - oz, 0.25, 5.5, 0.25, ALONG); put("ram", BOX_G, wM, x + ox, 0.25, z + oz, 0.25, 5.5, 0.25, ALONG); put("ram", BOX_G, wM, x, 5.6, z, 0.3, 0.3, 1.6, ALONG); put("ram", BOX_G, MAT.iron, x, 2.2, z, 0.55, 0.7, 0.55, ALONG);
+      for (const q of [-1, 1]) folk("eng", [x + B.uz * q * 1.4, z - B.ux * q * 1.4], [x, z], "hammer", 0.25); }
+    folk("eng", L2W(PI[5].u0 + 0.5, -0.5), L2W(PI[5].u0 + 3, -0.5), "hammer", null);
+    mark("The fallen arches (where is a guess)", cx, cz, "inferred", "In the great frost and snow from Christmas 1281 to Candlemas 1282 the ice carried away five arches of London Bridge, and all of Rochester Bridge (Stow). On 4 February 1282 the king granted a toll 'because of the sudden ruin of the Bridge'; in 1289 it was still 'so sore decayed that men were afraid to pass thereon'. Which five arches fell, and how the gap was crossed in 1285, are not recorded. Here a timber deck on trestles spans five arches on the City side of the chapel (a source of 1736 says the damage was on one side of it), and the first new arch is going up on timber centring. The money came from the toll, from alms collected across England (1281), and from rents of new buildings at the Stocks and St Paul's (1282).", { y: 9, range: 700, r: 30 }); }
+  // ----- the drawbridge: a timber leaf over the 14th opening (about 29 ft), a 'pons vertibilis', raised on ropes (Cade's men cut them in 1450)
+  // so masted ships could pass up to Queenhithe, paying a toll (1305). Hinged on the pier to its north, raised from a tower on that pier: the
+  // tower is inferred (Stow dates a new one to 1426), and no counterweight is recorded. -----
+  { const [d0, d1] = OP[DRAW], dw = hw * 2 + 0.7, wM = MAT.wood, [cx, cz] = L2W((d0 + d1) / 2, 0); GTINT = [0.8, 0.74, 0.66]; gbox(FRB((d0 + d1) / 2, 0, Y), "plank", 0, -0.18, 0, d1 - d0 + 0.3, 0.36, dw, ""); GTINT = [1, 1, 1];
+    for (let q = 0; q < 7; q++) { const [x, z] = L2W(d0 + (q + 0.5) * (d1 - d0) / 7, 0); put("leafbeam", BOX_G, wM, x, Y - 0.75, z, dw, 0.4, 0.3, ALONG); }
+    for (const sv of [-1, 1]) { const [x, z] = L2W((d0 + d1) / 2, sv * (hw + 0.3)); put("leafrail", BOX_G, wM, x, Y + 0.95, z, 0.14, 0.14, d1 - d0, ALONG); solid(x, z, 0.3, d1 - d0, ALONG); for (let u = d0 + 0.3; u < d1; u += 2.2) { const [px, pz] = L2W(u, sv * (hw + 0.3)); put("leafrail", BOX_G, wM, px, Y, pz, 0.14, 1.0, 0.14, ALONG); } }
+    const p = PI[DRAW - 1], tw = p.w, tv = hw + 2.6, th = 12, F = FRB((p.u0 + p.u1) / 2, 0, Y);
+    GTINT = [1.02, 0.98, 0.9]; gpassage(F, "ragmed", 0, tw, hw * 2 + 0.1, 3.4, 6.2, true); gbox(F, "ragmed", 0, (6.2 + th) / 2, 0, tw, th - 6.2, tv * 2); for (const sv of [-1, 1]) gbox(F, "ragmed", 0, 3.1, sv * (hw + 1.35), tw, 6.2, 2.6);
+    gbattle(F, "ragmed", tw / 2 - 0.3, th, -tv, tv, 0.6, false, 31); gbattle(F, "ragmed", -tw / 2 + 0.3, th, -tv, tv, 0.6, false, 32);
+    GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const z of [-2.4, 0, 2.4]) gpoint(F, "dark", sx * tw / 2, 7.8, z, z ? 0.4 : 0.55, z ? 1.3 : 1.7, [sx, 0, 0]);
+    for (const sv of [-1, 1]) { const [x, , z] = gw(F, 0, 0, sv * (hw + 1.35)); solid(x, z, tw, 2.6, rot); }
+    // the ropes, from the tower's south face to the far end of the leaf
+    for (const sv of [-1, 1]) { const a = L2W(p.u1, sv * (hw - 0.4)), b = L2W(d1 - 0.2, sv * (hw - 0.4)), y0 = Y + 7.4, y1 = Y + 0.1, L = Math.hypot(b[0] - a[0], b[1] - a[1], y1 - y0);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, L, 5), M(0x6a5a40, { roughness: 1 })); m.position.set((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2); m.lookAt(b[0], y1, b[1]); m.rotateX(Math.PI / 2); scene.add(m); }
+    mark("The drawbridge", cx, cz, "known", "The 14th opening from the City (the 7th from Southwark), about 29 ft (8.9 m), is spanned by a timber leaf instead of an arch: a 'pons vertibilis', raised on ropes (Jack Cade's men cut them in 1450) so that masted ships can pass up to Queenhithe, paying a toll, and so that the bridge can be cut against an enemy. Whether it was still raised in the decayed bridge of 1285 is not known; the leaf's form and the lack of a counterweight follow the later accounts.", { y: 9, range: 700, r: 14 });
+    const [tx, , tz] = gw(F, 0, 0, 0); mark("The drawbridge tower", tx, tz, "inferred", "A stone gate-tower on the wide pier at the north end of the drawbridge, the road passing through it, with the windlass for raising the leaf. Stow dates a new tower here to 1426: one standing here in 1285 is inferred, and its form is a guess. Two years from now (1287) the warden will order every City gate kept by two armed men by day and shut at night by serjeants living in the gates; 'the gate of London Bridge' goes to Bridge, Billingsgate and Dowgate wards.", { y: 15, range: 900, r: 10 }); }
+  // ----- the Great Stone Gate near the Southwark end ('about the great gate of the Bridge, with the houses and buildings standing on that part',
+  // 1278-9; the Bridge Gates were locked against de Montfort in 1264 and the keys thrown in the Thames). Its 13th-century form is not known
+  // (it fell in 1437 and was rebuilt): a gate-tower over the road, on the 17th pier. -----
+  { const p = PI[GATEP], tw = p.w, tv = hw + 2.2, th = 11, F = FRB((p.u0 + p.u1) / 2, 0, Y);
+    GTINT = [1.06, 1.02, 0.94]; gpassage(F, "ragmed", 0, tw, hw * 2 + 0.1, 3.6, 6.4, true); gbox(F, "ragmed", 0, (6.4 + th) / 2, 0, tw, th - 6.4, tv * 2); for (const sv of [-1, 1]) gbox(F, "ragmed", 0, 3.2, sv * (hw + 1.15), tw, 6.4, 2.2);
+    gbattle(F, "ragmed", tw / 2 - 0.3, th, -tv, tv, 0.6, false, 41); gbattle(F, "ragmed", -tw / 2 + 0.3, th, -tv, tv, 0.6, false, 42);
+    GTINT = [1, 1, 1]; for (const sx of [-1, 1]) gpoint(F, "dark", sx * tw / 2, 7.6, 0, 0.6, 1.7, [sx, 0, 0]);
+    GTINT = [0.55, 0.45, 0.35]; for (const sv of [-1, 1]) { gbox(F, "plank", -tw / 2 + hw / 2 + 0.3, 1.7, sv * (hw - 0.08), hw, 3.4, 0.12); const [x, , z] = gw(F, 0, 0, sv * (hw + 1.15)); solid(x, z, tw, 2.2, rot); } GTINT = [1, 1, 1];   // the gates, standing open
+    for (const sv of [-1, 1]) folk("eng", gw(F, -tw / 2 - 0.8, 0, sv * (hw - 0.6)).filter((_, j) => j !== 1), gw(F, -tw / 2 - 3, 0, 0).filter((_, j) => j !== 1), "guard", null);
+    const [gx, , gz] = gw(F, 0, 0, 0); mark("The Great Stone Gate", gx, gz, "known", "'The great gate of the Bridge', near the Southwark end, with houses and buildings about it (Southwark jurors, 1278-9). Its gates could be shut: in 1264 royalists locked the Bridge Gates against Simon de Montfort and threw the keys into the Thames. Its form in 1285 is not known (it fell in 1437 and was rebuilt). Traitors' heads were first set up on the bridge in 1305 (William Wallace's), so there are none here.", { y: 14, range: 1200, r: 12 }); }
+  // ----- the chapel of St Thomas the Martyr on the central pier, on the downstream (east) side (Stow: 'on the East side'), a path in front.
+  // Founded by Peter of Colechurch, burnt in 1212 and rebuilt; the chapel in the old drawings is the rebuilding of 1384-97 (60 x 20 ft, a
+  // semi-hexagonal apse). So the 1285 form is a guess: a plainer 13th-century chapel on about the same plan, lancets, a square east end, the
+  // lower chapel built into the pier with a door onto the starling, a stair turret. -----
+  { const p = PI[CHP], cw = 6.1, cd = 18.3, wh = 6.8, uc = (p.u0 + p.u1) / 2, es = east, F = FRB(uc, es * (hw + 0.25 + cd / 2), Y), lowY = 0.25 - Y, wfz = -es * (cd / 2 + 0.36);
+    GTINT = [1.04, 1.0, 0.92]; gbox(F, "dress", 0, lowY / 2, 0, cw + 0.6, -lowY, cd + 0.6);   // the lower chapel, in the pier
+    gWalls(F, "dress", cw, cd, wh, 0.7, []); gGableBoth(F, "dress", cw, cd, wh, 4.2); GTINT = [0.62, 0.64, 0.68]; groof(F, "shingle", cw, cd, wh, 4.2, { e: 0.35 });
+    GTINT = [1.04, 1.0, 0.92]; for (const sx of [-1, 1]) for (const zz of [-cd / 2, -cd / 4, 0, cd / 4, cd / 2]) gbox(F, "dress", sx * (cw / 2 + 0.35), (lowY + wh - 1) / 2, zz, 0.7, wh - 1 - lowY, 0.9);   // plain buttresses
+    gbox(F, "dress", 0, wh + 4.6, -es * cd / 2, 0.18, 1.0, 0.18); gbox(F, "dress", 0, wh + 4.85, -es * cd / 2, 0.7, 0.16, 0.18);   // a cross on the west gable
+    GTINT = [1, 1, 1]; gpoint(F, "dark", 0, 0.05, wfz, 1.5, 3.2, [0, 0, -es]); for (const dx of [-1.2, 0, 1.2]) gpoint(F, "dark", dx, 3.8, wfz, 0.5, dx ? 2.2 : 2.8, [0, 0, -es]);
+    for (const sx of [-1, 1]) for (const zz of [-3 * cd / 8, -cd / 8, cd / 8, 3 * cd / 8]) { gpoint(F, "dark", sx * (cw / 2 + 0.36), 2.2, zz, 0.6, 3.4, [sx, 0, 0]); gpoint(F, "dark", sx * (cw / 2 + 0.31), lowY + 2.0, zz, 0.45, 1.6, [sx, 0, 0]); }
+    for (const dx of [-1.3, 0, 1.3]) gpoint(F, "dark", dx, dx ? 2.4 : 2.0, es * (cd / 2 + 0.36), 0.6, dx ? 3.2 : 3.9, [0, 0, es]);   // three lancets in the east end
+    gpoint(F, "dark", 0, lowY + 0.05, es * (cd / 2 + 0.31), 1.2, 2.4, [0, 0, es]);   // the lower chapel's door onto the starling
+    { const [tx, , tz] = gw(F, -(cw / 2 + 0.9), 0, -es * (cd / 2 - 1.4)); put("chturret", CYL_G, STONEK, tx, 0.25, tz, 2.0, Y + wh + 1.5 - 0.25, 2.0); put("chturret", CONE4_G, LEADK, tx, Y + wh + 1.5, tz, 2.4, 1.8, 2.4); solid(tx, tz, 2, 2, 0); }
+    folk("cleric", gw(F, 1.1, 0, -es * (cd / 2 + 1.0)).filter((_, j) => j !== 1), gw(F, 1.1, 0, -es * (cd / 2 + 4)).filter((_, j) => j !== 1), "stand", null);
+    const [x, , z] = gw(F, 0, 0, 0); mark("The chapel of St Thomas on the Bridge", x, z, "known", "On the great central pier, on the downstream side, its west door on the street: the chapel of St Thomas Becket (born in Cheapside, murdered at Canterbury in 1170), founded by Peter of Colechurch, who began the stone bridge in 1176 and was buried here in 1205. Two storeys: the lower chapel built into the pier, with a door onto the starling, and the upper chapel at road level, joined by a spiral stair round a pillar. Chaplains and the 'brothers of the Bridge' lived together by it (1277). It was a sanctuary: thieves fled to it in the 1250s and in 1275-6 and abjured the realm. Burnt in 1212 and rebuilt, it was rebuilt again in 1384-97, and that is the chapel in the old drawings; so the plain lancets and square east end here are a guess at the 13th-century building, on about the same plan (60 x 20 ft).", { y: 13, range: 900, r: 14 }); }
+  // ----- the houses: every house a shop, the shop at the front, about 10-11 ft wide, two storeys, the upper one jettied over the street, the
+  // back out over the river on the piers and the hammer beams (Gerhold). Roofs of tile or oak shingles, not thatch (the City's rules after the
+  // fire of 1212, which burnt both ends of the bridge). Shops by 1244; 'almost innumerable people dwelling thereon' (1281). The trades near
+  // 1285 are a goldsmith and ironmongers 'de Ponte' (1276); the rest are the bridge's trades of the late 14th century, labelled as later.
+  // No market was allowed on the bridge (1276-8): shops only. -----
+  const TRADES = [["ironmonger", 0.26, "known near 1285: Roger and Aylwin 'de Ponte', ironmongers (1276); William de Evere, ironmonger of London Bridge (1303)"], ["goldsmith", 0.05, "known near 1285: 'Thomas the Goldsmith of the Bridge' (1276)"],
+    ["haberdasher", 0.15, "a later trade here: in the late 14th century more than four-fifths of the bridge's shopkeepers were haberdashers, glovers, cutlers, bowyers, fletchers or the like"], ["cutler", 0.1, "a later trade here (late 14th century)"], ["glover", 0.1, "a later trade here (late 14th century)"],
+    ["bowyer", 0.08, "a later trade here (late 14th century)"], ["fletcher", 0.08, "a later trade here (late 14th century)"], ["spurrier", 0.06, "a later trade here (1404)"], ["girdler", 0.06, "a later trade here (1404)"], ["purser", 0.06, "a later trade here (1404)"]];
+  const pickTrade = r => { let a = 0; for (const t of TRADES) { a += t[1]; if (r < a) return t; } return TRADES[0]; };
+  if (!G_MAT.tile) { G_TEX.tile = GT(256, 256, (g, w, h) => { const R = seeded(1212); g.fillStyle = "#6e3424"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = ((y / 16) % 2) * 12; x < w; x += 24) {   // peg tiles, about 25 x 16 cm
+      g.fillStyle = ["#9a5038", "#8a4430", "#a85a3e", "#7e3e2a", "#94523a"][(R() * 5) | 0]; g.fillRect(x + 1, y + 1, 22, 14); g.fillStyle = "rgba(30,14,8,.35)"; g.fillRect(x + 1, y + 13, 22, 2); } }, 1.2);
+    G_MAT.tile = new THREE.MeshStandardMaterial({ map: G_TEX.tile, vertexColors: true, roughness: 0.9 }); }
+  const reserved = [[PI[3].u1 - 0.3, PI[8].u0 + 0.3, 0], [PI[DRAW - 1].u0 - 0.2, OP[DRAW][1] + 0.3, 0], [PI[GATEP].u0 - 0.3, PI[GATEP].u1 + 0.3, 0], [PI[CHP].u0, PI[CHP].u1, east], [-9, 0.8, 0], [Lw - 0.8, Lw + 9, 0]];
+  const isRes = (a, b, side) => reserved.some(([r0, r1, sd]) => (sd === 0 || sd === side) && b > r0 && a < r1);
+  const taken = [], shopMarked = {}, R = seeded(1285);
+  function bridgeHouse(u, side, w, d, trade) {
+    const fz = -side, F = FRB(u + w / 2, side * (hw + d / 2), Y), h1 = 2.7, h2 = 2.4, j = 0.45, zF = fz * d / 2, ww = w - 0.04, t = trade[0];
+    const daub = [[1.0, 0.96, 0.86], [0.96, 0.9, 0.78], [1.04, 1.0, 0.92], [0.92, 0.86, 0.74]][(R() * 4) | 0], roofM = R() < 0.55 ? "tile" : "shingle", oak = [0.55, 0.46, 0.36];
+    // the ground floor: back and side walls of daub on oak; the front open as a shop, the lower shutter let down as a counter, the upper one propped up as a pentice
+    GTINT = daub; gbox(F, "daub", 0, h1 / 2, -fz * (d / 2 - 0.06), ww, h1, 0.12); for (const sx of [-1, 1]) gbox(F, "daub", sx * (ww / 2 - 0.06), h1 / 2, 0, 0.12, h1, d - 0.1);
+    const wx0 = -ww / 2 + 0.25, wx1 = ww / 2 - 1.15, wm = (wx0 + wx1) / 2, wl = wx1 - wx0, dx = (wx1 + ww / 2) / 2;
+    gbox(F, "plank", wm, 0.38, zF, wl, 0.76, 0.1); gbox(F, "daub", wm, (2.25 + h1) / 2, zF, wl, h1 - 2.25, 0.12); gbox(F, "daub", dx, (2.15 + h1) / 2, zF, ww / 2 - wx1, h1 - 2.15, 0.12);
+    GTINT = oak; for (const x of [-ww / 2 + 0.1, wx1 + 0.05, ww / 2 - 0.1]) gbox(F, "oak", x, h1 / 2, zF + fz * 0.02, 0.2, h1, 0.2); gbox(F, "oak", 0, h1 - 0.1, zF + fz * 0.03, ww, 0.2, 0.22);
+    GTINT = [0.35, 0.3, 0.26]; gbox(F, "plank", dx, 1.05, zF + fz * 0.02, 0.85, 2.1, 0.06);   // the door
+    GTINT = [1, 1, 1]; gbox(F, "dark", wm, 1.5, zF - fz * 0.5, wl, 1.5, 0.05, "");
+    GTINT = [0.62, 0.52, 0.4]; gbox(F, "plank", wm, 0.77, zF + fz * 0.3, wl + 0.1, 0.06, 0.55, "");
+    const pent = [[wx0 - 0.05, 2.25, zF], [wx1 + 0.05, 2.25, zF], [wx1 + 0.05, 2.62, zF + fz * 0.5], [wx0 - 0.05, 2.62, zF + fz * 0.5]], puv = [[0, 0], [wl, 0], [wl, 0.6], [0, 0.6]]; gpoly(F, "plank", pent, puv, [0, 1, 0]); gpoly(F, "plank", pent, puv, [0, -1, 0]);
+    // the goods: on the counter, and hung under the pentice
+    const items = (n, sx, sy, sz, col, hang = false) => { GTINT = col; for (let q = 0; q < n; q++) { const x = wx0 + 0.2 + (q + 0.5) * (wl - 0.4) / n; if (hang) gbox(F, "plain", x, 2.45 - sy / 2, zF + fz * 0.35, sx, sy, sz, ""); else gbox(F, "plain", x, 0.8 + sy / 2, zF + fz * 0.32, sx, sy, sz, ""); } };
+    if (t === "ironmonger") { items(4, 0.26, 0.16, 0.26, [0.1, 0.1, 0.1]); items(7, 0.06, 0.03, 0.12, [0.14, 0.13, 0.12]); items(3, 0.05, 0.6, 0.05, [0.1, 0.09, 0.09], true); }   // pots, and chain and hooks
+    else if (t === "goldsmith") { items(5, 0.1, 0.05, 0.1, [0.95, 0.75, 0.3]); items(1, 0.4, 0.3, 0.05, [0.55, 0.5, 0.45]); }   // rings and brooches, a balance
+    else if (t === "haberdasher") { items(4, 0.22, 0.12, 0.2, [[0.6, 0.2, 0.15], [0.2, 0.3, 0.5], [0.45, 0.4, 0.2], [0.3, 0.4, 0.25]][(R() * 4) | 0]); items(4, 0.18, 0.15, 0.04, [0.4, 0.22, 0.14], true); }   // caps, purses, laces
+    else if (t === "cutler") { items(6, 0.04, 0.02, 0.28, [0.5, 0.52, 0.55]); items(2, 0.25, 0.08, 0.15, [0.25, 0.16, 0.1]); }   // knives and sheaths
+    else if (t === "glover") { items(5, 0.12, 0.03, 0.2, [0.5, 0.36, 0.22]); items(4, 0.1, 0.22, 0.03, [0.48, 0.34, 0.2], true); }
+    else if (t === "bowyer") { GTINT = [0.42, 0.28, 0.14]; for (let q = 0; q < 4; q++) gbox(F, "plain", wx0 + 0.3 + q * 0.25, 1.2, zF + fz * 0.15, 0.04, 1.7, 0.04, ""); }   // bow staves stood up
+    else if (t === "fletcher") items(3, 0.12, 0.7, 0.12, [0.45, 0.36, 0.24]);   // sheaves of arrows
+    else if (t === "spurrier") items(5, 0.1, 0.06, 0.12, [0.22, 0.21, 0.2]);
+    else if (t === "girdler") items(5, 0.05, 0.6, 0.02, [0.3, 0.18, 0.1], true);   // belts
+    else items(5, 0.14, 0.18, 0.1, [0.45, 0.3, 0.18], true);   // purses
+    // the upper storey, jettied over the street: daub between oak studs, a shuttered window to the street and one to the river; joist ends under the jetty
+    const F2 = { ...F, x: F.x + fz * (j / 2) * F.s, z: F.z + fz * (j / 2) * F.c }, d2 = d + j, zF2 = fz * d2 / 2;
+    GTINT = daub; gbox(F2, "daub", 0, h1 + h2 / 2, 0, ww, h2, d2 - 0.02, "");
+    GTINT = oak; for (let x = -ww / 2 + 0.08; x <= ww / 2 - 0.05; x += 0.55) gbox(F2, "oak", x, h1 + h2 / 2, zF2 + fz * 0.02, 0.14, h2, 0.05, ""); gbox(F2, "oak", 0, h1 + 0.08, zF2 + fz * 0.03, ww, 0.16, 0.06, ""); gbox(F2, "oak", 0, h1 + h2 - 0.08, zF2 + fz * 0.03, ww, 0.16, 0.06, "");
+    for (let x = -ww / 2 + 0.2; x < ww / 2; x += 0.4) gbox(F, "oak", x, h1 - 0.1, zF + fz * j / 2, 0.1, 0.12, j, "");
+    GTINT = [1, 1, 1]; gbox(F2, "dark", 0.25, h1 + 1.2, zF2 + fz * 0.04, 0.9, 0.7, 0.03, ""); gbox(F2, "dark", -0.3, h1 + 1.2, -zF2 - fz * 0.04, 0.7, 0.6, 0.03, "");
+    GTINT = [0.5, 0.4, 0.3]; for (const sx of [-1, 1]) gbox(F2, "plank", 0.25 + sx * 0.68, h1 + 1.2, zF2 + fz * 0.06, 0.45, 0.7, 0.03, "");
+    // the roof, its gables to the street and to the river
+    GTINT = daub; gGableBoth(F2, "daub", ww, d2, h1 + h2, ww * 0.72); GTINT = roofM === "tile" ? [1, 1, 1] : [0.9, 0.86, 0.8]; groof(F2, roofM, ww, d2, h1 + h2, ww * 0.72, { e: 0.2, g: 0.15 });
+    // beyond the masonry the house stands on the beams from pier to pier, propped by oak posts and braces under its back
+    GTINT = oak; for (const sx of [-1, 1]) { gbox(F, "oak", sx * (ww / 2 - 0.25), -1.3, -fz * (d / 2 - 0.4), 0.24, 2.6, 0.24, ""); gbox(F, "oak", sx * (ww / 2 - 0.25), -0.9, -fz * (d / 2 - 1.3), 0.16, 0.16, 1.6, ""); }
+    GTINT = [1, 1, 1];
+    const [hx, , hz] = gw(F, 0, 0, 0); solid(hx, hz, w, d, rot);
+    if (R() < 0.45) folk(R() < 0.35 ? "woman" : "eng", gw(F, wm, 0, zF - fz * 0.75).filter((_, i) => i !== 1), gw(F, wm, 0, zF + fz * 3).filter((_, i) => i !== 1), "sell", Y);
+    if (!shopMarked[t] && (t === "ironmonger" || t === "goldsmith" || t === "haberdasher")) { shopMarked[t] = true; const [mx, , mz] = gw(F, 0, 0, zF), known = t !== "haberdasher";
+      mark(t === "ironmonger" ? "An ironmonger's shop" : t === "goldsmith" ? "The goldsmith's shop" : "A haberdasher's shop", mx, mz, known ? "known" : "inferred", (t === "ironmonger" ? "Iron goods: pots, nails, hooks, locks, chain. " : t === "goldsmith" ? "Rings, brooches, buckles and plate, and a balance for weighing. " : "Caps, purses, laces, pins and small wares. ") + "Every house on the bridge was a shop: the shop on the street, the family above and behind, the back of the house out over the river. The lower shutter let down makes the counter; the upper one propped up keeps the rain off. This trade: " + trade[2] + ". The shops' rents paid for the bridge (King John's letter of 1201; the 'wardens of the rents of London Bridge', 1284).", { y: 4.5, range: 120, r: 3 }); }
+  }
+  for (const side of [1, -1]) { let u = 1.0; while (u < Lw - 1) { const w = 3.05 + R() * 0.35; if (isRes(u, u + w, side)) { u += 0.5; continue; } bridgeHouse(u, side, w, 5.6 + R() * 2.4, pickTrade(R())); taken.push([u, u + w, side]); u += w; } }
+  // the hammer beams from pier to pier under the houses' backs
+  for (const side of [1, -1]) for (let i = 0; i < NA; i++) { if (i === DRAW || FELL.includes(i)) continue; const [a0, a1] = OP[i]; for (const v of [W / 2 + 0.9, W / 2 + 2.9]) { const [x, z] = L2W((a0 + a1) / 2, side * v); put("hbeam", BOX_G, MAT.wood, x, Y - 0.75, z, 0.4, 0.45, a1 - a0 + 2.4, ALONG); } }
+  // coped parapets where no house stands (Stow: the bridge 'coaped on either side', 1395)
+  const uc = (PI[CHP].u0 + PI[CHP].u1) / 2;
+  for (const side of [1, -1]) for (let u = -6; u < Lw + 6; u += 1) { const hit = (a, b) => u + 1 > a && u < b;
+    if (taken.some(([a, b, sd]) => sd === side && hit(a, b)) || hit(PI[3].u1, PI[8].u0) || hit(PI[DRAW - 1].u0, OP[DRAW][1]) || hit(PI[GATEP].u0, PI[GATEP].u1) || (side === east && hit(uc - 3.9, uc + 3.9))) continue;
+    const [px, pz] = L2W(u + 0.5, side * (hw + 0.3)); put("parapet", BOX_G, MAT.rag, px, Y, pz, 0.55, 1.0, 1.02, ALONG); put("parapet", BOX_G, STONEK, px, Y + 1.0, pz, 0.7, 0.12, 1.02, ALONG); solid(px, pz, 0.55, 1.0, ALONG); }
+  // the 'stulpes', posts guarding the entry at each end (1404; Stow)
+  for (const u of [-1.5, Lw + 1.5]) for (const sv of [-1, 1]) { const [x, z] = L2W(u, sv * (hw - 0.25)); put("stulpe", CYL_G, MAT.wood, x, B.yAt(sA + u) - 0.1, z, 0.32, 1.2, 0.32); }
   // the approaches on either bank: stone ramps
-  { const ry = Math.atan2(B.ux, B.uz), n = Math.ceil(B.len / 3); for (let k = 0; k < n; k++) { const s0 = B.len * k / n, s1 = B.len * (k + 1) / n, sm = (s0 + s1) / 2; if (sm > sA - 8 && sm < sB + 8) continue;
-      const [x, z] = at(sm), y0 = B.yAt(s0), y1 = B.yAt(s1), ym = (y0 + y1) / 2, gm = baseH(x, z); put("deck", BOX_G, MAT.rag, x, Math.min(gm, ym) - 0.4, z, W, ym - Math.min(gm, ym) + 0.4, Math.hypot(s1 - s0, y1 - y0) + 0.05, ry, Math.atan2(y0 - y1, s1 - s0)); } }
-  mark("London Bridge, in stone", ...L2W(Lw * 0.35, 0), "known", "Peter of Colechurch's stone bridge, begun in 1176 and finished in 1209: about 270 m long on nineteen pointed arches. The piers stand on 'starlings', boat-shaped platforms of piles and rubble so wide that they block about two thirds of the river; at the turn of the tide the water drops a metre or more through the arches in rapids, and many travellers land above the bridge and walk round rather than 'shoot' it. Houses and shops line the roadway; tolls and rents from them pay for its upkeep. It stood for over 600 years, until 1831.", { y: 12, range: 2500, r: 60 });
-  mark("The drawbridge", ...L2W(archL(DRAW) + A / 2, 0), "known", "A timber lifting span near the Southwark end, so that masted ships could pass upriver to Queenhithe, and so the bridge could be cut in war. By the late 13th century it was raised less and less, and the bridge's wardens were often in trouble for its decay.", { y: 9, range: 600, r: 14 });
+  { const n = Math.ceil(B.len / 3); for (let q = 0; q < n; q++) { const s0 = B.len * q / n, s1 = B.len * (q + 1) / n, sm = (s0 + s1) / 2; if (sm > sA - 8 && sm < sB + 8) continue;
+      const [x, z] = at(sm), y0 = B.yAt(s0), y1 = B.yAt(s1), ym = (y0 + y1) / 2, gm = baseH(x, z); put("deck", BOX_G, MAT.rag, x, Math.min(gm, ym) - 0.4, z, W, ym - Math.min(gm, ym) + 0.4, Math.hypot(s1 - s0, y1 - y0) + 0.05, ALONG, Math.atan2(y0 - y1, s1 - s0)); } }
+  // people crossing both ways (and keeping to one side), men fishing from the starlings
+  for (let q = 0; q < 18; q++) self.BRIDGE_FOLK.push({ cross: [L2W(-26, 0), L2W(Lw + 26, 0)], lane: 0.6 + (q % 3) * 0.3, speed: 0.8 + (q % 5) * 0.12, phase: q * 37.3, role: q % 4 === 0 ? "woman" : q % 7 === 0 ? "child" : "eng" });
+  for (const i of [14, 17]) { const p = PI[i], v = east > 0 ? p.vN - 1.0 : p.vS + 1.0, xz = L2W((p.u0 + p.u1) / 2, v); folk("eng", xz, L2W((p.u0 + p.u1) / 2 + 3, v * 2), "sit", 0.25); }
+  mark("London Bridge, in stone", ...L2W(Lw * 0.25, 0), "known", "Peter of Colechurch's stone bridge, begun in 1176 and finished in 1209: about 280 m (926 ft) long, nineteen pointed arches and a drawbridge, of very unequal spans (10 to 32 ft, as measured in 1736 and used here), on piers standing on 'starlings', platforms of piles and rubble so wide that the tide pours through the arches in rapids. Houses and shops line a street about 15 ft (4.6 m) wide. In 1285 the bridge is in a bad way: Queen Eleanor of Provence had its custody from 1269, and in 1274-5 juries said her keepers spent little and it was 'nearly in a falling state'; in the winter of 1281-82 the ice carried away five arches. A toll on everyone crossing (a farthing on foot, a penny on horseback, a halfpenny a pack-horse; from July 1282 only on those carrying goods for sale) ran until 20 July 1285: it has just lapsed, though the old customs on fish, carts and ships go on. Since June the City has been in the king's hands under his warden, Ralph de Sandwich.", { y: 9, range: 2000, r: 40 });
+  mark("The street on the bridge", ...L2W(Lw * 0.7, 0), "inferred", "About 15 ft (4.6 m) between the house fronts, narrower at the gates; in 1244 the City said it was 'sufficiently wide everywhere'. No market was allowed on the bridge (1276-8): people bought from the shops. Its surface in 1285 is not recorded; the 15th-century bridge kept a paviour and bought gravel for paving, so here flints and cobbles on gravel, with a channel down the middle. People on foot, horsemen, pack-horses and carts crossed (a carter in 1254); by 1305 oxen, sheep and pigs paid toll to be driven over.", { y: 4, range: 300, r: 10 });
+  { const p = PI[15]; mark("The starlings", ...L2W((p.u0 + p.u1) / 2, east > 0 ? p.vN - 1 : p.vS + 1), "known", "Each pier stands on a boat-shaped platform of Kentish rag, flint and chalk rubble in a casing of oak and elm piles, built with the bridge (in 1821 no piles were found under the pier itself). Awash at high tide, they narrowed the river so much that the water stood higher on one side than the other, and boats 'shot the bridge' through the arches: the queen's barge was 'preparing to shoot the Bridge' in 1263. They spread wider over the centuries, so in 1285 they were smaller than in the old views. Men fishing from them is a guess; the fishery under the bridge was let out by 1381.", { y: 2, range: 400, r: 8 }); }
 }
 
 // ---------- London in 1285: St Paul's ----------
@@ -56010,6 +56136,8 @@ for (const V of VEH) agent(V.type === "rider" ? (V.nr === 1 ? "noble" : "soldier
 if (MARKET) for (const [x, z, h] of [[-68, -27, 0], [-73, 29, Math.PI], [-63, 31, Math.PI], [-102, 4.5, Math.PI / 2], [-106, 2.5, -Math.PI / 2], [-50, 10, -Math.PI / 2]]) agent("eng", { fixed: [x, z, h], kind: "hammer", farm: true });   // masons dressing stone, sawyers at the sawpit
 // farm folk at their winter work: threshing with flails in the barn doorways, in the yards, herding, and the ploughman behind his team
 for (const F of [...FARM_SPOTS.filter(f => f.plough), ...FARM_SPOTS.filter(f => !f.plough).filter((f, i) => i % 2 === 0)].slice(0, 64)) agent(F.role, F.plough ? { plough: F.plough, farm: true } : { fixed: [F.x, F.z, F.h], kind: F.kind, farm: true });
+// London Bridge in 1285: shopkeepers at their counters, the chaplain at the chapel door, the gate-keepers, the men at the repairs and the pile-driver, men fishing, and people crossing
+if (self.BRIDGE_FOLK) for (const f of BRIDGE_FOLK) { if (f.cross) { agent(f.role, { cross: f.cross, lane: f.lane, speed: f.speed, phase: f.phase }); continue; } const [role, x, z, tx, tz, kind, y] = f; agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, yOff: y == null ? undefined : y - groundH(x, z) }); }
 for (const [role, x, z, tx, tz, kind] of INTERIOR_FOLK) agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, inside: true });
 for (const J of TECH_JOBS) agent(J.role, { job: J.steps, jobPh: J.ph, x: J.steps[0].p[0], z: J.steps[0].p[1] });
 const AMB = []; { const N = NC - nextI - 8; for (let k = 0; k < N; k++) { const A = agent(null, { amb: true }); if (A) AMB.push(A); } }
@@ -56091,6 +56219,8 @@ function agentState(A) { const S = SIM; if (A.job) return jobPose(A, S);
     return done ? [x, z, fight && F ? face(x, z, F.x, F.z) : h, fight ? "hammer" : "talk"] : [x, z, h, "walk", true, A.speed]; }
   if (A.torch && S > T.shout + 15) { const H = A.torch, P = [[A.fixed[0], A.fixed[1]], [H.dp[0] + Math.sin(H.dp[2]) * 2, H.dp[1] + Math.cos(H.dp[2]) * 2]], s = (S - T.shout - 15) * Math.max(0.6, Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) / Math.max(10, A.torchAt - T.shout - 15)), [x, z, h, done] = routeAt(P, s);
     return done ? [x, z, face(x, z, H.x, H.z), "guard"] : [x, z, h, "walk", true]; }
+  if (A.cross) { const [a, b] = A.cross, L = A.crossL || (A.crossL = Math.hypot(b[0] - a[0], b[1] - a[1])), u = (S * A.speed + A.phase * 7) % (2 * L + 12), back = u > L + 6, s = back ? clampN(2 * L + 12 - u - 6, 0, L) : clampN(u, 0, L), f = s / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, sd = back ? -1 : 1;   // over the bridge and back, keeping to one side
+    const x = a[0] + (b[0] - a[0]) * f + dz * A.lane * sd, z = a[1] + (b[1] - a[1]) * f - dx * A.lane * sd, h = Math.atan2(dx * sd, dz * sd), moving = back ? u < 2 * L + 6 : u < L; return [x, z, h, moving ? "walk" : "talk", moving, A.speed]; }
   if (A.loop) { const P = A.loop, L = A.loopL || (A.loopL = P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0)), u = (S * A.speed + A.phase * 7) % (2 * L + 16);   // to the hall and back, a pause at each end
     if (u < L) { const [x, z, h] = routeAt(P, u); return [x, z, h, "carry", true]; } if (u < L + 8) { const [x, z, h] = routeAt(P, L); return [x, z, h, "sell"]; }
     if (u < 2 * L + 8) { const [x, z, h] = routeAt(P, 2 * L + 8 - u); return [x, z, h + Math.PI, "walk", true]; } const [x, z, h] = routeAt(P, 0); return [x, z, h + Math.PI, "stand"]; }
