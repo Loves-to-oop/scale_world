@@ -53338,7 +53338,7 @@ function poseOf(kind, t, ph, walkAmt = 1) { const c = t * 7 + ph, w = Math.sin(c
     case "crown": Object.assign(P, { aL: -2.2, aR: -2.2, eL: -0.7, eR: -0.7 }); break;
     case "bless": Object.assign(P, { aL: -0.25, eL: -0.7, aR: -1.0 - 0.15 * Math.sin(t * 1.5), eR: -1.25 }); break;
     case "hammer": { const q = (t * 1.6 + ph) % 1, up = q < 0.6 ? q / 0.6 : 1 - (q - 0.6) / 0.4; Object.assign(P, { lean: 0.22, lL: -0.1, lR: 0.12, kL: 0.15, kR: 0.1, aL: -0.55, eL: -0.9, aR: -0.5 - 1.9 * up, eR: -0.4 - 0.6 * up }); break; }
-    case "talk": { const g = Math.pow(Math.max(0, Math.sin(t * 0.55 + ph)), 4); Object.assign(P, { aL: 0.04, eL: -0.2, aR: -0.08 - 0.45 * g, eR: -0.28 - 0.85 * g - 0.15 * g * Math.sin(t * 2.1 + ph) }); break; }   // arms at rest, a gesture now and then
+    case "talk": case "serve": { const g = Math.pow(Math.max(0, Math.sin(t * 0.55 + ph)), 4); Object.assign(P, { aL: 0.04, eL: -0.2, aR: -0.08 - 0.45 * g, eR: -0.28 - 0.85 * g - 0.15 * g * Math.sin(t * 2.1 + ph) }); break; }   // arms at rest, a gesture now and then
     case "ride": Object.assign(P, { drop: HIPY - 0.5, lL: -0.4, lR: -0.4, kL: 0.95, kR: 0.95, spr: 0.42, aL: -0.45, aR: -0.45, eL: -0.95, eR: -0.95, lean: 0.05 }); break;
     case "reap": { const q = Math.sin(t * 2.2 + ph); Object.assign(P, { lean: 0.75, lL: -0.35, lR: 0.1, kL: 0.4, kR: 0.25, aL: -0.9, eL: -0.6, aR: -0.6 - 0.45 * q, eR: -0.5 - 0.3 * q }); break; }   // bent to the sickle
     case "spin": Object.assign(P, { aL: -0.55, eL: -1.55, aR: -0.35, eR: -0.75 - 0.25 * Math.sin(t * 3 + ph) }); break;   // distaff in the crook of the left arm, drawing out the thread
@@ -53815,7 +53815,7 @@ const PLANE_G = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 // the kit: lists of [x, y, z, sx, sy, sz, rotY] per part and material, drawn as one instanced mesh each
 const KIT = {}; const kit = (key, geo, mat) => KIT[key] || (KIT[key] = { geo, mat, list: [] });
 // small things drawn only near you, batched by 250 m square: [name prefix, distance in m]
-const KIT_NEAR = [["tree", 900], ["crown", 900], ["fence", 600], ["hurdle", 600], ["st:", 360], ["stack", 700], ["rickbase", 700], ["vine", 600], ["pale", 700], ["block", 500], ["log", 500], ["stall", 300], ["candle", 200], ["effigy", 200], ["purbeck", 400], ["wtcol", 300], ["tcol", 300], ["hutpost", 400]];
+const KIT_NEAR = [["ware", 260], ["tree", 900], ["crown", 900], ["fence", 600], ["hurdle", 600], ["st:", 360], ["stack", 700], ["rickbase", 700], ["vine", 600], ["pale", 700], ["block", 500], ["log", 500], ["stall", 300], ["candle", 200], ["effigy", 200], ["purbeck", 400], ["wtcol", 300], ["tcol", 300], ["hutpost", 400]];
 const kitNear = key => { for (const [p, r] of KIT_NEAR) if (key.startsWith(p)) return r; return 0; };
 const put = (key, geo, mat, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0) => { if (kitNear(key)) key = key + "@" + lodKey(x, z); kit(key, geo, mat).list.push([x, y, z, sx, sy, sz, ry, rx, rz]); return KIT[key].list.length - 1; };
 function buildKit(group) { for (const k in KIT) { const K = KIT[k]; if (!K.list.length || K.im) continue; const im = new THREE.InstancedMesh(K.geo, K.mat, K.list.length), c = new THREE.Color();
@@ -54644,7 +54644,7 @@ if (ERA === 1285) {
   const L2W = (u, v) => { const [x, z] = at(sA + u); return [x + B.uz * v, z - B.ux * v]; };   // along the bridge from the City end, across it (v > 0 to the east when the bridge runs south)
   const ALONG = Math.atan2(B.ux, B.uz), rot = ALONG + Math.PI / 2, FRB = (u, v, gy) => { const [x, z] = L2W(u, v); return FR(x, z, rot, gy ?? Y, "bridge"); };   // FRB: local x along the bridge (towards the City), z across (+v)
   self.BRIDGE_FOLK = [];   // [role, x, z, face x, face z, kind, the height they stand at (or null: on the ground or the street)] or { cross }
-  const folk = (role, [x, z], [tx, tz], kind, y) => self.BRIDGE_FOLK.push([role, x, z, tx, tz, kind, y]);
+  const folk = (role, [x, z], [tx, tz], kind, y, o) => self.BRIDGE_FOLK.push([role, x, z, tx, tz, kind, y, o]);
   // the masonry: the side elevation pierced by pointed arches, across the deck's width, in three runs (the fallen arches and the drawbridge between)
   const runShape = (xl, xr, ops) => { const sh = new THREE.Shape(); sh.moveTo(xl, yBot); sh.lineTo(xr, yBot); sh.lineTo(xr, Y - 0.02); sh.lineTo(xl, Y - 0.02); sh.lineTo(xl, yBot);
     for (const i of ops) { const [a0, a1] = OP[i], m = (a0 + a1) / 2, s0 = spring(i), h = new THREE.Path(), yb = yBot + 0.6; h.moveTo(a0, yb); h.lineTo(a1, yb); h.lineTo(a1, s0); h.quadraticCurveTo(a1, s0 + (yA - s0) * 0.82, m, yA); h.quadraticCurveTo(a0, s0 + (yA - s0) * 0.82, a0, s0); h.lineTo(a0, yb); sh.holes.push(h); } return sh; };
@@ -54664,14 +54664,15 @@ if (ERA === 1285) {
     self.FOAM_T = ft; const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.8, fog: true }), ry = Math.atan2(B.uz, -B.ux);
     for (let i = 0; i < NA; i++) { const w = OP[i][1] - OP[i][0], len = 14, [fx, fz] = L2W((OP[i][0] + OP[i][1]) / 2, east * (10 + len / 2)); const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.95, len).rotateX(-Math.PI / 2), fm); m.position.set(fx, WATER + 0.55, fz); m.rotation.y = ry + (east > 0 ? 0 : Math.PI); m.renderOrder = 2; scene.add(m); } }
   for (let i = 0; i < NA; i++) ARCH_S.push(sA + (OP[i][0] + OP[i][1]) / 2);
-  // ----- the street: flints and cobbles on gravel, a channel down the middle; planks over the drawbridge and the stopgap. The surface in 1285 is
-  // not recorded: the 15th-century bridge kept a paviour and bought gravel for paving. -----
+  // ----- the street: flints and cobbles on gravel; planks over the drawbridge and the stopgap. The surface in 1285 is not recorded: the
+  // 15th-century bridge kept a paviour and bought gravel for paving. No gutter: nothing records one here (a street over arches could shed
+  // its water at the sides), so none is drawn. -----
   { const pv = tex(512, 512, (g, w, h) => { const R = seeded(1209); g.fillStyle = "#857a66"; g.fillRect(0, 0, w, h); for (let q = 0; q < 2600; q++) { const x = R() * w, y = R() * h, r = 4 + R() * 9, c = 90 + R() * 70;
         g.fillStyle = `rgb(${c + 10 | 0},${c | 0},${c - 14 | 0})`; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + R() * 0.4), R() * 3, 0, 6.283); g.fill(); g.strokeStyle = "rgba(40,34,26,0.35)"; g.lineWidth = 1.2; g.stroke(); }
       for (let q = 0; q < 300; q++) { g.fillStyle = R() < 0.5 ? "rgba(60,50,36,0.18)" : "rgba(190,180,160,0.18)"; g.fillRect(R() * w, R() * h, 2 + R() * 6, 2 + R() * 6); } });
-    const pm = new THREE.MeshStandardMaterial({ map: pv, roughness: 1 }), km = new THREE.MeshStandardMaterial({ color: 0x3e382e, roughness: 0.5 });
+    const pm = new THREE.MeshStandardMaterial({ map: pv, roughness: 1 });
     for (const [a, b] of [[-8, PI[3].u1], [PI[8].u0, PI[12].u1], [PI[13].u0, Lw + 8]]) { const g = new THREE.BoxGeometry(b - a, 0.08, hw * 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (b - a) / 2.2, uv.getY(i) * hw * 2 / 2.2);
-      const rd = new THREE.Mesh(g, pm); rd.position.set((a + b) / 2, Y + 0.01, 0); G.add(rd); const ch = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.02, 0.35), km); ch.position.set((a + b) / 2, Y + 0.05, 0); G.add(ch); } }
+      const rd = new THREE.Mesh(g, pm); rd.position.set((a + b) / 2, Y + 0.01, 0); G.add(rd); } }
   // ----- the five fallen arches. 'Five arches of London Bridge ... were borne downe and carried away' by the ice of Christmas 1281 to Candlemas
   // 1282 (Stow), and on 4 Feb 1282 a toll was granted 'because of the sudden ruin of the Bridge'. Which five fell, and how the gap was crossed by
   // 1285, are NOT recorded. Here (a guess, labelled as one): five arches on the City side of the chapel (Hawksmoor, a late source, says the damage
@@ -54723,22 +54724,114 @@ if (ERA === 1285) {
     GTINT = [0.55, 0.45, 0.35]; for (const sv of [-1, 1]) { gbox(F, "plank", -tw / 2 + hw / 2 + 0.3, 1.7, sv * (hw - 0.08), hw, 3.4, 0.12); const [x, , z] = gw(F, 0, 0, sv * (hw + 1.15)); solid(x, z, tw, 2.2, rot); } GTINT = [1, 1, 1];   // the gates, standing open
     for (const sv of [-1, 1]) folk("eng", gw(F, -tw / 2 - 0.8, 0, sv * (hw - 0.6)).filter((_, j) => j !== 1), gw(F, -tw / 2 - 3, 0, 0).filter((_, j) => j !== 1), "guard", null);
     const [gx, , gz] = gw(F, 0, 0, 0); mark("The Great Stone Gate", gx, gz, "known", "'The great gate of the Bridge', near the Southwark end, with houses and buildings about it (Southwark jurors, 1278-9). Its gates could be shut: in 1264 royalists locked the Bridge Gates against Simon de Montfort and threw the keys into the Thames. Its form in 1285 is not known (it fell in 1437 and was rebuilt). Traitors' heads were first set up on the bridge in 1305 (William Wallace's), so there are none here.", { y: 14, range: 1200, r: 12 }); }
-  // ----- the chapel of St Thomas the Martyr on the central pier, on the downstream (east) side (Stow: 'on the East side'), a path in front.
-  // Founded by Peter of Colechurch, burnt in 1212 and rebuilt; the chapel in the old drawings is the rebuilding of 1384-97 (60 x 20 ft, a
-  // semi-hexagonal apse). So the 1285 form is a guess: a plainer 13th-century chapel on about the same plan, lancets, a square east end, the
-  // lower chapel built into the pier with a door onto the starling, a stair turret. -----
-  { const p = PI[CHP], cw = 6.1, cd = 18.3, wh = 6.8, uc = (p.u0 + p.u1) / 2, es = east, F = FRB(uc, es * (hw + 0.25 + cd / 2), Y), lowY = 0.25 - Y, wfz = -es * (cd / 2 + 0.36);
+  // ----- the chapel of St Thomas the Martyr on the central pier, on the downstream (east) side (Stow: 'on the East side'), its west door on
+  // the street. Founded by Peter of Colechurch, burnt in 1212 and rebuilt; the chapel in the old drawings is the rebuilding of 1384-97 (60 x 20
+  // ft, a semi-hexagonal apse). So the 1285 form is a guess: a plainer 13th-century chapel on about the same plan, glazed lancets, a square east
+  // end, the lower chapel built into the pier with its door onto the starling, a stair turret. Inside, what a 13th-century chapel had (typical,
+  // not recorded here): limewash painted with red lines in a masonry pattern, a painted curtain round the foot of the walls, a floor of inlaid
+  // tiles, the altar on a step with its frontal, cloth, cross and candles and a painted retable, a piscina, stone benches along the walls. -----
+  { const p = PI[CHP], cw = 6.1, cd = 18.3, wh = 6.8, T2 = 0.35, uc = (p.u0 + p.u1) / 2, es = east, F = FRB(uc, es * (hw + 0.25 + cd / 2), Y), lowY = 0.25 - Y, zW = -es * cd / 2, zE = es * cd / 2, outW = [0, 0, -es], outE = [0, 0, es];
+    const wdir = o => { const wx = o[0] * F.c + o[2] * F.s, wz = -o[0] * F.s + o[2] * F.c; return Math.atan2(wx, wz); };
+    // a glazed lancet: stone surround and glass outside; inside, the same window lit by the day
+    const lancet = (cx, y0, cz, w, h, o, inside = true) => { const al = o[0] ? [0, 0, 1] : [1, 0, 0], at2 = (d, y) => gw(F, cx + o[0] * d, y, cz + o[2] * d);
+      GTINT = [1.12, 1.08, 0.98]; gpoint(F, "dress", cx + o[0] * 0.01, y0 - 0.1, cz + o[2] * 0.01, w + 0.22, h + 0.2, o); GTINT = [1, 1, 1];
+      const [gx, gy, gz] = at2(0.06, y0); put("glassx", GLASS_G, GLASS_X, gx, gy, gz, w, h, 1, wdir(o));
+      if (inside) { const [ix, iy, iz] = at2(-0.73, y0); put("glassin", GLASS_G, GLASS_M, ix, iy, iz, w, h, 1, wdir([-o[0], 0, -o[2]])); } };
     GTINT = [1.04, 1.0, 0.92]; gbox(F, "dress", 0, lowY / 2, 0, cw + 0.6, -lowY, cd + 0.6);   // the lower chapel, in the pier
-    gWalls(F, "dress", cw, cd, wh, 0.7, []); gGableBoth(F, "dress", cw, cd, wh, 4.2); GTINT = [0.62, 0.64, 0.68]; groof(F, "shingle", cw, cd, wh, 4.2, { e: 0.35 });
+    gWalls(F, "dress", cw, cd, wh, 0.7, [[es > 0 ? "-z" : "+z", 0, 1.5, 2.6]]); gGableBoth(F, "dress", cw, cd, wh, 4.2); GTINT = [0.62, 0.64, 0.68]; groof(F, "shingle", cw, cd, wh, 4.2, { e: 0.35, under: "plank" });
     GTINT = [1.04, 1.0, 0.92]; for (const sx of [-1, 1]) for (const zz of [-cd / 2, -cd / 4, 0, cd / 4, cd / 2]) gbox(F, "dress", sx * (cw / 2 + 0.35), (lowY + wh - 1) / 2, zz, 0.7, wh - 1 - lowY, 0.9);   // plain buttresses
-    gbox(F, "dress", 0, wh + 4.6, -es * cd / 2, 0.18, 1.0, 0.18); gbox(F, "dress", 0, wh + 4.85, -es * cd / 2, 0.7, 0.16, 0.18);   // a cross on the west gable
-    GTINT = [1, 1, 1]; gpoint(F, "dark", 0, 0.05, wfz, 1.5, 3.2, [0, 0, -es]); for (const dx of [-1.2, 0, 1.2]) gpoint(F, "dark", dx, 3.8, wfz, 0.5, dx ? 2.2 : 2.8, [0, 0, -es]);
-    for (const sx of [-1, 1]) for (const zz of [-3 * cd / 8, -cd / 8, cd / 8, 3 * cd / 8]) { gpoint(F, "dark", sx * (cw / 2 + 0.36), 2.2, zz, 0.6, 3.4, [sx, 0, 0]); gpoint(F, "dark", sx * (cw / 2 + 0.31), lowY + 2.0, zz, 0.45, 1.6, [sx, 0, 0]); }
-    for (const dx of [-1.3, 0, 1.3]) gpoint(F, "dark", dx, dx ? 2.4 : 2.0, es * (cd / 2 + 0.36), 0.6, dx ? 3.2 : 3.9, [0, 0, es]);   // three lancets in the east end
-    gpoint(F, "dark", 0, lowY + 0.05, es * (cd / 2 + 0.31), 1.2, 2.4, [0, 0, es]);   // the lower chapel's door onto the starling
-    { const [tx, , tz] = gw(F, -(cw / 2 + 0.9), 0, -es * (cd / 2 - 1.4)); put("chturret", CYL_G, STONEK, tx, 0.25, tz, 2.0, Y + wh + 1.5 - 0.25, 2.0); put("chturret", CONE4_G, LEADK, tx, Y + wh + 1.5, tz, 2.4, 1.8, 2.4); solid(tx, tz, 2, 2, 0); }
-    folk("cleric", gw(F, 1.1, 0, -es * (cd / 2 + 1.0)).filter((_, j) => j !== 1), gw(F, 1.1, 0, -es * (cd / 2 + 4)).filter((_, j) => j !== 1), "stand", null);
-    const [x, , z] = gw(F, 0, 0, 0); mark("The chapel of St Thomas on the Bridge", x, z, "known", "On the great central pier, on the downstream side, its west door on the street: the chapel of St Thomas Becket (born in Cheapside, murdered at Canterbury in 1170), founded by Peter of Colechurch, who began the stone bridge in 1176 and was buried here in 1205. Two storeys: the lower chapel built into the pier, with a door onto the starling, and the upper chapel at road level, joined by a spiral stair round a pillar. Chaplains and the 'brothers of the Bridge' lived together by it (1277). It was a sanctuary: thieves fled to it in the 1250s and in 1275-6 and abjured the realm. Burnt in 1212 and rebuilt, it was rebuilt again in 1384-97, and that is the chapel in the old drawings; so the plain lancets and square east end here are a guess at the 13th-century building, on about the same plan (60 x 20 ft).", { y: 13, range: 900, r: 14 }); }
+    gbox(F, "dress", 0, wh + 4.6, zW, 0.18, 1.0, 0.18); gbox(F, "dress", 0, wh + 4.85, zW, 0.7, 0.16, 0.18);   // a cross on the west gable
+    // the west door: square-headed under a pointed arch with a plain tympanum, moulded jambs; the oak doors stand open
+    GTINT = [1.14, 1.1, 1.0]; gpoint(F, "dress", 0, 2.6, zW - es * 0.37, 1.7, 1.7 * 0.866, outW); for (const sx of [-1, 1]) gbox(F, "dress", sx * 0.86, 1.3, zW - es * 0.38, 0.22, 2.6, 0.1);
+    GTINT = [0.45, 0.34, 0.24]; for (const sx of [-1, 1]) { gbox(F, "plank", sx * 0.72, 1.28, zW + es * (T2 + 0.38), 0.06, 2.55, 0.74); GTINT = [0.25, 0.24, 0.23]; for (const y of [0.5, 2.1]) gbox(F, "plain", sx * 0.68, y, zW + es * (T2 + 0.38), 0.02, 0.05, 0.7, ""); GTINT = [0.45, 0.34, 0.24]; }
+    for (const sx of [-1, 1]) for (const zz of [-3 * cd / 8, -cd / 8, cd / 8, 3 * cd / 8]) { lancet(sx * (cw / 2 + 0.36), 2.3, zz, 0.55, 3.1, [sx, 0, 0]); lancet(sx * (cw / 2 + 0.31), lowY + 2.0, zz, 0.4, 1.4, [sx, 0, 0], false); }
+    for (const dx of [-1.25, 0, 1.25]) lancet(dx, 4.25, zW - es * 0.36, 0.45, dx ? 1.9 : 2.3, outW);   // three lancets over the west door
+    for (const dx of [-1.3, 0, 1.3]) lancet(dx, dx ? 2.5 : 2.1, zE + es * 0.36, 0.55, dx ? 3.0 : 3.7, outE);   // and three in the east end, over the altar
+    // the lower chapel's door onto the starling, shut, for watermen landing at low water; its windows glazed
+    GTINT = [1.12, 1.08, 0.98]; gpoint(F, "dress", 0, lowY + 0.05, zE + es * 0.31, 1.5, 2.6, outE); GTINT = [0.42, 0.32, 0.22]; gbox(F, "plank", 0, lowY + 1.05, zE + es * 0.33, 1.1, 2.0, 0.05, ""); GTINT = [1, 1, 1];
+    { const [tx, , tz] = gw(F, -(cw / 2 + 0.9), 0, zW + es * 1.4); put("chturret", CYL_G, STONEK, tx, 0.25, tz, 2.0, Y + wh + 1.5 - 0.25, 2.0); put("chturret", CONE4_G, LEADK, tx, Y + wh + 1.5, tz, 2.4, 1.8, 2.4); solid(tx, tz, 2, 2, 0); }
+    // inside
+    const xi = cw / 2 - T2 - 0.01, zi = cd / 2 - T2 - 0.01, wallIn = (pts, uv, o) => gpoly(F, "limemason", pts, uv, o);
+    if (!G_MAT.limemason) { G_TEX.limemason = GT(256, 256, (g, w, h) => { speckle("#ece6d6", 1800, ["#f1ecdf", "#e4ddcb", "#eee8d8"], 3, 3)(g, w, h); g.strokeStyle = "rgba(150,50,38,.5)"; g.lineWidth = 1.2;   // limewash with false joints in red (blocks ~50 x 25 cm), a red flower in each block
+        for (let y = 0; y < h; y += 32) { for (const d of [0, 4]) { g.beginPath(); g.moveTo(0, y + d); g.lineTo(w, y + d); g.stroke(); } const o = (y / 32) % 2 ? 0 : 32; for (let x = o; x < w; x += 64) { for (const d of [0, 4]) { g.beginPath(); g.moveTo(x + d, y + 4); g.lineTo(x + d, y + 32); g.stroke(); } g.fillStyle = "rgba(150,50,38,.55)"; g.beginPath(); g.arc(x + 34, y + 18, 2.2, 0, 6.283); g.fill(); } } }, 2);
+      G_MAT.limemason = new THREE.MeshStandardMaterial({ map: G_TEX.limemason, vertexColors: true, roughness: 0.9 });
+      G_TEX.ftile = GT(256, 256, (g, w, h) => { const n = 8, s = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * s, y = j * s, inl = (i + j) % 2 === 0;   // two-colour tiles: red clay inlaid with white clay under a lead glaze (yellow on red), set chequer-wise with dark plain tiles
+          g.fillStyle = inl ? "#8a3a22" : "#2e2a1e"; g.fillRect(x, y, s, s); if (inl) { g.strokeStyle = "#d8b048"; g.lineWidth = 2.5; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.3, 0, 6.283); g.stroke(); g.fillStyle = "#d8b048"; g.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.moveTo(x + s / 2, y + s / 2); g.arc(x + s / 2, y + s / 2, s * 0.18, a - 0.3, a + 0.3); } g.fill(); for (const [cx, cy] of [[0, 0], [s, 0], [0, s], [s, s]]) { g.beginPath(); g.arc(x + cx, y + cy, s * 0.14, 0, 6.283); g.fill(); } }
+          g.strokeStyle = "rgba(20,16,10,.6)"; g.lineWidth = 1.5; g.strokeRect(x, y, s, s); } }, 1.2);
+      G_MAT.ftile = new THREE.MeshStandardMaterial({ map: G_TEX.ftile, vertexColors: true, roughness: 0.55 }); }
+    GTINT = [0.93, 0.91, 0.88]; for (const sx of [-1, 1]) wallIn([[sx * xi, 0, -zi], [sx * xi, 0, zi], [sx * xi, wh, zi], [sx * xi, wh, -zi]], [[0, 0], [2 * zi, 0], [2 * zi, wh], [0, wh]], [-sx, 0, 0]);
+    wallIn([[-xi, 0, es * zi], [xi, 0, es * zi], [xi, wh, es * zi], [-xi, wh, es * zi]], [[0, 0], [2 * xi, 0], [2 * xi, wh], [0, wh]], [0, 0, -es]);
+    for (const [a, b, y0, y1] of [[-xi, -0.75, 0, wh], [0.75, xi, 0, wh], [-0.75, 0.75, 2.6, wh]]) wallIn([[a, y0, -es * zi], [b, y0, -es * zi], [b, y1, -es * zi], [a, y1, -es * zi]], [[a, y0], [b, y0], [b, y1], [a, y1]], [0, 0, es]);
+    for (const sx of [-1, 1]) dado(F, sx * (xi - 0.01), 0, 2 * zi - 0.2, [-sx, 0, 0], 0.02, 1.3);
+    GTINT = [1, 1, 1]; gpoly(F, "ftile", [[-xi, 0.02, -zi - 0.4], [xi, 0.02, -zi - 0.4], [xi, 0.02, zi], [-xi, 0.02, zi]], [[0, 0], [2 * xi, 0], [2 * xi, 2 * zi + 0.4], [0, 2 * zi + 0.4]], [0, 1, 0]);
+    // the sanctuary: a step, the stone altar with a frontal of red cloth, a white linen cloth, a gilt cross, two candles; a painted retable
+    const zA = es * (zi - 1.0); GTINT = [1.08, 1.05, 0.98]; gbox(F, "dress", 0, 0.1, es * (zi - 1.3), 2 * xi, 0.16, 2.6, ""); gbox(F, "dress", 0, 0.65, zA, 1.8, 0.95, 0.9, "");
+    GTINT = [0.62, 0.12, 0.1]; gbox(F, "plain", 0, 0.62, zA - es * 0.46, 1.78, 0.86, 0.02, ""); GTINT = [0.95, 0.72, 0.25]; gbox(F, "plain", 0, 1.02, zA - es * 0.47, 1.8, 0.08, 0.02, ""); GTINT = [1.25, 1.23, 1.18]; gbox(F, "plain", 0, 1.13, zA, 1.86, 0.02, 0.96, "");
+    GTINT = [1.0, 0.78, 0.3]; gbox(F, "plain", 0, 1.38, zA + es * 0.25, 0.04, 0.48, 0.04, ""); gbox(F, "plain", 0, 1.5, zA + es * 0.25, 0.26, 0.04, 0.04, "");
+    for (const sx of [-0.65, 0.65]) { const [px, , pz] = gw(F, sx, 0, zA + es * 0.2); put("candle", CYL_G, M(0xe8e0c8), px, Y + 1.14, pz, 0.045, 0.3, 0.045); put("flame", FLAME_G, flameM, px, Y + 1.45, pz, 1.2, 1.2, 1.2); }
+    { const rt = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.62), new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2, map: tex(512, 192, (g, w, h) => { g.fillStyle = "#b08a30"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a2a1a"; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);   // a retable painted on oak: five arched panels on a gilded ground
+        for (let k = 0; k < 5; k++) { const x = 18 + k * 98, cy = 30; g.fillStyle = k === 2 ? "#7a1e1a" : "#23406a"; g.beginPath(); g.moveTo(x, h - 18); g.lineTo(x, cy + 30); g.quadraticCurveTo(x + 40, cy - 14, x + 80, cy + 30); g.lineTo(x + 80, h - 18); g.closePath(); g.fill(); g.strokeStyle = "#e8c860"; g.lineWidth = 3; g.stroke();
+          g.fillStyle = k === 2 ? "#e8dcc0" : "#c8b890"; g.beginPath(); g.arc(x + 40, cy + 40, 11, 0, 6.283); g.fill(); g.fillStyle = "#f0d060"; g.beginPath(); g.arc(x + 40, cy + 40, 15, Math.PI, 0); g.lineWidth = 3; g.strokeStyle = "#f0d060"; g.stroke(); g.fillStyle = k % 2 ? "#8a2a22" : "#d8ccb0"; g.fillRect(x + 26, cy + 52, 28, h - cy - 76); } }) }));
+      const [rx2, , rz2] = gw(F, 0, 0, zA + es * 0.5); rt.position.set(rx2, Y + 1.5, rz2); rt.rotation.y = wdir([0, 0, -es]); scene.add(rt); }
+    GTINT = [1, 1, 1]; gpoint(F, "dark", xi, 0.85, zA - es * 0.3, 0.32, 0.55, [-1, 0, 0]);   // the piscina, for washing the vessels
+    GTINT = [1.06, 1.03, 0.96]; for (const sx of [-1, 1]) gbox(F, "dress", sx * (xi - 0.18), 0.21, -es * 1.0, 0.36, 0.4, 2 * zi - 5, "");   // stone benches along the walls (most stood)
+    GTINT = [0.42, 0.32, 0.22]; gbox(F, "plank", -(xi - 0.02), 1.05, zW + es * (T2 + 1.4), 0.05, 2.0, 0.85, "");   // the door to the stair down to the lower chapel, shut
+    GTINT = [1, 1, 1];
+    surfRect(F, -xi, xi, Math.min(-es * (zi + 0.9), es * zi), Math.max(-es * (zi + 0.9), es * zi), 0.02); surfRect(F, -xi, xi, Math.min(es * (zi - 2.6), es * zi), Math.max(es * (zi - 2.6), es * zi), 0.18);
+    personFloor(F, -xi, xi, -zi, zi, 0.02); ZONES.push({ name: "chapel85", F, w: cw - 0.7, d: cd - 0.7, light: [0, wh * 0.6, 0], doors: [[0, zW]], lp: 28, ld: 22 });
+    // a chaplain saying mass at the altar, a clerk, and people at their prayers
+    { const ip = (lx, lz) => { const [x, , z] = gw(F, lx, 0, lz); return [x, z]; }, alt = ip(0, zA + es); INTERIOR_FOLK.push(["cleric", ...ip(0, zA - es * 0.9), ...alt, "stand"], ["cleric", ...ip(1.2, zA - es * 1.9), ...alt, "pray"], ["woman", ...ip(-0.9, zA - es * 4.2), ...alt, "pray"], ["eng", ...ip(0.8, zA - es * 5.0), ...alt, "pray"], ["woman", ...ip(-1.6, -es * 2), ...alt, "stand"]); }
+    const [x, , z] = gw(F, 0, 0, 0); mark("The chapel of St Thomas on the Bridge", x, z, "known", "On the great central pier, on the downstream side, its west door on the street: the chapel of St Thomas Becket (born in Cheapside, murdered at Canterbury in 1170), founded by Peter of Colechurch, who began the stone bridge in 1176 and was buried here in 1205. Two storeys: the lower chapel built into the pier, with a door onto the starling, and the upper chapel at road level, joined by a spiral stair round a pillar. Chaplains and the 'brothers of the Bridge' lived together by it (1277). It was a sanctuary: thieves fled to it in the 1250s and in 1275-6 and abjured the realm. Burnt in 1212 and rebuilt, it was rebuilt again in 1384-97, and that is the chapel in the old drawings; so the plain lancets and square east end here are a guess at the 13th-century building, on about the same plan (60 x 20 ft). Inside is what a 13th-century chapel had, not a record of this one: limewash with red false joints, a painted curtain round the walls, inlaid floor tiles, the altar with its frontal and a painted retable. Walk in by the west door.", { y: 13, range: 900, r: 14 }); }
+  // ----- the goods in the shops, modelled at true size after finds from London and other 13th-century sites (Museum of London 'Knives and
+  // Scabbards', 'Dress Accessories', 'The Medieval Household'): iron horseshoes, barrel padlocks, keys, nails, shears, a frying pan, chain and
+  // sickles; gold finger-rings and ring brooches, a silver cup and a goldsmith's balance; caps, coifs, laces, thread and purses; knives with wooden
+  // handles, leather sheaths and daggers; gloves; yew bow-staves and strung bows; sheaves of arrows and goose feathers; prick spurs; belts with
+  // buckles. Each is drawn as an instance only near you. -----
+  const WMT = { iron: M(0x34332f, { metalness: 0.6, roughness: 0.55 }), steel: M(0x9ea3a8, { metalness: 0.85, roughness: 0.3 }), brass: M(0xa8843c, { metalness: 0.8, roughness: 0.35 }), gold: M(0xd8b048, { metalness: 0.9, roughness: 0.25 }),
+    silver: M(0xc4c8cc, { metalness: 0.9, roughness: 0.25 }), wood: M(0x6a4a2e), yew: M(0x7a5230, { roughness: 0.6 }), shaft: M(0xb89c70), feather: M(0xd8d2c4, { side: THREE.DoubleSide }), leather: M(0x5a3820), tan: M(0x9c7048), kid: M(0xd2c0a0),
+    black: M(0x2a2622), red: M(0x9a3028), blue: M(0x34507a), green: M(0x4f6a3a), linen: M(0xe6dfcf), felt: M(0x6a5a48), string: M(0xd8d0b8) };
+  const MR = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V3(s, s, s));
+  const MG = parts => mergeG(parts.map(([g, m]) => [g, m || MR(0, 0, 0)])), CYL = (r1, r2, h, n = 8) => new THREE.CylinderGeometry(r1, r2, h, n), BX = (x, y, z) => new THREE.BoxGeometry(x, y, z), TOR = (R, r, arc = 6.2832, n = 12) => new THREE.TorusGeometry(R, r, 4, n, arc);
+  const EXT = (pts, d) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
+  const GLOVE = EXT([[-0.045, 0], [0.045, 0], [0.05, 0.11], [0.05, 0.17], [0.034, 0.17], [0.032, 0.115], [0.028, 0.115], [0.026, 0.195], [0.01, 0.195], [0.008, 0.118], [0.004, 0.118], [0.002, 0.2], [-0.014, 0.2], [-0.016, 0.118], [-0.02, 0.118], [-0.022, 0.19], [-0.038, 0.19], [-0.04, 0.105], [-0.07, 0.13], [-0.08, 0.12], [-0.05, 0.075]], 0.014);
+  const BLADE = EXT([[-0.011, 0], [0.011, 0], [0.01, 0.11], [-0.004, 0.15], [-0.011, 0.11]], 0.003);
+  const arrow = (x, z, len = 0.76) => [[CYL(0.004, 0.004, len, 5), MR(x, len / 2, z)], [BX(0.002, 0.1, 0.02), MR(x, len - 0.1, z)], [BX(0.02, 0.1, 0.002), MR(x, len - 0.1, z)]];
+  const W_ = {   // name: [[geometry, material], ...]; counter goods stand on y = 0, hanging goods hang below y = 0; +z faces the street
+    horseshoes: [[MG([0, 1, 2].map(k => [TOR(0.055, 0.009, 4.6), MR(0, 0.01 + k * 0.016, 0, -Math.PI / 2, 0, -0.75 + k * 0.4)])), WMT.iron]],
+    padlock: [[MG([[CYL(0.022, 0.022, 0.12, 8), MR(0, 0.022, 0, 0, 0, Math.PI / 2)], [BX(0.1, 0.006, 0.006), MR(0, 0.05, 0)], [BX(0.006, 0.03, 0.006), MR(-0.05, 0.035, 0)]]), WMT.iron]],
+    keys: [[MG([-0.03, 0, 0.03].map(x => [[CYL(0.003, 0.003, 0.1, 4), MR(x, 0.003, 0, Math.PI / 2)], [TOR(0.012, 0.003, 6.2832, 8), MR(x, 0.003, -0.06, -Math.PI / 2)], [BX(0.012, 0.004, 0.015), MR(x + 0.006, 0.003, 0.045)]]).flat()), WMT.iron]],
+    nails: [[CYL(0.075, 0.07, 0.1, 10).translate(0, 0.05, 0), WMT.wood], [CYL(0.068, 0.068, 0.012, 10).translate(0, 0.095, 0), WMT.iron]],
+    shears: [[MG([[BX(0.016, 0.004, 0.15), MR(-0.012, 0.004, 0.05, 0, 0.06)], [BX(0.016, 0.004, 0.15), MR(0.012, 0.004, 0.05, 0, -0.06)], [TOR(0.028, 0.004, Math.PI, 8), MR(0, 0.004, -0.03, -Math.PI / 2, Math.PI)]]), WMT.iron]],
+    pan: [[MG([[CYL(0.12, 0.1, 0.03, 12), MR(0, -0.42, 0, Math.PI / 2)], [BX(0.016, 0.3, 0.008), MR(0, -0.15, 0)]]), WMT.iron]],
+    chain: [[MG([...Array(12)].map((_, k) => [TOR(0.018, 0.0045, 6.2832, 8), MR(0, -0.02 - k * 0.028, 0, 0, k % 2 ? Math.PI / 2 : 0, 0, 1)])), WMT.iron]],
+    sickle: [[TOR(0.12, 0.008, 3.6, 10).rotateZ(1.2).translate(0.06, -0.12, 0), WMT.steel], [CYL(0.013, 0.013, 0.12, 6).translate(-0.05, -0.32, 0), WMT.wood]],
+    rings: [[MG([-0.06, -0.02, 0.02, 0.06].map((x, k) => [TOR(0.01, 0.0025, 6.2832, 10), MR(x, 0.012, k % 2 ? 0.02 : -0.02)])), WMT.gold]],
+    brooches: [[MG([[TOR(0.022, 0.004, 6.2832, 14), MR(-0.03, 0.004, 0, -Math.PI / 2)], [BX(0.05, 0.003, 0.004), MR(-0.03, 0.006, 0, 0, 0.4)], [TOR(0.016, 0.0035, 6.2832, 12), MR(0.035, 0.004, 0.01, -Math.PI / 2)]]), WMT.gold]],
+    cup: [[new THREE.LatheGeometry([[0, 0], [0.034, 0], [0.034, 0.006], [0.008, 0.014], [0.007, 0.05], [0.036, 0.066], [0.046, 0.105], [0.043, 0.107], [0.033, 0.072], [0, 0.064]].map(([a, b]) => new THREE.Vector2(a, b)), 12), WMT.silver]],
+    balance: [[MG([[CYL(0.03, 0.034, 0.012, 10), MR(0, 0.006, 0)], [CYL(0.004, 0.004, 0.28, 5), MR(0, 0.14, 0)], [BX(0.26, 0.005, 0.005), MR(0, 0.28, 0)], ...[-1, 1].flatMap(sx => [[BX(0.002, 0.12, 0.002), MR(sx * 0.125, 0.22, 0)], [CYL(0.045, 0.04, 0.008, 10), MR(sx * 0.125, 0.16, 0)]])]), WMT.brass]],
+    caps: [[new THREE.SphereGeometry(0.09, 10, 5, 0, 6.2832, 0, Math.PI / 2).scale(1, 0.75, 1).translate(-0.12, 0, 0), WMT.red], [new THREE.SphereGeometry(0.09, 10, 5, 0, 6.2832, 0, Math.PI / 2).scale(1, 0.75, 1), WMT.blue], [new THREE.SphereGeometry(0.085, 10, 5, 0, 6.2832, 0, Math.PI / 2).scale(1, 0.85, 0.9).translate(0.12, 0, 0), WMT.linen]],
+    spools: [[CYL(0.018, 0.018, 0.045, 8).translate(-0.04, 0.0225, 0), WMT.red], [CYL(0.018, 0.018, 0.045, 8).translate(0, 0.0225, 0), WMT.green], [CYL(0.018, 0.018, 0.045, 8).translate(0.04, 0.0225, 0), WMT.linen]],
+    laces: [[BX(0.006, 0.5, 0.002).translate(-0.02, -0.25, 0), WMT.red], [BX(0.006, 0.45, 0.002).translate(-0.007, -0.225, 0), WMT.blue], [BX(0.006, 0.52, 0.002).translate(0.007, -0.26, 0), WMT.green], [BX(0.006, 0.48, 0.002).translate(0.02, -0.24, 0), WMT.string]],
+    purse: [[MG([[new THREE.SphereGeometry(0.06, 8, 6).scale(1, 1.2, 0.45), MR(0, -0.1, 0)], [CYL(0.018, 0.024, 0.03, 8), MR(0, -0.03, 0)], [BX(0.003, 0.04, 0.003), MR(0, -0.005, 0)]]), WMT.leather]],
+    pursered: [[MG([[new THREE.SphereGeometry(0.055, 8, 6).scale(1, 1.15, 0.45), MR(0, -0.09, 0)], [CYL(0.016, 0.022, 0.03, 8), MR(0, -0.028, 0)], [BX(0.003, 0.04, 0.003), MR(0, -0.005, 0)]]), WMT.red]],
+    knife: [[BLADE.clone().rotateX(-Math.PI / 2).translate(0, 0.004, 0.0), WMT.steel], [CYL(0.009, 0.009, 0.09, 6).rotateX(Math.PI / 2).translate(0, 0.009, 0.045), WMT.wood]],
+    sheath: [[CYL(0.016, 0.006, 0.2, 6).scale(1, 1, 0.4).translate(0, -0.1, 0), WMT.leather]],
+    dagger: [[BX(0.018, 0.22, 0.004).translate(0, -0.2, 0), WMT.steel], [BX(0.07, 0.01, 0.012).translate(0, -0.085, 0), WMT.iron], [CYL(0.009, 0.009, 0.08, 6).translate(0, -0.04, 0), WMT.wood]],
+    gloveflat: [[MG([[GLOVE, MR(-0.05, 0.007, 0.08, -Math.PI / 2)], [GLOVE, MR(0.05, 0.021, 0.06, -Math.PI / 2, 0.2)]]), WMT.tan]],
+    glovehang: [[MG([[GLOVE, MR(-0.03, 0, 0, 0, 0, Math.PI)], [GLOVE, MR(0.03, -0.01, 0.01, 0, 0, Math.PI)]]), WMT.kid]],
+    stave: [[MG([[CYL(0.012, 0.019, 0.9, 6), MR(0, 0.45, 0)], [CYL(0.019, 0.011, 0.9, 6), MR(0, 1.35, 0)]]), WMT.yew]],
+    bow: [[new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V3(0, 0, 0), V3(0.36, -0.8, 0), V3(0, -1.6, 0)), 14, 0.013, 5), WMT.yew], [CYL(0.0025, 0.0025, 1.6, 4).translate(0, -0.8, 0), WMT.string]],
+    sheaf: [[MG([-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => [CYL(0.004, 0.004, 0.76, 5), MR(i * 0.009, 0.38, j * 0.009)]))), WMT.shaft], [MG([-1, 0, 1].flatMap(i => [-1, 0, 1].flatMap(j => [[BX(0.002, 0.1, 0.02), MR(i * 0.012, 0.67, j * 0.012)], [BX(0.02, 0.1, 0.002), MR(i * 0.012, 0.67, j * 0.012)]]))), WMT.feather], [TOR(0.016, 0.003, 6.2832, 10).rotateX(Math.PI / 2).translate(0, 0.4, 0), WMT.string]],
+    arrows: [[MG([-0.03, 0, 0.03].map(x => [CYL(0.004, 0.004, 0.76, 5), MR(x, 0.004, 0, Math.PI / 2)])), WMT.shaft], [MG([-0.03, 0, 0.03].flatMap(x => [[BX(0.02, 0.002, 0.1), MR(x, 0.006, -0.3)], [BX(0.002, 0.02, 0.1), MR(x, 0.006, -0.3)]])), WMT.feather], [MG([-0.03, 0, 0.03].map(x => [new THREE.ConeGeometry(0.008, 0.04, 4), MR(x, 0.004, 0.39, Math.PI / 2)])), WMT.iron]],
+    feathers: [[CYL(0.035, 0.006, 0.26, 7).translate(0, -0.15, 0), WMT.feather], [TOR(0.012, 0.003, 6.2832, 8).rotateX(Math.PI / 2).translate(0, -0.03, 0), WMT.string]],
+    spurs: [[MG([-0.06, 0.06].flatMap(x => [[TOR(0.042, 0.005, Math.PI, 10), MR(x, 0.006, 0.0, -Math.PI / 2)], [CYL(0.005, 0.005, 0.03, 5), MR(x, 0.006, -0.055, Math.PI / 2)], [new THREE.ConeGeometry(0.008, 0.03, 4), MR(x, 0.006, -0.085, -Math.PI / 2)]])), WMT.iron]],
+    spurhang: [[MG([-0.03, 0.03].flatMap(x => [[TOR(0.042, 0.005, Math.PI, 10), MR(x, -0.05, 0, 0, 0, Math.PI)], [CYL(0.005, 0.005, 0.03, 5), MR(x, -0.105, 0)], [new THREE.ConeGeometry(0.008, 0.03, 4), MR(x, -0.135, 0, Math.PI)]])), WMT.iron]],
+    belt: [[BX(0.03, 0.85, 0.004).translate(0, -0.425, 0), WMT.leather], [MG([[TOR(0.02, 0.004, 6.2832, 10), MR(0, -0.86, 0)], [BX(0.03, 0.03, 0.006), MR(0, -0.01, 0)]]), WMT.brass]],
+    beltred: [[BX(0.028, 0.8, 0.004).translate(0, -0.4, 0), WMT.red], [MG([[TOR(0.018, 0.004, 6.2832, 10), MR(0, -0.81, 0)], [BX(0.028, 0.03, 0.006), MR(0, -0.01, 0)]]), WMT.brass]],
+    beltroll: [[CYL(0.04, 0.04, 0.03, 12).translate(0, 0.015, 0), WMT.leather], [CYL(0.04, 0.04, 0.03, 12).translate(0.1, 0.015, 0), WMT.black]],
+    buckles: [[MG([-0.03, 0, 0.03].map(x => [TOR(0.016, 0.004, 6.2832, 10), MR(x, 0.004, 0, -Math.PI / 2)])), WMT.brass]] };
+  const WARE_LIST = Object.keys(W_);
+  function ware(F, fz, name, lx, ly, lz, yaw = 0, tilt = 0, roll = 0) { const [x, y, z] = gw(F, lx, ly, lz), base = rot + (fz > 0 ? 0 : Math.PI) + yaw; W_[name].forEach(([g, m], k) => put("ware:" + name + ":" + k, g, m, x, y, z, 1, 1, 1, base, tilt, roll)); }
   // ----- the houses: every house a shop, the shop at the front, about 10-11 ft wide, two storeys, the upper one jettied over the street, the
   // back out over the river on the piers and the hammer beams (Gerhold). Roofs of tile or oak shingles, not thatch (the City's rules after the
   // fire of 1212, which burnt both ends of the bridge). Shops by 1244; 'almost innumerable people dwelling thereon' (1281). The trades near
@@ -54763,21 +54856,31 @@ if (ERA === 1285) {
     gbox(F, "plank", wm, 0.38, zF, wl, 0.76, 0.1); gbox(F, "daub", wm, (2.25 + h1) / 2, zF, wl, h1 - 2.25, 0.12); gbox(F, "daub", dx, (2.15 + h1) / 2, zF, ww / 2 - wx1, h1 - 2.15, 0.12);
     GTINT = oak; for (const x of [-ww / 2 + 0.1, wx1 + 0.05, ww / 2 - 0.1]) gbox(F, "oak", x, h1 / 2, zF + fz * 0.02, 0.2, h1, 0.2); gbox(F, "oak", 0, h1 - 0.1, zF + fz * 0.03, ww, 0.2, 0.22);
     GTINT = [0.35, 0.3, 0.26]; gbox(F, "plank", dx, 1.05, zF + fz * 0.02, 0.85, 2.1, 0.06);   // the door
-    GTINT = [1, 1, 1]; gbox(F, "dark", wm, 1.5, zF - fz * 0.5, wl, 1.5, 0.05, "");
+    // inside the shop (about 2.8 m deep): a plank floor and joisted ceiling, the walls in shadow, a shelf of stock on the partition to the back room, its door shut
+    const zB = zF - fz * 2.8, IX = ww / 2 - 0.13;
+    GTINT = daub.map(c => c * 0.5); for (const sx of [-1, 1]) gpoly(F, "daub", [[sx * IX, 0, zF], [sx * IX, 0, zB], [sx * IX, h1, zB], [sx * IX, h1, zF]], [[0, 0], [2.8, 0], [2.8, h1], [0, h1]], [-sx, 0, 0]);
+    gbox(F, "daub", 0, h1 / 2, zB, 2 * IX, h1, 0.1, "");
+    GTINT = [0.42, 0.35, 0.28]; gpoly(F, "plank", [[-IX, 0.03, zF], [IX, 0.03, zF], [IX, 0.03, zB], [-IX, 0.03, zB]], [[0, 0], [2 * IX, 0], [2 * IX, 2.8], [0, 2.8]], [0, 1, 0]);
+    GTINT = [0.3, 0.25, 0.2]; gpoly(F, "plank", [[-IX, h1 - 0.03, zF], [IX, h1 - 0.03, zF], [IX, h1 - 0.03, zB], [-IX, h1 - 0.03, zB]], [[0, 0], [2 * IX, 0], [2 * IX, 2.8], [0, 2.8]], [0, -1, 0]);
+    gbox(F, "plank", dx, 1.0, zB + fz * 0.06, 0.8, 2.0, 0.04, ""); GTINT = [0.45, 0.38, 0.3]; gbox(F, "plank", wm, 1.45, zB + fz * 0.2, wl, 0.04, 0.32, ""); GTINT = [1, 1, 1];
+    { const SH = { ironmonger: ["nails", "padlock", "horseshoes"], goldsmith: ["cup", "cup"], haberdasher: ["caps", "spools"], cutler: ["knife", "knife", "knife"], glover: ["gloveflat", "gloveflat"], fletcher: ["sheaf", "sheaf", "sheaf"], spurrier: ["spurs", "buckles"], girdler: ["beltroll", "beltroll"], purser: ["spools"] }[trade[0]] || [];
+      SH.forEach((n, k) => ware(F, fz, n, SH.length === 1 ? wm : wx0 + 0.3 + k * (wl - 0.6) / (SH.length - 1), 1.47, zB + fz * 0.2));
+      if (trade[0] === "bowyer") for (const x of [wx0 + 0.3, wx0 + 0.45, wx0 + 0.6]) ware(F, fz, "stave", x, 0.03, zB + fz * 0.3, 0, -0.1); }
     GTINT = [0.62, 0.52, 0.4]; gbox(F, "plank", wm, 0.77, zF + fz * 0.3, wl + 0.1, 0.06, 0.55, "");
     const pent = [[wx0 - 0.05, 2.25, zF], [wx1 + 0.05, 2.25, zF], [wx1 + 0.05, 2.62, zF + fz * 0.5], [wx0 - 0.05, 2.62, zF + fz * 0.5]], puv = [[0, 0], [wl, 0], [wl, 0.6], [0, 0.6]]; gpoly(F, "plank", pent, puv, [0, 1, 0]); gpoly(F, "plank", pent, puv, [0, -1, 0]);
-    // the goods: on the counter, and hung under the pentice
-    const items = (n, sx, sy, sz, col, hang = false) => { GTINT = col; for (let q = 0; q < n; q++) { const x = wx0 + 0.2 + (q + 0.5) * (wl - 0.4) / n; if (hang) gbox(F, "plain", x, 2.45 - sy / 2, zF + fz * 0.35, sx, sy, sz, ""); else gbox(F, "plain", x, 0.8 + sy / 2, zF + fz * 0.32, sx, sy, sz, ""); } };
-    if (t === "ironmonger") { items(4, 0.26, 0.16, 0.26, [0.1, 0.1, 0.1]); items(7, 0.06, 0.03, 0.12, [0.14, 0.13, 0.12]); items(3, 0.05, 0.6, 0.05, [0.1, 0.09, 0.09], true); }   // pots, and chain and hooks
-    else if (t === "goldsmith") { items(5, 0.1, 0.05, 0.1, [0.95, 0.75, 0.3]); items(1, 0.4, 0.3, 0.05, [0.55, 0.5, 0.45]); }   // rings and brooches, a balance
-    else if (t === "haberdasher") { items(4, 0.22, 0.12, 0.2, [[0.6, 0.2, 0.15], [0.2, 0.3, 0.5], [0.45, 0.4, 0.2], [0.3, 0.4, 0.25]][(R() * 4) | 0]); items(4, 0.18, 0.15, 0.04, [0.4, 0.22, 0.14], true); }   // caps, purses, laces
-    else if (t === "cutler") { items(6, 0.04, 0.02, 0.28, [0.5, 0.52, 0.55]); items(2, 0.25, 0.08, 0.15, [0.25, 0.16, 0.1]); }   // knives and sheaths
-    else if (t === "glover") { items(5, 0.12, 0.03, 0.2, [0.5, 0.36, 0.22]); items(4, 0.1, 0.22, 0.03, [0.48, 0.34, 0.2], true); }
-    else if (t === "bowyer") { GTINT = [0.42, 0.28, 0.14]; for (let q = 0; q < 4; q++) gbox(F, "plain", wx0 + 0.3 + q * 0.25, 1.2, zF + fz * 0.15, 0.04, 1.7, 0.04, ""); }   // bow staves stood up
-    else if (t === "fletcher") items(3, 0.12, 0.7, 0.12, [0.45, 0.36, 0.24]);   // sheaves of arrows
-    else if (t === "spurrier") items(5, 0.1, 0.06, 0.12, [0.22, 0.21, 0.2]);
-    else if (t === "girdler") items(5, 0.05, 0.6, 0.02, [0.3, 0.18, 0.1], true);   // belts
-    else items(5, 0.14, 0.18, 0.1, [0.45, 0.3, 0.18], true);   // purses
+    // the goods: on the counter, and hung from a rod under the pentice
+    GTINT = oak; gbox(F, "oak", wm, 2.21, zF + fz * 0.3, wl, 0.04, 0.04, ""); GTINT = [1, 1, 1];
+    const cq = q => wx0 + 0.15 + q * (wl - 0.3), CY = 0.8, CZ = zF + fz * 0.3, on = (n, q, dz = 0, yaw = 0, tilt = 0, roll = 0, y = CY) => ware(F, fz, n, cq(q), y, CZ + fz * dz, yaw, tilt, roll), hang = (n, q) => ware(F, fz, n, cq(q), 2.19, CZ);
+    if (t === "ironmonger") { on("horseshoes", 0.07); on("padlock", 0.24); on("padlock", 0.33, 0.12, 0.5); on("keys", 0.46); on("nails", 0.64); on("shears", 0.86, 0, 0.3); hang("chain", 0.12); hang("pan", 0.42); hang("sickle", 0.7); hang("chain", 0.95); }
+    else if (t === "goldsmith") { GTINT = [0.48, 0.12, 0.1]; gbox(F, "plain", cq(0.33), 0.803, CZ, (wl - 0.3) * 0.55, 0.006, 0.4, ""); GTINT = [1, 1, 1]; on("rings", 0.17, -0.05, 0, 0, 0, 0.806); on("rings", 0.36, 0.08, 0.3, 0, 0, 0.806); on("brooches", 0.5, 0, 0, 0, 0, 0.806); on("cup", 0.73); on("balance", 0.92, -0.08); }
+    else if (t === "haberdasher") { on("caps", 0.2); on("spools", 0.5); on("caps", 0.78, 0, 0.4); hang("laces", 0.1); hang("laces", 0.3); hang("purse", 0.55); hang("pursered", 0.75); hang("purse", 0.95); }
+    else if (t === "cutler") { for (const q of [0.05, 0.14, 0.23, 0.32, 0.41]) on("knife", q, -0.05, (q * 7) % 0.3 - 0.15); on("knife", 0.6, -0.05, 1.4); hang("sheath", 0.15); hang("sheath", 0.27); hang("dagger", 0.55); hang("dagger", 0.72); hang("sheath", 0.92); }
+    else if (t === "glover") { on("gloveflat", 0.12, -0.08); on("gloveflat", 0.45, -0.08, 0.3); on("gloveflat", 0.78, -0.08, -0.2); hang("glovehang", 0.18); hang("glovehang", 0.5); hang("glovehang", 0.82); }
+    else if (t === "bowyer") { for (const q of [0.03, 0.1, 0.17, 0.24]) ware(F, fz, "stave", cq(q), 0, zF + fz * 0.8, (q - 0.13) * 0.5, -0.13); on("stave", 0.98, 0, 0, 0, fz > 0 ? Math.PI / 2 : -Math.PI / 2, 0.82); for (const x of [wx0 + 0.35, wx0 + 0.75]) ware(F, fz, "bow", x, 2.35, zF - fz * 0.25); }
+    else if (t === "fletcher") { on("sheaf", 0.1); on("sheaf", 0.22, 0.06); on("arrows", 0.6, 0, Math.PI / 2); on("arrows", 0.62, 0.12, Math.PI / 2 + 0.1, 0, 0, 0.81); hang("feathers", 0.4); hang("feathers", 0.75); hang("feathers", 0.95); }
+    else if (t === "spurrier") { on("spurs", 0.15); on("spurs", 0.42, 0, 0.3); on("spurs", 0.68); on("buckles", 0.9); hang("spurhang", 0.25); hang("spurhang", 0.55); hang("spurhang", 0.85); }
+    else if (t === "girdler") { hang("belt", 0.08); hang("beltred", 0.3); hang("belt", 0.52); hang("belt", 0.74); hang("beltred", 0.96); on("beltroll", 0.2); on("beltroll", 0.52); on("buckles", 0.86); }
+    else { for (const [q, n] of [[0.1, "purse"], [0.3, "pursered"], [0.5, "purse"], [0.7, "purse"], [0.9, "pursered"]]) hang(n, q); for (const q of [0.2, 0.5, 0.8]) on(q === 0.5 ? "pursered" : "purse", q, 0, 0, 0, 0, CY + 0.165); }   // a purser
     // the upper storey, jettied over the street: daub between oak studs, a shuttered window to the street and one to the river; joist ends under the jetty
     const F2 = { ...F, x: F.x + fz * (j / 2) * F.s, z: F.z + fz * (j / 2) * F.c }, d2 = d + j, zF2 = fz * d2 / 2;
     GTINT = daub; gbox(F2, "daub", 0, h1 + h2 / 2, 0, ww, h2, d2 - 0.02, "");
@@ -54791,7 +54894,10 @@ if (ERA === 1285) {
     GTINT = oak; for (const sx of [-1, 1]) { gbox(F, "oak", sx * (ww / 2 - 0.25), -1.3, -fz * (d / 2 - 0.4), 0.24, 2.6, 0.24, ""); gbox(F, "oak", sx * (ww / 2 - 0.25), -0.9, -fz * (d / 2 - 1.3), 0.16, 0.16, 1.6, ""); }
     GTINT = [1, 1, 1];
     const [hx, , hz] = gw(F, 0, 0, 0); solid(hx, hz, w, d, rot);
-    if (R() < 0.45) folk(R() < 0.35 ? "woman" : "eng", gw(F, wm, 0, zF - fz * 0.75).filter((_, i) => i !== 1), gw(F, wm, 0, zF + fz * 3).filter((_, i) => i !== 1), "sell", Y);
+    // the shopkeeper behind the counter: waiting, or serving a customer, the two taking turns to speak
+    if (R() < 0.6) { const xz = (lx, lz) => gw(F, lx, 0, lz).filter((_, i) => i !== 1), sp = xz(wm, zF - fz * 0.75), role = R() < 0.35 ? "woman" : "eng";
+      if (R() < 0.45) { const cu = xz(wm + (R() - 0.5) * 0.6, zF + fz * 0.95), ph = (R() * 2) | 0; folk(role, sp, cu, "sell", Y, { seller: true, chat: ["serve", "stand", ph] }); folk(R() < 0.5 ? "woman" : R() < 0.15 ? "noble" : "eng", cu, sp, "stand", null, { chat: ["talk", "stand", ph + 1] }); }
+      else folk(role, sp, xz(wm, zF + fz * 3), "sell", Y, { seller: true }); }
     if (!shopMarked[t] && (t === "ironmonger" || t === "goldsmith" || t === "haberdasher")) { shopMarked[t] = true; const [mx, , mz] = gw(F, 0, 0, zF), known = t !== "haberdasher";
       mark(t === "ironmonger" ? "An ironmonger's shop" : t === "goldsmith" ? "The goldsmith's shop" : "A haberdasher's shop", mx, mz, known ? "known" : "inferred", (t === "ironmonger" ? "Iron goods: pots, nails, hooks, locks, chain. " : t === "goldsmith" ? "Rings, brooches, buckles and plate, and a balance for weighing. " : "Caps, purses, laces, pins and small wares. ") + "Every house on the bridge was a shop: the shop on the street, the family above and behind, the back of the house out over the river. The lower shutter let down makes the counter; the upper one propped up keeps the rain off. This trade: " + trade[2] + ". The shops' rents paid for the bridge (King John's letter of 1201; the 'wardens of the rents of London Bridge', 1284).", { y: 4.5, range: 120, r: 3 }); }
   }
@@ -54812,7 +54918,7 @@ if (ERA === 1285) {
   for (let q = 0; q < 18; q++) self.BRIDGE_FOLK.push({ cross: [L2W(-26, 0), L2W(Lw + 26, 0)], lane: 0.6 + (q % 3) * 0.3, speed: 0.8 + (q % 5) * 0.12, phase: q * 37.3, role: q % 4 === 0 ? "woman" : q % 7 === 0 ? "child" : "eng" });
   for (const i of [14, 17]) { const p = PI[i], v = east > 0 ? p.vN - 1.0 : p.vS + 1.0, xz = L2W((p.u0 + p.u1) / 2, v); folk("eng", xz, L2W((p.u0 + p.u1) / 2 + 3, v * 2), "sit", 0.25); }
   mark("London Bridge, in stone", ...L2W(Lw * 0.25, 0), "known", "Peter of Colechurch's stone bridge, begun in 1176 and finished in 1209: about 280 m (926 ft) long, nineteen pointed arches and a drawbridge, of very unequal spans (10 to 32 ft, as measured in 1736 and used here), on piers standing on 'starlings', platforms of piles and rubble so wide that the tide pours through the arches in rapids. Houses and shops line a street about 15 ft (4.6 m) wide. In 1285 the bridge is in a bad way: Queen Eleanor of Provence had its custody from 1269, and in 1274-5 juries said her keepers spent little and it was 'nearly in a falling state'; in the winter of 1281-82 the ice carried away five arches. A toll on everyone crossing (a farthing on foot, a penny on horseback, a halfpenny a pack-horse; from July 1282 only on those carrying goods for sale) ran until 20 July 1285: it has just lapsed, though the old customs on fish, carts and ships go on. Since June the City has been in the king's hands under his warden, Ralph de Sandwich.", { y: 9, range: 2000, r: 40 });
-  mark("The street on the bridge", ...L2W(Lw * 0.7, 0), "inferred", "About 15 ft (4.6 m) between the house fronts, narrower at the gates; in 1244 the City said it was 'sufficiently wide everywhere'. No market was allowed on the bridge (1276-8): people bought from the shops. Its surface in 1285 is not recorded; the 15th-century bridge kept a paviour and bought gravel for paving, so here flints and cobbles on gravel, with a channel down the middle. People on foot, horsemen, pack-horses and carts crossed (a carter in 1254); by 1305 oxen, sheep and pigs paid toll to be driven over.", { y: 4, range: 300, r: 10 });
+  mark("The street on the bridge", ...L2W(Lw * 0.7, 0), "inferred", "About 15 ft (4.6 m) between the house fronts, narrower at the gates; in 1244 the City said it was 'sufficiently wide everywhere'. No market was allowed on the bridge (1276-8): people bought from the shops. Its surface in 1285 is not recorded; the 15th-century bridge kept a paviour and bought gravel for paving, so here flints and cobbles on gravel. Nothing records a gutter, so none is shown. People on foot, horsemen, pack-horses and carts crossed (a carter in 1254); by 1305 oxen, sheep and pigs paid toll to be driven over.", { y: 4, range: 300, r: 10 });
   { const p = PI[15]; mark("The starlings", ...L2W((p.u0 + p.u1) / 2, east > 0 ? p.vN - 1 : p.vS + 1), "known", "Each pier stands on a boat-shaped platform of Kentish rag, flint and chalk rubble in a casing of oak and elm piles, built with the bridge (in 1821 no piles were found under the pier itself). Awash at high tide, they narrowed the river so much that the water stood higher on one side than the other, and boats 'shot the bridge' through the arches: the queen's barge was 'preparing to shoot the Bridge' in 1263. They spread wider over the centuries, so in 1285 they were smaller than in the old views. Men fishing from them is a guess; the fishery under the bridge was let out by 1381.", { y: 2, range: 400, r: 8 }); }
 }
 
@@ -56150,14 +56256,16 @@ if (MARKET) for (const [x, z, h] of [[-68, -27, 0], [-73, 29, Math.PI], [-63, 31
 // farm folk at their winter work: threshing with flails in the barn doorways, in the yards, herding, and the ploughman behind his team
 for (const F of [...FARM_SPOTS.filter(f => f.plough), ...FARM_SPOTS.filter(f => !f.plough).filter((f, i) => i % 2 === 0)].slice(0, 64)) agent(F.role, F.plough ? { plough: F.plough, farm: true } : { fixed: [F.x, F.z, F.h], kind: F.kind, farm: true });
 // London Bridge in 1285: shopkeepers at their counters, the chaplain at the chapel door, the gate-keepers, the men at the repairs and the pile-driver, men fishing, and people crossing
-if (self.BRIDGE_FOLK) for (const f of BRIDGE_FOLK) { if (f.cross) { agent(f.role, { cross: f.cross, lane: f.lane, speed: f.speed, phase: f.phase }); continue; } const [role, x, z, tx, tz, kind, y] = f; agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, yOff: y == null ? undefined : y - groundH(x, z) }); }
+if (self.BRIDGE_FOLK) for (const f of BRIDGE_FOLK) { if (f.cross) { agent(f.role, { cross: f.cross, lane: f.lane, speed: f.speed, phase: f.phase }); continue; } const [role, x, z, tx, tz, kind, y, o] = f; agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, yOff: y == null ? undefined : y - groundH(x, z), ...o }); }
 for (const [role, x, z, tx, tz, kind] of INTERIOR_FOLK) agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, inside: true });
 for (const J of TECH_JOBS) agent(J.role, { job: J.steps, jobPh: J.ph, x: J.steps[0].p[0], z: J.steps[0].p[1] });
 const AMB = []; { const N = NC - nextI - 8; for (let k = 0; k < N; k++) { const A = agent(null, { amb: true }); if (A) AMB.push(A); } }
-function placeAmbient(A, px, pz) { const R = Math.random; propHide(A); A.prop = null;
+function placeAmbient(A, px, pz) { const R = Math.random; propHide(A); A.prop = null; if (A.partner) { A.partner.partner = null; A.partner.mode = "off"; A.partner = null; }
   if (R() < 0.5 && placeTask(A, px, pz)) { if (A.path) { A.x = A.path[0][0]; A.z = A.path[0][1]; } if (A.c) { A.x = A.c[0]; A.z = A.c[1]; } return true; }   // a household task
   for (let t = 0; t < 25; t++) { if (R() < 0.3 && HOUSES.length) { const H = HOUSES[(R() * HOUSES.length) | 0]; if (H.burnt && R() < 0.6) continue; if (!H.dp || Math.hypot(H.dp[0] - px, H.dp[1] - pz) > 320) continue;   // talking at a doorway
-      const ox = Math.sin(H.dp[2]) * 1.4, oz = Math.cos(H.dp[2]) * 1.4; A.mode = "talk"; A.x = H.dp[0] + ox + (R() - 0.5) * 2; A.z = H.dp[1] + oz + (R() - 0.5) * 2; A.h = R() * 6.28; A.kind = R() < 0.15 ? "carry" : "talk"; return true; }
+      const Bp = AMB.find(o => o !== A && o.mode === "off" && !o.partner); if (!Bp) continue;   // neighbours talking at a doorway: two of them, face to face, taking turns
+      const ox = Math.sin(H.dp[2]) * 1.5, oz = Math.cos(H.dp[2]) * 1.5, cx = H.dp[0] + ox + (R() - 0.5) * 1.2, cz = H.dp[1] + oz + (R() - 0.5) * 1.2, a = R() * 6.28, ex = Math.sin(a) * 0.55, ez = Math.cos(a) * 0.55;
+      propHide(Bp); Bp.prop = null; A.mode = Bp.mode = "talk"; A.x = cx - ex; A.z = cz - ez; Bp.x = cx + ex; Bp.z = cz + ez; A.h = a; Bp.h = a + Math.PI; A.partner = Bp; Bp.partner = A; A.tph = (R() * 2) | 0; Bp.tph = A.tph + 1; A.kind = Bp.kind = "stand"; return true; }
     const S = STREETS[(R() * STREETS.length) | 0], s = R() * S.L.L, [x, z] = S.L.at(s); if (Math.hypot(x - px, z - pz) > 330 || baseH(x, z) < 0.5) continue;
     A.mode = "walk"; A.S = S; A.s = s; A.dir = R() < 0.5 ? 1 : -1; A.lane = (R() - 0.5) * S.w * 0.7; A.v = 1.0 + R() * 0.5; A.kind = R() < 0.12 ? "carry" : "walk"; return true; }
   A.mode = "off"; return false; }
@@ -56233,14 +56341,14 @@ function agentState(A) { const S = SIM; if (A.job) return jobPose(A, S);
   if (A.torch && S > T.shout + 15) { const H = A.torch, P = [[A.fixed[0], A.fixed[1]], [H.dp[0] + Math.sin(H.dp[2]) * 2, H.dp[1] + Math.cos(H.dp[2]) * 2]], s = (S - T.shout - 15) * Math.max(0.6, Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) / Math.max(10, A.torchAt - T.shout - 15)), [x, z, h, done] = routeAt(P, s);
     return done ? [x, z, face(x, z, H.x, H.z), "guard"] : [x, z, h, "walk", true]; }
   if (A.cross) { const [a, b] = A.cross, L = A.crossL || (A.crossL = Math.hypot(b[0] - a[0], b[1] - a[1])), u = (S * A.speed + A.phase * 7) % (2 * L + 12), back = u > L + 6, s = back ? clampN(2 * L + 12 - u - 6, 0, L) : clampN(u, 0, L), f = s / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, sd = back ? -1 : 1;   // over the bridge and back, keeping to one side
-    const x = a[0] + (b[0] - a[0]) * f + dz * A.lane * sd, z = a[1] + (b[1] - a[1]) * f - dx * A.lane * sd, h = Math.atan2(dx * sd, dz * sd), moving = back ? u < 2 * L + 6 : u < L; return [x, z, h, moving ? "walk" : "talk", moving, A.speed]; }
+    const x = a[0] + (b[0] - a[0]) * f + dz * A.lane * sd, z = a[1] + (b[1] - a[1]) * f - dx * A.lane * sd, h = Math.atan2(dx * sd, dz * sd), moving = back ? u < 2 * L + 6 : u < L; return [x, z, h, moving ? "walk" : "stand", moving, A.speed]; }
   if (A.loop) { const P = A.loop, L = A.loopL || (A.loopL = P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0)), u = (S * A.speed + A.phase * 7) % (2 * L + 16);   // to the hall and back, a pause at each end
     if (u < L) { const [x, z, h] = routeAt(P, u); return [x, z, h, "carry", true]; } if (u < L + 8) { const [x, z, h] = routeAt(P, L); return [x, z, h, "sell"]; }
     if (u < 2 * L + 8) { const [x, z, h] = routeAt(P, 2 * L + 8 - u); return [x, z, h + Math.PI, "walk", true]; } const [x, z, h] = routeAt(P, 0); return [x, z, h + Math.PI, "stand"]; }
   if (A.veh) { if (!A.veh.show) return null; const [x, z, h, k] = driverAt(A.veh); return [x, z, h, k, k === "walk", A.veh.v]; }
   if (A.plough) { const [x, z, h] = ploughAt(A.plough, SIM); return [x, z, h, "walk", true, 0.6]; }
   if (A.rower) { if (!RIDE) return null; return [RIDE.rx, RIDE.rz, RIDE.rh, "row"]; }
-  if (A.fixed) return [...A.fixed, A.kind];
+  if (A.fixed) return [...A.fixed, A.chat ? (Math.floor(S / 5 + A.chat[2]) % 2 ? A.chat[0] : A.chat[1]) : A.kind];   // chat: [speaking, listening, turn]: two people taking turns
   return null; }
 let frameN = 0;
 let youZone = null, nearDoor = false;
@@ -56254,6 +56362,7 @@ function lifeStep(dt, t) { frameN++; const px = P_.x, pz = P_.z, rate = Math.min
         const [x, z, a] = A.S.L.at(A.s); A.x = x + Math.cos(a) * A.lane; A.z = z - Math.sin(a) * A.lane; A.h = A.dir > 0 ? a : a + Math.PI; }
       const d = Math.hypot(A.x - px, A.z - pz), step = d < 35 ? 1 : d < 120 ? 3 : 8; if ((frameN + A.i) % step && A.shown) continue;
       if (!seen(A.x, A.z, d)) { if (A.shown) { crowd.hide(A.i); propHide(A); A.shown = false; } continue; }
+      if (A.mode === "talk") A.kind = A.partner ? (Math.floor(t / 5 + A.tph) % 2 ? "talk" : "stand") : "stand";
       const ay = personY(A.x, A.z); crowd.set(A.i, A.x, ay, A.z, rx ? A.react.h : A.h, rx ? (A.react.bow ? "bow" : "talk") : A.kind, t, A.mode === "walk" ? A.v * rate : A.walk ? Math.min(2, A.walk * rate) : 1); A.shown = true; if (A.prop) propSet(A, ay); continue; }
     const st = agentState(A); if (!st) { if (A.shown) { crowd.hide(A.i); propHide(A); A.shown = false; } continue; }
     let [x, z, h, kind, moving, sp] = st; if (A.react && t < A.react.until && !moving && kind !== "sit") { h = A.react.h; kind = A.react.bow ? "bow" : "talk"; } A.x = x; A.z = z; A.h = h; A.kind = kind; const d = Math.hypot(x - px, z - pz);
@@ -63858,7 +63967,7 @@ const LP_MODELS = {"b1": "data:model/gltf-binary;base64,Z2xURgIAAADsJgYABJAAAEpT
 const LP = { ready: false, protos: {}, free: {}, byI: new Map(), R: IS_HEADSET ? 20 : 30, MAX: IS_HEADSET ? 10 : 20, frame: 0 };
 // who a body can stand in for (a body is one MakeHuman figure with every garment it may wear; the page switches them per person).
 // Townspeople only for now: clergy, soldiers, William and the bishops stay the instanced figures (their dress is not built yet).
-const LP_KINDS = new Set(["walk", "stand", "talk", "sell", "guard", "bow", "cheer", "hammer", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
+const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
 LP.clipSrc = null; LP.clips = {};
 function lpBodyFor(L, i) {
   const r = L.role, man = r === "eng" || r === "noble" || r === "norman", old = hash(i * 13 + 51, 77) < 0.33, P = LP.protos;
@@ -63977,8 +64086,8 @@ function lpWant(H, kind, i) {
   if (H.v > (walking ? 0.15 : 0.32)) return H.v < 0.66 ? "slowwalk" : "walk";
   const idle = ["idle1", "idle2", "idle3"][(h(70) * 3) | 0];
   switch (kind) {
-    case "talk": return h(71) < 0.8 ? "talk" : idle;
-    case "sell": return h(72) < 0.5 ? "talk" : idle;   // stallholders: some calling to customers and showing their goods, some waiting
+    case "talk": case "serve": return "talk";   // only ever someone's turn in a conversation (with a partner, a customer, or you)
+    case "sell": return H.near && AG2[i]?.seller ? "talk" : idle;   // a shopkeeper waiting for custom; calling to you when you come close
     case "bow": return "bow";
     case "cheer": return "wave";
     case "hammer": return "hammer";
@@ -64001,7 +64110,7 @@ LP_TAKE = (i, x, y, z, h, kind, walkAmt, d2) => {
     H.mix.stopAllAction(); H.clip = null; }
   const dt = Math.max(1e-3, LP.dt || 0.016), sp = Math.hypot(x - H.x, z - H.z) / dt; H.v += (Math.min(sp, 3) - H.v) * Math.min(1, dt * 6); H.x = x; H.z = z;
   H.root.position.set(x, y, z); H.root.rotation.y = h; H.seen = LP.frame;
-  lpPlay(H, lpWant(H, kind, i));
+  H.near = d2 < 20; lpPlay(H, lpWant(H, kind, i));
   if (H.clip === "walk") H.act.walk.timeScale = clampN(H.v / 0.895, 0.6, 2.2);   // the clips cover 0.9 and 0.5 m a second
   if (H.clip === "slowwalk") H.act.slowwalk.timeScale = clampN(H.v / 0.51, 0.6, 1.6);
   return true; };

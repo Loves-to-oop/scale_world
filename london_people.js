@@ -6,7 +6,7 @@
 const LP = { ready: false, protos: {}, free: {}, byI: new Map(), R: IS_HEADSET ? 20 : 30, MAX: IS_HEADSET ? 10 : 20, frame: 0 };
 // who a body can stand in for (a body is one MakeHuman figure with every garment it may wear; the page switches them per person).
 // Townspeople only for now: clergy, soldiers, William and the bishops stay the instanced figures (their dress is not built yet).
-const LP_KINDS = new Set(["walk", "stand", "talk", "sell", "guard", "bow", "cheer", "hammer", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
+const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
 LP.clipSrc = null; LP.clips = {};
 function lpBodyFor(L, i) {
   const r = L.role, man = r === "eng" || r === "noble" || r === "norman", old = hash(i * 13 + 51, 77) < 0.33, P = LP.protos;
@@ -125,8 +125,8 @@ function lpWant(H, kind, i) {
   if (H.v > (walking ? 0.15 : 0.32)) return H.v < 0.66 ? "slowwalk" : "walk";
   const idle = ["idle1", "idle2", "idle3"][(h(70) * 3) | 0];
   switch (kind) {
-    case "talk": return h(71) < 0.8 ? "talk" : idle;
-    case "sell": return h(72) < 0.5 ? "talk" : idle;   // stallholders: some calling to customers and showing their goods, some waiting
+    case "talk": case "serve": return "talk";   // only ever someone's turn in a conversation (with a partner, a customer, or you)
+    case "sell": return H.near && AG2[i]?.seller ? "talk" : idle;   // a shopkeeper waiting for custom; calling to you when you come close
     case "bow": return "bow";
     case "cheer": return "wave";
     case "hammer": return "hammer";
@@ -149,7 +149,7 @@ LP_TAKE = (i, x, y, z, h, kind, walkAmt, d2) => {
     H.mix.stopAllAction(); H.clip = null; }
   const dt = Math.max(1e-3, LP.dt || 0.016), sp = Math.hypot(x - H.x, z - H.z) / dt; H.v += (Math.min(sp, 3) - H.v) * Math.min(1, dt * 6); H.x = x; H.z = z;
   H.root.position.set(x, y, z); H.root.rotation.y = h; H.seen = LP.frame;
-  lpPlay(H, lpWant(H, kind, i));
+  H.near = d2 < 20; lpPlay(H, lpWant(H, kind, i));
   if (H.clip === "walk") H.act.walk.timeScale = clampN(H.v / 0.895, 0.6, 2.2);   // the clips cover 0.9 and 0.5 m a second
   if (H.clip === "slowwalk") H.act.slowwalk.timeScale = clampN(H.v / 0.51, 0.6, 1.6);
   return true; };
