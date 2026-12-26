@@ -53328,7 +53328,7 @@ function poseOf(kind, t, ph, walkAmt = 1) { const c = t * 7 + ph, w = Math.sin(c
     case "hammer": case "chop": { const q = (t * 1.6 + ph) % 1, up = q < 0.6 ? q / 0.6 : 1 - (q - 0.6) / 0.4; Object.assign(P, { lean: 0.22, lL: -0.1, lR: 0.12, kL: 0.15, kR: 0.1, aL: -0.55, eL: -0.9, aR: -0.5 - 1.9 * up, eR: -0.4 - 0.6 * up }); break; }
     case "talk": case "serve": { const g = Math.pow(Math.max(0, Math.sin(t * 0.55 + ph)), 4); Object.assign(P, { aL: 0.04, eL: -0.2, aR: -0.08 - 0.45 * g, eR: -0.28 - 0.85 * g - 0.15 * g * Math.sin(t * 2.1 + ph) }); break; }   // arms at rest, a gesture now and then
     case "ride": Object.assign(P, { drop: HIPY - 0.5, lL: -0.4, lR: -0.4, kL: 0.95, kR: 0.95, spr: 0.42, aL: -0.45, aR: -0.45, eL: -0.95, eR: -0.95, lean: 0.05 }); break;
-    case "reap": { const q = Math.sin(t * 2.2 + ph); Object.assign(P, { lean: 0.75, lL: -0.35, lR: 0.1, kL: 0.4, kR: 0.25, aL: -0.9, eL: -0.6, aR: -0.6 - 0.45 * q, eR: -0.5 - 0.3 * q }); break; }   // bent to the sickle
+    case "reap": case "mix": { const q = Math.sin(t * 2.2 + ph); Object.assign(P, { lean: 0.75, lL: -0.35, lR: 0.1, kL: 0.4, kR: 0.25, aL: -0.9, eL: -0.6, aR: -0.6 - 0.45 * q, eR: -0.5 - 0.3 * q }); break; }   // bent to the sickle
     case "spin": Object.assign(P, { aL: -0.55, eL: -1.55, aR: -0.35, eR: -0.75 - 0.25 * Math.sin(t * 3 + ph) }); break;   // distaff in the crook of the left arm, drawing out the thread
     case "bow": Object.assign(P, { lean: 0.38, aL: -0.15, aR: -0.15, eL: -0.3, eR: -0.3 }); break;
     case "sell": { const g = Math.pow(Math.max(0, Math.sin(t * 0.45 + ph)), 3); Object.assign(P, { lean: 0.06, aL: -0.12, eL: -0.35, aR: -0.1 - 0.5 * g, eR: -0.3 - 0.75 * g }); break; } }   // standing by the goods: now and then reaching to arrange them or show one
@@ -54593,10 +54593,30 @@ const LIONS = [], LION_G = mergeG([[new THREE.CapsuleGeometry(0.32, 0.95, 4, 10)
     ...[[0.17, 0.42], [-0.17, 0.42], [0.17, -0.42], [-0.17, -0.42]].map(([x, z]) => [new THREE.CylinderGeometry(0.08, 0.07, 0.7, 7), MT(x, 0.35, z)]), [new THREE.CylinderGeometry(0.025, 0.02, 0.8, 5), MT(0, 0.68, -0.85, 1, 1, 1, 0.9, 0)], [new THREE.SphereGeometry(0.06, 5, 4), MT(0, 0.42, -1.15)]]),
   MANE_G = G1(new THREE.SphereGeometry(0.4, 10, 8).scale(1, 1.05, 0.8).translate(0, 1.0, 0.66)), LIONM = new THREE.InstancedMesh(LION_G, M(0xb88a4a, { vertexColors: true }), 4), MANEM = new THREE.InstancedMesh(MANE_G, M(0x6a4422, { vertexColors: true }), 4);
 if (ERA === 1285) { scene.add(LIONM, MANEM); for (const m of [LIONM, MANEM]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; } }
+// a rope between two points (a unit cylinder stretched and turned)
+function setRopeG(m, a, b) { const d = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); }
+// a ship through the drawbridge: up the river on the flood, down on the ebb (or as asked); it waits below until the leaf is up, is warped through, and the leaf comes down behind it
+function dbShip(dir, asked) { const D = self.DB; if (!D) return; if (D.ship.active) { if (asked) say("A ship is already at the drawbridge.", 4); return; }
+  if (!dir) dir = tideAt(SIM / 3600) < 0 || (SIM / 3600) % 24 < TIDE.hw ? 1 : -1; const S = D.ship; S.active = true; S.dir = dir; S.sgn = dir > 0 ? -D.east : D.east; S.v = -S.sgn * 170; S.phase = "approach"; S.g.visible = true;
+  if (asked) say(`A ship is coming ${dir > 0 ? "up the river" : "down from Queenhithe"} to the drawbridge: watch the leaf go up. (Ships passed at slack water near high tide, about 13:15 and 13:45 today; this one comes now because you asked.)`, 9); }
+let _dbS = -1;
+function dbStep() { const D = self.DB; if (!D) return; const dt = _dbS < 0 ? 0 : clampN(SIM - _dbS, 0, 30); _dbS = SIM; const h = SIM / 3600;
+  if (!D.done1 && h > 13.2 && h < 13.5) { D.done1 = true; dbShip(1); } if (!D.done2 && h > 13.7 && h < 14.0) { D.done2 = true; dbShip(-1); }
+  const S = D.ship; if (S.active) { const w = () => S.v * S.sgn;
+    if (S.phase === "approach") { S.v += S.sgn * 1.2 * dt; if (w() > -75) D.target = 1.38; if (w() > -26) { S.v = -26 * S.sgn; if (D.ang > 1.33) S.phase = "pass"; } }
+    else if (S.phase === "pass") { S.v += S.sgn * 0.7 * dt; if (w() > 24) S.phase = "away"; }
+    else { S.v += S.sgn * 1.3 * dt; if (w() > 30) D.target = 0; if (w() > 230) { S.active = false; S.g.visible = false; } }
+    const [x, z] = D.path(S.v), [x2, z2] = D.path(S.v + S.sgn); S.g.position.set(x, WATER + Math.sin(SIM * 0.7) * 0.04, z); S.g.rotation.y = Math.atan2(x2 - x, z2 - z); }
+  const dA = clampN(D.target - D.ang, -dt * 0.035, dt * 0.035); D.ang += dA; D.capAng += dA * 14; D.moving = Math.abs(dA) > 1e-6; D.raising = dA > 0;
+  D.piv.rotation.z = D.ang; D.capG.rotation.y = D.capAng; const up = D.ang > 0.04; D.rails.forEach(r => r.on = !up); D.bars.forEach(r => r.on = up);
+  D.sills.forEach((s0, k) => setRopeG(D.outs[k], s0, D.leafEnd(k ? 1 : -1)));
+  // the Great Stone Gate: shut and the portcullis down from curfew (dusk) to dawn
+  const G = self.GATE; if (G) { const night = sunAt(h % 24).el < -0.02; self.NIGHT = night; const tl = night ? 0 : G.up, tg = night ? 1 : 0; G.lift += clampN(tl - G.lift, -dt * 0.4, dt * 0.4); G.shut += clampN(tg - G.shut, -dt * 0.25, dt * 0.25);
+    G.pg.position.y = G.y0 + G.lift; G.leaves.forEach(([pv, sv]) => pv.rotation.y = G.yaw + sv * G.shut * Math.PI / 2); G.bar.on = G.shut > 0.5; } }
 // the tide at the bridge (estimated for the day: see the bridge), and the race through the arches it drives
 function tideAt(hours) { const T = self.TIDE, tau = (((hours - T.hw) % T.P) + T.P) % T.P; return tau < T.ebb ? Math.sin(Math.PI * tau / T.ebb) : -Math.sin(Math.PI * (tau - T.ebb) / (T.P - T.ebb)); }   // + ebbing seaward, - flooding upriver
 let _lionT = 0, _raceS = 0, _tideTxtT = 0;
-function lionStep(t) { const dtl = Math.min(0.1, t - _lionT); _lionT = t;
+function lionStep(t) { const dtl = Math.min(0.1, t - _lionT); _lionT = t; dbStep();
   if (self.FOAM_T && self.TIDE) { const f = tideAt(SIM / 3600), a = Math.abs(f), k = clampN((a - 0.12) / 0.88, 0, 1); self.RACE = k; self.RACE_DIR = Math.sign(f); _raceS += dtl * (0.15 + 0.9 * k); FOAM_T.offset.y = -_raceS;
     RACE_M[0].opacity = f > 0 ? k : 0; RACE_M[1].opacity = f < 0 ? 0.9 * k : 0;
     if (self.SHOOT_M && t > _tideTxtT) { _tideTxtT = t + 2; const hw = h => `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.round(h % 1 * 60) % 60).padStart(2, "0")}`;
@@ -54688,6 +54708,14 @@ if (ERA === 1285) {
       for (const v of [-2.6, -0.9, 0.9, 2.6]) for (let n = 0; n < 12; n++) { const [xa, ya] = curve(n / 12), [xb, yb] = curve((n + 1) / 12), [x, z] = L2W((xa + xb) / 2, v); put("centring", BOX_G, wM, x, (ya + yb) / 2 - 0.15, z, 0.22, 0.3, Math.hypot(xb - xa, yb - ya) + 0.05, ALONG, Math.atan2(ya - yb, xb - xa)); }
       for (const v of [-2.6, 2.6]) { const [x, z] = L2W(m, v); put("centring", BOX_G, wM, x, s0 - 0.25, z, 0.25, 0.25, a1 - a0, ALONG); for (const u of [a0 + 0.6, m, a1 - 0.6]) { const [px, pz] = L2W(u, v); put("centring", BOX_G, wM, px, 0.25, pz, 0.25, s0 - 0.5, 0.25, ALONG); } }
       for (const t of [0.02, 0.07, 0.12, 0.88, 0.93, 0.98]) { const [x0, y0] = curve(t), [x, z] = L2W(x0, 0); put("voussoir", BOX_G, STONEK, x, y0 + 0.1, z, W, 0.6, 0.9, ALONG); }
+      // the masons set the voussoirs on the centring in lime mortar, tapping each into its bed with a mallet, from a scaffold of planks on poles
+      { const [vu, vy] = curve(0.12), py = vy + 0.7 - 0.95; for (const dv of [-1.6, 0, 1.6]) { const [x, z] = L2W(vu + 0.95, dv); put("scaffplank", BOX_G, MAT.plank, x, py - 0.06, z, 1.6, 0.06, 1.3, ALONG); }
+        for (const du of [0.4, 1.5]) for (const dv of [-2.2, 2.2]) { const [x, z] = L2W(vu + du, dv); put("scaffpole", CYL_G, wM, x, 0.25, z, 0.12, py - 0.25, 0.12); }
+        folk("eng", L2W(vu + 0.68, 0.7), L2W(vu - 0.2, 0.7), "hammer", py, { who: ["William le Masun", "mason · invented", "William sets the voussoirs of the new arch on the timber centring, each block bedded in lime mortar and tapped down with a mallet, the joints running to the centre of the curve. Masons were among the best-paid craftsmen, at about 4d a day in summer. The faces are of Reigate stone from Surrey, the core of Kentish rag.", "invented"] });
+        const [hx, hz] = L2W((a0 + a1) / 2, -(hw + 0.3)), [tx, tz] = L2W((a0 + a1) / 2, -(hw + 1.9));   // a hoist at the edge of the deck: two poles leaning out, a rope and a stone on its way down
+        for (const du of [-1.0, 1.0]) { const [bx, bz] = L2W((a0 + a1) / 2 + du, -(hw + 0.3)); const g = new THREE.Mesh(CYL_G, wM), L = Math.hypot(1.6, 4.2, du); g.scale.set(0.16, L, 0.16); g.position.set(bx, Y, bz); g.lookAt(tx, Y + 4.2, tz); g.rotateX(Math.PI / 2); scene.add(g); }
+        const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5), M(0x7a6a4e)); setRopeG(rp, [tx, Y + 4.2, tz], [tx, Y - 1.6, tz]); scene.add(rp); put("hoiststone", BOX_G, STONEK, tx, Y - 2.2, tz, 0.6, 0.5, 0.45, ALONG);
+        const [bx, bz] = L2W((a0 + a1) / 2, -(hw + 6.5)); put("stonebarge", BOAT_G, MAT.tar, bx, WATER - 0.5, bz, 3.4, 1.0, 11, ALONG + Math.PI / 2); for (let q = 0; q < 6; q++) { const [cx2, cz2] = L2W((a0 + a1) / 2 - 2.5 + q, -(hw + 6.5) + (q % 2 ? 0.5 : -0.5)); put("bargestone", BOX_G, STONEK, cx2, WATER + 0.05, cz2, 0.6, 0.45, 0.5, ALONG + q); } }
       { const bu = u0 + 3.2; for (const du of [-1.1, 1.1]) { const [x, z] = L2W(bu + du, 0.45); put("sghorse", BOX_G, wM, x, Y, z, 0.7, 0.42, 0.14, ALONG); }   // the balk on two trestles, chips of oak about
         const [bx, bz] = L2W(bu, 0.45); put("sgbalk", BOX_G, MAT.wood, bx, Y + 0.42, bz, 0.32, 0.3, 3.2, ALONG); for (let q = 0; q < 9; q++) { const [cx2, cz2] = L2W(bu - 1 + q * 0.27, 0.9 + (q % 3) * 0.12); put("sgchip", BOX_G, MAT.wood, cx2, Y, cz2, 0.07, 0.015, 0.11, ALONG + q); } }
       folk("eng", L2W(u0 + 3.2, 1.25), L2W(u0 + 3.2, 0.4), "chop", null, { who: ["Gilbert of Lambeth", "carpenter at the repairs · invented", "Gilbert works for the Bridge wardens by the day, hewing a balk of oak square with an axe, as medieval carpenters did (the saw was used far less). Medieval carpenters squared their timber while it was still green. He framed the timber centring on which the masons will turn the new arch: the stones are laid on it until the keystone locks them, then it is struck and moved to the next arch. The ragstone comes up the river from Kent by boat.", "invented"] }); }
@@ -54695,7 +54723,13 @@ if (ERA === 1285) {
       put("ram", BOX_G, wM, x - ox, 0.25, z - oz, 0.25, 5.5, 0.25, ALONG); put("ram", BOX_G, wM, x + ox, 0.25, z + oz, 0.25, 5.5, 0.25, ALONG); put("ram", BOX_G, wM, x, 5.6, z, 0.3, 0.3, 1.6, ALONG); put("ramweight", BOX_G, MAT.iron, x, 2.2, z, 0.55, 0.7, 0.55, ALONG);
       for (const q of [-1, 1]) folk("eng", [x + B.uz * q * 1.1 + B.ux * 1.3, z - B.ux * q * 1.1 + B.uz * 1.3], [x - B.uz * q * 1.1 + B.ux * 1.3, z + B.ux * q * 1.1 + B.uz * 1.3], "stand", 0.25, q > 0 ? { chat: ["talk", "stand", 0], who: ["Thomas Bonde", "pile-driver's man · invented", "Thomas is one of the gang that works the 'ram', the pile-driver, hauling on its ropes to drive elm piles into the river bed round the starlings. The gang can work only at low water and is paid by the tide (as the later bridge accounts record), so at high water they wait.", "invented"] } : { chat: ["talk", "stand", 1], who: ["Richard Wyse", "pile-driver's man · invented", "Richard, another of the ram gang, a labourer from Bermondsey, waiting with Thomas for the tide to fall.", "invented"] }); }
     { const [mx, mz] = L2W(PI[5].u0 + 0.5, -0.5), [bx, bz] = L2W(PI[5].u0 + 0.95, -0.5); put("banker", BOX_G, wM, bx, Y, bz, 0.5, 0.55, 0.5, ALONG); put("bankstone", BOX_G, STONEK, bx, Y + 0.55, bz, 0.42, 0.32, 0.36, ALONG);   // a mason's banker, and a block being dressed on it
-      folk("eng", [mx, mz], [bx, bz], "hammer", null, { who: ["William le Masun", "mason · invented", "William dresses blocks of Reigate stone on his banker with mallet and chisel, for the faces of the new arch; the rough core is Kentish rag. Masons were among the best-paid craftsmen, at about 4d a day in summer.", "invented"] }); }
+      for (const du of [-0.4, 1.6]) for (const dv of [-1.6, 0.6]) { const [x, z] = L2W(PI[5].u0 + du, dv); put("lodgepost", BOX_G, wM, x, Y, z, 0.12, 2.3, 0.12, ALONG); }   // the masons' lodge: a lean-to of boards on posts, as on every medieval building site
+      { const [x, z] = L2W(PI[5].u0 + 0.6, -0.5); put("lodgeroof", BOX_G, MAT.plank, x, Y + 2.3, z, 2.6, 0.06, 2.4, ALONG, 0, 0.12); }
+      for (let q = 0; q < 5; q++) { const [x, z] = L2W(PI[5].u0 + 1.3 + (q % 3) * 0.45, -1.4 + Math.floor(q / 3) * 0.5); put("lodgestone", BOX_G, STONEK, x, Y, z, 0.4, 0.3, 0.35, ALONG + q * 0.3); }
+      folk("eng", [mx, mz], [bx, bz], "hammer", null, { who: ["Ralph of Reigate", "mason · invented", "Ralph dresses blocks of Reigate stone on his banker with mallet and chisel, working to the templates for the new arch, in the masons' lodge (a board shelter put up on every site). The stone comes from the quarries at Reigate in Surrey; the rough core of the piers is Kentish rag.", "invented"] });
+      const [tx, tz] = L2W(u0 + 8.5, -0.6), [lx, lz] = L2W(u0 + 8.5, -1.45); put("mortartrough", BOX_G, wM, tx, Y, tz, 1.6, 0.35, 0.7, ALONG); put("mortar", BOX_G, M(0xd8d2c2), tx, Y + 0.3, tz, 1.45, 0.06, 0.58, ALONG);   // a trough of lime mortar, a heap of lime and one of sand
+      { const [hx2, hz2] = L2W(u0 + 10.2, -0.8); if (!self.HEAP_G) self.HEAP_G = new THREE.SphereGeometry(0.5, 10, 5, 0, 6.2832, 0, Math.PI / 2); put("limeheap", HEAP_G, M(0xece8de), hx2, Y, hz2, 1.1, 0.9, 1.1); const [sx2, sz2] = L2W(u0 + 10.2, 0.6); put("sandheap", HEAP_G, M(0xb8a070), sx2, Y, sz2, 1.3, 0.8, 1.3); }
+      folk("eng", [lx, lz], [tx, tz], "mix", null, { who: ["Wat Smyth", "labourer · invented", "Wat mixes lime mortar in a trough with a long-handled hoe: lime burnt from chalk, slaked with water and mixed with sand, carried down to the masons in a hod. Labourers earned about 1½d a day.", "invented"] }); }
     mark("The fallen arches (where is a guess)", cx, cz, "inferred", "In the great frost and snow from Christmas 1281 to Candlemas 1282 the ice carried away five arches of London Bridge, and all of Rochester Bridge (Stow). On 4 February 1282 the king granted a toll 'because of the sudden ruin of the Bridge'; in 1289 it was still 'so sore decayed that men were afraid to pass thereon'. Which five arches fell, and how the gap was crossed in 1285, are not recorded. Here a timber deck on trestles spans five arches on the City side of the chapel (a source of 1736 says the damage was on one side of it), and the first new arch is going up on timber centring. The money came from the toll, from alms collected across England (1281), and from rents of new buildings at the Stocks and St Paul's (1282).", { y: 9, range: 700, r: 30 }); }
   // ----- what makes a 13th-century gate-tower read as one (both bridge gates; their 1285 form is not recorded, so this follows Edward I's own gate-towers
   // at the Tower of London, the Middle and Byward Towers of 1275-81, and the City gates): corners and arch of dressed Reigate stone against the rag
@@ -54711,10 +54745,12 @@ if (ERA === 1285) {
       for (const sx of [-1, 1]) { const [ax, , az] = gw(F, sx * (tw / 2 + 0.04), 0, 0); put(key, self[key], DRESSK, ax, F.gy, az, 1, 1, 1, wdirF(sx)); } }
     GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const z of [-(w / 2 + 1.1), w / 2 + 1.1]) if (Math.abs(z) < tv - 0.5) for (const y of [ys + 0.3, ys + 0.866 * w + 2.0]) { gbox(F, "dark", sx * (tw / 2 + 0.02), y, z, 0.04, 1.3, 0.1, ""); gbox(F, "dark", sx * (tw / 2 + 0.02), y + 0.25, z, 0.04, 0.1, 0.45, ""); }   // arrow loops
     GTINT = [0.4, 0.31, 0.22]; gbox(F, "plank", 0.3, 1.05, w / 2 - 0.03, 0.95, 2.1, 0.05, ""); GTINT = [0.2, 0.2, 0.2]; for (const y of [0.5, 1.6]) gbox(F, "plain", 0.3, y, w / 2 - 0.06, 0.95, 0.05, 0.02, ""); GTINT = [1, 1, 1];   // the porter's door
-    if (o.port) { const px = o.port * (tw / 2 - 0.55), aY = z => ys + Math.sqrt(Math.max(0, w * w - (Math.abs(z) + w / 2) ** 2)), y0 = 2.75; GTINT = [0.42, 0.34, 0.25];   // the portcullis, raised in its grooves
-      for (let z = -w / 2 + 0.2; z <= w / 2 - 0.15; z += 0.3) { const top = aY(z) - 0.03; if (top > y0 + 0.1) { gbox(F, "oak", px, (y0 + top) / 2, z, 0.1, top - y0, 0.1, ""); const [qx, qy, qz] = gw(F, px, y0, z); put("gatespike", CONE4_G, MAT.iron, qx, qy, qz, 0.1, 0.22, 0.1, 0, Math.PI); } }
-      for (let y = 2.9; y < ys + 0.866 * w - 0.2; y += 0.38) { const half = y <= ys ? w / 2 : Math.sqrt(w * w - (y - ys) ** 2) - w / 2; if (half > 0.15) gbox(F, "oak", px, y, 0, 0.08, 0.08, 2 * half - 0.05, ""); }
-      GTINT = [1, 1, 1]; for (const sz of [-1, 1]) gbox(F, "dark", px, ys / 2, sz * (w / 2 - 0.01), 0.14, ys, 0.03, ""); }
+    if (o.port) { const px = o.port * (tw / 2 - 0.55), H = ys + 0.866 * w + 0.1, PG = new THREE.Group(), [gx, , gz] = gw(F, px, 0, 0), oakM = M(0x4e4032, { roughness: 0.9 });   // the portcullis: an oak grid shod with iron, in grooves, drawn up into the chamber above by day
+      PG.position.set(gx, F.gy, gz); PG.rotation.y = rot; scene.add(PG); const bx = (sx, sy, sz, y, z, m = oakM) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(0, y, z); PG.add(b); };
+      for (let z = -w / 2 + 0.2; z <= w / 2 - 0.15; z += 0.3) { bx(0.1, H, 0.1, H / 2, z); const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 4), MAT.iron); sp.rotation.x = Math.PI; sp.position.set(0, -0.1, z); PG.add(sp); }
+      for (let y = 0.15; y < H; y += 0.38) bx(0.08, 0.08, w - 0.05, y, 0);
+      GTINT = [0.14, 0.12, 0.1]; for (const sz of [-1, 1]) gbox(F, "plain", px, ys / 2, sz * (w / 2 - 0.01), 0.14, ys, 0.03, ""); GTINT = [1, 1, 1];
+      const up = 0.866 * w + ys - 1.15; self.GATE = Object.assign(self.GATE || {}, { pg: PG, y0: F.gy, up, lift: up }); }
     if (o.drums) { const sx = o.drums, r = 1.5, x0 = sx * tw / 2;   // drum towers flanking the outer arch
       for (const sz of [-1, 1]) { const cz = sz * (w / 2 + 1.2); GTINT = [1.04, 1.0, 0.92]; gdtower(F, "ragmed", cz, x0, r, 0, th + 0.8, sx, true);
         for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + Math.PI * (k + 0.5) / 7; gbox(F, "ragmed", x0 + sx * r * 0.9 * Math.cos(a), th + 0.8 + 0.45, cz + r * 0.9 * Math.sin(a), 0.5, 0.9, 0.5); }
@@ -54722,31 +54758,63 @@ if (ERA === 1285) {
         GTINT = [1, 1, 1]; for (const y of [2.4, 5.6, 8.6]) { gbox(F, "dark", x0 + sx * (r + 0.01), y, cz, 0.04, 1.2, 0.1, ""); gbox(F, "dark", x0 + sx * (r + 0.01), y + 0.2, cz, 0.04, 0.1, 0.42, ""); }
         const [dx, , dz] = gw(F, x0 + sx * r * 0.5, 0, cz); solid(dx, dz, r, 2 * r, rot); } GTINT = [1, 1, 1]; } }
   // ----- the drawbridge: a timber leaf over the 14th opening (about 29 ft), a 'pons vertibilis', raised on ropes (Cade's men cut them in 1450)
-  // so masted ships could pass up to Queenhithe, paying a toll (1305). Hinged on the pier to its north, raised from a tower on that pier: the
-  // tower is inferred (Stow dates a new one to 1426), and no counterweight is recorded. -----
-  { const [d0, d1] = OP[DRAW], dw = hw * 2 + 0.7, wM = MAT.wood, [cx, cz] = L2W((d0 + d1) / 2, 0); GTINT = [0.8, 0.74, 0.66]; gbox(FRB((d0 + d1) / 2, 0, Y), "plank", 0, -0.18, 0, d1 - d0 + 0.3, 0.36, dw, ""); GTINT = [1, 1, 1];
-    for (let q = 0; q < 7; q++) { const [x, z] = L2W(d0 + (q + 0.5) * (d1 - d0) / 7, 0); put("leafbeam", BOX_G, wM, x, Y - 0.75, z, dw, 0.4, 0.3, ALONG); }
-    for (const sv of [-1, 1]) { const [x, z] = L2W((d0 + d1) / 2, sv * (hw + 0.3)); put("leafrail", BOX_G, wM, x, Y + 0.95, z, 0.14, 0.14, d1 - d0, ALONG); solid(x, z, 0.3, d1 - d0, ALONG); for (let u = d0 + 0.3; u < d1; u += 2.2) { const [px, pz] = L2W(u, sv * (hw + 0.3)); put("leafrail", BOX_G, wM, px, Y, pz, 0.14, 1.0, 0.14, ALONG); } }
-    const p = PI[DRAW - 1], tw = p.w, tv = hw + 2.6, th = 12, F = FRB((p.u0 + p.u1) / 2, 0, Y);
-    GTINT = [1.02, 0.98, 0.9]; gpassage(F, "ragmed", 0, tw, hw * 2 + 0.1, 3.4, 6.2, true); gbox(F, "ragmed", 0, (6.2 + th) / 2, 0, tw, th - 6.2, tv * 2); for (const sv of [-1, 1]) gbox(F, "ragmed", 0, 3.1, sv * (hw + 1.35), tw, 6.2, 2.6);
+  // so masted ships could pass up to Queenhithe, paying a toll (1305), and so the bridge could be cut against an enemy. Hinged on the pier to its
+  // north and hauled up from a tower on that pier. The mechanism is not described: shown here (a guess) as ropes from the leaf's far end over
+  // pulleys at an opening in the tower's upper chamber, wound in by a capstan that two men walk round; no counterweight is recorded. -----
+  { const [d0, d1] = OP[DRAW], dw = hw * 2 + 0.7, wM = MAT.wood, [cx, cz] = L2W((d0 + d1) / 2, 0), LL = d1 - d0 + 0.3, uc = (d0 + d1) / 2;
+    const boxU = (sx, sy, sz) => { const g = new THREE.BoxGeometry(sx, sy, sz), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx / 2, uv.getY(i) * sz / 2); return g; };
+    const leafG = new THREE.Group(), [hx0, hz0] = L2W(d0 - 0.15, 0), piv = new THREE.Group(); leafG.position.set(hx0, Y, hz0); leafG.rotation.y = Math.atan2(-B.uz, B.ux); leafG.add(piv); scene.add(leafG);
+    const plankM = new THREE.MeshStandardMaterial({ map: G_TEX.plank, color: 0xc8b8a0, roughness: 0.9 }), ironM = MAT.iron, add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); piv.add(o); return o; };
+    add(boxU(LL, 0.36, dw), plankM, LL / 2, -0.18, 0); for (let q = 0; q < 7; q++) add(new THREE.BoxGeometry(0.3, 0.4, dw), wM, (q + 0.5) * LL / 7, -0.56, 0);
+    for (const sv of [-1, 1]) { add(new THREE.BoxGeometry(LL, 0.14, 0.14), wM, LL / 2, 1.0, sv * (hw + 0.3)); for (let u = 0.3; u < LL; u += 2.2) add(new THREE.BoxGeometry(0.14, 1.0, 0.14), wM, u, 0.5, sv * (hw + 0.3)); add(new THREE.TorusGeometry(0.09, 0.025, 4, 10), ironM, LL - 0.25, 0.1, sv * (hw - 0.4)); }
+    // solids: the rails while the leaf is down; barriers at both ends while it is up
+    const rails = [-1, 1].map(sv => { const [x, z] = L2W(uc, sv * (hw + 0.3)); return solid(x, z, 0.3, d1 - d0, ALONG); }), bars = [d0 - 0.5, d1 + 0.5].map(u => { const [x, z] = L2W(u, 0); const r = solid(x, z, hw * 2 + 0.4, 0.3, ALONG); r.on = false; return r; });
+    const p = PI[DRAW - 1], tw = p.w, tv = hw + 2.6, th = 12, F = FRB((p.u0 + p.u1) / 2, 0, Y), FL = 8.2, oy0 = 8.35, oy1 = 10.5, oz = 2.2;
+    GTINT = [1.02, 0.98, 0.9]; gpassage(F, "ragmed", 0, tw, hw * 2 + 0.1, 3.4, 6.2, true); for (const sv of [-1, 1]) gbox(F, "ragmed", 0, 3.1, sv * (hw + 1.35), tw, 6.2, 2.6);
+    // the tower above the passage, its upper chamber open to the drawbridge side where the ropes go in
+    gbox(F, "ragmed", 0, (6.2 + FL) / 2, 0, tw, FL - 6.2, tv * 2); gbox(F, "ragmed", tw / 2 - 0.4, (FL + th) / 2, 0, 0.8, th - FL, tv * 2); for (const sz of [-1, 1]) gbox(F, "ragmed", 0, (FL + th) / 2, sz * (tv - 0.4), tw - 1.6, th - FL, 0.8);
+    gbox(F, "ragmed", -tw / 2 + 0.4, (FL + oy0) / 2, 0, 0.8, oy0 - FL, tv * 2 - 1.6); gbox(F, "ragmed", -tw / 2 + 0.4, (oy1 + th) / 2, 0, 0.8, th - oy1, tv * 2 - 1.6); for (const sz of [-1, 1]) gbox(F, "ragmed", -tw / 2 + 0.4, (oy0 + oy1) / 2, sz * (oz + (tv - 0.8 - oz) / 2), 0.8, oy1 - oy0, tv - 0.8 - oz);
+    gbox(F, "ragmed", 0, th - 0.2, 0, tw, 0.4, tv * 2); GTINT = [0.45, 0.38, 0.3]; gbox(F, "plank", 0, FL + 0.03, 0, tw - 1.6, 0.06, tv * 2 - 1.6, ""); GTINT = [0.55, 0.46, 0.36]; gbox(F, "oak", -tw / 2 + 0.4, oy1 + 0.12, 0, 0.9, 0.24, oz * 2 + 0.4, "");
     gbattle(F, "ragmed", tw / 2 - 0.3, th, -tv, tv, 0.6, false, 31); gbattle(F, "ragmed", -tw / 2 + 0.3, th, -tv, tv, 0.6, false, 32);
-    GTINT = [1, 1, 1]; for (const sx of [-1, 1]) for (const z of [-2.4, 0, 2.4]) gpoint(F, "dark", sx * tw / 2, 7.8, z, z ? 0.4 : 0.55, z ? 1.3 : 1.7, [sx, 0, 0]);
+    GTINT = [0.16, 0.13, 0.11]; for (const z of [-2.4, 0, 2.4]) gpoint(F, "plain", tw / 2, 7.8, z, z ? 0.4 : 0.55, z ? 1.3 : 1.7, [1, 0, 0]); GTINT = [1, 1, 1];
     for (const sv of [-1, 1]) { const [x, , z] = gw(F, 0, 0, sv * (hw + 1.35)); solid(x, z, tw, 2.6, rot); }
     gateDetails(F, tw, tv, th, 3.4, hw * 2 + 0.1, {});
-    // the ropes, from the tower's south face to the far end of the leaf, over pulleys at the holes they come out by
-    for (const sv of [-1, 1]) { const [hx, , hz] = gw(F, -tw / 2 - 0.02, 0, sv * (hw - 0.4)); GTINT = [1, 1, 1]; gbox(F, "dark", -tw / 2 - 0.01, 7.4, sv * (hw - 0.4), 0.03, 0.45, 0.45, ""); const [px2, , pz2] = L2W(p.u1 + 0.2, sv * (hw - 0.4)); put("pulley", CYL_G, MAT.wood, px2, Y + 7.15, pz2, 0.42, 0.14, 0.42, ALONG, 0, Math.PI / 2); put("pulleyax", BOX_G, MAT.iron, px2, Y + 7.32, pz2, 0.5, 0.05, 0.05, ALONG); void hx; void hz; }
-    for (const sv of [-1, 1]) { const a = L2W(p.u1, sv * (hw - 0.4)), b = L2W(d1 - 0.2, sv * (hw - 0.4)), y0 = Y + 7.4, y1 = Y + 0.1, L = Math.hypot(b[0] - a[0], b[1] - a[1], y1 - y0);
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, L, 5), M(0x6a5a40, { roughness: 1 })); m.position.set((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2); m.lookAt(b[0], y1, b[1]); m.rotateX(Math.PI / 2); scene.add(m); }
-    mark("The drawbridge", cx, cz, "known", "The 14th opening from the City (the 7th from Southwark), about 29 ft (8.9 m), is spanned by a timber leaf instead of an arch: a 'pons vertibilis', raised on ropes (Jack Cade's men cut them in 1450) so that masted ships can pass up to Queenhithe, paying a toll, and so that the bridge can be cut against an enemy. Whether it was still raised in the decayed bridge of 1285 is not known; the leaf's form and the lack of a counterweight follow the later accounts.", { y: 9, range: 700, r: 14 });
-    const [tx, , tz] = gw(F, 0, 0, 0); mark("The drawbridge tower", tx, tz, "inferred", "A stone gate-tower on the wide pier at the north end of the drawbridge, the road passing through it, with the windlass for raising the leaf. Stow dates a new tower here to 1426: one standing here in 1285 is inferred, and its form (dressed-stone corners and arch, arrow loops, the ropes over pulleys) is a guess. Two years from now (1287) the warden will order every City gate kept by two armed men by day and shut at night by serjeants living in the gates; 'the gate of London Bridge' goes to Bridge, Billingsgate and Dowgate wards.", { y: 15, range: 900, r: 10 }); }
+    // the capstan in the chamber: a drum on an upright spindle, four bars; the ropes come in over pulleys on the sill and wind round it
+    const capG = new THREE.Group(), [kx, , kz] = gw(F, -tw / 2 + 2.0, 0, 0); capG.position.set(kx, Y + FL + 0.06, kz); scene.add(capG);
+    { const dm = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 1.1, 12), wM); dm.position.y = 0.55; capG.add(dm); const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 12), wM); tp.position.y = 1.12; capG.add(tp);
+      for (const a of [0, Math.PI / 2]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.09, 0.09), wM); bar.position.y = 1.0; bar.rotation.y = a; capG.add(bar); } }
+    const ropeM = M(0x7a6a4e, { roughness: 1 }), ropeG = new THREE.CylinderGeometry(0.035, 0.035, 1, 5), rope = () => { const m = new THREE.Mesh(ropeG, ropeM); scene.add(m); return m; }, setRope = setRopeG;
+    const sills = [-1, 1].map(sv => { const s2 = gw(F, -tw / 2 - 0.08, 0, sv * 1.9); const [px2, , pz2] = gw(F, -tw / 2 - 0.08, 0, sv * 1.9); put("pulley", CYL_G, MAT.wood, px2, Y + oy0 - 0.05, pz2, 0.4, 0.14, 0.4, ALONG, 0, Math.PI / 2); return [s2[0], Y + oy0 + 0.12, s2[2]]; });
+    sills.forEach((s2, k) => { const sv = k ? 1 : -1, dIn = gw(F, -tw / 2 + 2.0, 0, sv * 0.4); setRope(rope(), s2, [dIn[0], Y + FL + 0.7, dIn[2]]); });
+    const outs = sills.map(() => rope());
+    // two men to walk the capstan round, idle until the leaf is to be raised
+    for (const [k, nm] of [[0, ["Ralph le Brigger", "keeper of the drawbridge · invented", "Ralph keeps the drawbridge for the Bridge wardens (a 'clerk of the drawbridge' appears in the accounts of 1381-2), and collects the toll from masters of ships that pass: 2d for a great ship, 1d for a smaller one, by the list of 1305. When a ship comes up on the tide he and his mate walk the capstan round to raise the leaf; the bridge is shut to people and carts while it is up.", "invented"]], [1, ["Adam Hoppe", "his mate · invented", "Adam helps Ralph walk the capstan round, and goes down to stop the traffic at both ends of the leaf.", "invented"]]])
+      self.BRIDGE_FOLK.push({ orbit: { x: kx, z: kz, r: 1.15, a0: k * Math.PI, y: Y + FL + 0.06 }, role: "eng", who: nm });
+    self.DB = { piv, ang: 0, target: 0, capAng: 0, moving: false, capG, outs, sills, rails, bars, d0, d1, ship: null, LL, hw,
+      leafEnd: sv => { piv.updateMatrixWorld(true); const q = piv.localToWorld(V3(LL - 0.25, 0.1, sv * (hw - 0.4))); return [q.x, q.y, q.z]; },
+      path: v => L2W(uc, v), east, ALONG };
+    // the ship: a small cog, mast up, sail furled on the yard, warped through at slack water near high tide
+    { const S0 = new THREE.Group(), L = 15, Bm = 4.3, D = 2.6; S0.visible = false; scene.add(S0); const hull = new THREE.Mesh(COG_G, MAT.tar); hull.scale.set(Bm, D, L); hull.position.y = -D * 0.55; S0.add(hull);
+      for (const [z, w, h, l] of [[-L * 0.36, Bm * 0.92, 1.7, L * 0.22], [L * 0.38, Bm * 0.8, 1.3, L * 0.16]]) { const c = new THREE.Mesh(BOX_G, wM); c.scale.set(w, h, l); c.position.set(0, D * 0.45, z); S0.add(c); }
+      const mast = new THREE.Mesh(CYL_G, wM); mast.scale.set(0.32, 14, 0.32); mast.position.y = -0.5; S0.add(mast); const yard = new THREE.Mesh(BOX_G, wM); yard.scale.set(7.5, 0.2, 0.2); yard.position.y = 11.2; S0.add(yard);
+      const furl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 7, 8).rotateZ(Math.PI / 2), M(0xd8ccb0)); furl.position.y = 11.0; S0.add(furl); const rud = new THREE.Mesh(BOX_G, MAT.tar); rud.scale.set(0.2, D + 0.8, 1.1); rud.position.set(0, -D * 0.55 - 0.6, -L * 0.49); S0.add(rud);
+      for (const [x, z, col] of [[0.8, 3, 0x6a5444], [-0.9, 1, 0x8a7a5a], [0.5, -2, 0x5a4a3a], [-0.6, -5.2, 0x7a3a2a]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 1.15, 6), M(col)); c.position.set(x, D * 0.45 + 0.58, z); S0.add(c); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), M(0xdcb494)); hd.position.set(x, D * 0.45 + 1.28, z); S0.add(hd); }   // the crew
+      DB.ship = { g: S0, active: false }; }
+    mark("The drawbridge", cx, cz, "known", "The 14th opening from the City (the 7th from Southwark), about 29 ft (8.9 m), is spanned by a timber leaf instead of an arch: a 'pons vertibilis', raised on ropes (Jack Cade's men cut them in 1450) so that masted ships can pass up to Queenhithe, paying a toll (2d for a great ship, 1d for a smaller, in 1305), and so that the bridge can be cut against an enemy. Ships passed at slack water near high tide, when the race under the arches was quiet; one comes through here at about 13:15 and another goes down at about 13:45 (or press E here to watch one now). Whether the leaf was still raised in the decayed bridge of 1285 is not known; its form, the ropes, pulleys and capstan are a guess (no counterweight is recorded).", { y: 4, range: 700, r: 14 }).act = () => dbShip(0, true);
+    const [tx, , tz] = gw(F, 0, 0, 0); mark("The drawbridge tower", tx, tz, "inferred", "A stone gate-tower on the wide pier at the north end of the drawbridge, the road passing through it; in its upper chamber, open on the drawbridge side, the capstan that winds in the ropes to raise the leaf. Stow dates a new tower here to 1426: one standing here in 1285 is inferred, and its form (dressed-stone corners and arch, arrow loops, the open chamber and capstan) is a guess. Two years from now (1287) the warden will order every City gate kept by two armed men by day and shut at night by serjeants living in the gates; 'the gate of London Bridge' goes to Bridge, Billingsgate and Dowgate wards.", { y: 14, range: 900, r: 10 }); }
   // ----- the Great Stone Gate near the Southwark end ('about the great gate of the Bridge, with the houses and buildings standing on that part',
   // 1278-9; the Bridge Gates were locked against de Montfort in 1264 and the keys thrown in the Thames). Its 13th-century form is not known
   // (it fell in 1437 and was rebuilt): a gate-tower over the road, on the 17th pier. -----
-  { const p = PI[GATEP], tw = p.w, tv = hw + 2.2, th = 11, F = FRB((p.u0 + p.u1) / 2, 0, Y);
+  { const p = PI[GATEP], tw = p.w, tv = hw + 2.2, th = 15, F = FRB((p.u0 + p.u1) / 2, 0, Y);
     GTINT = [1.06, 1.02, 0.94]; gpassage(F, "ragmed", 0, tw, hw * 2 + 0.1, 3.6, 6.4, true); gbox(F, "ragmed", 0, (6.4 + th) / 2, 0, tw, th - 6.4, tv * 2); for (const sv of [-1, 1]) gbox(F, "ragmed", 0, 3.2, sv * (hw + 1.15), tw, 6.4, 2.2);
     gbattle(F, "ragmed", tw / 2 - 0.3, th, -tv, tv, 0.6, false, 41); gbattle(F, "ragmed", -tw / 2 + 0.3, th, -tv, tv, 0.6, false, 42);
-    GTINT = [1, 1, 1]; for (const sx of [-1, 1]) gpoint(F, "dark", sx * tw / 2, 7.6, 0, 0.6, 1.7, [sx, 0, 0]);
-    GTINT = [0.55, 0.45, 0.35]; for (const sv of [-1, 1]) { gbox(F, "plank", -tw / 2 + hw / 2 + 0.3, 1.7, sv * (hw - 0.08), hw, 3.4, 0.12); GTINT = [0.2, 0.2, 0.21]; for (const y of [0.5, 1.7, 2.9]) gbox(F, "plain", -tw / 2 + hw / 2 + 0.3, y, sv * (hw - 0.16), hw - 0.1, 0.07, 0.02, ""); GTINT = [0.55, 0.45, 0.35]; const [x, , z] = gw(F, 0, 0, sv * (hw + 1.15)); solid(x, z, tw, 2.2, rot); } GTINT = [1, 1, 1];   // the gates, standing open, strapped with iron
+    GTINT = [0.16, 0.13, 0.11]; for (const sx of [-1, 1]) for (const y of [7.4, 11.4]) gpoint(F, "plain", sx * tw / 2, y + 1.2, 0, 0.6, 1.7, [sx, 0, 0]); GTINT = [1, 1, 1];
+    // the gates: two oak leaves strapped with iron, open against the walls by day, shut at curfew
+    { const leafM = new THREE.MeshStandardMaterial({ map: G_TEX.plank, color: 0x9a8a72, roughness: 0.9 }), leaves = [];
+      for (const sv of [-1, 1]) { const pv = new THREE.Group(), [lx, , lz] = gw(F, -tw / 2 + 0.3, 0, sv * (hw - 0.08)); pv.position.set(lx, Y, lz); pv.rotation.y = rot; scene.add(pv);
+        const lf = new THREE.Mesh(new THREE.BoxGeometry(hw, 3.4, 0.12), leafM); lf.position.set(hw / 2, 1.7, 0); pv.add(lf); for (const y of [0.5, 1.7, 2.9]) { const st = new THREE.Mesh(new THREE.BoxGeometry(hw - 0.1, 0.07, 0.15), MAT.iron); st.position.set(hw / 2, y, 0); pv.add(st); }
+        leaves.push([pv, sv]); const [x, , z] = gw(F, 0, 0, sv * (hw + 1.15)); solid(x, z, tw, 2.2, rot); }
+      const [bx, , bz] = gw(F, -tw / 2 + 0.3, 0, 0), bar = solid(bx, bz, 0.4, hw * 2, rot); bar.on = false; self.GATE = Object.assign(self.GATE || {}, { leaves, yaw: rot, shut: 0, bar }); }
     gateDetails(F, tw, tv, th, 3.6, hw * 2 + 0.1, { drums: -1, port: -1 });
     for (const sv of [-1, 1]) folk("eng", gw(F, -tw / 2 - 0.8, 0, sv * (hw - 0.6)).filter((_, j) => j !== 1), gw(F, -tw / 2 - 3, 0, 0).filter((_, j) => j !== 1), "guard", null, { who: sv > 0 ? ["Hugh le Porter", "keeper of the gate · invented", "Hugh opens the great gate at daybreak and shuts it at curfew, and knows every carter and pedlar who crosses. In 1264 his father saw the gates locked against Simon de Montfort and the keys thrown in the river. Two years from now (1287) the king's warden will order every City gate kept by two armed men by day and shut at night by serjeants living in it.", "invented"] : ["Stephen of Kent", "watchman at the gate · invented", "Stephen watches the gate with Hugh. Since June the City has been in the king's hands, and his officers are talking of a stricter watch: in the autumn the Statute of Winchester will order the gates of every town shut from sunset to sunrise.", "invented"] });
     const [gx, , gz] = gw(F, 0, 0, 0); mark("The Great Stone Gate", gx, gz, "known", "'The great gate of the Bridge', near the Southwark end, with houses and buildings about it (Southwark jurors, 1278-9). Its gates could be shut: in 1264 royalists locked the Bridge Gates against Simon de Montfort and threw the keys into the Thames. Its form in 1285 is not known (it fell in 1437 and was rebuilt): the drum towers, the portcullis and the dressed stone here follow Edward I's gate-towers at the Tower of London (1275-81) and are a guess. Traitors' heads were first set up on the bridge in 1305 (William Wallace's), so there are none here.", { y: 14, range: 1200, r: 12 }); }
@@ -54992,14 +55060,14 @@ if (ERA === 1285) {
   function bridgeHouse(u, side, w, d, trade, res) {
     const walk = !!(res && res.walk);
     const fz = -side, F = FRB(u + w / 2, side * (hw + d / 2), Y), h1 = 2.7, h2 = 2.4, j = 0.45, zF = fz * d / 2, ww = w - 0.04, t = trade[0];
-    const daub = [[1.0, 0.96, 0.86], [0.96, 0.9, 0.78], [1.04, 1.0, 0.92], [0.92, 0.86, 0.74]][(R() * 4) | 0], roofM = R() < 0.55 ? "tile" : "shingle", oak = [0.55, 0.46, 0.36];
+    const daub = [[1.0, 0.96, 0.86], [0.96, 0.9, 0.78], [1.04, 1.0, 0.92], [0.92, 0.86, 0.74]][(R() * 4) | 0], roofM = R() < 0.55 ? "tile" : "shingle", oak = [0.74, 0.68, 0.6];   // oak left to weather silver-brown
     const SOL = (lx, lz, sw, sd, o = {}) => { const [x, , z] = gw(F, lx, 0, lz), r = solid(x, z, sw, sd, rot); Object.assign(r, o); return r; }, LOW = { ymax: Y + 1.5 };
     // the ground floor: back and side walls of daub on oak; the front open as a shop, the lower shutter let down as a counter, the upper one propped up as a pentice
     GTINT = daub; gbox(F, "daub", 0, h1 / 2, -fz * (d / 2 - 0.06), ww, h1, 0.12); for (const sx of [-1, 1]) gbox(F, "daub", sx * (ww / 2 - 0.06), h1 / 2, 0, 0.12, h1, d - 0.1);
     const wx0 = -ww / 2 + 0.25, wx1 = ww / 2 - 1.15, wm = (wx0 + wx1) / 2, wl = wx1 - wx0, dx = (wx1 + ww / 2) / 2;
     gbox(F, "plank", wm, 0.38, zF, wl, 0.76, 0.1); gbox(F, "daub", wm, (2.25 + h1) / 2, zF, wl, h1 - 2.25, 0.12); gbox(F, "daub", dx, (2.15 + h1) / 2, zF, ww / 2 - wx1, h1 - 2.15, 0.12);
     GTINT = oak; for (const x of [-ww / 2 + 0.1, wx1 + 0.05, ww / 2 - 0.1]) gbox(F, "oak", x, h1 / 2, zF + fz * 0.02, 0.2, h1, 0.2); gbox(F, "oak", 0, h1 - 0.1, zF + fz * 0.03, ww, 0.2, 0.22);
-    GTINT = [0.35, 0.3, 0.26]; if (walk) gbox(F, "plank", ww / 2 - 0.17, 1.05, zF - fz * 0.47, 0.05, 2.1, 0.82); else gbox(F, "plank", dx, 1.05, zF + fz * 0.02, 0.85, 2.1, 0.06);   // the street door: shut, or standing open
+    GTINT = [0.35, 0.3, 0.26]; if (walk) gbox(F, "plank", ww / 2 - 0.17, 1.05, zF - fz * 0.47, 0.05, 2.1, 0.82); else { gbox(F, "plank", dx, 1.05, zF + fz * 0.02, 0.85, 2.1, 0.06); GTINT = [0.2, 0.2, 0.2]; for (const y of [0.4, 1.7]) gbox(F, "plain", dx, y, zF + fz * 0.06, 0.7, 0.05, 0.02, ""); }   // the street door: shut (with iron strap hinges), or standing open
     // inside the shop (about 2.8 m deep, like the fruiterer's shop of about 1278 let for 12d a year, 2.3 x 2.8 m): a plank floor and joisted ceiling, the walls
     // in shadow, a shelf of stock on the partition to the back room
     const zB = zF - fz * 2.8, IX = ww / 2 - 0.13, zK = -fz * (d / 2 - 0.12), BD = d - 2.92;
@@ -55037,8 +55105,19 @@ if (ERA === 1285) {
       for (const sx of [-1, 1]) gbox(F2, "daub", sx * (ww / 2 - 0.05), h1 + h2 / 2, 0, 0.1, h2, d2 - 0.2, ""); }
     GTINT = oak; for (let x = -ww / 2 + 0.08; x <= ww / 2 - 0.05; x += 0.55) if (!walk || Math.abs(x - WX) > 0.52) gbox(F2, "oak", x, h1 + h2 / 2, zF2 + fz * 0.02, 0.14, h2, 0.05, ""); gbox(F2, "oak", 0, h1 + 0.08, zF2 + fz * 0.03, ww, 0.16, 0.06, ""); gbox(F2, "oak", 0, h1 + h2 - 0.08, zF2 + fz * 0.03, ww, 0.16, 0.06, "");
     for (let x = -ww / 2 + 0.2; x < ww / 2; x += 0.4) gbox(F, "oak", x, h1 - 0.1, zF + fz * j / 2, 0.1, 0.12, j, "");
-    GTINT = [1, 1, 1]; if (!walk) { gbox(F2, "dark", WX, h1 + 1.2, zF2 + fz * 0.04, 0.9, 0.7, 0.03, ""); gbox(F2, "dark", BWX, h1 + 1.2, -zF2 - fz * 0.04, 0.7, 0.6, 0.03, ""); }
-    GTINT = [0.5, 0.4, 0.3]; for (const sx of [-1, 1]) gbox(F2, "plank", WX + sx * 0.68, h1 + 1.2, zF2 + fz * 0.06, 0.45, 0.7, 0.03, "");
+    // windows: unglazed, closed by wooden shutters; open by day, a dim room behind wooden bars (glass was for churches and the rich)
+    const win = (x, y, zf, o, w, h) => { const open = walk || R() < 0.7;
+      if (open && !walk) { GTINT = [0.24, 0.2, 0.16]; gbox(F2, "plain", x, y, zf + o * 0.035, w, h, 0.02, ""); GTINT = [0.4, 0.33, 0.26]; gbox(F2, "plain", x, y - h * 0.15, zf + o * 0.04, w * 0.6, h * 0.5, 0.01, ""); }   // the room: a darker hanging or the far wall
+      GTINT = oak; if (!walk) for (const bx2 of [-w / 6, w / 6]) gbox(F2, "oak", x + bx2, y, zf + o * 0.05, 0.04, h, 0.04, ""); for (const sy of [-1, 1]) gbox(F2, "oak", x, y + sy * (h / 2 + 0.04), zf + o * 0.06, w + 0.16, 0.08, 0.07, ""); for (const sx of [-1, 1]) gbox(F2, "oak", x + sx * (w / 2 + 0.04), y, zf + o * 0.06, 0.08, h, 0.07, "");
+      GTINT = [0.5, 0.42, 0.33]; if (open) for (const sx of [-1, 1]) gbox(F2, "plank", x + sx * (w * 0.75 + 0.05), y, zf + o * 0.07, w / 2, h, 0.03, ""); else { for (const sx of [-1, 1]) gbox(F2, "plank", x + sx * w / 4, y, zf + o * 0.07, w / 2 - 0.01, h, 0.03, ""); GTINT = [0.22, 0.21, 0.2]; for (const sy of [-0.3, 0.3]) gbox(F2, "plain", x, y + sy * h, zf + o * 0.09, w - 0.05, 0.04, 0.01, ""); } };
+    win(WX, h1 + 1.2, zF2, fz, 0.9, 0.7); win(BWX, h1 + 1.2, -zF2, -fz, 0.7, 0.6);
+    // the gable to the street: a king post and struts under the roof; curved brackets under the jetty; sometimes washing on a pole, a barrel by the counter, a privy out over the river
+    { const rh = ww * 0.72; GTINT = oak; gbox(F2, "oak", 0, h1 + h2 + rh * 0.42, zF2 + fz * 0.03, 0.12, rh * 0.84, 0.05, ""); for (const sx of [-1, 1]) gbox(F2, "oak", sx * ww * 0.17, h1 + h2 + rh * 0.22, zF2 + fz * 0.03, 0.1, rh * 0.42, 0.05, "");
+      for (const x of [-ww / 2 + 0.1, wx1 + 0.05, ww / 2 - 0.1]) { const [bx2, by2, bz2] = gw(F, x, h1 - 0.78, zF + fz * 0.08); put("jbrace", BOX_G, MAT.wood, bx2, by2, bz2, 0.1, 0.78, 0.1, rot, Math.atan2(fz * 0.45, 0.65)); }
+      if (!walk && R() < 0.18) { gbox(F2, "oak", WX, h1 + 0.78, zF2 + fz * 0.7, 0.05, 0.05, 1.3, ""); GTINT = [[0.92, 0.9, 0.84], [0.75, 0.62, 0.45], [0.55, 0.62, 0.7]][(R() * 3) | 0]; gbox(F2, "plain", WX, h1 + 0.43, zF2 + fz * 0.95, 0.7, 0.68, 0.02, ""); }
+      if (R() < 0.22) { const [bx2, , bz2] = gw(F, -ww / 2 + 0.3, 0, zF + fz * 0.45); put("barrel", CYL_G, MAT.wood, bx2, Y, bz2, 0.5, 0.7, 0.5); for (const hy of [0.12, 0.55]) put("barrelhoop", CYL_G, MAT.iron, bx2, Y + hy, bz2, 0.52, 0.04, 0.52); }
+      if (R() < 0.25) { const gx = -ww / 2 + 0.55, gz = -zF2 - fz * 0.45; GTINT = [0.55, 0.47, 0.38]; gbox(F2, "plank", gx, h1 + 1.0, gz, 0.8, 1.7, 0.85, ""); gbox(F2, "plank", gx, h1 + 0.05, gz - fz * 0.05, 0.4, 0.1, 0.4, ""); GTINT = [0.62, 0.55, 0.45]; gpoly(F2, roofM === "tile" ? "tile" : "shingle", [[gx - 0.5, h1 + 1.85, gz + fz * 0.45], [gx + 0.5, h1 + 1.85, gz + fz * 0.45], [gx + 0.5, h1 + 2.05, gz - fz * 0.5], [gx - 0.5, h1 + 2.05, gz - fz * 0.5]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 1, 0]); } }
+    GTINT = [1, 1, 1];
     // the roof, its gables to the street and to the river
     GTINT = daub; gGableBoth(F2, "daub", ww, d2, h1 + h2, ww * 0.72); GTINT = roofM === "tile" ? [1, 1, 1] : [0.9, 0.86, 0.8]; groof(F2, roofM, ww, d2, h1 + h2, ww * 0.72, { e: 0.2, g: 0.15, under: walk ? "plank" : undefined });
     // beyond the masonry the house stands on the beams from pier to pier, propped by oak posts and braces under its back
@@ -55088,7 +55167,7 @@ if (ERA === 1285) {
       else folk(role, sp, xz(wm, zF + fz * 3), "sell", Y, { seller: true, who }); }
     if (!shopMarked[t] && (t === "ironmonger" || t === "goldsmith" || t === "haberdasher")) { shopMarked[t] = true; const [mx, , mz] = gw(F, 0, 0, zF), known = t !== "haberdasher";
       mark(t === "ironmonger" ? "An ironmonger's shop" : t === "goldsmith" ? "The goldsmith's shop" : "A haberdasher's shop", mx, mz, known ? "known" : "inferred", (t === "ironmonger" ? "Iron goods: nails, locks and keys, hinges, horseshoes, shears, chain, pans. " : t === "goldsmith" ? "Rings, brooches, buckles and plate, and a balance for weighing. " : "Caps, purses, laces, pins and small wares. ") + "Every house on the bridge was a shop: the shop on the street, the family above and behind, the back of the house out over the river. The lower shutter let down makes the counter; the upper one propped up keeps the rain off. This trade: " + trade[2] + ". The shops' rents paid for the bridge (King John's letter of 1201; the 'wardens of the rents of London Bridge', 1284).", { y: 3.0, range: 120, r: 3 }); }
-    if (walk) { const [mx, , mz] = gw(F, dx, 0, zF); mark("A house you can enter", mx, mz, "typical", "The door stands open: walk in. Houses on the bridge were probably two storeys when new (Gerhold), every one with a shop at the front. What is inside is typical of a London craftsman's house of the time, not a record of this one: behind the shop a back room for work and stock, where an apprentice slept; a steep stair to the room above, over the shop and out over the street on the jetty, where the family ate and slept, warmed by a brazier on a tiled hearth (fire was the great fear in a timber town); a window over the river. Water came up from the river by bucket.", { y: 3.1, range: 40, r: 2.2 }); }
+    if (walk) { const [mx, , mz] = gw(F, dx, 0, zF); mark("A house you can enter", mx, mz, "typical", "The door stands open: walk in. Houses on the bridge were probably two storeys when new (Gerhold), every one with a shop at the front. What is inside is typical of a London craftsman's house of the time, not a record of this one: behind the shop a back room for work and stock, where an apprentice slept; a steep stair to the room above, over the shop and out over the street on the jetty, where the family ate and slept, warmed by a brazier on a tiled hearth (fire was the great fear in a timber town); a window over the river. Privies out over the river at the backs of some houses are probable but not recorded for 1285 (two public latrines at the bridge ends are recorded from 1306).", { y: 3.1, range: 40, r: 2.2 }); }
   }
   { let n = 0; for (const side of [1, -1]) { let u = 1.0; while (u < Lw - 1) { const w = 3.05 + R() * 0.35; if (isRes(u, u + w, side)) { u += 0.5; continue; } const tr0 = pickTrade(R()), res = resFor(n++), tr = res ? TRADES.find(q => q[0] === res.trade) : tr0, d = res && res.walk ? 6.6 : 5.6 + R() * 2.4; bridgeHouse(u, side, w, d, tr, res); taken.push([u, u + w, side]); u += w; } }
     for (const r of RESIDENTS.filter(q => !q.used)) console.warn("bridge resident not placed: " + r.who[0]); }
@@ -56456,7 +56535,7 @@ if (MARKET) for (const [x, z, h] of [[-68, -27, 0], [-73, 29, Math.PI], [-63, 31
 for (const F of [...FARM_SPOTS.filter(f => f.plough), ...FARM_SPOTS.filter(f => !f.plough).filter((f, i) => i % 2 === 0)].slice(0, 64)) agent(F.role, F.plough ? { plough: F.plough, farm: true } : { fixed: [F.x, F.z, F.h], kind: F.kind, farm: true });
 // London Bridge in 1285: shopkeepers at their counters, the chaplain at the chapel door, the gate-keepers, the men at the repairs and the pile-driver, men fishing, and people crossing
 { const whoMark = (A, w) => { if (A && w) mark(w[0], 0, 0, w[3] || "invented", w[2], { follow: A, r: 3.2, range: 24, sub: w[1] }); };   // names over the people of the bridge, readable up close
-  if (self.BRIDGE_FOLK) for (const f of BRIDGE_FOLK) { if (f.cross) { whoMark(agent(f.role, { cross: f.cross, lane: f.lane, speed: f.speed, phase: f.phase }), f.who); continue; } const [role, x, z, tx, tz, kind, y, o] = f; whoMark(agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, yOff: y == null ? undefined : y - groundH(x, z), ...o }), o && o.who); } }
+  if (self.BRIDGE_FOLK) for (const f of BRIDGE_FOLK) { if (f.orbit) { whoMark(agent(f.role, { orbit: f.orbit }), f.who); continue; } if (f.cross) { whoMark(agent(f.role, { cross: f.cross, lane: f.lane, speed: f.speed, phase: f.phase }), f.who); continue; } const [role, x, z, tx, tz, kind, y, o] = f; whoMark(agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, yOff: y == null ? undefined : y - groundH(x, z), ...o }), o && o.who); } }
 for (const [role, x, z, tx, tz, kind] of INTERIOR_FOLK) agent(role, { fixed: [x, z, face(x, z, tx, tz)], kind, inside: true });
 for (const J of TECH_JOBS) agent(J.role, { job: J.steps, jobPh: J.ph, x: J.steps[0].p[0], z: J.steps[0].p[1] });
 const AMB = []; { const N = NC - nextI - 8; for (let k = 0; k < N; k++) { const A = agent(null, { amb: true }); if (A) AMB.push(A); } }
@@ -56540,8 +56619,14 @@ function agentState(A) { const S = SIM; if (A.job) return jobPose(A, S);
     return done ? [x, z, fight && F ? face(x, z, F.x, F.z) : h, fight ? "hammer" : "talk"] : [x, z, h, "walk", true, A.speed]; }
   if (A.torch && S > T.shout + 15) { const H = A.torch, P = [[A.fixed[0], A.fixed[1]], [H.dp[0] + Math.sin(H.dp[2]) * 2, H.dp[1] + Math.cos(H.dp[2]) * 2]], s = (S - T.shout - 15) * Math.max(0.6, Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) / Math.max(10, A.torchAt - T.shout - 15)), [x, z, h, done] = routeAt(P, s);
     return done ? [x, z, face(x, z, H.x, H.z), "guard"] : [x, z, h, "walk", true]; }
-  if (A.cross) { const [a, b] = A.cross, L = A.crossL || (A.crossL = Math.hypot(b[0] - a[0], b[1] - a[1])), u = (S * A.speed + A.phase * 7) % (2 * L + 12), back = u > L + 6, s = back ? clampN(2 * L + 12 - u - 6, 0, L) : clampN(u, 0, L), f = s / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, sd = back ? -1 : 1;   // over the bridge and back, keeping to one side
-    const x = a[0] + (b[0] - a[0]) * f + dz * A.lane * sd, z = a[1] + (b[1] - a[1]) * f - dx * A.lane * sd, h = Math.atan2(dx * sd, dz * sd), moving = back ? u < 2 * L + 6 : u < L; return [x, z, h, moving ? "walk" : "stand", moving, A.speed]; }
+  if (A.cross) { if (self.NIGHT) return null;   // after curfew the gate is shut and people are indoors
+    const [a, b] = A.cross, L = A.crossL || (A.crossL = Math.hypot(b[0] - a[0], b[1] - a[1])), cyc = 2 * L + 12, dS = A.lastS === undefined ? 0 : clampN(S - A.lastS, 0, 20); A.lastS = S; if (A.p === undefined) A.p = (S * A.speed + A.phase * 7) % cyc;
+    const at = p => { const back = p > L + 6, s = back ? clampN(2 * L + 12 - p - 6, 0, L) : clampN(p, 0, L); return [s, back]; }, D = self.DB; let np = (A.p + dS * A.speed) % cyc, wait = false;
+    if (D && D.ang > 0.04) { const u0 = at(A.p)[0] - 26, u1 = at(np)[0] - 26, inG = u => u > D.d0 - 2.5 && u < D.d1 + 2.5; if (inG(u1) && !inG(u0)) { np = A.p; wait = true; } }   // wait for the leaf to come down
+    A.p = np; const [s1, back] = at(A.p), f = s1 / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, sd = back ? -1 : 1;   // over the bridge and back, keeping to one side
+    const x = a[0] + (b[0] - a[0]) * f + dz * A.lane * sd, z = a[1] + (b[1] - a[1]) * f - dx * A.lane * sd, moving = !wait && (back ? A.p < 2 * L + 6 : A.p < L); return [x, z, wait ? Math.atan2(dx * sd, dz * sd) : Math.atan2(dx * sd, dz * sd), moving ? "walk" : "stand", moving, A.speed]; }
+  if (A.orbit) { const o = A.orbit, D = self.DB, ang = o.a0 - (D ? D.capAng / 1 : 0), x = o.x + Math.cos(ang) * o.r, z = o.z + Math.sin(ang) * o.r, mv = !!(D && D.moving), sg = D && D.raising ? 1 : -1;   // walking the capstan round
+    return [x, z, mv ? Math.atan2(Math.sin(ang) * sg, -Math.cos(ang) * sg) : Math.atan2(o.x - x, o.z - z), mv ? "walk" : "stand", mv, 0.55]; }
   if (A.loop) { const P = A.loop, L = A.loopL || (A.loopL = P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0)), u = (S * A.speed + A.phase * 7) % (2 * L + 16);   // to the hall and back, a pause at each end
     if (u < L) { const [x, z, h] = routeAt(P, u); return [x, z, h, "carry", true]; } if (u < L + 8) { const [x, z, h] = routeAt(P, L); return [x, z, h, "sell"]; }
     if (u < 2 * L + 8) { const [x, z, h] = routeAt(P, 2 * L + 8 - u); return [x, z, h + Math.PI, "walk", true]; } const [x, z, h] = routeAt(P, 0); return [x, z, h + Math.PI, "stand"]; }
@@ -56569,7 +56654,7 @@ function lifeStep(dt, t) { frameN++; const px = P_.x, pz = P_.z, rate = Math.min
     if (!seen(x, z, d)) { if (A.shown) { crowd.hide(A.i); if (A.prop) propHide(A); A.shown = false; } continue; }
     const step = d < 35 ? 1 : d < 120 ? 3 : 8; if ((frameN + A.i) % step && A.shown) continue;
     if (A.key === "william") { const crowned = SIM > T.crown + 20; if (crowned !== !!A.crowned) { A.crowned = crowned; A.L = looks(A.i, crowned ? "king" : "duke"); crowd.look(A.i, A.L); } }
-    let y = personY(x, z); if (A.yOff) y = groundH(x, z) + A.yOff; if (A.key === "william" && kind === "sit" && inAbbey(x, z)) y = AB_Y + 0.76; if (A.rower) y = WATER + 0.05; if (kind === "ride") y = Math.max(groundH(x, z), spanY(x, z)) + 0.92; A.y = y;
+    let y = personY(x, z); if (A.yOff) y = groundH(x, z) + A.yOff; if (A.key === "william" && kind === "sit" && inAbbey(x, z)) y = AB_Y + 0.76; if (A.rower) y = WATER + 0.05; if (kind === "ride") y = Math.max(groundH(x, z), spanY(x, z)) + 0.92; if (A.orbit) y = A.orbit.y; A.y = y;
     crowd.set(A.i, x, y, z, h, kind, t, moving ? Math.min(2, (sp || 0.9) / 1.2) * Math.min(rate, 3) : 1); A.shown = true;  if (A.prop) propSet(A, y); }
   crowd.done(); if (LP_FRAME) LP_FRAME(dt); }
 
@@ -56757,6 +56842,7 @@ function interact(skipTasks) { if (!started) return start(); if (MRH.on && MRH.m
   let best = null, bd = 1e9; for (const m of MARKS) { const [x, z] = m.follow ? [m.follow.x, m.follow.z] : [m.x, m.z], d = Math.hypot(x - P_.x, z - P_.z); if (d < m.r && d / m.r < bd) { bd = d / m.r; best = m; } }
   let pa = null, pd = 3; for (const A of AG2) { if (!A.shown) continue; const d = Math.hypot(A.x - P_.x, A.z - P_.z); if (d < pd) { pd = d; pa = A; } }
   const named = pa && MARKS.find(m => m.follow === pa); if (named) best = named;
+  if (best && best.act && (!pa || named || bd < 0.5)) best.act();
   if (best && (!pa || named || bd < 0.5)) return say(`<b>${best.name}</b> · <span style="color:${TAGC[best.tag]}">${TAGN[best.tag]}</span> · ${best.text}`, 26);
   if (pa) return say(DRESS[pa.L.role] || "A Londoner.", 12);
   if (best) return say(`<b>${best.name}</b> · <span style="color:${TAGC[best.tag]}">${TAGN[best.tag]}</span> · ${best.text}`, 26);
@@ -64105,7 +64191,7 @@ const LP_MODELS = {"b1": "data:model/gltf-binary;base64,Z2xURgIAAADsJgYABJAAAEpT
 const LP = { ready: false, protos: {}, free: {}, byI: new Map(), R: IS_HEADSET ? 20 : 30, MAX: IS_HEADSET ? 10 : 20, frame: 0 };
 // who a body can stand in for (a body is one MakeHuman figure with every garment it may wear; the page switches them per person).
 // Townspeople only for now: clergy, soldiers, William and the bishops stay the instanced figures (their dress is not built yet).
-const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "chop", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
+const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "chop", "reap", "mix", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
 LP.clipSrc = null; LP.clips = {};
 function lpBodyFor(L, i) {
   const r = L.role, man = r === "eng" || r === "noble" || r === "norman", old = hash(i * 13 + 51, 77) < 0.33, P = LP.protos;
@@ -64230,7 +64316,7 @@ function lpWant(H, kind, i) {
     case "cheer": return "wave";
     case "hammer": return "hammer";
     case "chop": return "chop";   // an axe swung two-handed (CMU 80_71, chopping wood): hewing timber
-    case "reap": return "rake";
+    case "reap": case "mix": return "rake";   // (mixing mortar with a hoe: the same pull and push)
     case "sit": return "sit";
     case "kneel": case "pray": return "kneel";
   }
@@ -64249,7 +64335,7 @@ LP_TAKE = (i, x, y, z, h, kind, walkAmt, d2) => {
     H.mix.stopAllAction(); H.clip = null; }
   const dt = Math.max(1e-3, LP.dt || 0.016), sp = Math.hypot(x - H.x, z - H.z) / dt; H.v += (Math.min(sp, 3) - H.v) * Math.min(1, dt * 6); H.x = x; H.z = z;
   H.root.position.set(x, y, z); H.root.rotation.y = h; H.seen = LP.frame;
-  H.near = d2 < 20; lpPlay(H, lpWant(H, kind, i));
+  H.near = d2 < 20; H.kindNow = kind; lpPlay(H, lpWant(H, kind, i));
   if (H.clip === "walk") H.act.walk.timeScale = clampN(H.v / 0.895, 0.6, 2.2);   // the clips cover 0.9 and 0.5 m a second
   if (H.clip === "slowwalk") H.act.slowwalk.timeScale = clampN(H.v / 0.51, 0.6, 1.6);
   return true; };
@@ -64265,15 +64351,16 @@ function lpBaby(H) {   // a swaddled baby (linen bands round a small body, the f
 const LP_WOOD = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 0.85 }), LP_IRON = new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.5, metalness: 0.6 });
 function lpTool(kind) {
   const g = new THREE.Group();
-  if (kind === "axe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.78, 6), LP_WOOD); h.position.y = 0.3; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.028), LP_IRON); hd.position.set(0.05, 0.64, 0); g.add(hd); }
+  if (kind === "hoe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.75, 6), LP_WOOD); h.position.y = 0.875; g.add(h); const bl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.02), LP_IRON); bl.position.set(0, 1.78, 0.03); bl.rotation.x = 0.5; g.add(bl); }   // a larry: the mason's labourer's hoe for mortar
+  else if (kind === "axe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.78, 6), LP_WOOD); h.position.y = 0.3; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.028), LP_IRON); hd.position.set(0.05, 0.64, 0); g.add(hd); }
   else if (kind === "hammer") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.34, 6), LP_WOOD); h.position.y = 0.12; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.035), LP_IRON); hd.position.y = 0.28; g.add(hd); }
   else { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.75, 6), LP_WOOD); h.position.y = 0.875; g.add(h); const bar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.035, 0.035), LP_WOOD); bar.position.y = 1.75; g.add(bar);
     for (let k = 0; k < 9; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.004, 0.09, 4), LP_WOOD); t.position.set(-0.24 + k * 0.06, 1.75, 0.04); t.rotation.x = Math.PI / 2; g.add(t); } }
   g.visible = false; scene.add(g); return g; }
 const _lpY = new THREE.Vector3(0, 1, 0);
 function lpTools(H) {
-  const want = H.clip === "hammer" ? "hammer" : H.clip === "chop" ? "axe" : H.clip === "rake" ? "rake" : null;
-  for (const k of ["hammer", "axe", "rake"]) if (H.tools && H.tools[k]) H.tools[k].visible = false;
+  const want = H.clip === "hammer" ? "hammer" : H.clip === "chop" ? "axe" : H.clip === "rake" ? (H.kindNow === "mix" ? "hoe" : "rake") : null;
+  for (const k of ["hammer", "axe", "rake", "hoe"]) if (H.tools && H.tools[k]) H.tools[k].visible = false;
   if (!want || !H.root.visible) return;
   H.tools = H.tools || {}; const T = H.tools[want] || (H.tools[want] = lpTool(want)), B = H.bones; T.visible = true; T.scale.setScalar(H.root.scale.x); H.root.updateMatrixWorld(true);
   if (want === "axe") {   // the haft held in both fists near its end, the head out beyond them in the plane of the swing, its edge leading

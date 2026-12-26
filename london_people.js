@@ -6,7 +6,7 @@
 const LP = { ready: false, protos: {}, free: {}, byI: new Map(), R: IS_HEADSET ? 20 : 30, MAX: IS_HEADSET ? 10 : 20, frame: 0 };
 // who a body can stand in for (a body is one MakeHuman figure with every garment it may wear; the page switches them per person).
 // Townspeople only for now: clergy, soldiers, William and the bishops stay the instanced figures (their dress is not built yet).
-const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "chop", "reap", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
+const LP_KINDS = new Set(["walk", "stand", "talk", "serve", "sell", "guard", "bow", "cheer", "hammer", "chop", "reap", "mix", "sit"]);   // (kneeling and praying stay the simple figures: no fitting recording yet)
 LP.clipSrc = null; LP.clips = {};
 function lpBodyFor(L, i) {
   const r = L.role, man = r === "eng" || r === "noble" || r === "norman", old = hash(i * 13 + 51, 77) < 0.33, P = LP.protos;
@@ -131,7 +131,7 @@ function lpWant(H, kind, i) {
     case "cheer": return "wave";
     case "hammer": return "hammer";
     case "chop": return "chop";   // an axe swung two-handed (CMU 80_71, chopping wood): hewing timber
-    case "reap": return "rake";
+    case "reap": case "mix": return "rake";   // (mixing mortar with a hoe: the same pull and push)
     case "sit": return "sit";
     case "kneel": case "pray": return "kneel";
   }
@@ -150,7 +150,7 @@ LP_TAKE = (i, x, y, z, h, kind, walkAmt, d2) => {
     H.mix.stopAllAction(); H.clip = null; }
   const dt = Math.max(1e-3, LP.dt || 0.016), sp = Math.hypot(x - H.x, z - H.z) / dt; H.v += (Math.min(sp, 3) - H.v) * Math.min(1, dt * 6); H.x = x; H.z = z;
   H.root.position.set(x, y, z); H.root.rotation.y = h; H.seen = LP.frame;
-  H.near = d2 < 20; lpPlay(H, lpWant(H, kind, i));
+  H.near = d2 < 20; H.kindNow = kind; lpPlay(H, lpWant(H, kind, i));
   if (H.clip === "walk") H.act.walk.timeScale = clampN(H.v / 0.895, 0.6, 2.2);   // the clips cover 0.9 and 0.5 m a second
   if (H.clip === "slowwalk") H.act.slowwalk.timeScale = clampN(H.v / 0.51, 0.6, 1.6);
   return true; };
@@ -166,15 +166,16 @@ function lpBaby(H) {   // a swaddled baby (linen bands round a small body, the f
 const LP_WOOD = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 0.85 }), LP_IRON = new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.5, metalness: 0.6 });
 function lpTool(kind) {
   const g = new THREE.Group();
-  if (kind === "axe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.78, 6), LP_WOOD); h.position.y = 0.3; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.028), LP_IRON); hd.position.set(0.05, 0.64, 0); g.add(hd); }
+  if (kind === "hoe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.75, 6), LP_WOOD); h.position.y = 0.875; g.add(h); const bl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.02), LP_IRON); bl.position.set(0, 1.78, 0.03); bl.rotation.x = 0.5; g.add(bl); }   // a larry: the mason's labourer's hoe for mortar
+  else if (kind === "axe") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.78, 6), LP_WOOD); h.position.y = 0.3; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.028), LP_IRON); hd.position.set(0.05, 0.64, 0); g.add(hd); }
   else if (kind === "hammer") { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.34, 6), LP_WOOD); h.position.y = 0.12; g.add(h); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.035), LP_IRON); hd.position.y = 0.28; g.add(hd); }
   else { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.75, 6), LP_WOOD); h.position.y = 0.875; g.add(h); const bar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.035, 0.035), LP_WOOD); bar.position.y = 1.75; g.add(bar);
     for (let k = 0; k < 9; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.004, 0.09, 4), LP_WOOD); t.position.set(-0.24 + k * 0.06, 1.75, 0.04); t.rotation.x = Math.PI / 2; g.add(t); } }
   g.visible = false; scene.add(g); return g; }
 const _lpY = new THREE.Vector3(0, 1, 0);
 function lpTools(H) {
-  const want = H.clip === "hammer" ? "hammer" : H.clip === "chop" ? "axe" : H.clip === "rake" ? "rake" : null;
-  for (const k of ["hammer", "axe", "rake"]) if (H.tools && H.tools[k]) H.tools[k].visible = false;
+  const want = H.clip === "hammer" ? "hammer" : H.clip === "chop" ? "axe" : H.clip === "rake" ? (H.kindNow === "mix" ? "hoe" : "rake") : null;
+  for (const k of ["hammer", "axe", "rake", "hoe"]) if (H.tools && H.tools[k]) H.tools[k].visible = false;
   if (!want || !H.root.visible) return;
   H.tools = H.tools || {}; const T = H.tools[want] || (H.tools[want] = lpTool(want)), B = H.bones; T.visible = true; T.scale.setScalar(H.root.scale.x); H.root.updateMatrixWorld(true);
   if (want === "axe") {   // the haft held in both fists near its end, the head out beyond them in the plane of the swing, its edge leading
