@@ -54666,8 +54666,8 @@ if (ERA === 1285) {
   const sA0 = sA, sB0 = sB, LREAL = 884 * FT + 12.8, extra = Math.max(0, sB0 - sA0 - LREAL); sA = sA0 + Math.min(20, extra * 0.3);
   const Lw = LREAL, yBot = bed - 2, yA = Y - 1.1, sE = sA + Lw;
   let sT = sA0 - 17; { let bd = 1e9; const TS = STREETS.find(q => q.name === "Thames Street"); if (TS) for (let t = 0; t < TS.L.L; t += 1) { const [x, z] = TS.L.at(t), dx = x - B.ax, dz = z - B.az, s1 = dx * B.ux + dz * B.uz, off = Math.abs(dx * B.uz - dz * B.ux); if (off < bd && s1 > -20 && s1 < sA0 + 20) { bd = off; sT = s1; } } }
-  const gAt = s1 => baseH(...at(Math.max(0, Math.min(B.len, s1)))), gT = gAt(sT), sDown = sE + 55, gS = B.gB;
-  B.yAt = s1 => s1 <= sT ? gAt(s1) + 0.15 : s1 < sA ? lerpN(gT + 0.15, Y, sstepN(s1, sT, sA)) : s1 <= sE ? Y : s1 < sDown ? lerpN(Y, gS + 0.15, sstepN(s1, sE, sDown)) : Math.max(gS, gAt(s1)) + 0.15;
+  const gAt = s1 => baseH(...at(Math.max(0, Math.min(B.len, s1)))), sT7 = sT + 7, gT = gAt(sT7), sDown = sE + 55, gS = B.gB;   // level with Thames Street across the junction, then up
+  B.yAt = s1 => s1 <= sT7 ? gAt(s1) + 0.15 : s1 < sA ? lerpN(gT + 0.15, Y, sstepN(s1, sT7, sA)) : s1 <= sE ? Y : s1 < sDown ? lerpN(Y, gS + 0.15, sstepN(s1, sE, sDown)) : Math.max(gS, gAt(s1)) + 0.15;
   // the openings from the City end (ft), and the piers between them: width along the bridge, length up and down stream. The chapel pier
   // ran out about 65 ft downstream of the centre line and 30 ft up.
   const SPAN_FT = [10, 15, 25, 21, 27, 29, 29, 26, 32, 25, 16, 24, 25.67, 29.33, 22.83, 21.83, 29.33, 24, 27, 15];
@@ -55271,8 +55271,9 @@ if (ERA === 1285) {
     const cw = (u0, u1) => { for (let u = u0; u < u1 - 0.01; u += 3) { const ub = Math.min(u + 3, u1), um = (u + ub) / 2, y0 = B.yAt(sA + u), y1 = B.yAt(sA + ub), ym = (y0 + y1) / 2, len = ub - u, tilt = Math.atan2(y0 - y1, len);
         road(u, ub); GTINT = [1, 1, 1];
         for (const sv of [-1, 1]) { const g0 = Math.min(baseH(...L2W(u, sv * 11)), baseH(...L2W(ub, sv * 11)), baseH(...L2W(um, sv * 11))), [x, z] = L2W(um, sv * 11); if (ym - g0 < 0.35) continue;
-          put("cwall", BOX_G, MAT.rag, x, g0 - 0.6, z, 0.9, ym - g0 + 0.6, len + 0.05, ALONG); put("cwcope", BOX_G, STONEK, x, ym, z, 1.05, 0.16, len + 0.05, ALONG, tilt); }
-        const gm = Math.min(...[-9, 0, 9].map(v => baseH(...L2W(um, v)))), [fx, fz] = L2W(um, 0); if (ym - gm > 0.35) put("cwfill", BOX_G, STONEK, fx, ym - 0.42, fz, 21, 0.4, len + 0.05, ALONG, tilt); } };
+          put("cwall", BOX_G, MAT.rag, x, g0 - 0.6, z, 0.9, ym - g0 + 0.6, len + 0.05, ALONG); put("cwcope", BOX_G, STONEK, x, ym, z, 1.05, 0.16, len + 0.05, ALONG, tilt); solid(x, z, 0.9, len + 0.1, ALONG); }   // the walls: solid, so you cannot walk off into the river
+        const gm = Math.min(...[-9, 0, 9].map(v => baseH(...L2W(um, v)))), [fx, fz] = L2W(um, 0); if (ym - gm > 0.35) { put("cwfill", BOX_G, STONEK, fx, ym - 0.42, fz, 21, 0.4, len + 0.05, ALONG, tilt);
+          surfRect(FR(fx, fz, rot, 0, "bridge"), -len / 2 - 0.05, len / 2 + 0.05, -10.6, 10.6, y1, y0, false); } } };   // and the top is ground to stand on, at road level (local x runs back towards the City, hence y1 then y0)
     cw(sT - sA + 7, 0); cw(Lw, B.len - sA - 1); road(-12 - sA, sT - sA + 7);   // (north of Thames Street the road is Fish Street Hill, on the ground)
     mark("The bridge foot, City end", ...L2W(sT - sA, 0), "inferred", "Here the road off the bridge meets Thames Street, which runs along the waterfront east and west, and Fish Street Hill (then Bridge Street, 'New Fish Street' later) climbs north to Eastcheap and Gracechurch Street, lined with fishmongers' houses. On the east side stands St Magnus, the parish church at the bridge foot. The approach from the street up to the first arch is carried on a walled causeway here: where the medieval waterfront lay at the bridge is not exactly known (the City's bank was being built out into the river all through the 12th-14th centuries).", { y: 8, range: 400, r: 10 });
     mark("The bridge foot, Southwark end", ...L2W(Lw + 30, 0), "inferred", "South of the last arch the road comes down on a walled causeway to the low ground of Southwark: the borough's High Street runs on south, past St Thomas's Hospital, towards Kent and Canterbury; Tooley Street (St Olave's) goes east, Bankside west. Houses and shops stood here 'about the great gate of the Bridge' (1278-9). The river is drawn wider here than it was, so the length of the causeway is a guess: the bridge itself is kept at its true length of 926 ft.", { y: 8, range: 400, r: 10 });
