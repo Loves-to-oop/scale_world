@@ -1,6 +1,6 @@
 # A walk across London Bridge, Michaelmas 1285
 
-The script of the guided tour in the London 1285 program (press J, or the button at the top of the guide). The stops run from Fish Street Hill to Southwark; read aloud, the narration lasts about 12 minutes, plus the walking between stops. Sources are those in `DOSSIER.md`; where something is a reconstruction rather than a record, the text says so.
+The 21 story spots on London Bridge in the London 1285 program: each place has a gold marker, and its story appears when you walk up to it (J hides them). In order from Fish Street Hill to Southwark; read aloud, the narration lasts about 12 minutes, plus the walking between stops. Sources are those in `DOSSIER.md`; where something is a reconstruction rather than a record, the text says so.
 
 ## 1. London's only bridge
 
