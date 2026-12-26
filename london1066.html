@@ -55018,7 +55018,16 @@ if (ERA === 1285) {
     belt: [[BX(0.03, 0.85, 0.004).translate(0, -0.425, 0), WMT.leather], [MG([[TOR(0.02, 0.004, 6.2832, 10), MR(0, -0.86, 0)], [BX(0.03, 0.03, 0.006), MR(0, -0.01, 0)]]), WMT.brass]],
     beltred: [[BX(0.028, 0.8, 0.004).translate(0, -0.4, 0), WMT.red], [MG([[TOR(0.018, 0.004, 6.2832, 10), MR(0, -0.81, 0)], [BX(0.028, 0.03, 0.006), MR(0, -0.01, 0)]]), WMT.brass]],
     beltroll: [[CYL(0.04, 0.04, 0.03, 12).translate(0, 0.015, 0), WMT.leather], [CYL(0.04, 0.04, 0.03, 12).translate(0.1, 0.015, 0), WMT.black]],
-    buckles: [[MG([-0.03, 0, 0.03].map(x => [TOR(0.016, 0.004, 6.2832, 10), MR(x, 0.004, 0, -Math.PI / 2)])), WMT.brass]] };
+    buckles: [[MG([-0.03, 0, 0.03].map(x => [TOR(0.016, 0.004, 6.2832, 10), MR(x, 0.004, 0, -Math.PI / 2)])), WMT.brass]],
+    bolts: [[BX(0.55, 0.13, 0.28).translate(0, 0.065, 0), WMT.red], [BX(0.55, 0.13, 0.28).translate(0.02, 0.195, 0), WMT.blue], [BX(0.55, 0.13, 0.28).translate(-0.02, 0.325, 0), M(0xb8ad95)]],   // bolts of cloth
+    clothhang: [[BX(0.5, 0.95, 0.012).translate(0, -0.5, 0), WMT.green]],
+    hose: [[MG([-0.05, 0.05].map(x => [CYL(0.045, 0.028, 0.72, 6), MR(x, -0.38, 0)])).scale(1, 1, 0.45), WMT.red], [MG([0.18, 0.28].map(x => [CYL(0.045, 0.028, 0.72, 6), MR(x, -0.38, 0)])).scale(1, 1, 0.45), M(0x3a3a48)]],
+    combs: [[MG([-0.07, 0, 0.07].map(x => [BX(0.11, 0.012, 0.05), MR(x, 0.006, 0, 0, x * 3)])), M(0xc8b088)], [new THREE.LatheGeometry([[0, 0], [0.03, 0], [0.04, 0.08], [0.036, 0.081], [0, 0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 10).translate(0.18, 0, 0), M(0xa88a5a)]],
+    lantern: [[BX(0.16, 0.26, 0.16).translate(0, -0.2, 0), M(0xe0c890, { emissive: 0x332200 })], [new THREE.ConeGeometry(0.13, 0.12, 4).rotateY(Math.PI / 4).translate(0, -0.03, 0), WMT.iron]],   // a horn-paned lantern
+    spices: [[new THREE.SphereGeometry(0.09, 8, 6).scale(1, 1.1, 1).translate(-0.12, 0.09, 0), M(0x9a7a4a)], [new THREE.SphereGeometry(0.08, 8, 6).scale(1, 1.1, 1).translate(0.05, 0.08, 0), M(0xc8a040)], [new THREE.LatheGeometry([[0, 0], [0.04, 0], [0.05, 0.06], [0.03, 0.1], [0.032, 0.11], [0, 0.11]].map(([a, b]) => new THREE.Vector2(a, b)), 10).translate(0.2, 0, 0), M(0x6a5240)]],   // sacks and a pot
+    basin: [[new THREE.LatheGeometry([[0, 0], [0.12, 0.01], [0.2, 0.06], [0.21, 0.065], [0.13, 0.02], [0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)), 14).rotateX(Math.PI / 2).translate(0, -0.25, 0), WMT.brass], [BX(0.004, 0.06, 0.004).translate(0, -0.03, 0), WMT.iron]],   // the barber's basin, hung out
+    razor: [[BLADE.clone().scale(0.7, 0.7, 1).rotateX(-Math.PI / 2).translate(0, 0.004, 0), WMT.steel], [BX(0.02, 0.012, 0.08).translate(0, 0.006, 0.06), M(0xc8b088)]],
+    strings: [[MG([0, 1, 2].map(k => [TOR(0.07, 0.008, 6.2832, 12), MR(0, -0.09 - k * 0.02, k * 0.01)])), M(0xd8cfb4)]] };
   const WARE_LIST = Object.keys(W_);
   function ware(F, fz, name, lx, ly, lz, yaw = 0, tilt = 0, roll = 0) { const [x, y, z] = gw(F, lx, ly, lz), base = rot + (fz > 0 ? 0 : Math.PI) + yaw; W_[name].forEach(([g, m], k) => put("ware:" + name + ":" + k, g, m, x, y, z, 1, 1, 1, base, tilt, roll)); }
   // ----- the houses: every house a shop, the shop at the front, about 10-11 ft wide, two storeys, the upper one jettied over the street, the
@@ -55026,9 +55035,11 @@ if (ERA === 1285) {
   // fire of 1212, which burnt both ends of the bridge). Shops by 1244; 'almost innumerable people dwelling thereon' (1281). The trades near
   // 1285 are a goldsmith and ironmongers 'de Ponte' (1276); the rest are the bridge's trades of the late 14th century, labelled as later.
   // No market was allowed on the bridge (1276-8): shops only. -----
-  const TRADES = [["ironmonger", 0.26, "known near 1285: Roger and Aylwin 'de Ponte', ironmongers (1276); William de Evere, ironmonger of London Bridge (1303)"], ["goldsmith", 0.05, "known near 1285: 'Thomas the Goldsmith of the Bridge' (1276)"],
-    ["haberdasher", 0.15, "a later trade here: in the late 14th century more than four-fifths of the bridge's shopkeepers were haberdashers, glovers, cutlers, bowyers, fletchers or the like"], ["cutler", 0.1, "a later trade here (late 14th century)"], ["glover", 0.1, "a later trade here (late 14th century)"],
-    ["bowyer", 0.08, "a later trade here (late 14th century)"], ["fletcher", 0.08, "a later trade here (late 14th century)"], ["spurrier", 0.06, "a later trade here (1404)"], ["girdler", 0.06, "a later trade here (1404)"], ["purser", 0.06, "a later trade here (1404)"]];
+  const TRADES = [["ironmonger", 0.2, "known near 1285: Roger and Aylwin 'de Ponte', ironmongers (1276); William de Evere, ironmonger of London Bridge (1303)"], ["goldsmith", 0.05, "known near 1285: 'Thomas the Goldsmith of the Bridge' (1276)"],
+    ["haberdasher", 0.12, "a later trade here: in the late 14th century more than four-fifths of the bridge's shopkeepers were haberdashers, glovers, cutlers, bowyers, fletchers or the like"], ["cutler", 0.08, "a later trade here (late 14th century)"], ["glover", 0.08, "a later trade here (late 14th century)"],
+    ["bowyer", 0.06, "a later trade here (late 14th century)"], ["fletcher", 0.05, "a later trade here (late 14th century)"], ["spurrier", 0.05, "a later trade here (1404)"], ["girdler", 0.05, "a later trade here (1404)"], ["purser", 0.04, "a later trade here (1404)"],
+    ["draper", 0.05, "a later trade here (drapers in the rental of 1404)"], ["hosier", 0.04, "a later trade here (1404)"], ["horner", 0.03, "a later trade here (1404)"], ["pepperer", 0.05, "a later trade here as 'grocers' (1404); in 1285 the sellers of spices were the pepperers, who had a gild by 1180"],
+    ["barber", 0.03, "a later trade here (barbers in the rental of 1404)"], ["stringer", 0.02, "a later trade here (1404)"]];
   const pickTrade = r => { let a = 0; for (const t of TRADES) { a += t[1]; if (r < a) return t; } return TRADES[0]; };
   if (!G_MAT.tile) { G_TEX.tile = GT(256, 256, (g, w, h) => { const R = seeded(1212); g.fillStyle = "#6e3424"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = ((y / 16) % 2) * 12; x < w; x += 24) {   // peg tiles, about 25 x 16 cm
       g.fillStyle = ["#9a5038", "#8a4430", "#a85a3e", "#7e3e2a", "#94523a"][(R() * 5) | 0]; g.fillRect(x + 1, y + 1, 22, 14); g.fillStyle = "rgba(30,14,8,.35)"; g.fillRect(x + 1, y + 13, 22, 2); } }, 1.2);
@@ -55062,13 +55073,13 @@ if (ERA === 1285) {
   const NAME_M = ["John", "William", "Richard", "Robert", "Thomas", "Walter", "Roger", "Henry", "Geoffrey", "Ralph", "Hugh", "Nicholas", "Simon", "Adam", "Gilbert", "Stephen", "Peter", "Reginald", "Laurence", "Jordan", "Elias", "Martin", "Philip", "Alan", "Andrew", "Osbert", "Benedict", "Bartholomew"],
     NAME_F = ["Alice", "Agnes", "Joan", "Matilda", "Isabel", "Margery", "Juliana", "Christina", "Cecily", "Emma", "Avice", "Lettice", "Sabina", "Petronilla", "Mabel", "Idonea", "Basilia", "Denise", "Margaret", "Edith"],
     PLACE = ["de Kent", "of Essex", "de Berkyng", "de Stebenhethe", "de Hakeneye", "de Totenham", "de Writele", "de Ware", "de Coggeshale", "de Wycumbe", "de Gloucestre", "de Norwico", "de Ely", "de Lenne", "de Wodestrete", "de Suthwerk", "de Seint Albans", "de Basingstoke", "de Wynton", "atte Brigge"],
-    BYTRADE = { ironmonger: ["le Ferrun", "le Irenmongere"], goldsmith: ["le Orfevre", "le Goldsmyth"], haberdasher: ["le Hurer", "le Capper"], cutler: ["le Coteler"], glover: ["le Gaunter", "le Glovere"], bowyer: ["le Bowyere"], fletcher: ["le Fleccher"], spurrier: ["le Sporier"], girdler: ["le Seinturer", "le Girdlere"], purser: ["le Pouchemakere", "le Bursere"] },
-    FACT = { ironmonger: "Nails, locks and keys, hinges, horseshoes, pans and chain; the iron came from the Weald and from Spain.", goldsmith: "Work in gold and silver; since 1238 London goldsmiths had to work silver to the sterling standard.", haberdasher: "Caps, laces, thread, pins and purses.", cutler: "Knives: blades bought from the bladesmiths fitted to handles of wood, bone or horn, sold with sheaths.", glover: "Gloves of sheepskin, kid and deerskin.", bowyer: "Bows of yew; the best staves came from abroad.", fletcher: "Arrows by the sheaf of 24, fletched with goose feathers.", spurrier: "Iron spurs, often tinned to shine like silver.", girdler: "Girdles of leather or woven silk, with buckles and mounts of brass or silver.", purser: "Purses of leather and cloth to hang from a girdle." },
+    BYTRADE = { ironmonger: ["le Ferrun", "le Irenmongere"], goldsmith: ["le Orfevre", "le Goldsmyth"], haberdasher: ["le Hurer", "le Capper"], cutler: ["le Coteler"], glover: ["le Gaunter", "le Glovere"], bowyer: ["le Bowyere"], fletcher: ["le Fleccher"], spurrier: ["le Sporier"], girdler: ["le Seinturer", "le Girdlere"], purser: ["le Pouchemakere", "le Bursere"], draper: ["le Draper"], hosier: ["le Hosiere", "le Chaucer"], horner: ["le Hornere"], pepperer: ["le Peverer", "le Spicer"], barber: ["le Barbur"], stringer: ["le Strengere"] },
+    FACT = { ironmonger: "Nails, locks and keys, hinges, horseshoes, pans and chain; the iron came from the Weald and from Spain.", goldsmith: "Work in gold and silver; since 1238 London goldsmiths had to work silver to the sterling standard.", haberdasher: "Caps, laces, thread, pins and purses.", cutler: "Knives: blades bought from the bladesmiths fitted to handles of wood, bone or horn, sold with sheaths.", glover: "Gloves of sheepskin, kid and deerskin.", bowyer: "Bows of yew; the best staves came from abroad.", fletcher: "Arrows by the sheaf of 24, fletched with goose feathers.", spurrier: "Iron spurs, often tinned to shine like silver.", girdler: "Girdles of leather or woven silk, with buckles and mounts of brass or silver.", purser: "Purses of leather and cloth to hang from a girdle.", draper: "Woollen cloth sold by the ell, from undyed russet to scarlet dyed with kermes.", hosier: "Hose: stockings cut from woollen cloth and sewn, tied to the drawers or the doublet.", horner: "Combs, spoons and cups of horn, and thin horn panes for lanterns.", pepperer: "Pepper, ginger, cinnamon, saffron, sugar and dried fruit, sold by weight on a balance; most came by Italian merchants from the eastern Mediterranean.", barber: "Shaving, cutting hair, letting blood and pulling teeth; the bloodletting basin was the barber's mark.", stringer: "Bowstrings of hemp or linen for the archers and the bowyers." },
     NR = seeded(1276), pickN = A => A[(NR() * A.length) | 0];
   // a shopkeeper's name: a given name and a byname (from the trade, a place, or for a wife her husband's name), and one line on the trade
   const shopWho = (t, woman) => { const by = NR() < 0.55 ? pickN(BYTRADE[t] || ["de Ponte"]) : pickN(PLACE), g = woman ? pickN(NAME_F) : pickN(NAME_M), wife = woman && NR() < 0.6, hus = pickN(NAME_M);
     const name = wife ? `${g}, wife of ${hus} ${by}` : `${g} ${woman ? by.replace(/^le /, "la ") : by}`, sub = (wife ? "minds the shop · " : "") + t;
-    return [name, sub + " · invented", `${wife ? `${g} keeps the counter while her husband ${hus} works in the back.` : `A ${t} on the bridge.`} ${FACT[t] || ""} Name and person invented, from names common in London records of the 1270s and 1280s. Most Londoners then had a byname taken from a trade, a place, a father or a nickname; many were becoming fixed surnames passed to children, but some still changed.`, "invented"]; };
+    return [name, sub + " · invented", `${wife ? `${g} keeps the counter while her husband ${hus} works in the back.` : `A ${t} on the bridge.`} ${FACT[t] || ""} Craftsmen worked at the front of the shop, by the light of the open shutter and in view of the street: the spurriers\' rules of 1345 forbade working by night, since \'no man can work so neatly by night as by day\'. Name and person invented, from names common in London records of the 1270s and 1280s. Most Londoners then had a byname taken from a trade, a place, a father or a nickname; many were becoming fixed surnames passed to children, but some still changed.`, "invented"]; };
   const resFor = n => { if (n % 9 !== 4) return null; const r = RESIDENTS.find(q => !q.used); if (r) r.used = true; return r || null; };   // spread along the bridge, both sides
   function bridgeHouse(u, side, w, d, trade, res) {
     const walk = !!(res && res.walk);
@@ -55090,7 +55101,7 @@ if (ERA === 1285) {
     GTINT = [0.42, 0.35, 0.28]; gpoly(F, "plank", [[-IX, 0.03, zF], [IX, 0.03, zF], [IX, 0.03, zB], [-IX, 0.03, zB]], [[0, 0], [2 * IX, 0], [2 * IX, 2.8], [0, 2.8]], [0, 1, 0]);
     GTINT = [0.3, 0.25, 0.2]; gpoly(F, "plank", [[-IX, h1 - 0.03, zF], [IX, h1 - 0.03, zF], [IX, h1 - 0.03, zB], [-IX, h1 - 0.03, zB]], [[0, 0], [2 * IX, 0], [2 * IX, 2.8], [0, 2.8]], [0, -1, 0]);
     if (!walk) gbox(F, "plank", dx, 1.0, zB + fz * 0.06, 0.8, 2.0, 0.04, ""); GTINT = [0.45, 0.38, 0.3]; gbox(F, "plank", wm, 1.45, zB + fz * 0.2, wl, 0.04, 0.32, ""); GTINT = [1, 1, 1];
-    { const SH = { ironmonger: ["nails", "padlock", "horseshoes"], goldsmith: ["cup", "cup"], haberdasher: ["caps", "spools"], cutler: ["knife", "knife", "knife"], glover: ["gloveflat", "gloveflat"], fletcher: ["sheaf", "sheaf", "sheaf"], spurrier: ["spurs", "buckles"], girdler: ["beltroll", "beltroll"], purser: ["spools"] }[trade[0]] || [];
+    { const SH = { ironmonger: ["nails", "padlock", "horseshoes"], goldsmith: ["cup", "cup"], haberdasher: ["caps", "spools"], cutler: ["knife", "knife", "knife"], glover: ["gloveflat", "gloveflat"], fletcher: ["sheaf", "sheaf", "sheaf"], spurrier: ["spurs", "buckles"], girdler: ["beltroll", "beltroll"], purser: ["spools"], draper: ["bolts", "bolts"], hosier: ["bolts"], horner: ["combs", "combs"], pepperer: ["spices", "spices"], barber: ["razor"], stringer: [] }[trade[0]] || [];
       SH.forEach((n, k) => ware(F, fz, n, SH.length === 1 ? wm : wx0 + 0.3 + k * (wl - 0.6) / (SH.length - 1), 1.47, zB + fz * 0.2));
       if (trade[0] === "bowyer") for (const x of [wx0 + 0.3, wx0 + 0.45, wx0 + 0.6]) ware(F, fz, "stave", x, 0.03, zB + fz * 0.3, 0, -0.1); }
     GTINT = [0.62, 0.52, 0.4]; gbox(F, "plank", wm, 0.77, zF + fz * 0.3, wl + 0.1, 0.06, 0.55, "");
@@ -55107,6 +55118,12 @@ if (ERA === 1285) {
     else if (t === "fletcher") { on("sheaf", 0.1); on("sheaf", 0.22, 0.06); on("arrows", 0.6, 0, Math.PI / 2); on("arrows", 0.62, 0.12, Math.PI / 2 + 0.1, 0, 0, 0.81); hang("feathers", 0.4); hang("feathers", 0.75); hang("feathers", 0.95); }
     else if (t === "spurrier") { on("spurs", 0.15); on("spurs", 0.42, 0, 0.3); on("spurs", 0.68); on("buckles", 0.9); hang("spurhang", 0.25); hang("spurhang", 0.55); hang("spurhang", 0.85); }
     else if (t === "girdler") { hang("belt", 0.08); hang("beltred", 0.3); hang("belt", 0.52); hang("belt", 0.74); hang("beltred", 0.96); on("beltroll", 0.2); on("beltroll", 0.52); on("buckles", 0.86); }
+    else if (t === "draper") { on("bolts", 0.2); on("bolts", 0.58, 0, 0.15); hang("clothhang", 0.25); hang("clothhang", 0.75); }
+    else if (t === "hosier") { hang("hose", 0.15); hang("hose", 0.5); hang("hose", 0.82); on("bolts", 0.4); }
+    else if (t === "horner") { on("combs", 0.15); on("combs", 0.5, 0.05, 0.4); hang("lantern", 0.3); hang("lantern", 0.7); }
+    else if (t === "pepperer") { on("spices", 0.2); on("spices", 0.5, 0.05, 0.6); on("balance", 0.88, -0.08); }
+    else if (t === "barber") { hang("basin", 0.5); on("razor", 0.3); on("razor", 0.4, 0.05, 0.3); }
+    else if (t === "stringer") { for (const q of [0.15, 0.4, 0.65, 0.9]) hang("strings", q); }
     else { for (const [q, n] of [[0.1, "purse"], [0.3, "pursered"], [0.5, "purse"], [0.7, "purse"], [0.9, "pursered"]]) hang(n, q); for (const q of [0.2, 0.5, 0.8]) on(q === 0.5 ? "pursered" : "purse", q, 0, 0, 0, 0, CY + 0.165); }   // a purser
     // the upper storey, jettied over the street: daub between oak studs, a shuttered window to the street and one to the river; joist ends under the jetty
     const F2 = { ...F, x: F.x + fz * (j / 2) * F.s, z: F.z + fz * (j / 2) * F.c }, d2 = d + j, zF2 = fz * d2 / 2, WX = 0.25, BWX = -0.3;
@@ -55133,8 +55150,7 @@ if (ERA === 1285) {
     GTINT = [1, 1, 1];
     // the roof, its gables to the street and to the river
     GTINT = daub; gGableBoth(F2, "daub", ww, d2, h1 + h2, ww * 0.72); GTINT = roofM === "tile" ? [1, 1, 1] : [0.9, 0.86, 0.8]; groof(F2, roofM, ww, d2, h1 + h2, ww * 0.72, { e: 0.2, g: 0.15, under: walk ? "plank" : undefined });
-    // beyond the masonry the house stands on the beams from pier to pier, propped by oak posts and braces under its back
-    GTINT = oak; for (const sx of [-1, 1]) { gbox(F, "oak", sx * (ww / 2 - 0.25), -1.3, -fz * (d / 2 - 0.4), 0.24, 2.6, 0.24, ""); gbox(F, "oak", sx * (ww / 2 - 0.25), -0.9, -fz * (d / 2 - 1.3), 0.16, 0.16, 1.6, ""); }
+    // beyond the masonry the house stands on the framework of beams laid from pier to pier (built once for the whole bridge, below)
     GTINT = [1, 1, 1];
     const xz = (lx, lz) => gw(F, lx, 0, lz).filter((_, i) => i !== 1);
     if (!walk) SOL(0, 0, w, d);
@@ -55177,6 +55193,7 @@ if (ERA === 1285) {
     // the shopkeeper behind the counter: waiting, or serving a customer, the two taking turns to speak
     if (res || R() < 0.6) { const sp = xz(wm, zF - fz * 0.75), role = res ? res.role : R() < 0.35 ? "woman" : "eng", who = res ? res.who : shopWho(t, role === "woman");
       if (R() < 0.45) { const cu = xz(wm + (R() - 0.5) * 0.6, zF + fz * 0.95), ph = (R() * 2) | 0; folk(role, sp, cu, "sell", Y, { seller: true, chat: ["serve", "stand", ph], who }); folk(R() < 0.5 ? "woman" : R() < 0.15 ? "noble" : "eng", cu, sp, "stand", null, { chat: ["talk", "stand", ph + 1] }); }
+      else if (!res && /^(cutler|girdler|spurrier|goldsmith|horner)$/.test(t) && R() < 0.5) folk(role === "woman" ? "eng" : role, xz(wm, zF - fz * 0.15), xz(wm, zF + fz * 0.4), "hammer", Y, { seller: true, who: res ? res.who : shopWho(t, false) });   // working at the counter, in view
       else folk(role, sp, xz(wm, zF + fz * 3), "sell", Y, { seller: true, who }); }
     if (!shopMarked[t] && (t === "ironmonger" || t === "goldsmith" || t === "haberdasher")) { shopMarked[t] = true; const [mx, , mz] = gw(F, 0, 0, zF), known = t !== "haberdasher";
       mark(t === "ironmonger" ? "An ironmonger's shop" : t === "goldsmith" ? "The goldsmith's shop" : "A haberdasher's shop", mx, mz, known ? "known" : "inferred", (t === "ironmonger" ? "Iron goods: nails, locks and keys, hinges, horseshoes, shears, chain, pans. " : t === "goldsmith" ? "Rings, brooches, buckles and plate, and a balance for weighing. " : "Caps, purses, laces, pins and small wares. ") + "Every house on the bridge was a shop: the shop on the street, the family above and behind, the back of the house out over the river. The lower shutter let down makes the counter; the upper one propped up keeps the rain off. This trade: " + trade[2] + ". The shops' rents paid for the bridge (King John's letter of 1201; the 'wardens of the rents of London Bridge', 1284).", { y: 3.0, range: 120, r: 3 }); }
@@ -55184,8 +55201,20 @@ if (ERA === 1285) {
   }
   { let n = 0; for (const side of [1, -1]) { let u = 1.0; while (u < Lw - 1) { const w = 3.05 + R() * 0.35; if (isRes(u, u + w, side)) { u += 0.5; continue; } const tr0 = pickTrade(R()), res = resFor(n++), tr = res ? TRADES.find(q => q[0] === res.trade) : tr0, d = res && res.walk ? 6.6 : 5.6 + R() * 2.4; bridgeHouse(u, side, w, d, tr, res); taken.push([u, u + w, side]); u += w; } }
     for (const r of RESIDENTS.filter(q => !q.used)) console.warn("bridge resident not placed: " + r.who[0]); }
-  // the hammer beams from pier to pier under the houses' backs
-  for (const side of [1, -1]) for (let i = 0; i < NA; i++) { if (i === DRAW || FELL.includes(i)) continue; const [a0, a1] = OP[i]; for (const v of [W / 2 + 0.9, W / 2 + 2.9]) { const [x, z] = L2W((a0 + a1) / 2, side * v); put("hbeam", BOX_G, MAT.wood, x, Y - 0.75, z, 0.4, 0.45, a1 - a0 + 2.4, ALONG); } }
+  // what carries the houses beyond the masonry (Gerhold: the piers 'extended well beyond the bridge' and carried the houses, with 'hammer beams' laid
+  // pier to pier). Here: on each pier, beams run out from the masonry to under the houses' backs, propped from the pier's end by raking struts
+  // standing on the starling; from pier to pier, over each arch, beams carry the houses between. Every timber bears on stone or on another timber.
+  // (How the frame was built in 1285 is not recorded: this follows the arrangement seen under the houses in the 16th- to 18th-century views.)
+  { const strut = (key, a, b, wd) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); put(key, BOX_G, MAT.wood, a[0], a[1], a[2], wd, L, wd, Math.atan2(dx, dz), Math.atan2(Math.hypot(dx, dz), dy)); };
+    const VL = [4.5, 7.1, 9.7], VOUT = 10.2, yb = Y - 0.75, housesOn = (u, side) => taken.some(([a, b, sd]) => sd === side && u > a - 4 && u < b + 4);
+    for (const side of [1, -1]) {
+      PI.forEach((p, k) => { if (k >= 4 && k <= 7) return; const pe = side > 0 ? p.vS : -p.vN; if (pe >= VOUT || !housesOn((p.u0 + p.u1) / 2, side)) return;   // the chapel pier's long end needs none
+        const us = p.w > 6 ? [p.u0 + 0.4, (p.u0 + p.u1) / 2, p.u1 - 0.4] : [p.u0 + 0.4, p.u1 - 0.4];
+        for (const u of us) { const [ax, az] = L2W(u, side * (pe - 1.2)), [bx, bz] = L2W(u, side * VOUT); strut("hcant", [ax, yb, az], [bx, yb, bz], 0.32);   // the beam out from the masonry
+          const [fx, fz] = L2W(u, side * (pe + 0.35)), [tx, tz] = L2W(u, side * (VOUT - 0.5)); strut("hstrut", [fx, 0.25, fz], [tx, yb, tz], 0.24);   // and its strut, from the starling at the pier's end
+          if (pe < 6) { const [mx, mz] = L2W(u, side * (pe + 0.35)), [nx, nz] = L2W(u, side * ((pe + VOUT) / 2 - 0.2)); strut("hstrut", [mx, 0.25, mz], [nx, yb, nz], 0.2); } } });
+      for (let i = 0; i < NA; i++) { if (i === DRAW || FELL.includes(i) || !housesOn((OP[i][0] + OP[i][1]) / 2, side)) continue; const [a0, a1] = OP[i];
+        for (const v of VL) { const [x, z] = L2W((a0 + a1) / 2, side * v); put("hbeam", BOX_G, MAT.wood, x, yb + 0.16, z, 0.32, 0.55, a1 - a0 + 1.2, ALONG); } } } }
   // coped parapets where no house stands (Stow: the bridge 'coaped on either side', 1395)
   const uc = (PI[CHP].u0 + PI[CHP].u1) / 2;
   for (const side of [1, -1]) for (let u = -6; u < Lw + 6; u += 1) { const hit = (a, b) => u + 1 > a && u < b;
