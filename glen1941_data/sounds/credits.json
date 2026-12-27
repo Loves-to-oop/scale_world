@@ -1,0 +1,326 @@
+[
+ {
+  "kind": "eng_idle",
+  "clip": "eng_idle_0",
+  "file": "fs_engine_start_idle__1951_Mercury_flathead_V8_Warm_start_and_idle_lonemonk_62564.mp3",
+  "how": "loop 12-30 s",
+  "title": "1951 Mercury-Warm start and idle.wav",
+  "author": "lonemonk (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/people/lonemonk/sounds/62564/",
+  "rpm": 600
+ },
+ {
+  "kind": "eng_mid",
+  "clip": "eng_mid_0",
+  "file": "fs_engine_start_idle__1951_Mercury_flathead_V8_Warm_start_and_idle_lonemonk_62564.mp3",
+  "how": "loop 1.3-3.4 s",
+  "title": "1951 Mercury-Warm start and idle.wav",
+  "author": "lonemonk (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/people/lonemonk/sounds/62564/",
+  "rpm": 1150
+ },
+ {
+  "kind": "eng_high",
+  "clip": "eng_high_0",
+  "file": "fs_engine_idle_rev__1951_Mercury_flathead_V8_Idle_and_Throttle_2_lonemonk_62567.mp3",
+  "how": "loop 33.6-37.4 s",
+  "title": "1951 Mercury-Idle and Throttle 2.wav",
+  "author": "lonemonk (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/people/lonemonk/sounds/62567/",
+  "rpm": 1550
+ },
+ {
+  "kind": "eng_load",
+  "clip": "eng_load_0",
+  "file": "usc_engine_running__G13-19-Car_Steady_30_MPH.flac",
+  "how": "loop 20-60 s",
+  "title": "G13-19-Car Steady 30 MPH (GOLD TAPE: 13 13.1 Cars)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "rpm": 1300
+ },
+ {
+  "kind": "eng_start",
+  "clip": "eng_start_0",
+  "file": "fs_engine_start_idle__1951_Mercury_flathead_V8_Warm_start_and_idle_lonemonk_62564.mp3",
+  "how": "0-3.6 s",
+  "title": "1951 Mercury-Warm start and idle.wav",
+  "author": "lonemonk (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/people/lonemonk/sounds/62564/"
+ },
+ {
+  "kind": "eng_crank",
+  "clip": "eng_crank_0",
+  "file": "fs_engine_start__1951_Mercury_flathead_V8_Turnover_and_Cold_Start_lonemonk_62565.mp3",
+  "how": "3.5-9.0 s",
+  "title": "1951 Mercury-Turnover and Cold Start.wav",
+  "author": "lonemonk (Freesound)",
+  "licence": "CC BY 4.0",
+  "url": "https://freesound.org/people/lonemonk/sounds/62565/"
+ },
+ {
+  "kind": "gravel",
+  "clip": "gravel_0",
+  "file": "usc_tyres_gravel__R16-21-Large_Truck_on_Gravel.flac",
+  "how": "loop 10-40 s",
+  "title": "R16-21-Large Truck on Gravel (Red Library: Trucks)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/Red_Library_Trucks"
+ },
+ {
+  "kind": "door",
+  "clip": "door_0",
+  "file": "usc_door__R03-15-Old_Auto_Door_Open_and_Close.flac",
+  "how": "0-6 s",
+  "title": "R03-15-Old Auto Door Open and Close (Red Library: Cars 1)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/Red_Library_Cars_1"
+ },
+ {
+  "kind": "shift",
+  "clip": "shift_0",
+  "file": "usc_gear_change__VEHMisc_Car_gear_shift_lever_CS_USC.flac",
+  "how": "2 of 0.8 s",
+  "title": "VEHMisc_Car gear shift lever_CS_USC (SSE Library: VEHICLES)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_VEHICLES"
+ },
+ {
+  "kind": "shift",
+  "clip": "shift_1",
+  "file": "usc_gear_change__VEHMisc_Car_gear_shift_lever_CS_USC.flac",
+  "how": "2 of 0.8 s",
+  "title": "VEHMisc_Car gear shift lever_CS_USC (SSE Library: VEHICLES)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_VEHICLES"
+ },
+ {
+  "kind": "horn",
+  "clip": "horn_0",
+  "file": "usc_horn__G37-07-Ford_V-8_Horn.flac",
+  "how": "2 of 1.2 s",
+  "title": "G37-07-Ford V-8 Horn (GOLD TAPE: 37 Horns)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_37_Horns"
+ },
+ {
+  "kind": "horn",
+  "clip": "horn_1",
+  "file": "usc_horn__G37-07-Ford_V-8_Horn.flac",
+  "how": "2 of 1.2 s",
+  "title": "G37-07-Ford V-8 Horn (GOLD TAPE: 37 Horns)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_37_Horns"
+ },
+ {
+  "kind": "horn_other",
+  "clip": "horn_other_0",
+  "file": "usc_horn__G37-04-1941_Buick_Horn.flac",
+  "how": "1 of 1.2 s",
+  "title": "G37-04-1941 Buick Horn (GOLD TAPE: 37 Horns)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_37_Horns"
+ },
+ {
+  "kind": "horn_other",
+  "clip": "horn_other_1",
+  "file": "usc_horn__R12-43-Old_Car_Horns.flac",
+  "how": "2 of 1.0 s",
+  "title": "R12-43-Old Car Horns (Red Library: Bells, Horns, Whistles)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/Red_Library_Bells_Horns_Whistles"
+ },
+ {
+  "kind": "horn_other",
+  "clip": "horn_other_2",
+  "file": "usc_horn__R12-43-Old_Car_Horns.flac",
+  "how": "2 of 1.0 s",
+  "title": "R12-43-Old Car Horns (Red Library: Bells, Horns, Whistles)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/Red_Library_Bells_Horns_Whistles"
+ },
+ {
+  "kind": "cicada",
+  "clip": "cicada_0",
+  "file": "ia_cicadas__Cicadas_Wabash_River_Linn_Grove_IN_Westhues.flac",
+  "how": "loop 5-35 s",
+  "title": "Cicadas on the Wabash River, River Rd. near Linn Grove, IN",
+  "author": "Kay Westhues (Radio Aporee)",
+  "licence": "Public Domain Mark 1.0 (as marked by uploader)",
+  "url": "https://archive.org/details/aporee_45599_51781"
+ },
+ {
+  "kind": "country",
+  "clip": "country_0",
+  "file": "ia_countryside__Birdsong_and_cicadas_Mississinewa_Lake_IN_Jacoby.mp3",
+  "how": "loop 2-50 s",
+  "title": "Birdsong and cicadas at Mississinewa Lake (Peru, IN)",
+  "author": "Brenda Jacoby / Kay Westhues (Radio Aporee)",
+  "licence": "Public Domain Mark 1.0 (as marked by uploader)",
+  "url": "https://archive.org/details/aporee_50477_57571"
+ },
+ {
+  "kind": "night",
+  "clip": "night_0",
+  "file": "cm_katydid_night__Pterophylla_camellifolia_Naperville_peterwchen.wav",
+  "how": "loop 0.5-13 s",
+  "title": "Pterophylla camellifolia singing.wav",
+  "author": "peterwchen",
+  "licence": "CC BY 4.0",
+  "url": "https://commons.wikimedia.org/wiki/File:Pterophylla_camellifolia_singing.wav"
+ },
+ {
+  "kind": "crickets",
+  "clip": "crickets_0",
+  "file": "usc_crickets__G16-07-Crickets_Near_and_Far.flac",
+  "how": "loop 5-45 s",
+  "title": "G16-07-Crickets Near and Far (GOLD TAPE: 16 17 18 Ambience)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_16_17_18_Ambience"
+ },
+ {
+  "kind": "meadowlark",
+  "clip": "meadowlark_0",
+  "file": "cm_meadowlark__Eastern_Meadowlark_McGrane.ogg",
+  "how": "3 of 2.5 s",
+  "title": "Eastern Meadowlark.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Eastern_Meadowlark.ogg"
+ },
+ {
+  "kind": "meadowlark",
+  "clip": "meadowlark_1",
+  "file": "cm_meadowlark__Eastern_Meadowlark_McGrane.ogg",
+  "how": "3 of 2.5 s",
+  "title": "Eastern Meadowlark.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Eastern_Meadowlark.ogg"
+ },
+ {
+  "kind": "meadowlark",
+  "clip": "meadowlark_2",
+  "file": "cm_meadowlark__Eastern_Meadowlark_McGrane.ogg",
+  "how": "3 of 2.5 s",
+  "title": "Eastern Meadowlark.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Eastern_Meadowlark.ogg"
+ },
+ {
+  "kind": "blackbird",
+  "clip": "blackbird_0",
+  "file": "cm_redwinged_blackbird__Red-winged_Blackbird_McGrane.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Red-winged Blackbird.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird.ogg"
+ },
+ {
+  "kind": "blackbird",
+  "clip": "blackbird_1",
+  "file": "cm_redwinged_blackbird__Red-winged_Blackbird_McGrane.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Red-winged Blackbird.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird.ogg"
+ },
+ {
+  "kind": "blackbird",
+  "clip": "blackbird_2",
+  "file": "cm_redwinged_blackbird__Agelaius_phoeniceus_USFWS.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Red-winged Blackbird (Agelaius phoeniceus).ogg",
+  "author": "U.S. Fish and Wildlife Service",
+  "licence": "Public domain (US federal government work)",
+  "url": "https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird_(Agelaius_phoeniceus).ogg"
+ },
+ {
+  "kind": "blackbird",
+  "clip": "blackbird_3",
+  "file": "cm_redwinged_blackbird__Agelaius_phoeniceus_USFWS.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Red-winged Blackbird (Agelaius phoeniceus).ogg",
+  "author": "U.S. Fish and Wildlife Service",
+  "licence": "Public domain (US federal government work)",
+  "url": "https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird_(Agelaius_phoeniceus).ogg"
+ },
+ {
+  "kind": "bobwhite",
+  "clip": "bobwhite_0",
+  "file": "cm_bobwhite__Bobwhite_McGrane.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Bobwhite.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Bobwhite.ogg"
+ },
+ {
+  "kind": "bobwhite",
+  "clip": "bobwhite_1",
+  "file": "cm_bobwhite__Bobwhite_McGrane.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Bobwhite.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain (author release on Wikimedia Commons)",
+  "url": "https://commons.wikimedia.org/wiki/File:Bobwhite.ogg"
+ },
+ {
+  "kind": "chuff",
+  "clip": "chuff_0",
+  "file": "usc_train_passing__G47-10-Steam_Train_Passes_By.flac",
+  "how": "loop 40-75 s",
+  "title": "G47-10-Steam Train Passes By (GOLD TAPE: 47 48 49 Trains)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_47_48_49_Trains"
+ },
+ {
+  "kind": "whistle",
+  "clip": "whistle_0",
+  "file": "usc_train_whistle__G47-03-Steam_Train_Whistle.flac",
+  "how": "2-8.5 s",
+  "title": "G47-03-Steam Train Whistle (GOLD TAPE: 47 48 49 Trains)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_47_48_49_Trains"
+ },
+ {
+  "kind": "whistle",
+  "clip": "whistle_1",
+  "file": "usc_train_whistle__G48-21-Steam_Train_Locomotive_Whistles.flac",
+  "how": "0.8-2.8 s",
+  "title": "G48-21-Steam Train Locomotive Whistles (GOLD TAPE: 47 48 49 Trains)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_47_48_49_Trains"
+ },
+ {
+  "kind": "whistle_far",
+  "clip": "whistle_far_0",
+  "file": "usc_train_whistle_distant__G48-07-Distant_Steam_Train_Whistle.flac",
+  "how": "0.8-3.2 s",
+  "title": "G48-07-Distant Steam Train Whistle (GOLD TAPE: 47 48 49 Trains)",
+  "author": "USC Optical Sound Effects Library (Gold/Red/Sunset Editorial); digitized by Craig Smith",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_47_48_49_Trains"
+ }
+]

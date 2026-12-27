@@ -114,8 +114,14 @@ PROGRAMS = {
     "drosophila": [fixed("The adult fly's shape", "Surface made from the scan and simplified for VR.",
                          ["<li>Micro-CT scan of <i>Drosophila melanogaster</i>: Katsamenis O. L., De Boose J., Wijnen B. &amp; Thielens A. (2025), " + a("https://doi.org/10.5281/zenodo.14838021", "Zenodo 10.5281/zenodo.14838021") + ", " + lic_html("CC BY 4.0") + "</li>"])],
     "airport": [OSM], "edwardsville": [OSM], "glencarbon": [OSM], "etta1910": [OSM],
+    "glen1941": [models("glen1941_data/car/CREDITS.json", "Adapted for this program: scaled, glass made clear, recoloured and merged for the traffic."),
+                 sounds("glen1941_data/sounds/credits.json", "Cut, looped, filtered (the optical tracks' mains hum removed) and levelled."), OSM,
+                 fixed("Maps and elevations", "The roads, railways, buildings, woods and ponds of 1941 were read off these maps; the elevations are the ground.",
+                       ["<li>U.S. Geological Survey topographic maps (public domain), from the USGS Historical Topographic Map Collection: Collinsville 1937, Edwardsville 1950 (air photographs of 1945), Wood River 1948, Monks Mound 1935; Edwardsville 1932 and 1927 (15-minute) for checking</li>",
+                        "<li>Elevations: USGS 3D Elevation Program, via the " + a("https://registry.opendata.aws/terrain-tiles/", "AWS Terrain Tiles") + " (public domain)</li>",
+                        "<li>Air photographs of Madison County, August-September 1941 (U.S. Department of Agriculture), scanned by the " + a("https://isgs.illinois.edu/", "Illinois State Geological Survey") + ": used only to check the maps; not reproduced</li>"])],
 }
-NEEDS_OSM = {"cor", "airport", "edwardsville", "glencarbon", "etta1910"}
+NEEDS_OSM = {"cor", "airport", "edwardsville", "glencarbon", "etta1910", "glen1941"}
 
 CSS = """body{font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;max-width:860px;margin:32px auto;padding:0 18px;color:#1d1d1b;background:#fbfaf6}
 h1{font-size:1.5em;margin-bottom:.2em}h2{font-size:1.15em;margin-top:1.6em;border-bottom:1px solid #ddd8cc;padding-bottom:4px}

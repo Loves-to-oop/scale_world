@@ -929,6 +929,37 @@ GC3 = GC3[:i0] + """<div id="intro"><div class="card">
 """ + GC3[i1:]
 (HERE / "glencarbon.html").write_text(GC3.replace("__THREE__", three).replace("__SCENE__", (HERE / "glencarbon_data.js").read_text(encoding="utf-8") + (HERE / "glencarbon.js").read_text(encoding="utf-8")), encoding="utf-8")
 
+# Glen Carbon and Edwardsville, September 1941: drive a 1940 Ford V8 round the county seat and the coal village, on the maps of the time
+G41 = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Glen Carbon and Edwardsville, Illinois, September 1941: a drive</title>").replace("background:#c8d4d8", "background:#2a2418").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = G41.index('<div id="intro">'), G41.index('<button id="vr">')
+_g41c = _json.loads((HERE / "glen1941_data" / "sounds" / "credits.json").read_text(encoding="utf-8")) if (HERE / "glen1941_data" / "sounds" / "credits.json").exists() else []
+_g41s = {}
+for c in _g41c: _g41s.setdefault(c["kind"], []).append(data_url(HERE / "glen1941_data" / "sounds" / (c["clip"] + ".m4a"), "audio/mp4"))
+_g41seen, _g41rows = set(), []
+for c in _g41c:
+    if (c["title"], c["author"]) in _g41seen: continue
+    _g41seen.add((c["title"], c["author"])); _g41rows.append('<li>%s: %s, %s (<a href="%s" target="_blank" rel="noopener">source</a>)</li>' % (_html.escape(c["title"]), _html.escape(c["author"]), _html.escape(c["licence"]), _html.escape(c["url"])))
+G41 = G41[:i0] + """<div id="intro"><div class="card">
+  <h1>Glen Carbon and Edwardsville, September 1941</h1>
+  <p>Wednesday 10 September 1941, mid-afternoon: the month Madison County's first full set of air photographs was taken. You are at the wheel of a 1940 Ford V8 on
+  Route 157 at Peters, at the foot of the bluff, facing north. Up the bluff road (157 and US Bypass 40) you pass the farmland where Glenwood Drive is today, reach US 66, and
+  can follow 66 north to Edwardsville's courthouse; or turn east at Peters along Bypass 40 (today's Route 162) past Glen Carbon, the coal village.</p>
+  <p>The roads, railways, buildings, woods and ponds are where the US Geological Survey's maps of 1937 and 1945 put them; the ground is real (USGS elevations). The
+  shapes of most buildings, the crops in each field, the traffic and the signs are typical of the place and time, not documented one by one. Drive near a marked place and
+  a card says what is <b>known</b>, what is <b>inferred</b> and what is <b>typical</b>.</p>
+  <p><kbd>W</kbd> accelerate &nbsp;&middot;&nbsp; <kbd>S</kbd> brake (hold at a stop to reverse) &nbsp;&middot;&nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp;&middot;&nbsp; <kbd>space</kbd> handbrake &nbsp;&middot;&nbsp; <kbd>shift</kbd> gently &nbsp;&middot;&nbsp; drag to look round &nbsp;&middot;&nbsp; <kbd>B</kbd> horn &nbsp;&middot;&nbsp; <kbd>C</kbd> view from behind &nbsp;&middot;&nbsp; <kbd>M</kbd> map &nbsp;&middot;&nbsp; <kbd>J</kbd> list of places &nbsp;&middot;&nbsp; <kbd>]</kbd> <kbd>[</kbd> jump to the next / previous place &nbsp;&middot;&nbsp; <kbd>F</kbd> fast mode (not 1941 driving) &nbsp;&middot;&nbsp; <kbd>G</kbd> shift gears yourself (<kbd>Q</kbd> <kbd>E</kbd>) &nbsp;&middot;&nbsp; <kbd>T</kbd> speed up time &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>H</kbd> readout &nbsp;&middot;&nbsp; <kbd>R</kbd> back onto the road. A gamepad works too.<br>
+  In VR (seated): right trigger accelerate, left trigger brake, left stick steer, right grip handbrake, <b>A</b> horn, <b>B</b> jump to the next place, <b>X</b> fast mode, <b>Y</b> speed up time, click the left stick: labels, click the right stick: re-centre your seat.</p>
+  <p class="dim">Maps: USGS topographic maps (public domain). Roads and footprints: &copy; OpenStreetMap contributors (ODbL), kept only where the old maps show them. The 1941 air photographs (Illinois State Geological Survey scans) were used only to check.
+  Car: "1940_ford_v8" by Saurav Maity, <a href="https://sketchfab.com/3d-models/1940-ford-v8-d9e2efb283534eebae96cf0963820d35" target="_blank" rel="noopener">Sketchfab</a>, CC BY 4.0. <a href="credits/glen1941.html" target="_blank" rel="noopener">Credits</a></p>
+  <details class="dim" onclick="event.stopPropagation()"><summary>Sound recordings: credits and licences</summary><p>Real recordings: the engine is a 1951 Mercury flathead V8 (the 1940 Ford's engine family); the horn, doors, gearshift, gravel, trains and night insects are 1930s-40s studio recordings from the USC sound-effects library; birds and cicadas are today's of the region.</p><ul style="font-size:12px;line-height:1.45">""" + "".join(_g41rows) + """</ul></details>
+  <p class="dim">Loading the land…</p>
+</div></div>
+""" + G41[i1:]
+_g41car = HERE / "glen1941_data" / "car" / "ford1940_v8_sauravmaity.glb"
+_g41pre = gltf_addons() + ("const G41_CAR = \"" + data_url(_g41car, "model/gltf-binary") + "\";\n" if _g41car.exists() else "") + ("const G41_SOUNDS = " + _json.dumps(_g41s) + ";\n" if _g41s else "")
+(HERE / "glen1941.html").write_text(G41.replace("__THREE__", three).replace("__SCENE__", _g41pre + (HERE / "glen1941_data.js").read_text(encoding="utf-8") + (HERE / "glen1941.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote glen1941.html", (HERE / "glen1941.html").stat().st_size // 1024, "KB")
+
 # Edwardsville, 1962: the town as it stood, and the Madison County jail inside and out
 ED = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Edwardsville, Illinois, 1962: the town and the Madison County jail</title>").replace("background:#c8d4d8", "background:#1c1c22")
 i0, i1 = ED.index('<div id="intro">'), ED.index('<button id="vr">')

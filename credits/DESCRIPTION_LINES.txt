@@ -61,3 +61,7 @@ Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/cop
 == 218 Etta Avenue, 1910 (etta1910.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/etta1910.html
 Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
+
+== Glen Carbon and Edwardsville, Illinois, September 1941: a drive (glen1941.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/glen1941.html
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
