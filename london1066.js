@@ -3797,6 +3797,7 @@ if (ERA !== 1285) mark("The arcades", -20, 5, "known", "Arcade, gallery and cler
 // ---------- you ----------
 const SPEEDS = [[1.4, "walking"], [4, "jogging"], [12, "fast"], [40, "very fast"]];
 const keys = {}; let yaw = 0, pitch = -0.05, dragging = false, started = false, speedI = 0, flying = false, labelsOn = true, hudOn = true;
+const SHOW = { status: true, guide: true, map: true, places: true, tags: true, card: true, msgs: true };   // what is shown (the switches: O, or the wrist menu in VR)
 const START = { x: 46, z: -78, look: [0, -20] };
 const P_ = { x: START.x, z: START.z, y: 0 }; yaw = Math.atan2(-(START.look[0] - START.x), -(START.look[1] - START.z));
 const intro = document.getElementById("intro");
@@ -3817,7 +3818,7 @@ const GUIDE = document.createElement("div"); GUIDE.style.cssText = `position:fix
 const MAPC = document.createElement("canvas"); MAPC.width = MAPC.height = 240; MAPC.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:2;border-radius:10px;border:2px solid rgba(200,160,80,.7);width:240px;height:240px";
 document.body.append(HUD, MSG, GUIDE, MAPC);
 let msgT = 0, msgText = "", vrDirty = true, VR_STATUS = "";
-function say(t, secs = 12) { msgText = t; msgT = secs; MSG.innerHTML = t; MSG.style.display = "block"; vrDirty = true; }
+function say(t, secs = 12) { msgText = t; msgT = secs; MSG.innerHTML = t; if (!SHOW.msgs || !hudOn) return; MSG.style.display = "block"; vrDirty = true; }
 function start() { if (started) return; started = true; if (ERA === 1285) setTimeout(() => say("On London Bridge, the gold markers are story spots: walk up to one and its story appears. (J hides them; in VR the right stick jumps to the next.)", 9), 25000); intro?.classList.add("gone"); if (typeof lsInit === "function") lsInit();   /* the sounds of 1285 (london_sound.js); a click is needed to start audio */
   if (!UNSEEN) return roleStart();
   if (ERA === 1285) return say("Michaelmas, Saturday 29 September 1285, at Westminster: quarter day, when rents fall due, and a market day. Edward I is king; this summer he took the City into his own hands. Before you, Henry III's soaring Gothic abbey joined to the old Romanesque nave. Downriver: St Paul's with its great spire, the stone London Bridge lined with houses, the whitewashed Tower in its new walls and moat; friaries, the Temple's round church, the Great Conduit in Cheapside. Some 80,000 people now, and the suburbs spill out along every road. Walk into the abbey by Solomon's Porch, into St Paul's, the Temple, the Guildhall and the great halls; climb the stair into the White Tower; see the Stocks Market and the goldsmiths of Cheapside. The leaves are turning and the harvest is in. Walk anywhere, or take a boat.", 26);
@@ -3829,7 +3830,7 @@ addEventListener("keydown", e => { keys[e.code] = true; start();
   if (e.code === "Equal") speedI = Math.min(SPEEDS.length - 1, speedI + 1); if (e.code === "Minus") speedI = Math.max(0, speedI - 1);
   if (e.code === "KeyG") { if (QL.auto) { QL.auto = false; QL.lvl = 3; } else if (QL.lvl > 0) QL.lvl--; else { QL.auto = true; QL.lvl = QL.max; QL.downs = 0; } qlApply(); say(`Graphics: <b>${QL.auto ? "automatic" : ["lowest (no shadows, short view)", "low (no shadows)", "medium (shadows near you)", "high (wide sharp shadows)"][QL.lvl]}</b> · G to change`, 3); }
   if (e.code === "KeyF") flying = !flying; if (e.code === "KeyE") interact(); if (e.code === "KeyM") MAPC.style.display = MAPC.style.display === "none" ? "" : "none";
-  if (e.code === "KeyL") labelsOn = !labelsOn; if (e.code === "KeyH") toggleHud(); if (e.code === "KeyJ") tourToggle(); if (e.code === "BracketRight") tourJump(1); if (e.code === "BracketLeft") tourJump(-1); if (e.code === "KeyT") cycleRate(); if (e.code === "KeyN") nextMoment(); });
+  if (e.code === "KeyL") { labelsOn = !labelsOn; WR.dirty = true; } if (e.code === "KeyO") { if (SHOWD.style.display === "none") { drawShowList(); SHOWD.style.display = "block"; } else SHOWD.style.display = "none"; } if (e.code === "KeyH") toggleHud(); if (e.code === "KeyJ") tourToggle(); if (e.code === "BracketRight") tourJump(1); if (e.code === "BracketLeft") tourJump(-1); if (e.code === "KeyT") cycleRate(); if (e.code === "KeyN") nextMoment(); });
 // ---------- story spots on London Bridge (1285): always there. Each place has a gold marker with its number and name; walk up to one and its card
 // appears with what is known (and what is reconstructed); between them a small bar points to the nearest one you have not seen. J turns them off and on. ----------
 const TOUR = { on: false, cur: -1, pts: null, stops: null, seen: new Set(), mk: [], t: 0, key: "" };
@@ -3860,7 +3861,7 @@ function tourStep() { if (!self.TOUR_STOPS) return; tourInit(); const on = TOUR.
 function tourDraw() { const vr = renderer.xr.isPresenting, near = renderer.domElement.getBoundingClientRect; void near;
   // within reach of a spot (on the bridge or near it): its card; otherwise, near the bridge, a small bar pointing to the nearest spot not yet seen
   const S = TOUR.stops, N = S.length, P = TOUR.pts; let nu = -1, nd = 1e9; for (let k = 0; k < N; k++) if (!TOUR.seen.has(k)) { const d = Math.hypot(P[k][0] - P_.x, P[k][1] - P_.z); if (d < nd) { nd = d; nu = k; } }
-  const show = TOUR.on && (TOUR.cur >= 0 || nd < 260); if (!show) { if (TOURC.style.display !== "none") { TOURC.style.display = "none"; MSG.style.bottom = "24px"; } tourPanel.visible = false; TOUR.key = ""; return; }
+  const show = TOUR.on && hudOn && SHOW.card && (TOUR.cur >= 0 || nd < 260); if (!show) { if (TOURC.style.display !== "none") { TOURC.style.display = "none"; MSG.style.bottom = "24px"; } tourPanel.visible = false; TOUR.key = ""; return; }
   const ang = nu >= 0 ? Math.atan2(-(P[nu][0] - P_.x), -(P[nu][1] - P_.z)) - yawNow() : 0, dist = nu >= 0 ? (nd < 1000 ? Math.round(nd) + " m" : (nd / 1000).toFixed(1) + " km") : "";
   const foot = nu >= 0 ? `Nearest story not yet seen: ${nu + 1}. ${S[nu].t} · ${dist}` : "You have seen all the stories on the bridge.", seenTxt = `${TOUR.seen.size} of ${N} seen`, keys = vr ? "right stick: next spot" : "] next · [ back · J hide";
   const st = TOUR.cur >= 0 ? S[TOUR.cur] : null, key = (st ? st.t : "-") + "|" + foot + "|" + Math.round(ang * 20) + "|" + vr; if (key === TOUR.key) return; TOUR.key = key;
@@ -3877,7 +3878,7 @@ function tourDraw() { const vr = renderer.xr.isPresenting, near = renderer.domEl
       g.fillStyle = "#f2e6cc"; g.font = "27px -apple-system, Helvetica, sans-serif"; let y = 146, ln = ""; for (const w of st.x.split(" ")) { if (g.measureText(ln + w).width > 950) { g.fillText(ln, 34, y); y += 34; ln = ""; } ln += w + " "; } g.fillText(ln, 34, y); }
     g.fillStyle = "#e8d8b8"; g.font = "26px -apple-system, Helvetica, sans-serif"; const fy = st ? H - 24 : 72; if (nu >= 0) { g.save(); g.translate(50, fy - 10); g.rotate(-ang); g.fillStyle = "#ffd060"; g.beginPath(); g.moveTo(0, -14); g.lineTo(11, 10); g.lineTo(-11, 10); g.fill(); g.restore(); } g.fillText(foot + "  ·  " + seenTxt, nu >= 0 ? 74 : 34, fy); tourT.needsUpdate = true; } }
 // the whole display (status, guide, map, markers and name tags) on or off; what you choose to read (E) still shows
-function toggleHud() { hudOn = !hudOn; for (const el of [HUD, GUIDE, MAPC]) el.style.visibility = hudOn ? "" : "hidden"; say(hudOn ? "Display on." : "Display hidden: press H (in VR, click the left stick) to bring it back.", 3); }
+function toggleHud() { hudOn = !hudOn; applyShow(); if (hudOn) say(hudOn ? "Display on." : "Display hidden: press H (in VR, click the left stick) to bring it back.", 3); }
 addEventListener("keyup", e => keys[e.code] = false);
 addEventListener("wheel", e => { if (renderer.xr.isPresenting || !started) return; speedI = clampN(speedI + (e.deltaY < 0 ? 1 : -1), 0, SPEEDS.length - 1); });
 renderer.domElement.addEventListener("pointerdown", () => { dragging = true; start(); }); addEventListener("pointerup", () => dragging = false);
@@ -3949,7 +3950,7 @@ function readableMark() { let best = null, bd = 1e9; for (const m of MARKS) { co
 function updateLabels() { const cx = P_.x, cz = P_.z, cy = P_.y + 1.6, myZone = zoneOf(cx, cz), tanH = Math.tan(camera.fov * Math.PI / 360), asp = camera.aspect || 1.6, placed = [], cand = [];
   ACTIVE_M = readableMark();
   for (const m of MARKS) { let x = m.x, z = m.z, ay; if (m.follow) { if (!m.follow.shown) { if (m.spr) m.spr.visible = false; continue; } x = m.follow.x; z = m.follow.z; ay = (m.follow.amb ? personY(x, z) : m.follow.y) + (m.follow.kind === "sit" ? 1.45 : m.follow.kind === "pray" || m.follow.kind === "kneel" ? 1.25 : 1.95); }
-    const d = Math.hypot(x - cx, z - cz), mz = zoneOf(x, z), vis = labelsOn && hudOn && !m.hidden && d < m.range && !INSIDE_H && (mz === myZone || d > 60 || m.big);
+    const d = Math.hypot(x - cx, z - cz), mz = zoneOf(x, z), vis = labelsOn && hudOn && (m.follow ? SHOW.tags : SHOW.places) && !m.hidden && d < m.range && !INSIDE_H && (mz === myZone || d > 60 || m.big);
     if (!vis) { if (m.spr) m.spr.visible = false; continue; } if (d < 2.2 && !m.follow) { if (m.spr) m.spr.visible = false; continue; }   // not in your face when you stand at it
     if (ay === undefined) ay = m.ya ?? (inAbbey(x, z) ? AB_F : Math.max(groundH(x, z), spanY(x, z))) + (m.y ?? 8);
     cand.push({ m, x, z, ay, d, pri: (m === ACTIVE_M ? 1e6 : 0) + (m.big ? 1e4 : 0) - d + (m.spr && m.spr.visible ? 25 : 0) }); }
@@ -4001,6 +4002,39 @@ function drawVR(line1, line2) { const g = vrC.getContext("2d"); g.clearRect(0, 0
 const wristC = document.createElement("canvas"); wristC.width = wristC.height = 512; const wristT = new THREE.CanvasTexture(wristC); wristT.colorSpace = THREE.SRGBColorSpace;
 const wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: wristT, toneMapped: false, fog: false })); wrist.position.set(0, 0.05, 0.06); wrist.rotation.x = -1.0; wrist.visible = false;
 for (const i of [0, 1]) { const grip = renderer.xr.getControllerGrip(i); rig.add(grip); grip.addEventListener("connected", e => { if (e.data.handedness === "left") grip.add(wrist); }); }
+// ---------- what is shown: every label, marker and panel can be turned off and on, for presenting. On the screen, O opens the list (click to
+// switch); in VR, the menu on your left wrist: point at it with your right hand and pull the trigger. H (in VR, click the left stick) still
+// hides everything at once. ----------
+const SHOW_ITEMS = [["status", "Status line (time, where you are)"], ["places", "Place labels and their pins"], ["tags", "Name tags over people"], ["spots", "Story spots (gold markers, beams to the sky)"], ["card", "Story cards and the story bar"], ["msgs", "Messages and narration"], ["guide", "Guide panel"], ["map", "Map"]];
+function showGet(k) { return k === "all" ? hudOn : k === "spots" ? !!TOUR.on : SHOW[k]; }
+function showSet(k, v) { if (k === "all") hudOn = v; else if (k === "spots") { tourInit(); TOUR.on = v; } else SHOW[k] = v; applyShow(); }
+function applyShow() { HUD.style.visibility = hudOn && SHOW.status ? "" : "hidden"; GUIDE.style.visibility = hudOn && SHOW.guide ? "" : "hidden"; MAPC.style.visibility = hudOn && SHOW.map ? "" : "hidden";
+  if (!SHOW.msgs && !MENU) MSG.style.display = "none"; if (!SHOW.card || !hudOn) { TOURC.style.display = "none"; tourPanel.visible = false; } TOUR.key = ""; WR.dirty = true; if (SHOWD.style.display !== "none") drawShowList(); }
+const SHOWD = document.createElement("div"); SHOWD.style.cssText = "position:fixed;right:14px;top:120px;z-index:6;display:none;background:rgba(30,24,18,.93);color:#f4ead8;font:15px/1.5 -apple-system,Helvetica,sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.45);min-width:330px"; document.body.append(SHOWD);
+function drawShowList() { const row = (k, n) => `<div data-k="${k}" style="cursor:pointer;padding:4px 2px;display:flex;gap:10px;align-items:center"><span style="width:38px;text-align:center;border-radius:6px;font:600 12px sans-serif;padding:2px 0;background:${showGet(k) ? "#6a8a3a" : "#5a4a3a"}">${showGet(k) ? "ON" : "OFF"}</span>${n}</div>`;
+  SHOWD.innerHTML = `<b>What is shown</b> <span style="color:#c8b898;font-size:13px">(click to switch · O closes)</span>` + row("all", "<b>Everything</b> (H)") + SHOW_ITEMS.map(([k, n]) => row(k, n)).join(""); }
+SHOWD.addEventListener("click", e => { e.stopPropagation(); const d = e.target.closest("[data-k]"); if (d) showSet(d.dataset.k, !showGet(d.dataset.k)); });
+SHOWD.addEventListener("pointerdown", e => e.stopPropagation());
+// the wrist menu: two pages, the switches and the map
+const WR = { page: "menu", hover: null, rows: [], dirty: true, t: 0, ray: null };
+const WR_ROWS = () => [["all", "Everything"], ...SHOW_ITEMS.filter(([k]) => k !== "guide" && k !== "map").map(([k, n]) => [k, n.replace(/ \(.*\)$/, "")]), ["mappage", "Show the map here"]];
+function drawWrist() { const g = wristC.getContext("2d"); g.clearRect(0, 0, 512, 512); g.textAlign = "left";
+  if (WR.page === "map") { drawMap(wristC, 512, MAP_SPANS[mapSpanI]); g.fillStyle = "rgba(26,20,14,.88)"; g.fillRect(0, 0, 512, 70); g.fillStyle = WR.hover === "menu" ? "#7a5c30" : "#4a3a26"; g.beginPath(); g.roundRect(8, 8, 150, 54, 10); g.fill(); g.fillStyle = "#ffe9a8"; g.font = "600 26px -apple-system, Helvetica, sans-serif"; g.fillText("◀ Menu", 26, 44); g.fillStyle = "#e8dcc0"; g.font = "20px -apple-system, Helvetica, sans-serif"; if (SHOW.status) g.fillText(VR_STATUS.slice(0, 26), 172, 44); WR.rows = [["menu", 8, 8, 150, 54]]; wristT.needsUpdate = true; return; }
+  g.fillStyle = "rgba(30,24,18,.92)"; g.beginPath(); g.roundRect(0, 0, 512, 512, 22); g.fill(); g.fillStyle = "#ffe9a8"; g.font = "600 24px -apple-system, Helvetica, sans-serif"; g.fillText(SHOW.status && hudOn ? VR_STATUS.slice(0, 34) : "What is shown", 16, 36);
+  g.fillStyle = "#c8b898"; g.font = "17px -apple-system, Helvetica, sans-serif"; g.fillText("point with your right hand, pull the trigger", 16, 60); WR.rows = [];
+  WR_ROWS().forEach(([k, n], i) => { const y = 74 + i * 48, on = k === "mappage" ? null : showGet(k); WR.rows.push([k, 10, y, 492, 42]); g.fillStyle = WR.hover === k ? "#6a5232" : "#3a2c1c"; g.beginPath(); g.roundRect(10, y, 492, 42, 9); g.fill();
+    if (on !== null) { g.fillStyle = on ? "#6a8a3a" : "#5e4c3c"; g.beginPath(); g.roundRect(18, y + 7, 66, 28, 7); g.fill(); g.fillStyle = "#fff"; g.font = "600 18px -apple-system, Helvetica, sans-serif"; g.fillText(on ? "ON" : "OFF", on ? 33 : 29, y + 28); }
+    g.fillStyle = "#f4ead8"; g.font = (k === "all" ? "600 " : "") + "23px -apple-system, Helvetica, sans-serif"; g.fillText(n, on === null ? 24 : 98, y + 29); });
+  wristT.needsUpdate = true; }
+// pointing at the wrist with the right controller: a thin ray while it is over the menu
+const WR_LINE = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.8 })); WR_LINE.visible = false;
+const _wrc = new THREE.Raycaster(), _wrm = new THREE.Matrix4();
+function wristPoint() { let rc = null; for (const i of [0, 1]) { const c = renderer.xr.getController(i); if (c.userData.hand === "right") rc = c; } if (!rc || !wrist.visible) { if (WR.hover) { WR.hover = null; WR.dirty = true; } WR_LINE.visible = false; return; }
+  if (WR_LINE.parent !== rc) rc.add(WR_LINE); _wrc.ray.origin.setFromMatrixPosition(rc.matrixWorld); _wrc.ray.direction.set(0, 0, -1).applyMatrix4(_wrm.extractRotation(rc.matrixWorld)); const h = _wrc.intersectObject(wrist, false)[0]; let id = null;
+  if (h && h.uv && h.distance < 1.2) { const x = h.uv.x * 512, y = (1 - h.uv.y) * 512, R = WR.rows.find(([, rx, ry, rw, rh]) => x >= rx && x <= rx + rw && y >= ry && y <= ry + rh); id = R ? R[0] : null; WR_LINE.visible = true; WR_LINE.scale.z = h.distance; } else WR_LINE.visible = false;
+  if (id !== WR.hover) { WR.hover = id; WR.dirty = true; } }
+function wristPress(id) { if (id === "mappage") WR.page = "map"; else if (id === "menu") WR.page = "menu"; else showSet(id, !showGet(id)); WR.dirty = true; }
+for (const i of [0, 1]) renderer.xr.getController(i).addEventListener("selectstart", e => { if (renderer.xr.getController(i).userData.hand === "right" && WR.hover) wristPress(WR.hover); });
 if (navigator.xr) navigator.xr.isSessionSupported("immersive-vr").then(ok => { if (!ok) return; VRB.style.display = "block";
   VRB.onclick = async () => { const s = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] });
     renderer.xr.setReferenceSpaceType("local-floor"); renderer.xr.setFoveation(1.0); renderer.xr.setFramebufferScaleFactor(0.8);
@@ -4380,7 +4414,7 @@ function frame() {
   if (vr) { const s = renderer.xr.getSession();
     for (const src of s?.inputSources || []) { const gp = src.gamepad; if (!gp) continue; const [ax, ay] = stick(gp.axes);
       if (src.handedness === "left") { mx += ax; my += ay; if (tap("L", gp, 4)) nextMoment(); if (tap("L", gp, 5)) cycleRate(); if (tap("L", gp, 3)) toggleHud(); }
-      else { if (gp.buttons[0]?.value > 0.3) run = 3;
+      else { if (gp.buttons[0]?.value > 0.3 && !WR.hover) run = 3;
         if (MENU) { if (Math.abs(ay) > 0.7 && snap) { MENU.sel = (MENU.sel + (ay > 0 ? 1 : MENU.opts.length - 1)) % MENU.opts.length; snap = false; drawMenu(); } if (tap("R", gp, 4)) { const o = MENU.opts[MENU.sel]; closeMenu(); o.fn(); } if (tap("R", gp, 5)) closeMenu(); }
         else { if (tap("R", gp, 3)) tourJump(1); if (tap("R", gp, 4)) interact(); if (tap("R", gp, 5)) { if (RIDE) boatPace = (boatPace + 1) % BOAT_PACE.length; else { placeI = (placeI + 1) % PLACES.length; goPlace(PLACES[placeI]); } } }
         if (Math.abs(ax) > 0.7 && snap) { vrTurn -= Math.sign(ax) * Math.PI / 6; snap = false; } else if (Math.abs(ax) < 0.3 && Math.abs(ay) < 0.3) snap = true; } }
@@ -4417,7 +4451,8 @@ function frame() {
   water.position.x = Math.round(P_.x / 500) * 500; water.position.z = Math.round(P_.z / 500) * 500;
   lblT -= dt; if (lblT <= 0) { lblT = 0.15; updateLabels(); } tourStep();
   msgT -= dt; if (msgT <= 0 && MSG.style.display !== "none") { MSG.style.display = "none"; msgText = ""; vrDirty = true; }
-  mapT -= dt; if (mapT <= 0) { mapT = 0.25; if (MAPC.style.display !== "none" && !vr) drawMap(MAPC, 240, MAP_SPANS[mapSpanI]); if (vr) { drawMap(wristC, 512, MAP_SPANS[mapSpanI]); const g = wristC.getContext("2d"); g.fillStyle = "rgba(26,20,14,.85)"; g.fillRect(0, 0, 512, 92); g.fillStyle = "#ffe9a8"; g.font = "600 26px -apple-system, Helvetica, sans-serif"; g.textAlign = "left"; g.fillText(VR_STATUS.slice(0, 40), 12, 34); g.fillStyle = "#e8dcc0"; g.font = "20px -apple-system, Helvetica, sans-serif"; g.fillText("A read · B next place · R-stick: next story · L-stick: display", 12, 72); wristT.needsUpdate = true; } }
+  mapT -= dt; if (mapT <= 0) { mapT = 0.25; if (MAPC.style.display !== "none" && !vr && hudOn && SHOW.map) drawMap(MAPC, 240, MAP_SPANS[mapSpanI]); if (vr && (WR.page === "map" || (WR.t -= 0.25) <= 0)) { WR.t = 1; WR.dirty = true; } }
+  if (vr) { wristPoint(); if (WR.dirty) { WR.dirty = false; drawWrist(); } }
   hudT -= dt; if (hudT <= 0) { hudT = 0.3;
     const hh = Math.floor(SIM / 3600), mi = Math.floor(SIM / 60) % 60, DH = INSIDE_H ? null : nearDoorHouse();
     let nearM = null, nd = 1e9; for (const m of MARKS) { if (m.follow || m.hidden) continue; const d = Math.hypot(m.x - P_.x, m.z - P_.z); if (d < m.r && d < nd) { nd = d; nearM = m; } }
@@ -4425,7 +4460,7 @@ function frame() {
     const where = INSIDE_H ? "inside a house · E near things to read; E at the doorway to go out" : DH ? "at a doorway · <b>E: go inside</b>" : nearM ? `at <b>${nearM.name}</b> · E to read` : inA ? "inside Westminster Abbey" : room || (CITY.inside(P_.x, P_.z) ? "inside the walls of London" : "");
     HUD.innerHTML = `<b>London and Westminster, ${ERA === 1285 ? "Michaelmas, 29 September 1285" : ERA === 1100 ? "Lammas Day, 1 August 1100" : MARKET ? "a market day, December 1066" : "Christmas Day 1066"}</b> · ${hh}:${String(mi).padStart(2, "0")}${timeRate > 1 ? ` (time ×${timeRate})` : ""} · ${flying ? "flying" : SPEEDS[speedI][1] + (run > 1 ? ", running" : "")}<br>${where}<br>
       <span style="color:#e8dcc0">${UNSEEN ? "time traveller (unseen)" : "you: " + LIFE.short}${combs ? " · combs " + combs : ""}${eels ? " · eels " + eels : ""}${ale ? " · ale brewed" : ""} · purse ${fmtD(PURSE)}${BASKET.length ? " · basket: " + BASKET.slice(-6).join(", ") + (BASKET.length > 6 ? " …" : "") : ""}${RIDE ? (RIDE.voyage ? " · on a voyage down the river" : " · in the boat to " + RIDE.Q.name) + (BOAT_PACE[boatPace] > 1 ? " (×" + BOAT_PACE[boatPace] + ")" : "") : ""}</span><br><span style="color:#c8b898;font-size:12.5px">WASD walk · drag to look · shift run · − / = pace · E read / go in · N next moment · T time speed · L markers · H hide display · J bridge stories · F fly · M map</span>`;
-    vrPanel.visible = vr && MSG.style.display !== "none"; wrist.visible = vr && hudOn; VR_STATUS = `${hh}:${String(mi).padStart(2, "0")} · ${where.replace(/<[^>]+>/g, "")}`;
+    vrPanel.visible = vr && MSG.style.display !== "none"; wrist.visible = vr && !(typeof MRH !== "undefined" && MRH.on); VR_STATUS = `${hh}:${String(mi).padStart(2, "0")} · ${where.replace(/<[^>]+>/g, "")}`;
     if (vr && vrPanel.visible && (vrDirty || ((t * 3) | 0) % 3 === 0)) { drawVR(`${hh}:${String(mi).padStart(2, "0")} · ${where.replace(/<[^>]+>/g, "")}`, msgText || MSG.textContent); vrDirty = false; } }
   renderer.render(scene, camera);
 }
