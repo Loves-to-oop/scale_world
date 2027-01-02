@@ -120,8 +120,14 @@ PROGRAMS = {
                        ["<li>U.S. Geological Survey topographic maps (public domain), from the USGS Historical Topographic Map Collection: Collinsville 1937, Edwardsville 1950 (air photographs of 1945), Wood River 1948, Monks Mound 1935; Edwardsville 1932 and 1927 (15-minute) for checking</li>",
                         "<li>Elevations: USGS 3D Elevation Program, via the " + a("https://registry.opendata.aws/terrain-tiles/", "AWS Terrain Tiles") + " (public domain)</li>",
                         "<li>Air photographs of Madison County, August-September 1941 (U.S. Department of Agriculture), scanned by the " + a("https://isgs.illinois.edu/", "Illinois State Geological Survey") + ": used only to check the maps; not reproduced</li>"])],
+    "boston1706": [MOCAP, sounds("boston1706_data/sounds/credits.json", "Cut, looped, filtered and levelled. None was recorded in Boston: each stands in for a sound of the day (the European herring gull for the American one; a village bell in Poland for the meetinghouse bell)."), OSM,
+                   fixed("Maps and elevations", "The streets of 1708, the houses, the shore and the hills were read off or built from these.",
+                         ["<li>John Bonner, <i>The Town of Boston in New England</i> (1722): scan by the " + a("https://digitalcollections.nypl.org/", "New York Public Library") + " (public domain)</li>",
+                          "<li>Historic shorelines of Boston (1630): " + a("https://www.leventhalmap.org/", "Norman B. Leventhal Map &amp; Education Center") + " at the Boston Public Library, from the cartography of <i>The Atlas of Boston History</i> (2019) (public domain)</li>",
+                          "<li>The street names of 1708: <i>Reports of the Record Commissioners of the City of Boston</i>, vol. 8 (public domain)</li>",
+                          "<li>Elevations: USGS 3D Elevation Program, via the " + a("https://registry.opendata.aws/terrain-tiles/", "AWS Terrain Tiles") + " (public domain)</li>"])],
 }
-NEEDS_OSM = {"cor", "airport", "edwardsville", "glencarbon", "etta1910", "glen1941"}
+NEEDS_OSM = {"cor", "airport", "edwardsville", "glencarbon", "etta1910", "glen1941", "boston1706"}
 
 CSS = """body{font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;max-width:860px;margin:32px auto;padding:0 18px;color:#1d1d1b;background:#fbfaf6}
 h1{font-size:1.5em;margin-bottom:.2em}h2{font-size:1.15em;margin-top:1.6em;border-bottom:1px solid #ddd8cc;padding-bottom:4px}

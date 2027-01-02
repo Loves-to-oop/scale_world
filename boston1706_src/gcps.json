@@ -1,0 +1,16 @@
+{"note": "Bonner 1722 (NYPL first state, affinely warped: gis/bonner1722_NYPL_affine_EPSG4326.jpg) pixel -> today's junction of the same streets (modern_junctions.json); read by eye, about 10-20 px (6-12 m) uncertain",
+ "pts": [
+  [2490, 2480, "Washington Street & State Street", "Cornhill at King Street, by the Town House"],
+  [2445, 2930, "Washington Street & Milk Street", "Marlborough Street at Milk Street (Old South corner)"],
+  [2495, 2710, "Washington Street & Water Street", "Cornhill at Water Street"],
+  [2440, 2725, "Washington Street & School Street", "Cornhill at School Street"],
+  [2570, 2495, "State Street & Devonshire Street", "King Street at Pudding Lane"],
+  [2762, 2512, "Kilby Street & State Street", "King Street at Mackerel Lane"],
+  [2555, 2940, "Milk Street & Devonshire Street", "Milk Street at Joyliffe's Lane"],
+  [2170, 2620, "Tremont Street & School Street", "School Street at Tremont Street (Queen's Chapel corner)"],
+  [1960, 3650, "Washington Street & Essex Street", "Newbury Street at Frog Lane / Essex Street"],
+  [2195, 3085, "Washington Street & Winter Street", "Marlborough Street at Winter Street"],
+  [1715, 3640, "Tremont Street & Boylston Street", "Frog Lane at the Common"],
+  [1870, 3200, "Tremont Street & West Street", "West Street at the Common"],
+  [2700, 1750, "Salem Street & Cross Street", "Back Street at Cross Street"],
+  [2800, 1790, "Hanover Street & Cross Street", "Middle Street at Cross Street"]]}

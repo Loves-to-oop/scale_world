@@ -1,0 +1,262 @@
+[
+ {
+  "kind": "bell",
+  "clip": "bell_0",
+  "file": "sounds/commons/Rudziczka_ko_ci_Tr_jcy_wi_tej_dzwon_Anio_Pa_ski.mp3",
+  "how": "loop 0.5-15.5 s",
+  "title": "Rudziczka kościół Trójcy Świętej dzwon Anioł Pański.mp3",
+  "author": "Gower",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Rudziczka_ko%C5%9Bci%C3%B3%C5%82_Tr%C3%B3jcy_%C5%9Awi%C4%99tej_dzwon_Anio%C5%82_Pa%C5%84ski.mp3"
+ },
+ {
+  "kind": "wind",
+  "clip": "wind_0",
+  "file": "sounds/usc/WIND_Cold_Arctic_wind_CS_USC.mp3",
+  "how": "loop 2-80 s",
+  "title": "WIND_Cold Arctic wind",
+  "author": "USC Cinema sound effects collection (Sunset Editorial / Red Library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_WIND"
+ },
+ {
+  "kind": "wind_light",
+  "clip": "wind_light_0",
+  "file": "sounds/usc/G56_31_Light_Outdoor_Wind.mp3",
+  "how": "loop 2.5-27 s",
+  "title": "G56-31-Light Outdoor Wind",
+  "author": "USC Cinema sound effects collection (Gold library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind"
+ },
+ {
+  "kind": "water",
+  "clip": "water_0",
+  "file": "sounds/usc/G54_04_Pier_Lap.mp3",
+  "how": "loop 3-120 s",
+  "title": "G54-04-Pier Lap",
+  "author": "USC Cinema sound effects collection (Gold library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_53_54_Water"
+ },
+ {
+  "kind": "creak",
+  "clip": "creak_0",
+  "file": "sounds/usc/G27_11_Ship_Creaks.mp3",
+  "how": "4 of 3.0 s",
+  "title": "G27-11-Ship Creaks",
+  "author": "USC Cinema sound effects collection (Gold library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_27_Creaks"
+ },
+ {
+  "kind": "creak",
+  "clip": "creak_1",
+  "file": "sounds/usc/G27_11_Ship_Creaks.mp3",
+  "how": "4 of 3.0 s",
+  "title": "G27-11-Ship Creaks",
+  "author": "USC Cinema sound effects collection (Gold library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_27_Creaks"
+ },
+ {
+  "kind": "creak",
+  "clip": "creak_2",
+  "file": "sounds/usc/G27_11_Ship_Creaks.mp3",
+  "how": "4 of 3.0 s",
+  "title": "G27-11-Ship Creaks",
+  "author": "USC Cinema sound effects collection (Gold library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_27_Creaks"
+ },
+ {
+  "kind": "creak",
+  "clip": "creak_3",
+  "file": "sounds/usc/G27_11_Ship_Creaks.mp3",
+  "how": "4 of 3.0 s",
+  "title": "G27-11-Ship Creaks",
+  "author": "USC Cinema sound effects collection (Gold library), digitised and dedicated by Craig Smith (USC); uploaded by Jason Scott",
+  "licence": "CC0 1.0",
+  "url": "https://archive.org/details/GOLD_TAPE_27_Creaks"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_0",
+  "file": "sounds/commons/XC707075_European_Herring_Gull_Larus_argentatus.mp3",
+  "how": "4 of 2.2 s",
+  "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+  "author": "Sonothèque ADVL",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_1",
+  "file": "sounds/commons/XC707075_European_Herring_Gull_Larus_argentatus.mp3",
+  "how": "4 of 2.2 s",
+  "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+  "author": "Sonothèque ADVL",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_2",
+  "file": "sounds/commons/XC707075_European_Herring_Gull_Larus_argentatus.mp3",
+  "how": "4 of 2.2 s",
+  "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+  "author": "Sonothèque ADVL",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
+ },
+ {
+  "kind": "gull",
+  "clip": "gull_3",
+  "file": "sounds/commons/XC707075_European_Herring_Gull_Larus_argentatus.mp3",
+  "how": "4 of 2.2 s",
+  "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+  "author": "Sonothèque ADVL",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
+ },
+ {
+  "kind": "crow",
+  "clip": "crow_0",
+  "file": "sounds/commons/American_Crow.ogg",
+  "how": "3 of 2.0 s",
+  "title": "American Crow.ogg",
+  "author": "G McGrane",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:American_Crow.ogg"
+ },
+ {
+  "kind": "crow",
+  "clip": "crow_1",
+  "file": "sounds/commons/American_Crow.ogg",
+  "how": "3 of 2.0 s",
+  "title": "American Crow.ogg",
+  "author": "G McGrane",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:American_Crow.ogg"
+ },
+ {
+  "kind": "crow",
+  "clip": "crow_2",
+  "file": "sounds/commons/American_Crow.ogg",
+  "how": "3 of 2.0 s",
+  "title": "American Crow.ogg",
+  "author": "G McGrane",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:American_Crow.ogg"
+ },
+ {
+  "kind": "crow",
+  "clip": "crow_3",
+  "file": "sounds/commons/Corvus_brachyrhynchos_call.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Corvus brachyrhynchos call.ogg",
+  "author": "United States Geological Survey",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Corvus_brachyrhynchos_call.ogg"
+ },
+ {
+  "kind": "crow",
+  "clip": "crow_4",
+  "file": "sounds/commons/Corvus_brachyrhynchos_call.ogg",
+  "how": "2 of 2.0 s",
+  "title": "Corvus brachyrhynchos call.ogg",
+  "author": "United States Geological Survey",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Corvus_brachyrhynchos_call.ogg"
+ },
+ {
+  "kind": "jay",
+  "clip": "jay_0",
+  "file": "sounds/commons/Blue_Jay.ogg",
+  "how": "3 of 1.6 s",
+  "title": "Blue Jay.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Blue_Jay.ogg"
+ },
+ {
+  "kind": "jay",
+  "clip": "jay_1",
+  "file": "sounds/commons/Blue_Jay.ogg",
+  "how": "3 of 1.6 s",
+  "title": "Blue Jay.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Blue_Jay.ogg"
+ },
+ {
+  "kind": "jay",
+  "clip": "jay_2",
+  "file": "sounds/commons/Blue_Jay.ogg",
+  "how": "3 of 1.6 s",
+  "title": "Blue Jay.ogg",
+  "author": "G. McGrane",
+  "licence": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Blue_Jay.ogg"
+ },
+ {
+  "kind": "chickadee",
+  "clip": "chickadee_0",
+  "file": "sounds/commons/Black_capped_Chickadee_201947598.wav",
+  "how": "3 of 1.8 s",
+  "title": "Black-capped Chickadee 201947598.wav",
+  "author": "*ngoomie",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Black-capped_Chickadee_201947598.wav"
+ },
+ {
+  "kind": "chickadee",
+  "clip": "chickadee_1",
+  "file": "sounds/commons/Black_capped_Chickadee_201947598.wav",
+  "how": "3 of 1.8 s",
+  "title": "Black-capped Chickadee 201947598.wav",
+  "author": "*ngoomie",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Black-capped_Chickadee_201947598.wav"
+ },
+ {
+  "kind": "chickadee",
+  "clip": "chickadee_2",
+  "file": "sounds/commons/Black_capped_Chickadee_201947598.wav",
+  "how": "3 of 1.8 s",
+  "title": "Black-capped Chickadee 201947598.wav",
+  "author": "*ngoomie",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Black-capped_Chickadee_201947598.wav"
+ },
+ {
+  "kind": "baby",
+  "clip": "baby_0",
+  "file": "sounds/commons/Crying_newborn_baby.ogg",
+  "how": "3 of 3.0 s",
+  "title": "Crying newborn baby.ogg",
+  "author": "the_yura",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg"
+ },
+ {
+  "kind": "baby",
+  "clip": "baby_1",
+  "file": "sounds/commons/Crying_newborn_baby.ogg",
+  "how": "3 of 3.0 s",
+  "title": "Crying newborn baby.ogg",
+  "author": "the_yura",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg"
+ },
+ {
+  "kind": "baby",
+  "clip": "baby_2",
+  "file": "sounds/commons/Crying_newborn_baby.ogg",
+  "how": "3 of 3.0 s",
+  "title": "Crying newborn baby.ogg",
+  "author": "the_yura",
+  "licence": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg"
+ }
+]

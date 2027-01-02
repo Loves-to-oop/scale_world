@@ -65,3 +65,7 @@ Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/cop
 == Glen Carbon and Edwardsville, Illinois, September 1941: a drive (glen1941.html)
 Credits and licences: https://loves-to-oop.github.io/scale_world/credits/glen1941.html
 Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
+
+== Boston, 17 January 1706: the day Benjamin Franklin was born (boston1706.html)
+Credits and licences: https://loves-to-oop.github.io/scale_world/credits/boston1706.html
+Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright

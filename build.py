@@ -964,6 +964,37 @@ _g41pre = gltf_addons() + ("const G41_CAR = \"" + data_url(_g41car, "model/gltf-
 (HERE / "glen1941.html").write_text(G41.replace("__THREE__", three).replace("__SCENE__", _g41pre + (HERE / "glen1941_data.js").read_text(encoding="utf-8") + (HERE / "glen1941.js").read_text(encoding="utf-8")), encoding="utf-8")
 print("  wrote glen1941.html", (HERE / "glen1941.html").stat().st_size // 1024, "KB")
 
+# Boston, the Lord's Day, 17 January 1706: the day Benjamin Franklin was born
+BO = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Boston, 17 January 1706: the day Benjamin Franklin was born</title>").replace("background:#c8d4d8", "background:#2a2a30").replace("#intro.gone{", "#intro{overflow-y:auto;align-items:flex-start;padding:16px 0;box-sizing:border-box} #intro .card{margin:auto} #intro.gone{", 1)
+i0, i1 = BO.index('<div id="intro">'), BO.index('<button id="vr">')
+BO = BO[:i0] + """<div id="intro"><div class="card">
+  <h1>Boston, 17 January 1706</h1>
+  <p>Sunday morning, the Lord's Day, 6 January 1705/6 by the calendar then in use: the day Benjamin Franklin is born in his father's rented house on the street
+  below the South meetinghouse, and carried across the street to be baptized. Snow began on Saturday at noon "and there fell a pritty deal that night"
+  (<i>Boston News-Letter</i>, 7 January). It is just after nine and the bell is ringing: the town is walking to meeting, each household from its own door to its
+  own meetinghouse. By law no one may work, travel, or walk the streets without need, so between the meetings the streets are all but empty.
+  At about half past one Josiah Franklin carries his newborn son across the street to be baptized (the hour is not recorded).</p>
+  <p>The town of some 7,500 people stands on the Shawmut peninsula as it was: the three summits of the Trimountain (Centry Hill 138 feet high), Fort Hill and
+  Copp's Hill, the Great Cove with its wharves and the decaying Barricado, the Mill Pond and Mill Creek, the Neck to Roxbury. The streets are those the
+  selectmen named in 1708; the houses stand where John Bonner's plan of 1722 draws them. Near each marked place a card says what is <b>known</b>, what is
+  <b>inferred</b> and what is <b>typical</b>.</p>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;&middot;&nbsp; drag to look &nbsp;&middot;&nbsp; <kbd>shift</kbd> walk faster &nbsp;&middot;&nbsp; <kbd>J</kbd> list of places and times of day (click to go) &nbsp;&middot;&nbsp; <kbd>N</kbd> next time of day &nbsp;&middot;&nbsp; <kbd>]</kbd> <kbd>[</kbd> next / previous place &nbsp;&middot;&nbsp; <kbd>O</kbd> choose what is shown &nbsp;&middot;&nbsp; <kbd>H</kbd> hide everything &nbsp;&middot;&nbsp; <kbd>L</kbd> labels &nbsp;&middot;&nbsp; <kbd>M</kbd> map &nbsp;&middot;&nbsp; <kbd>T</kbd> speed up time &nbsp;&middot;&nbsp; <kbd>F</kbd> fast walking (not real)<br>
+  In VR: left stick walk (left trigger: faster), right stick turn, <b>B</b> next place, <b>X</b> fast walking, <b>Y</b> speed up time, click the left stick: hide everything. On your left wrist, a menu of what is shown (and the next time of day): point at it with your right hand and pull the trigger.</p>
+  <p class="dim">The people near you are MakeHuman bodies (CC0) dressed after the Boston evidence of 1704&ndash;07: runaway advertisements in the <i>News-Letter</i>,
+  portraits, Sewall's diary on wigs (notes in boston1706_data/people/DRESS_1706.md). They move with motion capture of modern people (Carnegie Mellon University);
+  further off they are simple figures in the same colours. The households and their houses are typical, not known; Josiah Franklin is the one named person.</p>
+  <p class="dim">Maps: John Bonner, <i>The Town of Boston in New England</i> (1722), New York Public Library scan, public domain; historic shorelines: Leventhal Map &amp; Education Center (public domain); elevations: USGS 3DEP; streets: &copy; OpenStreetMap contributors (ODbL), kept where the streets of 1708 ran. <a href="credits/boston1706.html" target="_blank" rel="noopener">Credits</a></p>
+  <p class="dim">Loading the town…</p>
+</div></div>
+""" + BO[i1:]
+# the people (boston_people.js): MakeHuman bodies dressed for 1706 (boston1706_data/people/src), moving with London's motion-capture clips
+_bomodels = {p.stem: data_url(p, "model/gltf-binary") for p in sorted((HERE / "boston1706_data" / "people").glob("*.glb"))}
+_bomodels["clips"] = data_url(HERE / "london_data" / "people" / "clips.glb", "model/gltf-binary")
+_bosnd = {p.stem: data_url(p, "audio/mp4") for p in sorted((HERE / "boston1706_data" / "sounds").glob("*.m4a"))}
+_bojs = gltf_addons() + addon("meshopt_decoder.js", ["MeshoptDecoder"]) + "const BP_MODELS = " + _json.dumps(_bomodels) + ";\nconst B_SOUNDS = " + _json.dumps(_bosnd) + ";\n"
+(HERE / "boston1706.html").write_text(BO.replace("__THREE__", three).replace("__SCENE__", _bojs + (HERE / "boston1706_data.js").read_text(encoding="utf-8") + (HERE / "boston1706.js").read_text(encoding="utf-8") + (HERE / "boston_people.js").read_text(encoding="utf-8") + (HERE / "boston_sound.js").read_text(encoding="utf-8")), encoding="utf-8")
+print("  wrote boston1706.html", (HERE / "boston1706.html").stat().st_size // 1024, "KB")
+
 # Edwardsville, 1962: the town as it stood, and the Madison County jail inside and out
 ED = CAT.replace("<title>A day in Çatalhöyük, 7000 BC</title>", "<title>Edwardsville, Illinois, 1962: the town and the Madison County jail</title>").replace("background:#c8d4d8", "background:#1c1c22")
 i0, i1 = ED.index('<div id="intro">'), ED.index('<button id="vr">')
